@@ -13,7 +13,23 @@ const DELAY_SEND_WS = 1000;
 const clients = new Set();
 const MACHINE_200_SERVER_URL = process.env.MACHINE_200_SERVER_URL;
 
-router.get('/', (req, res, next) => {
+router.use((req, res, next) => {
+    // Chỉ áp dụng cho các route render HTML (phương thức GET)
+    if (req.method === 'GET') {
+        // Kiểm tra xem đây có phải là một yêu cầu API không
+        const isApiRequest = req.path.startsWith('/api/');
+        
+        // Nếu không phải là API và là GET request, thì tắt cache
+        if (!isApiRequest) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+        }
+    }
+    next(); // Quan trọng: Chuyển quyền điều khiển cho route tiếp theo
+});
+
+router.get('/', authenticate, (req, res, next) => {
     try {
         res.render('machine');
     }
@@ -23,7 +39,7 @@ router.get('/', (req, res, next) => {
     }
 });
 
-router.get('/workshop-report', (req, res, next) => {
+router.get('/workshop-report', authenticate, (req, res, next) => {
     try {
         res.render('machine/workshop_report.hbs');
     }
@@ -68,7 +84,7 @@ router.get("/api/workshop-report/excel", async (req, res) => {
     await sendResponseExcelDownload(res, createWorkBookWorkshopReport(data), `Workshop2_${start_date}_${end_date}.xlsx`);
 });
 
-router.get('/ws2', async (req, res, next) => {
+router.get('/ws2', authenticate, async (req, res, next) => {
     try {
         let machines = MACHINES_DATA;
         res.render('machine/workshop2.hbs', {
@@ -81,7 +97,7 @@ router.get('/ws2', async (req, res, next) => {
     }
 });
 
-router.get('/ws2-fullscreen', async (req, res, next) => {
+router.get('/ws2-fullscreen', authenticate, async (req, res, next) => {
     try {
         let machines = MACHINES_DATA;
         res.render('machine/workshop_fullscreen.hbs', {
@@ -116,7 +132,7 @@ async function getMachineWorkingTimeByStatus(machineId, fromDate, toDate) {
     }
 }
 
-router.get('/machine-dashboard/:machine_id', async (req, res, next) => {
+router.get('/machine-dashboard/:machine_id', authenticate, async (req, res, next) => {
     try {
         const machine_id = req.params.machine_id;
         res.render('machine/machine_dashboard.hbs', { machine_id });
@@ -127,7 +143,7 @@ router.get('/machine-dashboard/:machine_id', async (req, res, next) => {
     }
 });
 
-router.get("/api/machine-dashboard", async (req, res) => {
+router.get("/api/machine-dashboard", authenticate, async (req, res) => {
     try {
         let { machine_id, from_date, to_date } = req.query;
         let dateFormat = new Date().toISOString().split('T')[0];
@@ -183,20 +199,40 @@ router.get("/api/machine-month", async (req, res) => {
         console.log(e);
         res.status(500).json({ error: "Internal Server Error" });
     }
-});
+}); 
 
 router.get("/api/workshop2-date", async (req, res) => {
     try {
-        let { from_date, to_date } = req.query;
+        let { from_date, to_date, exclude_date } = req.query;
+
         let dateFormat = new Date().toISOString().split('T')[0];
         let fromDate = dateFormat, toDate = dateFormat;
+
         if (from_date && from_date != '') {
-            fromDate = convertDateFormat(from_date);
+            fromDate = convertDateFormat(from_date); // Giả sử hàm này convert 'dd/mm/yyyy' -> 'yyyy-mm-dd'
         }
         if (to_date && to_date != '') {
             toDate = convertDateFormat(to_date);
         }
-        const data = await getTimeWorkshop2RunningInDate(fromDate, toDate);
+        // Thêm log để kiểm tra giá trị nhận được
+        // 2. Xử lý mảng exclude_date
+        let excludeDates = []; // Mặc định là mảng rỗng
+        
+        if (exclude_date) {
+            let dateStrings = [];
+
+            if (typeof exclude_date === 'string') {
+                dateStrings = exclude_date.split(',');
+            } else if (Array.isArray(exclude_date)) {
+                dateStrings = exclude_date;
+            }
+
+            excludeDates = dateStrings
+                .filter(dateStr => dateStr && dateStr.trim().length > 0) 
+                .map(dateStr => convertDateFormat(dateStr.trim()));
+        }
+        const data = await getTimeWorkshop2RunningInDate(fromDate, toDate, excludeDates);
+        
         res.json({
             data
         });
@@ -235,7 +271,7 @@ router.get('/workshop-dashboard', async (req, res, next) => {
     }
 });
 
-router.get('/workshop-heatmap', async (req, res, next) => {
+router.get('/workshop-heatmap', authenticate, async (req, res, next) => {
     try {
         res.render('machine/workshop_overview.hbs');
     }
@@ -265,6 +301,7 @@ router.get('/api/workshop-heatmap', async (req, res, next) => {
 
 router.get('/sensor-config', authenticate, async (req, res, next) => {
     try {
+
         res.render('machine/sensor_config.hbs');
     }
     catch (e) {

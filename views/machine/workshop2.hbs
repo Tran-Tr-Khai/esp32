@@ -1,9 +1,9 @@
 <main class="content">
     <div class="container-fluid p-0">
         <div class="row">
-            <div class="col-9">
+            <div class="col-9 pe-6">
                 <h2 class="h3 mb-3">Machine for Workshop 2</h2>
-                <div class="mb-3" id="statusFilterGroup">
+                <div class="mb-3 ms-2" id="statusFilterGroup">
                     <label class="form-check form-check-inline px-3">
                         <input class="form-check-input" type="radio" name="statusFilter" value="all" checked>
                         <span class="form-check-label">All</span>
@@ -24,26 +24,58 @@
                         <div class="legend-box-filter changeover"></div>
                     </label>
                 </div>
-                <div class="row g-2" id="machineGrid"></div>
+                <div class="overview-panel mb-4 p-3 bg-light rounded border shadow-sm"> 
+                    <div class="status-summary d-flex justify-content-around text-center mb-3">
+                        <div class="status-item status-running-rp">
+                            <div class="title">Running</div>
+                            <div class="value" id="running-count">0</div>
+                        </div>
+                        
+                        <div class="status-item status-stopped-rp">
+                            <div class="title">Stopped</div>
+                            <div class="value" id="stopped-count">0</div>
+                        </div>
+                        
+                        <div class="status-item status-changeover-rp">
+                            <div class="title">Change Over</div>
+                            <div class="value" id="changeover-count">0</div>
+                        </div>
+                    </div> 
+                    <div class="row g-2 mt-4" id="machineGrid"></div> 
+                </div>
             </div>
-            <div class="col-3 machine-side-panel">
-                <div class="title" style="color: #22bb33;">
-                    Running
+            <div class="col-3">
+                <div class="row mb-4 bg-light p-3 rounded border">
+                    <div class="col-12 mb-3">
+                        <label for="history-from-date" class="form-label"><strong>From Date</strong></label>
+                        <input type="text" id="history-from-date" class="form-control" placeholder="Start Date">
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label for="history-to-date" class="form-label"><strong>To Date</strong></label>
+                        <input type="text" id="history-to-date" class="form-control" placeholder="End Date">
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label for="history-exclude-date" class="form-label"><strong>Except Date</strong></label>
+                        <input type="text" id="history-exclude-date" class="form-control" placeholder="Except Date">
+                    </div>                    
+                    <div class="col-12 d-flex justify-content-end">
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary" type="button" id="history-search-btn">
+                                <i class="bi bi-search"></i> Search
+                            </button>
+                            <button class="btn btn-outline-secondary" type="button" id="reset-to-today-btn" title="View today's data.">
+                                <i class="bi bi-arrow-clockwise"></i> Reset
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <div class="value" id="running-count">0</div>
-                <div class="title" style="color: #bb2124;">
-                    Stopped
+                <div class="machine-side-panel">
+                    <div class="title" style="color: #22bb33;">
+                        Running Performance
+                    </div>
+                    <div class="value-total" id="total-running">0 hours</div>
+                    <div class="value-total" id="total-percent">0%</div>
                 </div>
-                <div class="value" id="stopped-count">0</div>
-                <div class="title" style="color: #f0ad4e;">
-                    Change Over
-                </div>
-                <div class="value" id="changeover-count">0</div>
-                <div class="title" style="color: #22bb33;">
-                    Total Running
-                </div>
-                <div class="value-total" id="total-running">0 hours</div>
-                <div class="value-total" id="total-percent">(0%)</div>
             </div>
         </div>
     </div>
@@ -363,31 +395,69 @@
         showOverviewInfo(running_count, stopped_count, changeover_count);
     });
 
-    function loadOverView(date) {
+    /**
+    * Tải dữ liệu tổng quan dựa trên khoảng ngày và ngày loại trừ.
+    * @param {string} fromDate - Ngày bắt đầu (định dạng YYYY-MM-DD)
+    * @param {string} toDate - Ngày kết thúc (định dạng YYYY-MM-DD)
+    * @param {string} excludeDate - Ngày cần loại trừ (định dạng YYYY-MM-DD) // <-- THAM SỐ MỚI
+    */
+    function loadOverView(fromDate, toDate, excludeDateString) { // <-- THÊM THAM SỐ MỚI
+        let requestData = {};
+
+        // Thêm ngày bắt đầu và kết thúc nếu có
+        if (fromDate && toDate) {
+            requestData.from_date = fromDate;
+            requestData.to_date = toDate;
+        }
+        
+        // Thêm ngày loại trừ nếu có
+        if (excludeDateString) {
+            requestData.exclude_date = excludeDateString.split(','); // <-- DÒNG MỚI ĐƯỢC THÊM
+        }
+        
+        // Nếu không có ngày nào được chọn, requestData sẽ là object rỗng.
+        // API của bạn sẽ tự động lấy ngày hôm nay làm mặc định.
+
         $.ajax({
             url: `/machine/api/workshop2-date`,
             method: "GET",
-            data: { date },
+            data: requestData, // requestData giờ đã chứa exclude_date nếu có
             dataType: "json",
             success: function (response) {
-                console.log("loadOverView", response.data);
+                console.log("loadOverView data:", response.data);
                 let percent_running = 0, running_hours = 0;
-                if (response.data && response.data[0]) {
-                    percent_running = response.data[0].percent_running;
-                    running_hours = response.data[0].running_hours;
+                
+                const lowPerformingMachines = new Set();
+                
+                if (response.data && response.data.length > 0) {
+                    running_hours = response.data.reduce((total, day) => total + day.running_hours, 0);
+                    
+                    const total_percent = response.data.reduce((total, day) => total + day.percent_running, 0);
+                    percent_running = total_percent / response.data.length;
+                    
+                    response.data.forEach(day => {
+                        if (day.low_performing_list_80 && day.low_performing_list_80.length > 0) {
+                            const machines = day.low_performing_list_80.split(', ');
+                            machines.forEach(id => {
+                                lowPerformingMachines.add(id);
+                            });
+                        }
+                    });
                 }
 
                 let total_running = document.getElementById('total-running');
                 let total_percent = document.getElementById('total-percent');
 
                 total_running.innerHTML = `${Math.floor(running_hours)} hours`;
-                total_percent.innerHTML = `(${Math.round(percent_running)}%)`;
+                total_percent.innerHTML = `${Math.round(percent_running)}%`;
+                
             },
             error: function () {
                 alert('Failed to load running data.');
             }
         });
     }
+
 
     loadOverView();
     setInterval(loadOverView, 900000); // 15 minutes
@@ -641,4 +711,90 @@ Changeover: ${changeover}%`;
             calendar.appendChild(createDayCell(day, month, year, percentRunning[day] || 0, percentStopped[day] || 0, percentChangeover[day] || 0));
         }
     }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        
+        // 1. Khởi tạo Date Picker cho FROM và TO
+        const datepickerOptions = {
+            format: 'dd/mm/yyyy',
+            autoclose: true,
+            todayHighlight: true,
+            endDate: new Date()
+        };
+
+        $('#history-from-date').datepicker(datepickerOptions).datepicker('setDate', new Date());
+        $('#history-to-date').datepicker(datepickerOptions).datepicker('setDate', new Date());
+        
+        const initialStartDate = $('#history-from-date').datepicker('getDate');
+        const initialEndDate = $('#history-to-date').datepicker('getDate');
+
+        const excludePickerOptions = {
+            format: 'dd/mm/yyyy',
+            autoclose: false, 
+            todayHighlight: true,
+            multidate: true, 
+            multidateSeparator: ",",
+    
+            startDate: initialStartDate,
+            endDate: initialEndDate
+        };
+
+        // Khởi tạo ô exclude với tùy chọn riêng
+        $('#history-exclude-date').datepicker(excludePickerOptions);
+
+        // --- BƯỚC 2: THÊM LIÊN KẾT ĐỘNG ---
+        
+        // Khi thay đổi 'from-date', cập nhật 'startDate' của 'exclude-date'
+        $('#history-from-date').on('changeDate', function(e) {
+            // e.date là đối tượng Date mới được chọn
+            $('#history-exclude-date').datepicker('setStartDate', e.date);
+            
+            // (Tùy chọn) Xóa các ngày exclude đã chọn nếu chúng nằm ngoài phạm vi mới
+            const currentExcludeDates = $('#history-exclude-date').datepicker('getDates');
+            const validDates = currentExcludeDates.filter(date => date >= e.date);
+            $('#history-exclude-date').datepicker('setDates', validDates);
+        });
+
+        // Khi thay đổi 'to-date', cập nhật 'endDate' của 'exclude-date'
+        $('#history-to-date').on('changeDate', function(e) {
+            $('#history-exclude-date').datepicker('setEndDate', e.date);
+            
+            // (Tùy chọn) Xóa các ngày exclude đã chọn nếu chúng nằm ngoài phạm vi mới
+            const currentExcludeDates = $('#history-exclude-date').datepicker('getDates');
+            const validDates = currentExcludeDates.filter(date => date <= e.date);
+            $('#history-exclude-date').datepicker('setDates', validDates);
+        });
+
+
+        // 2. Xử lý sự kiện cho nút "Search" (Giữ nguyên)
+        $('#history-search-btn').on('click', function() {
+            const fromDate = $('#history-from-date').val();
+            const toDate = $('#history-to-date').val();
+            const excludeDate = $('#history-exclude-date').val(); 
+            
+            if (fromDate && toDate) {
+                console.log(`Tìm kiếm từ ${fromDate} đến ${toDate}, loại trừ ngày ${excludeDate}`);
+                loadOverView(fromDate, toDate, excludeDate);
+            } else {
+                alert("Please select both the start date and the end date.");
+            }
+        });
+
+        // --- BƯỚC 3: CẬP NHẬT NÚT RESET ---
+        $('#reset-to-today-btn').on('click', function() {
+            const today = new Date();
+            
+            // Đặt lại ngày về hôm nay
+            $('#history-from-date').datepicker('setDate', today);
+            $('#history-to-date').datepicker('setDate', today);
+            $('#history-exclude-date').datepicker('setDate', []); // Xóa ngày đã chọn
+
+            // Cập nhật lại giới hạn cho ô exclude
+            $('#history-exclude-date').datepicker('setStartDate', today);
+            $('#history-exclude-date').datepicker('setEndDate', today);
+
+            // Tải lại dữ liệu cho ngày hôm nay
+            loadOverView(); 
+        });
+    });
 </script>

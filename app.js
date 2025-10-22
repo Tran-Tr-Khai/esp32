@@ -40,6 +40,12 @@ app.engine("hbs", expressEngine);
 
 // Session Configuration
 app.use(sessionConfig);
+app.use((req, res, next) => {
+    if (req.session.user) {
+        res.locals.user = req.session.user;
+    }
+    next();
+});
 
 app.set('views', './views');
 app.use('/', dashboardRoute);

@@ -4,6 +4,15 @@ import express from 'express';
 import { getUserByUserName } from '../../models/user_data.model.js';
 
 let router = express.Router();
+router.use((req, res, next) => {
+    // Chỉ áp dụng cho các route GET không phải là API
+    if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+    }
+    next();
+});
 
 router.get('/login', (req, res) => {
     return res.render('account/login.hbs', { layout: false });
@@ -30,7 +39,7 @@ router.post('/auto-login', (req, res) => {
 
             const user = decoded;
 
-            req.session.user = { id: user.id, username: user.username };
+            req.session.user = { id: user.id, username: user.username, role: user.role, display_name: user.display_name };
 
             res.json({ success: true, user }); // Send user info if valid
         });
@@ -61,12 +70,12 @@ router.post('/login', async (req, res) => {
         }
         // Generate JWT token
         const token = jwt.sign(
-            { id: user.id, username: user.username, role: user.role },
+            { id: user.id, username: user.username, role: user.role, display_name: user.display_name },
             process.env.JWT_SECRET,
             { expiresIn: '365day' }
         );
 
-        req.session.user = { id: user.id, username: user.username };
+        req.session.user = { id: user.id, username: user.username, role: user.role,  display_name: user.display_name };
         res.status(200).json({ message: 'Login successful', token });
     }
     catch (e) {

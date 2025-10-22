@@ -41,118 +41,147 @@
 	<div class="wrapper">
 		<nav id="sidebar" class="sidebar js-sidebar">
 			<div class="sidebar-content js-simplebar">
-				<a class="sidebar-brand" href="/">
-					<span class="align-middle">PNS CHUN</span>
-				</a>
-				<ul class="sidebar-nav">
-					<li class="sidebar-header auth-only">
-						ESP32
-					</li>
-					<li class="sidebar-item active auth-only">
-						<a class="sidebar-link" href="/">
-							<i class="align-middle" data-feather="sliders"></i> <span
-								class="align-middle">Dashboard</span>
+				{{#if user}}
+					{{#ifRole "ADMIN"}}
+						<a class="sidebar-brand" href="/">
+							<span class="align-middle">PNS CHUN</span>
 						</a>
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/sensors">
-							<i class="align-middle" data-feather="map"></i> <span class="align-middle">Diagrams</span>
-						</a>
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/sensors/chart">
-							<i class="align-middle" data-feather="activity"></i> <span
-								class="align-middle">Charts</span>
-						</a>
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/sensors/workshop-chart">
-							<i class="align-middle" data-feather="activity"></i> <span class="align-middle">Workshop
-								Chart</span>
-						</a>
-					</li>
-					<li class="sidebar-header">
-						Machine
-					</li>
-					<li class="sidebar-item">
-						<a class="sidebar-link" href="/machine/ws2">
-							<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
-								2</span>
-						</a>
-					</li>
-					<li class="sidebar-item">
-						<a class="sidebar-link" href="/machine/ws2-fullscreen">
-							<i class="align-middle" data-feather="server"></i> <span class="align-middle">WS2
-								Fullscreen</span>
-						</a>
-					</li>
-					<li class="sidebar-item">
-						<a class="sidebar-link" href="/machine/machine-dashboard/1">
-							<i class="align-middle" data-feather="server"></i> <span class="align-middle">Machine
-								Dashboard</span>
-						</a>
-					</li>
-					<li class="sidebar-item">
-						<a class="sidebar-link" href="/machine/workshop-dashboard">
-							<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop 2
-								Dashboard</span>
-						</a>
-					</li>
-					<li class="sidebar-item">
-						<a class="sidebar-link" href="/machine/workshop-report">
-							<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
-								2 Report</span>
-						</a>
-					</li>
-					<li class="sidebar-item">
-						<a class="sidebar-link" href="/machine/workshop-heatmap">
-							<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
-								Heatmap</span>
-						</a>
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/machine/sensor-config">
-							<i class="align-middle" data-feather="server"></i> <span class="align-middle">Sensor
-								Config</span>
-						</a>
-					</li>
-					<li class="sidebar-header auth-only">
-						Mes
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/mes" target="_blank">
-							<i class="align-middle" data-feather="grid"></i> <span class="align-middle">MES PNS</span>
-						</a>
-					</li>
-					<li class="sidebar-header auth-only">
-						Camera
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/camera">
-							<i class="align-middle" data-feather="video"></i> <span class="align-middle">Factory</span>
-						</a>
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/camera/workshop1">
-							<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 1</span>
-						</a>
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/camera/workshop2">
-							<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 2</span>
-						</a>
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/camera/workshop3">
-							<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 3</span>
-						</a>
-					</li>
-					<li class="sidebar-item auth-only">
-						<a class="sidebar-link" href="/camera/workshop4">
-							<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 4</span>
-						</a>
-					</li>
-				</ul>
+					{{/ifRole}}
+
+					<ul class="sidebar-nav">
+						{{#ifRole "ADMIN"}}
+							<li class="sidebar-header">
+								ESP32
+							</li>
+							<li class="sidebar-item active">
+								<a class="sidebar-link" href="/">
+									<i class="align-middle" data-feather="sliders"></i> <span
+										class="align-middle">Dashboard</span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/sensors">
+									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Diagrams</span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/sensors/chart">
+									<i class="align-middle" data-feather="activity"></i> <span
+										class="align-middle">Charts</span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/sensors/workshop-chart">
+									<i class="align-middle" data-feather="activity"></i> <span class="align-middle">Workshop
+										Chart</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+						{{#ifRole "ADMIN, USER2"}}
+							<li class="sidebar-header">
+								Machine
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/machine/ws2">
+									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
+										2</span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/machine/ws2-fullscreen">
+									<i class="align-middle" data-feather="server"></i> <span class="align-middle">WS2
+										Fullscreen</span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/machine/machine-dashboard/1">
+									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Machine
+										Dashboard</span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/machine/workshop-dashboard">
+									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop 2
+										Dashboard</span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/machine/workshop-report">
+									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
+										2 Report</span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/machine/workshop-heatmap">
+									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
+										Heatmap</span>
+								</a>
+							</li>
+							<li class="sidebar-item auth-only">
+								<a class="sidebar-link" href="/machine/sensor-config">
+									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Sensor
+										Config</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+						{{#ifRole "ADMIN"}}
+							<li class="sidebar-header">
+								Mes
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/mes" target="_blank">
+									<i class="align-middle" data-feather="grid"></i> <span class="align-middle">MES PNS</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+							<li class="sidebar-header">
+								Camera
+							</li>
+
+						{{#ifRole "ADMIN"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/camera">
+									<i class="align-middle" data-feather="video"></i> <span class="align-middle">Factory</span>
+								</a>
+							</li>
+						{{/ifRole}}
+						
+						{{#ifRole "ADMIN, USER1"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/camera/workshop1">
+									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 1</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+						{{#ifRole "ADMIN, USER2"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/camera/workshop2">
+									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 2</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+						{{#ifRole "ADMIN, USER3"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/camera/workshop3">
+									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 3</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+						{{#ifRole "ADMIN, USER4"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/camera/workshop4">
+									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 4</span>
+								</a>
+							</li>
+						{{/ifRole}}
+					</ul>
+				{{/if}}
 			</div>
 		</nav>
 
@@ -163,161 +192,165 @@
 				</a>
 				<div class="navbar-collapse collapse">
 					<ul class="navbar-nav navbar-align">
-						<li class="nav-item dropdown auth-only">
-							<a class="nav-icon dropdown-toggle" href="#" id="alertsDropdown" data-bs-toggle="dropdown">
-								<div class="position-relative">
-									<i class="align-middle" data-feather="bell"></i>
-									<span class="indicator">4</span>
-								</div>
-							</a>
-							<div class="dropdown-menu dropdown-menu-lg dropdown-menu-end py-0"
-								aria-labelledby="alertsDropdown">
-								<div class="dropdown-menu-header">
-									4 New Notifications
-								</div>
-								<div class="list-group">
-									<a href="#" class="list-group-item">
-										<div class="row g-0 align-items-center">
-											<div class="col-2">
-												<i class="text-danger" data-feather="alert-circle"></i>
-											</div>
-											<div class="col-10">
-												<div class="text-dark">Update completed</div>
-												<div class="text-muted small mt-1">Restart server 12 to complete the
-													update.</div>
-												<div class="text-muted small mt-1">30m ago</div>
-											</div>
-										</div>
-									</a>
-									<a href="#" class="list-group-item">
-										<div class="row g-0 align-items-center">
-											<div class="col-2">
-												<i class="text-warning" data-feather="bell"></i>
-											</div>
-											<div class="col-10">
-												<div class="text-dark">Lorem ipsum</div>
-												<div class="text-muted small mt-1">Aliquam ex eros, imperdiet vulputate
-													hendrerit et.</div>
-												<div class="text-muted small mt-1">2h ago</div>
-											</div>
-										</div>
-									</a>
-									<a href="#" class="list-group-item">
-										<div class="row g-0 align-items-center">
-											<div class="col-2">
-												<i class="text-primary" data-feather="home"></i>
-											</div>
-											<div class="col-10">
-												<div class="text-dark">Login from 192.186.1.8</div>
-												<div class="text-muted small mt-1">5h ago</div>
-											</div>
-										</div>
-									</a>
-									<a href="#" class="list-group-item">
-										<div class="row g-0 align-items-center">
-											<div class="col-2">
-												<i class="text-success" data-feather="user-plus"></i>
-											</div>
-											<div class="col-10">
-												<div class="text-dark">New connection</div>
-												<div class="text-muted small mt-1">Christina accepted your request.
-												</div>
-												<div class="text-muted small mt-1">14h ago</div>
-											</div>
-										</div>
-									</a>
-								</div>
-								<div class="dropdown-menu-footer">
-									<a href="#" class="text-muted">Show all notifications</a>
-								</div>
-							</div>
-						</li>
-						<li class="nav-item dropdown auth-only">
-							<a class="nav-icon dropdown-toggle" href="#" id="messagesDropdown"
-								data-bs-toggle="dropdown">
-								<div class="position-relative">
-									<i class="align-middle" data-feather="message-square"></i>
-								</div>
-							</a>
-							<div class="dropdown-menu dropdown-menu-lg dropdown-menu-end py-0"
-								aria-labelledby="messagesDropdown">
-								<div class="dropdown-menu-header">
+						{{#if user}}
+							<li class="nav-item dropdown">
+								<a class="nav-icon dropdown-toggle" href="#" id="alertsDropdown" data-bs-toggle="dropdown">
 									<div class="position-relative">
-										4 New Messages
+										<i class="align-middle" data-feather="bell"></i>
+										<span class="indicator">4</span>
+									</div>
+								</a>
+								<div class="dropdown-menu dropdown-menu-lg dropdown-menu-end py-0"
+									aria-labelledby="alertsDropdown">
+									<div class="dropdown-menu-header">
+										4 New Notifications
+									</div>
+									<div class="list-group">
+										<a href="#" class="list-group-item">
+											<div class="row g-0 align-items-center">
+												<div class="col-2">
+													<i class="text-danger" data-feather="alert-circle"></i>
+												</div>
+												<div class="col-10">
+													<div class="text-dark">Update completed</div>
+													<div class="text-muted small mt-1">Restart server 12 to complete the
+														update.</div>
+													<div class="text-muted small mt-1">30m ago</div>
+												</div>
+											</div>
+										</a>
+										<a href="#" class="list-group-item">
+											<div class="row g-0 align-items-center">
+												<div class="col-2">
+													<i class="text-warning" data-feather="bell"></i>
+												</div>
+												<div class="col-10">
+													<div class="text-dark">Lorem ipsum</div>
+													<div class="text-muted small mt-1">Aliquam ex eros, imperdiet vulputate
+														hendrerit et.</div>
+													<div class="text-muted small mt-1">2h ago</div>
+												</div>
+											</div>
+										</a>
+										<a href="#" class="list-group-item">
+											<div class="row g-0 align-items-center">
+												<div class="col-2">
+													<i class="text-primary" data-feather="home"></i>
+												</div>
+												<div class="col-10">
+													<div class="text-dark">Login from 192.186.1.8</div>
+													<div class="text-muted small mt-1">5h ago</div>
+												</div>
+											</div>
+										</a>
+										<a href="#" class="list-group-item">
+											<div class="row g-0 align-items-center">
+												<div class="col-2">
+													<i class="text-success" data-feather="user-plus"></i>
+												</div>
+												<div class="col-10">
+													<div class="text-dark">New connection</div>
+													<div class="text-muted small mt-1">Christina accepted your request.
+													</div>
+													<div class="text-muted small mt-1">14h ago</div>
+												</div>
+											</div>
+										</a>
+									</div>
+									<div class="dropdown-menu-footer">
+										<a href="#" class="text-muted">Show all notifications</a>
 									</div>
 								</div>
-								<div class="list-group">
-									<a href="#" class="list-group-item">
-										<div class="row g-0 align-items-center">
-											<div class="col-2">
-												<img src="/img/avatars/avatar-5.jpg"
-													class="avatar img-fluid rounded-circle" alt="Vanessa Tucker">
-											</div>
-											<div class="col-10 ps-2">
-												<div class="text-dark">Vanessa Tucker</div>
-												<div class="text-muted small mt-1">Nam pretium turpis et arcu. Duis arcu
-													tortor.</div>
-												<div class="text-muted small mt-1">15m ago</div>
-											</div>
+							</li>
+							<li class="nav-item dropdown">
+								<a class="nav-icon dropdown-toggle" href="#" id="messagesDropdown"
+									data-bs-toggle="dropdown">
+									<div class="position-relative">
+										<i class="align-middle" data-feather="message-square"></i>
+									</div>
+								</a>
+								<div class="dropdown-menu dropdown-menu-lg dropdown-menu-end py-0"
+									aria-labelledby="messagesDropdown">
+									<div class="dropdown-menu-header">
+										<div class="position-relative">
+											4 New Messages
 										</div>
-									</a>
-									<a href="#" class="list-group-item">
-										<div class="row g-0 align-items-center">
-											<div class="col-2">
-												<img src="/img/avatars/avatar-2.jpg"
-													class="avatar img-fluid rounded-circle" alt="William Harris">
-											</div>
-											<div class="col-10 ps-2">
-												<div class="text-dark">William Harris</div>
-												<div class="text-muted small mt-1">Curabitur ligula sapien euismod
-													vitae.</div>
-												<div class="text-muted small mt-1">2h ago</div>
-											</div>
-										</div>
-									</a>
-									<a href="#" class="list-group-item">
-										<div class="row g-0 align-items-center">
-											<div class="col-2">
-												<img src="/img/avatars/avatar-4.jpg"
-													class="avatar img-fluid rounded-circle" alt="Christina Mason">
-											</div>
-											<div class="col-10 ps-2">
-												<div class="text-dark">Christina Mason</div>
-												<div class="text-muted small mt-1">Pellentesque auctor neque nec urna.
+									</div>
+									<div class="list-group">
+										<a href="#" class="list-group-item">
+											<div class="row g-0 align-items-center">
+												<div class="col-2">
+													<img src="/img/avatars/avatar-5.jpg"
+														class="avatar img-fluid rounded-circle" alt="Vanessa Tucker">
 												</div>
-												<div class="text-muted small mt-1">4h ago</div>
+												<div class="col-10 ps-2">
+													<div class="text-dark">Vanessa Tucker</div>
+													<div class="text-muted small mt-1">Nam pretium turpis et arcu. Duis arcu
+														tortor.</div>
+													<div class="text-muted small mt-1">15m ago</div>
+												</div>
 											</div>
-										</div>
-									</a>
-									<a href="#" class="list-group-item">
-										<div class="row g-0 align-items-center">
-											<div class="col-2">
-												<img src="/img/avatars/avatar-3.jpg"
-													class="avatar img-fluid rounded-circle" alt="Sharon Lessman">
+										</a>
+										<a href="#" class="list-group-item">
+											<div class="row g-0 align-items-center">
+												<div class="col-2">
+													<img src="/img/avatars/avatar-2.jpg"
+														class="avatar img-fluid rounded-circle" alt="William Harris">
+												</div>
+												<div class="col-10 ps-2">
+													<div class="text-dark">William Harris</div>
+													<div class="text-muted small mt-1">Curabitur ligula sapien euismod
+														vitae.</div>
+													<div class="text-muted small mt-1">2h ago</div>
+												</div>
 											</div>
-											<div class="col-10 ps-2">
-												<div class="text-dark">Sharon Lessman</div>
-												<div class="text-muted small mt-1">Aenean tellus metus, bibendum sed,
-													posuere ac, mattis non.</div>
-												<div class="text-muted small mt-1">5h ago</div>
+										</a>
+										<a href="#" class="list-group-item">
+											<div class="row g-0 align-items-center">
+												<div class="col-2">
+													<img src="/img/avatars/avatar-4.jpg"
+														class="avatar img-fluid rounded-circle" alt="Christina Mason">
+												</div>
+												<div class="col-10 ps-2">
+													<div class="text-dark">Christina Mason</div>
+													<div class="text-muted small mt-1">Pellentesque auctor neque nec urna.
+													</div>
+													<div class="text-muted small mt-1">4h ago</div>
+												</div>
 											</div>
-										</div>
-									</a>
+										</a>
+										<a href="#" class="list-group-item">
+											<div class="row g-0 align-items-center">
+												<div class="col-2">
+													<img src="/img/avatars/avatar-3.jpg"
+														class="avatar img-fluid rounded-circle" alt="Sharon Lessman">
+												</div>
+												<div class="col-10 ps-2">
+													<div class="text-dark">Sharon Lessman</div>
+													<div class="text-muted small mt-1">Aenean tellus metus, bibendum sed,
+														posuere ac, mattis non.</div>
+													<div class="text-muted small mt-1">5h ago</div>
+												</div>
+											</div>
+										</a>
+									</div>
+									<div class="dropdown-menu-footer">
+										<a href="#" class="text-muted">Show all messages</a>
+									</div>
 								</div>
-								<div class="dropdown-menu-footer">
-									<a href="#" class="text-muted">Show all messages</a>
-								</div>
-							</div>
-						</li>
-						<li class="nav-item auth-only">
-							<a class="nav-link d-none d-sm-inline-block" href="/account/profile">
-								<img src="/img/avatars/avatar.jpg" class="avatar img-fluid rounded me-1"
-									alt="avatar" /> <span class="text-dark">Admin</span>
-							</a>
-						</li>
-						<li class="nav-item dropdown">
-							<button type="button" class="btn btn-outline-danger" id="login" style="display: none;">Log in</button>
-						</li>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link d-none d-sm-inline-block" href="/account/profile">
+									<img src="/img/avatars/avatar.jpg" class="avatar img-fluid rounded me-1" alt="avatar" /> 
+									<span class="text-dark">{{user.display_name}}</span>
+								</a>
+							</li>
+						{{else}}
+							<li class="nav-item">
+								<button type="button" class="btn btn-outline-danger" id="login" style="display: none;">Log in</button> 
+								<!-- <a href="/account/login" class="btn btn-primary">Log In</a> -->
+							</li>
+						{{/if}}
 					</ul>
 				</div>
 			</nav>
@@ -377,15 +410,6 @@
 		document.getElementById("login").addEventListener("click", () => {
 			window.location.href = "/account/login";
 		});
-	</script>
-	<script>
-		window.onload = function () {
-			const token = localStorage.getItem("pnsmrotoken");
-			if (!token) {
-				document.querySelectorAll('.auth-only').forEach(el => el.style.display = 'none');
-				document.getElementById('login').style.display = 'inline-block';
-			}
-		};
 	</script>
 </body>
 

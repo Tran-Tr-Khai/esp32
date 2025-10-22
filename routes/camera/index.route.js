@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { authenticate, authenticateWebSocket } from '../../middlewares/middleware.js';
+import { authenticate, authorize, authenticateWebSocket } from '../../middlewares/middleware.js';
 import dotenv from 'dotenv';
 import ping from 'ping';
 
@@ -12,25 +12,37 @@ const RTSP_PASS = encodeURIComponent(process.env.RTSP_PASS); // encode special c
 
 export default function cameraRouter({ proxy, scriptUrl }) {
     var router = express.Router();
+
+    router.use((req, res, next) => {
+        // This middleware only targets GET requests, which are used for rendering pages.
+        // It will ignore your POST and WebSocket endpoints.
+        if (req.method === 'GET') {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+        }
+        next();
+    });
+    
     const activeStreams = new Map(); // Store active FFmpeg processes
 
-    router.get('/', authenticate, (req, res, next) => {
+    router.get('/', authenticate, authorize(['ADMIN']), (req, res, next) => {
         res.render('camera');
     });
 
-    router.get('/workshop1', authenticate, (req, res, next) => {
+    router.get('/workshop1', authenticate, authorize(['ADMIN', 'USER1']), (req, res, next) => {
         res.render('camera/workshop1.hbs');
     });
 
-    router.get('/workshop2', authenticate, (req, res, next) => {
+    router.get('/workshop2', authenticate, authorize(['ADMIN', 'USER2']), (req, res, next) => {
         res.render('camera/workshop2.hbs');
     });
 
-    router.get('/workshop3', authenticate, (req, res, next) => {
+    router.get('/workshop3', authenticate, authorize(['ADMIN', 'USER3']), (req, res, next) => {
         res.render('camera/workshop3.hbs');
     });
 
-    router.get('/workshop4', authenticate, (req, res, next) => {
+    router.get('/workshop4', authenticate, authorize(['ADMIN', 'USER4']), (req, res, next) => {
         res.render('camera/workshop4.hbs');
     });
 

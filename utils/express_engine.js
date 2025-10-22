@@ -28,6 +28,16 @@ export const expressEngine = engine({
             const hours = Math.floor(decimalHours);
             const minutes = Math.round((decimalHours - hours) * 60);
             return `${hours}:${minutes.toString().padStart(2, '0')}`;
-        }
+        }, 
+        ifRole: function (allowedRoles, options) { 
+            const roles = allowedRoles.split(',').map(role => role.trim());
+            const userRole = options.data.root.user ? options.data.root.user.role : null;
+
+            if (userRole && roles.includes(userRole)) {
+                return options.fn(this);
+            }
+            return options.inverse(this);
+        }, 
+        json: (context) => JSON.stringify(context, null, 2)
     }
 });

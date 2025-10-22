@@ -4,6 +4,16 @@ import { getDataByDate, getDataChartByDate, getDataChartForWorkshop, getLastData
 import { authenticate } from '../../middlewares/middleware.js';
 import { convertDateFormat, createWorkBookSensorData, createWorkBookWorkshopData, formatTimestamp, formatTimeToDate, formatToTime, sendResponseExcelDownload } from '../../utils/helpers.js';
 
+router.use((req, res, next) => {
+    // Tắt cache cho tất cả các request GET không phải là API
+    if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+    }
+    next(); // Chuyển request đến handler tiếp theo
+});
+
 // trang chu
 router.get('/', authenticate, (req, res, next) => {
     res.render('sensors');

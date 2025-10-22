@@ -14,6 +14,18 @@ const WEATHER_KEY = process.env.WEATHER_KEY;
 const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY;
 const ACCUWEATHER_KEY = process.env.ACCUWEATHER_KEY;
 
+router.use((req, res, next) => {
+    // Middleware này sẽ chạy cho tất cả các route trong file này.
+    // Chúng ta chỉ tắt cache cho các trang HTML (không phải API).
+    if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+    }
+    next(); // Chuyển tiếp request đến handler của route
+});
+
+
 // trang chu
 router.get('/', authenticate, async (req, res, next) => {
     try {

@@ -7,11 +7,19 @@
 
 .status-running {
     background-color: green;
-    animation: fadePulse 4.5s infinite ease-in-out;
+    animation: fadePulse 4.5s infinite ease-in-out; 
+}
+
+.status-running-rp {
+    background-color: green;
 }
 
 .status-stopped {
     background-color: red;
+}
+
+.status-stopped-rp {
+    background-color: #bb2124;
 }
 
 .status-disconnected {
@@ -21,6 +29,10 @@
 
 .status-changeover {
     background-color: orange;
+}
+
+.status-changeover-rp {
+    background-color: #f0ad4e;
 }
 
 @keyframes fadePulse {
@@ -98,7 +110,7 @@
     border-width: 2px;
     border-color: #EF7722;
     border-radius: 8px;
-    height: 800px;
+    height: 500px; 
     padding: 20px;
 }
 
@@ -117,7 +129,45 @@
 
 .machine-side-panel .value-total {
     font-weight: bold;
-    font-size: 48px;
+    font-size: 64px;
     text-align: center;
     margin-top: 20px;
+}
+#total-running {
+    display: none;
+}
+
+.status-summary {
+  display: flex; 
+  justify-content: space-around; 
+  margin-bottom: 1rem; 
+}
+
+.status-item {
+    padding: 10px 20px;
+    border-radius: 8px; /* Bo góc */
+    color: #fff; /* Màu chữ trắng */
+    min-width: 150px; /* Đặt chiều rộng tối thiểu để các thẻ đều nhau */
+    /*box-shadow: 0 4px 8px rgba(0,0,0,0.1); /* Thêm bóng đổ nhẹ */
+}
+
+.status-item .title {
+    font-weight: bold;
+    font-size: 1.1rem; /* Cỡ chữ to hơn một chút */
+}
+
+.status-item .value {
+    font-size: 1.5rem; /* Cỡ chữ số đếm to rõ */
+    font-weight: 600;
+}
+
+.status-summary .title {
+  font-weight: bold;
+  font-size: 1.2rem; 
+}
+
+/* In đậm chữ cho các số đếm "0", "0" */
+.status-summary .value {
+  font-weight: bold;
+  font-size: 1.8rem; /* Tùy chọn: Làm cho số to hơn một chút cho dễ nhìn */
 }
