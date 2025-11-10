@@ -6,20 +6,17 @@
 }
 
 .status-running {
+    border: green 3px solid;
     background-color: green;
     animation: fadePulse 4.5s infinite ease-in-out; 
-}
-
-.status-running-rp {
-    background-color: green;
 }
 
 .status-stopped {
     background-color: red;
 }
 
-.status-stopped-rp {
-    background-color: #bb2124;
+.status-changeover {
+    background-color: orange;
 }
 
 .status-disconnected {
@@ -27,13 +24,27 @@
     opacity: 0.3;
 }
 
-.status-changeover {
-    background-color: orange;
+.rp-running {
+    border: green 3px solid;
+    background-color: green;
 }
 
-.status-changeover-rp {
-    background-color: #f0ad4e;
+.rp-stopped {
+    border: #bb2124 3px solid;
+    background-color: #bb2124; 
 }
+
+.rp-changeover {
+    border: #f0ad4e 3px solid;
+    background-color: #f0ad4e; 
+}
+
+
+.rp-disconnected {
+    border: grey 3px solid;
+    background-color: grey;
+}
+
 
 @keyframes fadePulse {
     0%, 100% {
@@ -110,8 +121,9 @@
     border-width: 2px;
     border-color: #EF7722;
     border-radius: 8px;
-    height: 500px; 
+    height: 300px; 
     padding: 20px;
+    text-align: center;
 }
 
 .machine-side-panel .title {
@@ -133,6 +145,15 @@
     text-align: center;
     margin-top: 20px;
 }
+
+.machine-side-panel .view-detail {
+    font-size: 0.9rem;
+    color: #205992;
+    cursor: pointer;
+    box-shadow: 0 2px #205992;
+    text-decoration: underline;
+}
+
 #total-running {
     display: none;
 }
@@ -144,11 +165,11 @@
 }
 
 .status-item {
-    padding: 10px 20px;
-    border-radius: 8px; /* Bo góc */
-    color: #fff; /* Màu chữ trắng */
-    min-width: 150px; /* Đặt chiều rộng tối thiểu để các thẻ đều nhau */
-    /*box-shadow: 0 4px 8px rgba(0,0,0,0.1); /* Thêm bóng đổ nhẹ */
+    text-align: center; 
+    border-radius: 8px;
+    width: 150px;
+    margin: 5px 5px;
+    color: #ffffff
 }
 
 .status-item .title {
@@ -170,4 +191,25 @@
 .status-summary .value {
   font-weight: bold;
   font-size: 1.8rem; /* Tùy chọn: Làm cho số to hơn một chút cho dễ nhìn */
+}
+
+tr.collapse-row td {
+    background-color: #f8f9fa; 
+    padding: 1rem 1.5rem !important;
+    border-bottom: 2px solid #dee2e6 !important; 
+}
+
+.machine-badge {
+    display: inline-block;
+    padding: 0.35em 0.65em;
+    font-size: .85em; 
+    font-weight: 600;
+    line-height: 1;
+    color: #fff;
+    background-color: #6c757d; /* Màu xám */
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: baseline;
+    border-radius: 0.375rem; /* Bo tròn góc */
+    margin: 2px;
 }

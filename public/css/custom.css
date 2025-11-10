@@ -115,11 +115,11 @@
     height: 100%;
 }
 .modal-body {
-    display: flex;
+    display: block;
     justify-content: center;
     align-items: center;
-    height: 80vh; /* Take most of the modal height */
-    padding: 0; /* Remove padding for full width/height */
+    height: 80vh; 
+    padding: 0; 
 }
 #canvas-camera {
     width: 100%;

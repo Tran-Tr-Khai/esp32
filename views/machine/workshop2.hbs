@@ -23,23 +23,34 @@
                         <span>Changeover</span>
                         <div class="legend-box-filter changeover"></div>
                     </label>
+                    <label class="form-check form-check-inline px-3">
+                        <input class="form-check-input" type="radio" name="statusFilter" value="changeover">
+                        <span>Disconnected</span>
+                        <div class="legend-box-filter disconnected"></div>
+                    </label>
                 </div>
                 <div class="overview-panel mb-4 p-3 bg-light rounded border shadow-sm"> 
-                    <div class="status-summary d-flex justify-content-around text-center mb-3">
-                        <div class="status-item status-running-rp">
+                    <div class="status-summary d-flex justify-content-around flex-wrap text-center mb-3">
+                        <div class="status-item rp-running">
                             <div class="title">Running</div>
                             <div class="value" id="running-count">0</div>
                         </div>
                         
-                        <div class="status-item status-stopped-rp">
+                        <div class="status-item rp-stopped">
                             <div class="title">Stopped</div>
                             <div class="value" id="stopped-count">0</div>
                         </div>
                         
-                        <div class="status-item status-changeover-rp">
-                            <div class="title">Change Over</div>
+                        <div class="status-item rp-changeover">
+                            <div class="title">ChangeOver</div>
                             <div class="value" id="changeover-count">0</div>
                         </div>
+
+                        <div class="status-item rp-disconnected">
+                            <div class="title">Disconnected</div>
+                            <div class="value" id="disconnected-count">0</div>
+                        </div>
+
                     </div> 
                     <div class="row g-2 mt-4" id="machineGrid"></div> 
                 </div>
@@ -59,7 +70,7 @@
                         <input type="text" id="history-exclude-date" class="form-control" placeholder="Except Date">
                     </div>                    
                     <div class="col-12 d-flex justify-content-end">
-                        <div class="d-flex gap-2">
+                        <div class="d-grid d-md-flex">
                             <button class="btn btn-primary" type="button" id="history-search-btn">
                                 <i class="bi bi-search"></i> Search
                             </button>
@@ -75,6 +86,9 @@
                     </div>
                     <div class="value-total" id="total-running">0 hours</div>
                     <div class="value-total" id="total-percent">0%</div>
+                    <a href="#" class="view-detail mt-2" data-bs-toggle="modal" data-bs-target="#performanceDetailModal" style="text-decoration: none;">
+                        View Details Report
+                    </a>
                 </div>
             </div>
         </div>
@@ -215,6 +229,53 @@
         </div>
     </div>
 </main>
+<div class="modal fade" id="performanceDetailModal" tabindex="-1" aria-labelledby="performanceDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="performanceDetailModalLabel">Running Performance Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3 p-3 bg-light rounded border small">
+                    <strong>From:</strong> <span id="perf-modal-from-date" class="me-3"></span>
+                    <strong>To:</strong> <span id="perf-modal-to-date" class="me-3"></span>
+                    <strong>Excluded:</strong> <span id="perf-modal-exclude-date"></span>
+                </div>
+                
+                <div class="table-responsive rounded">
+                    <table class="table table-striped table-hover table-bordered small">
+                        <thead class="text-center" style="position: sticky; top: 0;">
+                            <tr>
+                                <th>Date</th>
+                                <th>Running %</th>
+                                <th>Running (hrs)</th>
+                                <th>Stopped (hrs)</th>
+                                <th>Changeover (hrs)</th>
+                                <th>Low Perf. Count (<80%)
+                                    <i class="bi bi-question-circle-fill ms-1" 
+                                        style="cursor: help;"
+                                        data-bs-toggle="tooltip" 
+                                        data-bs-placement="top" 
+                                        data-bs-title="Counts low-performing machines. For past dates: machines below 80% efficiency. For today: machines running 10% below the workshop's real-time average.">
+                                    </i>
+                                </th>
+                                <th>Machine List</th> </tr>
+                        </thead>
+                        <tbody id="performance-details-table-body">
+                            <tr>
+                                <td colspan="7" class="text-center">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 <!-- Tooltip element -->
 <div id="custom-tooltip" style="z-index: 9999;"></div>
 <script src="/js/machine_utils.js"></script>
@@ -244,6 +305,8 @@
 
     let machines = generateMachines();
     let time_server = null;
+    let last_low_performing_machines = new Set(); 
+    let last_overview_data = [];
 
     function getStatusDisplay(status, update_time) {
         if (!time_server || !update_time) return 'status-disconnected';
@@ -263,6 +326,7 @@
         let runningElement = document.getElementById("running-count");
         let stoppedElement = document.getElementById("stopped-count");
         let changeoverElement = document.getElementById("changeover-count");
+        let disconnectedElement = document.getElementById("disconnected-count"); 
 
         if(runningElement) {
             runningElement.innerHTML = running_count.toString();
@@ -273,6 +337,10 @@
         if(changeoverElement) {
             changeoverElement.innerHTML = changeover_count.toString();
         }
+        if(changeoverElement) {
+            let disconnected_count = machines.length - (running_count + stopped_count + changeover_count);
+            disconnectedElement.innerHTML = disconnected_count.toString();
+        }     
     }
 
     const grid = document.getElementById('machineGrid');
@@ -425,9 +493,10 @@
             dataType: "json",
             success: function (response) {
                 console.log("loadOverView data:", response.data);
+                last_overview_data = response.data || [];
                 let percent_running = 0, running_hours = 0;
                 
-                const lowPerformingMachines = new Set();
+                last_low_performing_machines.clear();
                 
                 if (response.data && response.data.length > 0) {
                     running_hours = response.data.reduce((total, day) => total + day.running_hours, 0);
@@ -439,7 +508,7 @@
                         if (day.low_performing_list_80 && day.low_performing_list_80.length > 0) {
                             const machines = day.low_performing_list_80.split(', ');
                             machines.forEach(id => {
-                                lowPerformingMachines.add(id);
+                                last_low_performing_machines.add(id);
                             });
                         }
                     });
@@ -734,22 +803,16 @@ Changeover: ${changeover}%`;
             todayHighlight: true,
             multidate: true, 
             multidateSeparator: ",",
-    
+            
             startDate: initialStartDate,
             endDate: initialEndDate
         };
 
-        // Khởi tạo ô exclude với tùy chọn riêng
         $('#history-exclude-date').datepicker(excludePickerOptions);
 
-        // --- BƯỚC 2: THÊM LIÊN KẾT ĐỘNG ---
         
-        // Khi thay đổi 'from-date', cập nhật 'startDate' của 'exclude-date'
         $('#history-from-date').on('changeDate', function(e) {
-            // e.date là đối tượng Date mới được chọn
-            $('#history-exclude-date').datepicker('setStartDate', e.date);
-            
-            // (Tùy chọn) Xóa các ngày exclude đã chọn nếu chúng nằm ngoài phạm vi mới
+            $('#history-exclude-date').datepicker('setStartDate', e.date);          
             const currentExcludeDates = $('#history-exclude-date').datepicker('getDates');
             const validDates = currentExcludeDates.filter(date => date >= e.date);
             $('#history-exclude-date').datepicker('setDates', validDates);
@@ -759,14 +822,12 @@ Changeover: ${changeover}%`;
         $('#history-to-date').on('changeDate', function(e) {
             $('#history-exclude-date').datepicker('setEndDate', e.date);
             
-            // (Tùy chọn) Xóa các ngày exclude đã chọn nếu chúng nằm ngoài phạm vi mới
             const currentExcludeDates = $('#history-exclude-date').datepicker('getDates');
             const validDates = currentExcludeDates.filter(date => date <= e.date);
             $('#history-exclude-date').datepicker('setDates', validDates);
         });
 
 
-        // 2. Xử lý sự kiện cho nút "Search" (Giữ nguyên)
         $('#history-search-btn').on('click', function() {
             const fromDate = $('#history-from-date').val();
             const toDate = $('#history-to-date').val();
@@ -780,7 +841,6 @@ Changeover: ${changeover}%`;
             }
         });
 
-        // --- BƯỚC 3: CẬP NHẬT NÚT RESET ---
         $('#reset-to-today-btn').on('click', function() {
             const today = new Date();
             
@@ -797,4 +857,106 @@ Changeover: ${changeover}%`;
             loadOverView(); 
         });
     });
+
+
+    const performanceModal = document.getElementById('performanceDetailModal');
+    if (performanceModal) {
+        performanceModal.addEventListener('show.bs.modal', function() {
+            // get today
+            function getTodayFormatted(date) {
+                const today = new Date();
+                const dd = String(today.getDate()).padStart(2, '0');
+                const mm = String(today.getMonth() + 1).padStart(2, '0'); // Tháng 1 là 0!
+                const yyyy = today.getFullYear();
+                return dd + '/' + mm + '/' + yyyy;
+            }
+            todayStr = getTodayFormatted();
+            
+            const fromDate = $('#history-from-date').val() || todayStr;
+            const toDate = $('#history-to-date').val() || todayStr;
+            const excludeDate = $('#history-exclude-date').val() || "None";
+            
+            $('#perf-modal-from-date').text(fromDate);
+            $('#perf-modal-to-date').text(toDate);
+            $('#perf-modal-exclude-date').text(excludeDate);
+
+            const tableBody = document.getElementById('performance-details-table-body');
+            tableBody.innerHTML = ''; // Xóa nội dung cũ
+
+            if (last_overview_data && last_overview_data.length > 0) {
+                
+                // 5. TẠO BẢNG (Logic mới)
+                last_overview_data.forEach((day, index) => {
+                    
+                    const row = tableBody.insertRow();
+                    const collapseId = `machine-list-${index}`; 
+                    
+                    const dateObj = new Date(day.date);
+                    const formattedDate = `${String(dateObj.getDate()).padStart(2, '0')}/${String(dateObj.getMonth() + 1).padStart(2, '0')}/${dateObj.getFullYear()}`;
+
+                    const percentClass = day.percent_running < 80 ? 'text-danger fw-bold' : 'text-success';
+                    const percentBadge = `<span class="badge ${day.percent_running < 80 ? 'bg-danger' : 'bg-success'}">${parseFloat(day.percent_running).toFixed(2)}%</span>`;
+
+                    let machineButton = '';
+                    if (day.low_performance_count_80 > 0) {
+                        machineButton = `
+                            <button class="btn btn-sm btn-outline-danger" 
+                                    type="button" 
+                                    data-bs-toggle="collapse" 
+                                    data-bs-target="#${collapseId}" 
+                                    aria-expanded="false" 
+                                    aria-controls="${collapseId}">
+                                ${day.low_performance_count_80} Machines
+                            </button>
+                        `;
+                    } else {
+                        machineButton = `<span class="text-muted">None</span>`;
+                    }
+
+                    row.innerHTML = `
+                        <td class="text-center align-middle">${formattedDate}</td>
+                        <td class="text-center align-middle ${percentClass}">${percentBadge}</td>
+                        <td class="text-center align-middle">${parseFloat(day.running_hours).toFixed(2)}</td>
+                        <td class="text-center align-middle">${parseFloat(day.stopped_hours).toFixed(2)}</td>
+                        <td class="text-center align-middle">${parseFloat(day.changeover_hours).toFixed(2)}</td>
+                        <td class="text-center align-middle">${day.low_performance_count_80}</td>
+                        <td class="text-center align-middle">${machineButton}</td>
+                    `;
+
+                    if (day.low_performance_count_80 > 0) {
+                        const collapseRow = tableBody.insertRow();
+                        collapseRow.id = collapseId;
+                        collapseRow.className = 'collapse collapse-row'; // Thêm class 'collapse' để ẩn
+
+                        const machines = (day.low_performing_list_80 || "").split(',');
+                        const badgesHTML = machines
+                            .map(m => m.trim())
+                            .filter(m => m)
+                            .map(m => `<span class="machine-badge">#${m}</span>`)
+                            .join(' ');
+
+                        const cell = collapseRow.insertCell();
+                        cell.colSpan = 7; 
+                        cell.innerHTML = `
+                            <strong>Low Performing Machines:</strong><br>
+                            ${badgesHTML || 'No list provided.'}
+                        `;
+                    }
+                });
+
+            } else {
+                tableBody.innerHTML = '<tr><td colspan="7" class="text-center">No details found for this period.</td></tr>';
+            }
+            
+            const tooltipTriggerList = [].slice.call(performanceModal.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {    
+                const existingTooltip = bootstrap.Tooltip.getInstance(tooltipTriggerEl);
+                if (existingTooltip) {
+                    existingTooltip.dispose();
+                }
+                
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+            });      
+        });
+    }
 </script>
