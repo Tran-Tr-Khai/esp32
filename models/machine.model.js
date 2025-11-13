@@ -523,7 +523,7 @@ MachineDailyActivity AS (
         SUM(CASE WHEN status = 'stopped' THEN duration_seconds ELSE 0 END) AS stopped_seconds
         --SUM(duration_seconds) AS total_duration_seconds
     FROM FilteredStatus
-	WHERE machine_id <= 135
+	WHERE machine_id <= 180
     GROUP BY [date], machine_id
 ),
 

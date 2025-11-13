@@ -226,3 +226,75 @@
         height: 20px;
     }
 }
+
+/* Collapsible Sidebar Menu Styles */
+.sidebar-link.has-submenu {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	cursor: pointer !important;
+	text-decoration: none;
+}
+
+.sidebar-link.has-submenu:hover {
+	text-decoration: none;
+}.sidebar-link.has-submenu .chevron-icon {
+	transition: transform 0.3s ease;
+	width: 16px;
+	height: 16px;
+}
+
+.sidebar-link.has-submenu:not(.collapsed) .chevron-icon {
+	transform: rotate(180deg);
+}
+
+.sidebar-link.has-submenu[aria-expanded="true"] .chevron-icon {
+	transform: rotate(180deg);
+}
+
+.sidebar-submenu {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out;
+}
+
+.sidebar-submenu.show {
+    max-height: 1000px;
+    opacity: 1;
+}
+
+.sidebar-submenu .sidebar-item {
+    padding: 0;
+}
+
+.sidebar-submenu .sidebar-link {
+    padding-left: 3.5rem;
+    font-size: 0.9rem;
+    color: #6c757d;
+    transition: all 0.2s ease;
+}
+
+.sidebar-submenu .sidebar-link:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    color: #495057;
+}
+
+.sidebar-submenu .sidebar-item.active .sidebar-link {
+    color: #3b7ddd;
+    font-weight: 600;
+    background-color: rgba(59, 125, 221, 0.1);
+}
+
+/* Improve parent item styling */
+.sidebar-item > .sidebar-link.has-submenu {
+    font-weight: 500;
+}
+
+.sidebar-item.active > .sidebar-link.has-submenu {
+    color: #3b7ddd;
+    background-color: rgba(59, 125, 221, 0.1);
+}

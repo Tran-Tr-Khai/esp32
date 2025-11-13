@@ -9,6 +9,7 @@ import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
+import powermeterRoute from './routes/powermeter/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 
@@ -53,6 +54,7 @@ app.use('/sensors', sensorsRoute);
 app.use('/camera', cameraRoute({proxy, scriptUrl}));
 app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
+app.use('/powermeter', powermeterRoute);
 app.get('/mes', (req, res) => {
     res.render('mes', { layout: false });
 });

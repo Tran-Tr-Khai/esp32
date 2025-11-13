@@ -11,7 +11,7 @@
 		content="adminkit, bootstrap, bootstrap 5, admin, dashboard, template, responsive, css, sass, html, theme, front-end, ui kit, web">
 
 	<link rel="preconnect" href="https://fonts.gstatic.com">
-	<link rel="shortcut icon" href="/img/icons/icon-48x48.png" />
+	<link rel="shortcut icon" href="/img/icons/image_48x48.png" />
 
 	<link rel="canonical" href="https://demo-basic.adminkit.io/" />
 
@@ -50,136 +50,150 @@
 
 					<ul class="sidebar-nav">
 						{{#ifRole "ADMIN"}}
-							<li class="sidebar-header">
-								ESP32
-							</li>
-							<li class="sidebar-item active">
-								<a class="sidebar-link" href="/">
-									<i class="align-middle" data-feather="sliders"></i> <span
-										class="align-middle">Dashboard</span>
-								</a>
-							</li>
 							<li class="sidebar-item">
-								<a class="sidebar-link" href="/sensors">
-									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Diagrams</span>
+								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="esp32-submenu" aria-expanded="false">
+									<i class="align-middle" data-feather="sliders"></i> 
+									<span class="align-middle">ESP32</span>
+									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
 								</a>
-							</li>
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/sensors/chart">
-									<i class="align-middle" data-feather="activity"></i> <span
-										class="align-middle">Charts</span>
-								</a>
-							</li>
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/sensors/workshop-chart">
-									<i class="align-middle" data-feather="activity"></i> <span class="align-middle">Workshop
-										Chart</span>
-								</a>
+								<ul id="esp32-submenu" class="sidebar-submenu">
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/">
+											<span class="align-middle">Dashboard</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/sensors">
+											<span class="align-middle">Diagrams</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/sensors/chart">
+											<span class="align-middle">Charts</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/sensors/workshop-chart">
+											<span class="align-middle">Workshop Chart</span>
+										</a>
+									</li>
+								</ul>
 							</li>
 						{{/ifRole}}
 
 						{{#ifRole "ADMIN, USER2"}}
-							<li class="sidebar-header">
-								Machine
-							</li>
 							<li class="sidebar-item">
-								<a class="sidebar-link" href="/machine/ws2">
-									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
-										2</span>
+								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="machine-submenu" aria-expanded="false">
+									<i class="align-middle" data-feather="server"></i> 
+									<span class="align-middle">Machine</span>
+									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
 								</a>
-							</li>
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/machine/ws2-fullscreen">
-									<i class="align-middle" data-feather="server"></i> <span class="align-middle">WS2
-										Fullscreen</span>
-								</a>
-							</li>
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/machine/machine-dashboard/1">
-									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Machine
-										Dashboard</span>
-								</a>
-							</li>
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/machine/workshop-dashboard">
-									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop 2
-										Dashboard</span>
-								</a>
-							</li>
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/machine/workshop-report">
-									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
-										2 Report</span>
-								</a>
-							</li>
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/machine/workshop-heatmap">
-									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Workshop
-										Heatmap</span>
-								</a>
-							</li>
-							<li class="sidebar-item auth-only">
-								<a class="sidebar-link" href="/machine/sensor-config">
-									<i class="align-middle" data-feather="server"></i> <span class="align-middle">Sensor
-										Config</span>
-								</a>
+								<ul id="machine-submenu" class="sidebar-submenu">
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/machine/ws2">
+											<span class="align-middle">Workshop 2</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/machine/ws2-fullscreen">
+											<span class="align-middle">WS2 Fullscreen</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/machine/machine-dashboard/1">
+											<span class="align-middle">Machine Dashboard</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/machine/workshop-dashboard">
+											<span class="align-middle">Workshop 2 Dashboard</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/machine/workshop-report">
+											<span class="align-middle">Workshop 2 Report</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/machine/workshop-heatmap">
+											<span class="align-middle">Workshop Heatmap</span>
+										</a>
+									</li>
+									<li class="sidebar-item auth-only">
+										<a class="sidebar-link" href="/machine/sensor-config">
+											<span class="align-middle">Sensor Config</span>
+										</a>
+									</li>
+								</ul>
 							</li>
 						{{/ifRole}}
 
 						{{#ifRole "ADMIN"}}
-							<li class="sidebar-header">
-								Mes
-							</li>
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/mes" target="_blank">
-									<i class="align-middle" data-feather="grid"></i> <span class="align-middle">MES PNS</span>
+									<i class="align-middle" data-feather="grid"></i> 
+									<span class="align-middle">MES PNS</span>
 								</a>
 							</li>
 						{{/ifRole}}
-
-							<li class="sidebar-header">
-								Camera
-							</li>
 
 						{{#ifRole "ADMIN"}}
 							<li class="sidebar-item">
-								<a class="sidebar-link" href="/camera">
-									<i class="align-middle" data-feather="video"></i> <span class="align-middle">Factory</span>
-								</a>
-							</li>
-						{{/ifRole}}
-						
-						{{#ifRole "ADMIN, USER1"}}
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/camera/workshop1">
-									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 1</span>
+								<a class="sidebar-link" href="/powermeter">
+									<i class="align-middle" data-feather="zap"></i> 
+									<span class="align-middle">Power Meter</span>
 								</a>
 							</li>
 						{{/ifRole}}
 
-						{{#ifRole "ADMIN, USER2"}}
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/camera/workshop2">
-									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 2</span>
-								</a>
-							</li>
-						{{/ifRole}}
+						<li class="sidebar-item">
+							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="camera-submenu" aria-expanded="false">
+								<i class="align-middle" data-feather="video"></i> 
+								<span class="align-middle">Camera</span>
+								<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
+							</a>
+							<ul id="camera-submenu" class="sidebar-submenu">
+								{{#ifRole "ADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera">
+											<span class="align-middle">Factory</span>
+										</a>
+									</li>
+								{{/ifRole}}
+								
+								{{#ifRole "ADMIN, USER1"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop1">
+											<span class="align-middle">Workshop 1</span>
+										</a>
+									</li>
+								{{/ifRole}}
 
-						{{#ifRole "ADMIN, USER3"}}
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/camera/workshop3">
-									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 3</span>
-								</a>
-							</li>
-						{{/ifRole}}
+								{{#ifRole "ADMIN, USER2"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop2">
+											<span class="align-middle">Workshop 2</span>
+										</a>
+									</li>
+								{{/ifRole}}
 
-						{{#ifRole "ADMIN, USER4"}}
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/camera/workshop4">
-									<i class="align-middle" data-feather="map"></i> <span class="align-middle">Workshop 4</span>
-								</a>
-							</li>
-						{{/ifRole}}
+								{{#ifRole "ADMIN, USER3"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop3">
+											<span class="align-middle">Workshop 3</span>
+										</a>
+									</li>
+								{{/ifRole}}
+
+								{{#ifRole "ADMIN, USER4"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop4">
+											<span class="align-middle">Workshop 4</span>
+										</a>
+									</li>
+								{{/ifRole}}
+							</ul>
+						</li>
 					</ul>
 				{{/if}}
 			</div>
@@ -393,16 +407,82 @@
 	<script src="/js/app.js"></script>
 	<script>
 		document.addEventListener("DOMContentLoaded", function () {
-			const sidebarItems = document.querySelectorAll(".sidebar-item");
+			const currentPath = window.location.pathname;
 
-			sidebarItems.forEach(item => {
-				const link = item.querySelector("a.sidebar-link");
-				if (link && link.getAttribute("href") === window.location.pathname) {
-					// Loại bỏ "active" khỏi tất cả các item
-					sidebarItems.forEach(i => i.classList.remove("active"));
-					// Gán "active" cho item trùng href với location.pathname
-					item.classList.add("active");
+			// Handle active state for menu items
+			const allSidebarItems = document.querySelectorAll(".sidebar-item");
+			allSidebarItems.forEach(item => item.classList.remove("active"));
+
+			// Check submenu items first
+			const submenuLinks = document.querySelectorAll(".sidebar-submenu .sidebar-link");
+			let foundActive = false;
+			submenuLinks.forEach(link => {
+				if (link.getAttribute("href") === currentPath) {
+					foundActive = true;
+					const submenu = link.closest(".sidebar-submenu");
+					const parentItem = submenu.previousElementSibling.closest(".sidebar-item");
+					const submenuItem = link.closest(".sidebar-item");
+					
+					// Mark submenu item as active
+					submenuItem.classList.add("active");
+					
+					// Mark parent item as active
+					parentItem.classList.add("active");
+					
+					// Expand the submenu
+					submenu.classList.add("show");
+					
+					// Update parent link
+					const parentLink = parentItem.querySelector(".sidebar-link.has-submenu");
+					if (parentLink) {
+						parentLink.classList.remove("collapsed");
+						parentLink.setAttribute("aria-expanded", "true");
+					}
 				}
+			});
+
+			// Handle top-level menu items (without submenu)
+			if (!foundActive) {
+				const topLevelLinks = document.querySelectorAll(".sidebar-item > .sidebar-link:not(.has-submenu)");
+				topLevelLinks.forEach(link => {
+					if (link.getAttribute("href") === currentPath) {
+						link.closest(".sidebar-item").classList.add("active");
+					}
+				});
+			}
+
+			// Manual toggle for submenu items
+			const menuToggles = document.querySelectorAll(".sidebar-link.has-submenu");
+			menuToggles.forEach(toggle => {
+				toggle.addEventListener("click", function(e) {
+					e.preventDefault();
+					e.stopPropagation();
+					
+					const targetId = this.getAttribute("data-target");
+					const submenu = document.getElementById(targetId);
+					
+					if (!submenu) {
+						console.error("Submenu not found:", targetId);
+						return;
+					}
+					
+					const isExpanded = submenu.classList.contains("show");
+					
+					console.log("Toggling menu:", targetId, "Currently expanded:", isExpanded);
+					
+					// Toggle the submenu
+					if (isExpanded) {
+						// Close menu
+						submenu.classList.remove("show");
+						this.classList.add("collapsed");
+						this.setAttribute("aria-expanded", "false");
+					} else {
+						// Open menu
+						submenu.classList.add("show");
+						this.classList.remove("collapsed");
+						this.setAttribute("aria-expanded", "true");
+					}
+				});
 			});
 		});
 	</script>
