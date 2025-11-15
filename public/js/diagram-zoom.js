@@ -30,8 +30,8 @@ class DiagramZoom {
         document.getElementById('zoom-reset')?.addEventListener('click', () => this.reset());
         document.getElementById('zoom-fit')?.addEventListener('click', () => this.fitToScreen());
         
-        // Mouse wheel zoom
-        this.wrapper.addEventListener('wheel', (e) => this.handleWheel(e), { passive: false });
+        // Mouse wheel zoom - DISABLED, only use for scrolling
+        // this.wrapper.addEventListener('wheel', (e) => this.handleWheel(e), { passive: false });
         
         // Pan functionality
         this.wrapper.addEventListener('mousedown', (e) => this.startDrag(e));
