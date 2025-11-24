@@ -469,46 +469,75 @@ WHERE COALESCE(c.date, w.date) BETWEEN @monthStart AND @monthEnd
     }
 }
 
-export async function getTimeWorkshop2RunningInDate(fromDate, toDate, excludeDates) {
-    let pool;
-    try {
-        // 2. Tạo chuỗi điều kiện SQL cho ngày loại trừ
-        let excludeCondition = ""; // Mặc định là chuỗi rỗng
-        if (excludeDates && excludeDates.length > 0) {
-            const formattedDates = excludeDates.map(date => `'${date}'`).join(',');
-            excludeCondition = `AND COALESCE(c.[date], w.[date]) NOT IN (${formattedDates})`;
-        }
+// Giả sử getConnection() đã được định nghĩa nơi khác và trả về pool (mssql)
+export async function getTimeWorkshop2RunningInDate(fromDate, toDate, excludeDates = []) {
+  let pool;
+  try {
+    // 1) Kết nối
+    pool = await getConnection();
 
-        pool = await getConnection();
-        const result = await pool.request().query(`
+    // 2) Chuẩn bị request và timeout (ms). Tăng khi cần.
+    const request = pool.request();
+    request.timeout = 60000; // 60s
 
-DECLARE @fromDate DATE = '${fromDate}';
-DECLARE @toDate DATE = '${toDate}';
+    // 3) Param chính
+    request.input('fromDate', fromDate);
+    request.input('toDate', toDate);
+    
+    // THÊM PARAM: Giới hạn máy (để dễ dàng thay đổi sau này mà không cần sửa chuỗi SQL)
+    request.input('machineMax', 174); 
+
+    // 4) Xử lý excludeDates an toàn (Dynamic Parameters)
+    let excludeCondition = '';
+    if (Array.isArray(excludeDates) && excludeDates.length > 0) {
+      const excludeParamNames = [];
+      excludeDates.forEach((d, idx) => {
+        const pname = `ex${idx}`;
+        request.input(pname, d);
+        excludeParamNames.push(`@${pname}`);
+      });
+      excludeCondition = `AND COALESCE(c.[date], w.[date]) NOT IN (${excludeParamNames.join(',')})`;
+    }
+
+    // 5) Thực thi query
+    const sql = `
+SET ARITHABORT ON;
+SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; 
+
+DECLARE @scanLimit DATETIME = DATEADD(DAY, 1, CAST(@toDate AS DATETIME));
 
 ;WITH StatusWithLead AS (
-    SELECT *,
+    SELECT 
+        machine_id,
+        timestamp,
+        status,
         LEAD(timestamp) OVER (PARTITION BY machine_id ORDER BY timestamp) AS next_timestamp
-    FROM ws2_working_status
-    WHERE timestamp >= @fromDate 
-      AND timestamp < DATEADD(DAY, 2, @toDate)
+    FROM ws2_working_status WITH (NOLOCK)
+    WHERE timestamp >= @fromDate
+      AND timestamp < @scanLimit
 ),
 
 StatusExpanded AS (
-    SELECT 
+    SELECT
         machine_id,
         status,
         CAST(timestamp AS DATE) AS [date],
         timestamp AS start_time,
-        CASE 
-            WHEN next_timestamp IS NOT NULL AND DATEDIFF(MINUTE, timestamp, next_timestamp) <= 60 THEN next_timestamp
-            WHEN next_timestamp IS NULL AND CAST(timestamp AS DATE) = CAST(GETDATE() AS DATE) THEN GETDATE()
+        CASE
+            WHEN next_timestamp IS NOT NULL AND DATEDIFF(MINUTE, timestamp, next_timestamp) <= 60
+                THEN next_timestamp
+            WHEN next_timestamp IS NULL AND CAST(timestamp AS DATE) = CAST(GETDATE() AS DATE)
+                THEN GETDATE()
             ELSE DATEADD(DAY, 1, CAST(timestamp AS DATE))
         END AS end_time
     FROM StatusWithLead
 ),
 
 FilteredStatus AS (
-    SELECT *,
+    SELECT
+        machine_id,
+        status,
+        [date],
         DATEDIFF(SECOND, start_time, end_time) AS duration_seconds
     FROM StatusExpanded
     WHERE DATEDIFF(MINUTE, start_time, end_time) <= 60
@@ -521,9 +550,9 @@ MachineDailyActivity AS (
         SUM(CASE WHEN status = 'running' THEN duration_seconds ELSE 0 END) AS running_seconds,
         SUM(CASE WHEN status = 'changeover' THEN duration_seconds ELSE 0 END) AS changeover_seconds,
         SUM(CASE WHEN status = 'stopped' THEN duration_seconds ELSE 0 END) AS stopped_seconds
-        --SUM(duration_seconds) AS total_duration_seconds
     FROM FilteredStatus
-	WHERE machine_id <= 174
+    -- Sử dụng biến @machineMax thay vì số cứng 174
+    WHERE machine_id <= @machineMax
     GROUP BY [date], machine_id
 ),
 
@@ -535,138 +564,101 @@ MachineDailyPercentage AS (
         mda.changeover_seconds,
         mda.stopped_seconds,
         IIF(
-            mda.[date] < CAST(GETDATE() AS DATE), 
-            86400.0, -- Ngày cũ: 24h
-            GREATEST(1.0, CAST(DATEDIFF(SECOND, CAST(mda.[date] AS DATETIME), GETDATE()) AS FLOAT)) 
+            mda.[date] < CAST(GETDATE() AS DATE),
+            86400.0,
+            GREATEST(1.0, CAST(DATEDIFF(SECOND, CAST(mda.[date] AS DATETIME), GETDATE()) AS FLOAT))
         ) AS total_elapsed_seconds,
         (mda.running_seconds * 100.0) / 86400.0 AS machine_percent_24h
     FROM MachineDailyActivity mda
 ),
 
 MachineDailyAdjPercentage AS (
-	SELECT
-		*,
-		(running_seconds * 100.0) / total_elapsed_seconds AS machine_percent_adjusted
-	FROM MachineDailyPercentage
+    SELECT *, (running_seconds * 100.0) / total_elapsed_seconds AS machine_percent_adjusted
+    FROM MachineDailyPercentage
 ),
 
 DailyCalculated_Workshop AS (
-    SELECT 
+    SELECT
         [date],
-        COUNT(DISTINCT machine_id) as machine_count,
+        COUNT(DISTINCT machine_id) AS machine_count,
         SUM(running_seconds) / 3600.0 AS running_hours,
         SUM(changeover_seconds) / 3600.0 AS changeover_hours,
         SUM(stopped_seconds) / 3600.0 AS stopped_hours,
         AVG(machine_percent_adjusted) AS workshop_avg_adjusted,
         AVG(machine_percent_24h) AS workshop_avg_24h,
-
         SUM(total_elapsed_seconds) / 3600.0 AS total_theoretical_hours
-
     FROM MachineDailyAdjPercentage
     GROUP BY [date]
 ),
 
 DailyCountComparison AS (
-    SELECT 
+    SELECT
         mdp.[date],
         mdp.machine_id,
         mdp.machine_percent_adjusted,
         mdp.machine_percent_24h,
         dcw.workshop_avg_adjusted
     FROM MachineDailyAdjPercentage mdp
-    JOIN DailyCalculated_workshop dcw ON mdp.[date] = dcw.[date]
-), 
+    JOIN DailyCalculated_Workshop dcw ON mdp.[date] = dcw.[date]
+),
 
 FinalCounts AS (
     SELECT
         [date],
-        
-        -- Đếm Low Perf < 60%
-        SUM(
-            CASE
-                WHEN [date] = CAST(GETDATE() AS DATE) THEN IIF(machine_percent_adjusted < (workshop_avg_adjusted - 20.0), 1, 0)
-                ELSE IIF(machine_percent_24h < 60.0, 1, 0)
-            END
-        ) AS low_performance_count_60,
-        
-        -- Liệt kê Low Perf < 60%
-        STRING_AGG(
-            CASE
-                WHEN [date] = CAST(GETDATE() AS DATE) THEN IIF(machine_percent_adjusted < (workshop_avg_adjusted - 20.0), CAST(machine_id AS VARCHAR(10)), NULL)
-                ELSE IIF(machine_percent_24h < 60.0, CAST(machine_id AS VARCHAR(10)), NULL)
-            END,
-            ', '
-        ) WITHIN GROUP (ORDER BY machine_id) AS low_performing_list_60,
-        
-        -- Đếm Low Perf < 80%
-        SUM(
-            CASE
-                WHEN [date] = CAST(GETDATE() AS DATE) THEN IIF(machine_percent_adjusted < (workshop_avg_adjusted - 10.0), 1, 0)
-                ELSE IIF(machine_percent_24h < 80.0, 1, 0)
-            END
-        ) AS low_performance_count_80,
-        
-        -- Liệt kê Low Perf < 80%
-        STRING_AGG(
-            CASE
-                WHEN [date] = CAST(GETDATE() AS DATE) THEN IIF(machine_percent_adjusted < (workshop_avg_adjusted - 10.0), CAST(machine_id AS VARCHAR(10)), NULL)
-                ELSE IIF(machine_percent_24h < 80.0, CAST(machine_id AS VARCHAR(10)), NULL)
-            END,
-            ', '
-        ) WITHIN GROUP (ORDER BY machine_id) AS low_performing_list_80
-        
+        SUM(CASE WHEN [date] = CAST(GETDATE() AS DATE) THEN IIF(machine_percent_adjusted < (workshop_avg_adjusted - 20.0), 1, 0) ELSE IIF(machine_percent_24h < 60.0, 1, 0) END) AS low_performance_count_60,
+        STRING_AGG(CASE WHEN [date] = CAST(GETDATE() AS DATE) THEN IIF(machine_percent_adjusted < (workshop_avg_adjusted - 20.0), CAST(machine_id AS VARCHAR(10)), NULL) ELSE IIF(machine_percent_24h < 60.0, CAST(machine_id AS VARCHAR(10)), NULL) END, ', ') WITHIN GROUP (ORDER BY machine_id) AS low_performing_list_60,
+        SUM(CASE WHEN [date] = CAST(GETDATE() AS DATE) THEN IIF(machine_percent_adjusted < (workshop_avg_adjusted - 10.0), 1, 0) ELSE IIF(machine_percent_24h < 80.0, 1, 0) END) AS low_performance_count_80,
+        STRING_AGG(CASE WHEN [date] = CAST(GETDATE() AS DATE) THEN IIF(machine_percent_adjusted < (workshop_avg_adjusted - 10.0), CAST(machine_id AS VARCHAR(10)), NULL) ELSE IIF(machine_percent_24h < 80.0, CAST(machine_id AS VARCHAR(10)), NULL) END, ', ') WITHIN GROUP (ORDER BY machine_id) AS low_performing_list_80
     FROM DailyCountComparison
     GROUP BY [date]
 ),
 
 StoredSummary AS (
-    SELECT 
+    SELECT
         [date],
-        count(DISTINCT machine_id) as machine_count,
+        COUNT(DISTINCT machine_id) AS machine_count,
         SUM(running_hours) AS running_hours,
         SUM(changeover_hours) AS changeover_hours,
         SUM(stopped_hours) AS stopped_hours
-    FROM ws2_working_date
-    WHERE CAST(date AS DATE) >= @fromDate and CAST(date AS DATE) <= @toDate
+    FROM ws2_working_date WITH (NOLOCK)
+    WHERE CAST(date AS DATE) >= @fromDate
+      AND CAST(date AS DATE) <= @toDate
     GROUP BY [date]
 )
 
 SELECT
-    COALESCE(c.date, w.date) AS [date],
+    COALESCE(c.[date], w.[date]) AS [date],
     ROUND(ISNULL(c.running_hours, w.running_hours), 2) AS running_hours,
     ROUND(ISNULL(c.changeover_hours, w.changeover_hours), 2) AS changeover_hours,
     ROUND(ISNULL(c.stopped_hours, w.stopped_hours), 2) AS stopped_hours,
     CAST(
-        CASE
-            WHEN c.[date] = CAST(GETDATE() AS DATE) THEN c.workshop_avg_adjusted
-            WHEN w.[date] IS NOT NULL THEN (w.running_hours * 100.0 / (24 * w.machine_count))
-            ELSE c.workshop_avg_24h
-        END 
-    AS DECIMAL(5,2)) AS percent_running,
+      CASE
+        WHEN c.[date] = CAST(GETDATE() AS DATE) THEN c.workshop_avg_adjusted
+        WHEN w.[date] IS NOT NULL THEN (w.running_hours * 100.0 / (24 * w.machine_count))
+        ELSE c.workshop_avg_24h
+      END AS DECIMAL(5,2)
+    ) AS percent_running,
     CAST(ISNULL(c.changeover_hours, w.changeover_hours) * 100.0 / (24 * ISNULL(c.machine_count, w.machine_count)) AS DECIMAL(5,2)) AS percent_changeover,
     CAST(ISNULL(c.stopped_hours, w.stopped_hours) * 100.0 / (24 * ISNULL(c.machine_count, w.machine_count)) AS DECIMAL(5,2)) AS percent_stopped,
-
-    -- Lấy kết quả đếm
     ISNULL(fc.low_performance_count_60, 0) AS low_performance_count_60,
     ISNULL(fc.low_performance_count_80, 0) AS low_performance_count_80,
-    
-    -- Lấy danh sách máy (trả về chuỗi rỗng '' thay vì NULL nếu không có)
     ISNULL(fc.low_performing_list_60, '') AS low_performing_list_60,
     ISNULL(fc.low_performing_list_80, '') AS low_performing_list_80
-
 FROM DailyCalculated_Workshop c
-LEFT JOIN FinalCounts fc ON c.[date] = fc.[date] 
-FULL OUTER JOIN StoredSummary w ON c.date = w.date
-WHERE 
-    COALESCE(c.[date], w.[date]) >= @fromDate AND COALESCE(c.[date], w.[date]) <= @toDate ${excludeCondition}
-ORDER BY 
-    [date];
-        `);
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+LEFT JOIN FinalCounts fc ON c.[date] = fc.[date]
+FULL OUTER JOIN StoredSummary w ON c.[date] = w.[date] -- Đổi về FULL OUTER JOIN để an toàn dữ liệu lịch sử
+WHERE COALESCE(c.[date], w.[date]) BETWEEN @fromDate AND @toDate
+  ${excludeCondition}
+ORDER BY [date]
+OPTION (RECOMPILE);
+`;
+
+    const result = await request.query(sql);
+    return result.recordset ?? [];
+  } catch (err) {
+    console.error("Lỗi lấy dữ liệu workshop 2:", err);
+    return [];
+  }
 }
 
 export async function getWorkshopReport(startDate, endDate) {
