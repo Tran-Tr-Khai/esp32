@@ -324,43 +324,182 @@
 <script src="/js/workshop_layout.js"></script>
 <script>
     function generateMachines() {
-        const statuses = ['running', 'stopped', 'changeover'];
-
-        const machines = [];
-
-        WORKSHOP_LAYOUT.map((row, index) => {
-            let line = index + 1;
-            for (let id of row) {
-                machines.push({
-                    id,
-                    sensor_id: "####",
-                    machine_id: id,
-                    line,
-                    status: "disconnected"
-                });
-            }
-        });
-
-        return machines;
+        const arr = [];
+        if (typeof WORKSHOP_LAYOUT !== 'undefined') {
+            WORKSHOP_LAYOUT.map((row, index) => {
+                let line = index + 1;
+                for (let id of row) {
+                    arr.push({ 
+                        id, 
+                        sensor_id: "####", 
+                        machine_id: id, 
+                        line, 
+                        status: "disconnected", 
+                        update_time: null 
+                    });
+                }
+            });
+        }
+        return arr;
     }
 
-    let machines = generateMachines();
+    // Mảng dữ liệu gốc (Source of Truth)
+    const machines = generateMachines();
+
+    // --- BÍ KÍP TỐI ƯU: BẢN ĐỒ CACHE DOM ---
+    // Lưu địa chỉ thẻ HTML vào đây để tìm kiếm siêu tốc (O(1))
+    const machineDOMCache = new Map();
     let time_server = null;
+    let current_filter = 'all';
     let last_low_performing_machines = new Set(); 
     let last_overview_data = [];
 
+    function renderMachines(filter = 'all') {
+        const grid = document.getElementById('machineGrid');
+        if (!grid) return;
+        
+        grid.innerHTML = ''; // Xóa sạch HTML cũ
+        machineDOMCache.clear(); // Xóa cache cũ để build lại
+
+        const filtered = machines.filter(m => filter === 'all' || m.status === filter);
+        
+        // Gom nhóm theo Line
+        const linesMap = new Map();
+        filtered.forEach(m => {
+            if (!linesMap.has(m.line)) linesMap.set(m.line, []);
+            linesMap.get(m.line).push(m);
+        });
+
+        // Vẽ HTML
+        linesMap.forEach((lineMachines, lineNumber) => {
+            // Vẽ Header Line (Logic giữ nguyên)
+            if (lineNumber % 2 == 1) {
+                 const lineHeader = document.createElement('div');
+                 lineHeader.className = 'fw-bold mt-3 mb-2';
+                 lineHeader.textContent = `Line ${lineNumber}-${lineNumber + 1}`;
+                 grid.appendChild(lineHeader);
+            } else if (!linesMap.has(lineNumber - 1)) {
+                 const lineHeader = document.createElement('div');
+                 lineHeader.className = 'fw-bold mt-3 mb-2';
+                 lineHeader.textContent = `Line ${lineNumber - 1}-${lineNumber}`;
+                 grid.appendChild(lineHeader);
+            }
+
+            const row = document.createElement('div');
+            row.className = 'd-flex flex-wrap gap-2';
+
+            lineMachines.forEach(machine => {
+                const statusClass = getStatusDisplay(machine.status, machine.update_time);
+                const col = document.createElement('div');
+                col.style.width = '64px';
+                
+                col.innerHTML = `
+                    <div class="machine-card d-flex flex-column align-items-center justify-content-center border rounded"
+                         style="width: 64px; height: 64px; background-color: #f8f9fa; cursor: pointer;"
+                         title="Machine #${machine.id} - ${machine.status}"
+                         data-id="${machine.id}">
+                        <div class="fw-bold small">#${machine.id}</div>
+                        <div class="status-indicator ${statusClass}"></div>
+                    </div>
+                `;
+
+                // Gắn sự kiện click mở Modal
+                const cardElement = col.querySelector('.machine-card');
+                cardElement.addEventListener('click', () => {
+                    let modalElement = document.getElementById('machineDashboardModal');
+                    // Sửa lỗi: setAttribute vào đúng phần tử modal, không phải card
+                    modalElement.setAttribute('data-id', machine.id);
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                });
+
+                // --- QUAN TRỌNG: LƯU VÀO CACHE NGAY LẬP TỨC ---
+                // Key là ID máy (String), Value là thẻ DOM của máy đó
+                machineDOMCache.set(String(machine.id), cardElement);
+
+                row.appendChild(col);
+            });
+            grid.appendChild(row);    
+        });    
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. WEBSOCKET & CẬP NHẬT DOM (Logic Tối Ưu)
+    // -------------------------------------------------------------------------
+    function getHost() {
+        let host = window.location.host;
+        let match = host.match(/^([\w.-]+):(\d+)$/);
+        if (!match) host = `${host}:4344`;
+        else if (match[2] == '80') host = `${match[1]}:4344`;
+        return host;
+    }
+
+    // 1. Khởi tạo HTML một lần duy nhất khi load trang
+    renderMachines(); 
+
+    const url = `ws://${getHost()}/machine/socket/ws2`;
+    console.log("Connecting WebSocket:", url);
+    const socket = new WebSocket(url);
+
+    socket.addEventListener('message', function (event) {
+        try {
+            const data = JSON.parse(event.data);
+
+            if (data.time_server) time_server = data.time_server;
+            if (data.type === 'HEARTBEAT') return;
+
+            if (data.type === 'UPDATE' && data.machine_states) {
+                
+                // Dùng requestAnimationFrame để mượt mà (không giật lag)
+                requestAnimationFrame(() => {
+                    let running = 0, stopped = 0, changeover = 0;
+
+                    data.machine_states.forEach(state => {
+                        const machineIdStr = String(state.machine_id);
+
+                        // A. CẬP NHẬT DỮ LIỆU GỐC (Để Filter hoạt động đúng)
+                        const localMachine = machines.find(m => m.machine_id == state.machine_id);
+                        if (localMachine) {
+                            localMachine.status = state.status;
+                            localMachine.update_time = state.update_time;
+                            localMachine.sensor_id = state.sensor_id;
+                        }
+
+                        // B. ĐẾM SỐ LIỆU (Chỉ đếm 174 máy IoT)
+                        if (Number(state.machine_id) <= 174) {
+                            if (state.status === 'running') running++;
+                            else if (state.status === 'stopped') stopped++;
+                            else if (state.status === 'changeover') changeover++;
+                        }
+
+                        // C. CẬP NHẬT GIAO DIỆN SIÊU TỐC (DÙNG CACHE)
+                        // Thay vì dùng document.querySelector (Chậm), ta lấy từ Map (Nhanh)
+                        const cardElement = machineDOMCache.get(machineIdStr);
+
+                        if (cardElement) {
+                            const indicator = cardElement.querySelector('.status-indicator');
+                            const newClass = getStatusDisplay(state.status, state.update_time);
+                            
+                            // Chỉ đổi class nếu khác (Tránh vẽ lại thừa thãi)
+                            if (indicator && !indicator.className.includes(newClass)) {
+                                indicator.className = `status-indicator ${newClass}`;
+                            }
+                        }
+                    });
+
+                    // Cập nhật số tổng
+                    showOverviewInfo(running, stopped, changeover);
+                });
+            }
+        } catch (err) { console.error("WS Error:", err); }
+    });
+
     function getStatusDisplay(status, update_time) {
         if (!time_server || !update_time) return 'status-disconnected';
-
         const now = new Date(time_server.replace(" ", "T"));
         const updated = new Date(update_time.replace(" ", "T"));
-        const diffSeconds = (now - updated) / 1000;
-        const disconnectedThreshold = 300;
-
-        if (diffSeconds > disconnectedThreshold) {
-            return 'status-disconnected';
-        }
-        return `status-${status}`;
+        const diff = (now - updated) / 1000;
+        return diff > 300 ? 'status-disconnected' : `status-${status}`;
     }
 
     function showOverviewInfo(running_count, stopped_count, changeover_count) {
@@ -402,130 +541,7 @@
         if(changeoverPercentElement) {
             changeoverPercentElement.innerHTML = `${changeover_percent}% (${changeover_count}/174)`;
         }
-    }
-
-    const grid = document.getElementById('machineGrid');
-    let current_filter = 'all';
-
-    function renderMachines(filter = 'all') {
-        grid.innerHTML = '';
-
-        const filtered = machines.filter(machine => filter === 'all' || machine.status === filter);
-
-        // Group by line
-        const linesMap = new Map();
-        filtered.forEach(machine => {
-            if (!linesMap.has(machine.line)) {
-                linesMap.set(machine.line, []);
-            }
-            linesMap.get(machine.line).push(machine);
-        });
-
-        // Render each line
-        linesMap.forEach((lineMachines, lineNumber) => {
-            if (lineNumber % 2 == 1) {
-                // Add line header
-                const lineHeader = document.createElement('div');
-                lineHeader.className = 'fw-bold mt-3 mb-2';
-                lineHeader.textContent = `Line ${lineNumber}-${lineNumber + 1}`;
-                grid.appendChild(lineHeader);
-            }
-            else if (!linesMap.has(lineNumber - 1)) {
-                // Add line header
-                const lineHeader = document.createElement('div');
-                lineHeader.className = 'fw-bold mt-3 mb-2';
-                lineHeader.textContent = `Line ${lineNumber - 1}-${lineNumber}`;
-                grid.appendChild(lineHeader);
-            }
-
-            // Container for machines in this line
-            const lineRow = document.createElement('div');
-            lineRow.className = 'd-flex flex-wrap gap-2';
-
-            lineMachines.forEach(machine => {
-                let statusClass = getStatusDisplay(machine.status, machine.update_time);
-
-                const col = document.createElement('div');
-                col.style.width = '64px';
-
-                col.innerHTML = `
-                    <div class="machine-card d-flex flex-column align-items-center justify-content-center border rounded"
-                         style="width: 64px; height: 64px; background-color: #f8f9fa; cursor: pointer;"
-                         title="Machine #${machine.id} - ${machine.status}"
-                         data-id="${machine.id}">
-                        <div class="fw-bold small">#${machine.id}</div>
-                        <div class="status-indicator ${statusClass}"></div>
-                    </div>
-                `;
-
-                col.querySelector('.machine-card').addEventListener('click', () => {
-                    let modalElement = document.getElementById('machineDashboardModal');
-                    console.log("set data id", machine);
-                    modalElement.setAttribute('data-id', machine.id);
-                    const modal = new bootstrap.Modal(modalElement);
-                    modal.show();
-                });
-
-                lineRow.appendChild(col);
-            });
-
-            grid.appendChild(lineRow);
-        });
-    }
-
-    function getHost() {
-        let host = window.location.host;
-        let match = host.match(/^([\w.-]+):(\d+)$/); // Match IP:port
-
-        if (!match) {
-            host = `${host}:4344`;
-        }
-        else if (match[2] == '80') {
-            host = `${match[1]}:4344`;
-        }
-        return host;
-    }
-
-    const host = getHost();
-    const url = `ws://${host}/machine/socket/ws2`;
-    console.log(url);
-    const socket = new WebSocket(url);
-
-    // Listen for incoming data from WebSocket server
-    socket.addEventListener('message', function (event) {
-        let data = JSON.parse(event.data);
-        //console.log("DATA: ", data);
-        let machine_states = data.machine_states;
-        time_server = data.time_server;
-        let running_count = 0, stopped_count = 0, changeover_count = 0; 
-        for (let i = 0; i < machine_states.length; i++) {
-            let machine_id = machine_states[i].machine_id;
-            let index = machines.findIndex((item) => item.machine_id == machine_id);
-            if (index != -1) {
-                machines[index].sensor_id = machine_states[i].sensor_id;
-                machines[index].machine_id = machine_states[i].machine_id;
-                machines[index].status = machine_states[i].status;
-                machines[index].update_time = machine_states[i].update_time;
-
-                // Chỉ đếm cho 174 máy đã setup IoT (machine_id <= 174)
-                if (machine_id <= 174) {
-                    switch(machine_states[i].status) {
-                        case "running":
-                            running_count++;
-                            break;
-                        case "stopped":
-                            stopped_count++;
-                            break;
-                        case "changeover":
-                            changeover_count++;
-                            break;
-                    }
-                }
-            }
-        }
-        renderMachines(current_filter);
-        showOverviewInfo(running_count, stopped_count, changeover_count);
-    });
+    }    
 
     /**
     * Tải dữ liệu tổng quan dựa trên khoảng ngày và ngày loại trừ.

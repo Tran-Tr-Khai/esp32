@@ -111,24 +111,30 @@ router.get('/ws2-fullscreen', authenticate, async (req, res, next) => {
     }
 });
 
-async function getMachineWorkingTimeByStatus(machineId, fromDate, toDate) {
-    const workingData = await getHoursMachineWorkingByStatus(machineId, fromDate, toDate);
-    let timeRunning = 0, timeStopped = 0, timeChangeOver = 0, count = 0;
+export async function getMachineWorkingTimeByStatus(machineId, fromDate, toDate) {
+    // Vì logic đã chuyển hết vào SP, hàm này giờ chỉ gọi SP
+    // Không cần loop hay cộng trừ nhân chia gì cả
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MachineId', sql.VarChar, machineId)
+            .input('FromDate', sql.Date, fromDate)
+            .input('ToDate', sql.Date, toDate)
+            .execute('sp_GetHoursMachineWorkingByStatus');
+            
+        // SP trả về 1 dòng duy nhất chứa tổng
+        const row = result.recordset[0]; 
 
-    for(const row of workingData) {
-        timeRunning += row['running_hours'];
-        timeStopped += row['stopped_hours'];
-        timeChangeOver += row['changeover_hours'];
-        count++;
-    }
-    
-    let percentRunning = Math.min(100, (timeRunning / (24 * Math.max(count, 1)) * 100).toFixed(2));
+        return {
+            percentRunning: row?.percent_running || 0,
+            timeRunning: row?.total_running_hours || 0,
+            timeStopped: row?.total_stopped_hours || 0,
+            timeChangeOver: row?.total_changeover_hours || 0
+        };
 
-    return {
-        percentRunning,
-        timeRunning,
-        timeStopped,
-        timeChangeOver
+    } catch (e) {
+        console.error(e);
+        return { percentRunning: 0, timeRunning: 0, timeStopped: 0, timeChangeOver: 0 };
     }
 }
 
@@ -510,56 +516,109 @@ function hasClientReady() {
     return false;
 }
 
-// Function to simulate and broadcast machine data
 async function broadcastMachineData() {
     try {
         if (hasClientReady()) {
-            const updated = await updateMachinesData();
-            if (!updated) return;
-            const data = JSON.stringify({ machine_states: MACHINES_DATA, time_server: MACHINE_TIME_SERVER });
+            // Bước 1: Lấy dữ liệu (Chờ xong mới đi tiếp)
+            // Lưu ý: Hàm này chỉ nên trả về true nếu TRẠNG THÁI MÁY thay đổi.
+            // Đừng return true nếu chỉ có time_server thay đổi.
+            const { hasChange, data } = await updateMachinesData(); 
 
-            for (const client of clients) {
-                if (client.readyState === 1) {
-                    client.send(data);
-                }
+            if (hasChange) {
+                // TRƯỜNG HỢP 1: Có thay đổi trạng thái máy (Nặng)
+                // Gửi full data
+                const payload = JSON.stringify({ 
+                    type: 'UPDATE',
+                    machine_states: MACHINES_DATA, 
+                    time_server: getCurrentTime() 
+                });
+                sendToClients(payload);
+            } else {
+                // TRƯỜNG HỢP 2: Không có thay đổi trạng thái (Nhẹ)
+                // Chỉ gửi Heartbeat/Time để client biết server còn sống
+                // Gói tin này cực nhẹ, không tốn băng thông
+                const payload = JSON.stringify({ 
+                    type: 'HEARTBEAT',
+                    time_server: getCurrentTime() 
+                });
+                sendToClients(payload);
             }
         }
     } catch (error) {
-        console.error('Error fetching machine data:', error);
+        console.error('Error broadcast:', error.message);
+    } finally {
+        // Luôn đảm bảo vòng lặp bất tử và an toàn (Không bao giờ dồn request)
+        setTimeout(broadcastMachineData, DELAY_SEND_WS);
     }
 }
 
-// Periodically broadcast data
-setInterval(broadcastMachineData, DELAY_SEND_WS);
+function sendToClients(msg) {
+    for (const client of clients) {
+        if (client.readyState === 1) client.send(msg);
+    }
+}
 
 let MACHINES_DATA = [];
-let MACHINE_TIME_SERVER;
-await initMachines();
+let MACHINE_TIME_SERVER = "1970-01-01 00:00:00";
 
 async function updateMachinesData() {
-    let data = await getMachineData();
-    if (Object.keys(data).length == 0) return false;
-    let machines = data.machine_states;
-    MACHINE_TIME_SERVER = data.current_time;
-    for (let i = 0; i < MACHINES_DATA.length; i++) {
-        let sensor_id = MACHINES_DATA[i].sensor_id;
-        if (machines[sensor_id]) {
-            MACHINES_DATA[i].status = machines[sensor_id].status;
-            MACHINES_DATA[i].update_time = machines[sensor_id].update_time;
+    try {
+        // 1. Gọi API lấy dữ liệu
+        const data = await getMachineData();
+        
+        if (!data || Object.keys(data).length === 0 || !data.current_time) {
+            return { hasChange: false };
         }
+
+        // 2. --- RACE CONDITION CHECK (Dùng trực tiếp biến MACHINE_TIME_SERVER) ---
+        // Chuyển đổi sang số (mili-giây) để so sánh
+        const currentTimestamp = new Date(MACHINE_TIME_SERVER.replace(" ", "T")).getTime();
+        const incomingTimestamp = new Date(data.current_time.replace(" ", "T")).getTime();
+
+        // Nếu gói tin mới đến cũ hơn hoặc bằng thời gian server đang có -> VỨT BỎ
+        if (incomingTimestamp <= currentTimestamp) {
+            // console.warn("Bỏ qua dữ liệu cũ/trùng lặp");
+            return { hasChange: false };
+        }
+
+        // Nếu dữ liệu mới hơn -> Cập nhật lại giờ Server
+        MACHINE_TIME_SERVER = data.current_time; 
+
+        // 3. --- LOGIC CẬP NHẬT TRẠNG THÁI ---
+        let machinesRaw = data.machine_states;
+        let hasChange = false;
+
+        for (let i = 0; i < MACHINES_DATA.length; i++) {
+            let sensor_id = MACHINES_DATA[i].sensor_id;
+            
+            if (machinesRaw[sensor_id]) {
+                const newStatus = machinesRaw[sensor_id].status;
+                const newUpdateTime = machinesRaw[sensor_id].update_time;
+
+                if (MACHINES_DATA[i].status !== newStatus) {
+                    MACHINES_DATA[i].status = newStatus;
+                    hasChange = true;
+                }
+                
+                MACHINES_DATA[i].update_time = newUpdateTime;
+            }
+        }
+
+        return { hasChange: hasChange };
+
+    } catch (e) {
+        console.error("Error updating machines:", e.message);
+        return { hasChange: false };
     }
-    return true;
 }
 
 async function initMachines() {
     try {
-        // get machines config from db
-        let machinesConfig = [];
-        machinesConfig = await getListMachines();
-
-        // init array machines data
+        console.log("Initializing Machines Config...");
+        let machinesConfig = await getListMachines();
         let machines = [];
         let currentTime = getCurrentTime();
+        
         for (let i = 0; i < machinesConfig.length; i++) {
             machines.push({
                 sensor_id: machinesConfig[i].sensor_id,
@@ -570,12 +629,41 @@ async function initMachines() {
             });
         }
         MACHINES_DATA = machines;
+        console.log(`Initialized ${machines.length} machines.`);
         return true;
     }
     catch (e) {
+        console.error("Init machines failed:", e);
         return false;
     }
 }
+
+// --- KHỞI ĐỘNG DỊCH VỤ GIÁM SÁT (Start Service) ---
+
+async function startMachineMonitoring() {
+    console.log("Starting Machine Monitoring Service...");
+    let initialized = false;
+    // Vòng lặp thử kết nối: Nếu DB lỗi, nó sẽ thử lại mãi mãi thay vì làm sập Server
+    while (!initialized) {
+        try {
+            initialized = await initMachines(); // Thử khởi tạo
+            
+            if (!initialized) {
+                console.warn("Init Machines failed (DB might be offline). Retrying in 5s...");
+                // Chờ 5 giây trước khi thử lại (tránh spam CPU)
+                await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+        } catch (err) {
+            console.error("Critical Error during init:", err);
+            await new Promise(resolve => setTimeout(resolve, 5000));
+        }
+    }
+
+    // Chỉ khi nào Init thành công (initialized = true) thì mới bắt đầu gửi WebSocket
+    console.log("Service Ready. Starting Broadcast Loop.");
+    broadcastMachineData();
+}
+startMachineMonitoring();
 
 async function syncMachinesConfig() {
     let success1 = await initMachines();
