@@ -111,19 +111,12 @@ router.get('/ws2-fullscreen', authenticate, async (req, res, next) => {
     }
 });
 
-export async function getMachineWorkingTimeByStatus(machineId, fromDate, toDate) {
+async function getMachineWorkingTimeByStatus(machineId, fromDate, toDate) {
     // Vì logic đã chuyển hết vào SP, hàm này giờ chỉ gọi SP
     // Không cần loop hay cộng trừ nhân chia gì cả
     try {
-        const pool = await getConnection();
-        const result = await pool.request()
-            .input('MachineId', sql.VarChar, machineId)
-            .input('FromDate', sql.Date, fromDate)
-            .input('ToDate', sql.Date, toDate)
-            .execute('sp_GetHoursMachineWorkingByStatus');
-            
-        // SP trả về 1 dòng duy nhất chứa tổng
-        const row = result.recordset[0]; 
+        const rawData = await getHoursMachineWorkingByStatus(machineId, fromDate, toDate);
+        const row = rawData[0];
 
         return {
             percentRunning: row?.percent_running || 0,

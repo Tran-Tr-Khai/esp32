@@ -284,3 +284,115 @@ BEGIN
     FROM MergedData;
 END; 
 GO
+
+=====================================================================================
+
+CREATE OR ALTER PROCEDURE sp_GetTimeLineMachineWorking
+    @MachineId VARCHAR(50),
+    @TargetDate DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET ARITHABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
+
+    -- Xác định mốc thời gian bắt đầu và kết thúc ngày (để tận dụng Index)
+    DECLARE @StartOfDay DATETIME = CAST(@TargetDate AS DATETIME);
+    DECLARE @EndOfDay DATETIME = DATEADD(SECOND, -1, DATEADD(DAY, 1, @StartOfDay)); -- 23:59:59
+
+    -- 1. Tìm trạng thái cuối cùng của ngày hôm trước
+    ;WITH LastStatusBeforeDay AS (
+        SELECT TOP 1 machine_id, status, @StartOfDay AS timestamp
+        FROM ws2_working_status WITH (NOLOCK)
+        WHERE machine_id = @MachineId
+          AND timestamp < @StartOfDay
+        ORDER BY timestamp DESC
+    ),
+
+    -- 2. Tìm trạng thái đầu tiên của ngày hôm sau
+    NextStatusAfterDay AS (
+        SELECT TOP 1 machine_id, status, @EndOfDay AS timestamp
+        FROM ws2_working_status WITH (NOLOCK)
+        WHERE machine_id = @MachineId
+          AND timestamp > @EndOfDay
+        ORDER BY timestamp ASC
+    ),
+
+    -- 3. Lấy dữ liệu trong ngày (Dùng Range thay vì CAST để ăn Index)
+    StatusesOnDay AS (
+        SELECT machine_id, status, timestamp
+        FROM ws2_working_status WITH (NOLOCK)
+        WHERE machine_id = @MachineId
+          AND timestamp >= @StartOfDay 
+          AND timestamp <= @EndOfDay
+    ),
+
+    -- 4. Gộp dữ liệu
+    CombinedWithEdges AS (
+        SELECT machine_id, status, timestamp FROM LastStatusBeforeDay
+        UNION ALL
+        SELECT machine_id, status, timestamp FROM StatusesOnDay
+        UNION ALL
+        SELECT machine_id, status, timestamp FROM NextStatusAfterDay
+    ),
+
+    -- 5. Tính toán khoảng thời gian (LEAD)
+    StatusWithLead AS (
+        SELECT *,
+            LEAD(timestamp) OVER (PARTITION BY machine_id ORDER BY timestamp) AS next_timestamp
+        FROM CombinedWithEdges
+    ),
+
+    -- 6. Xử lý mất kết nối (Gap > 60 phút)
+    StatusWithGapHandling AS (
+        SELECT *,
+            DATEDIFF(SECOND, timestamp, next_timestamp) AS duration_seconds,
+            CASE 
+                WHEN DATEDIFF(SECOND, timestamp, next_timestamp) > 3600 THEN 'disconnected'
+                ELSE status
+            END AS adjusted_status
+        FROM StatusWithLead
+        WHERE next_timestamp IS NOT NULL -- Loại bỏ dòng cuối cùng (NextStatusAfterDay) vì nó chỉ làm mốc chặn
+    ),
+
+    -- 7. Gom nhóm các trạng thái liên tiếp giống nhau
+    StatusWithGroup AS (
+        SELECT *,
+            ROW_NUMBER() OVER (ORDER BY timestamp) 
+            - ROW_NUMBER() OVER (PARTITION BY adjusted_status ORDER BY timestamp) AS group_id
+        FROM StatusWithGapHandling
+    ),
+
+    GroupedBlocks AS (
+        SELECT 
+            machine_id,
+            adjusted_status AS status,
+            MIN(timestamp) AS start_time,
+            MAX(next_timestamp) AS end_time,
+            SUM(duration_seconds) AS duration_seconds
+        FROM StatusWithGroup
+        GROUP BY machine_id, adjusted_status, group_id
+    )
+
+    -- 8. Trả về kết quả cuối cùng (Cắt gọn trong ngày chọn)
+    SELECT 
+        machine_id,
+        status,
+        -- Kẹp thời gian nằm gọn trong ngày (Clamp)
+        IIF(start_time < @StartOfDay, @StartOfDay, start_time) AS start_time,
+        IIF(end_time > @EndOfDay, @EndOfDay, end_time) AS end_time,
+        
+        -- Tính lại duration sau khi kẹp
+        DATEDIFF(SECOND, 
+            IIF(start_time < @StartOfDay, @StartOfDay, start_time), 
+            IIF(end_time > @EndOfDay, @EndOfDay, end_time)
+        ) AS duration_seconds,
+
+        FORMAT(DATEDIFF(SECOND, IIF(start_time < @StartOfDay, @StartOfDay, start_time), IIF(end_time > @EndOfDay, @EndOfDay, end_time)) / 60.0, 'N2') AS duration_minutes,
+        FORMAT(DATEDIFF(SECOND, IIF(start_time < @StartOfDay, @StartOfDay, start_time), IIF(end_time > @EndOfDay, @EndOfDay, end_time)) / 3600.0, 'N2') AS duration_hours
+    FROM GroupedBlocks
+    WHERE end_time > @StartOfDay AND start_time < @EndOfDay -- Chỉ lấy các khối giao với ngày chọn
+    ORDER BY start_time
+    OPTION (RECOMPILE);
+END
+GO

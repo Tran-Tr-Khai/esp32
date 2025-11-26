@@ -1,0 +1,1 @@
+sqlcmd -S 192.168.100.10 -U sa -P MAT_KHAU_CUA_BAN -d ESP32 -i "C:\Scripts\Auto_Archive.sql"

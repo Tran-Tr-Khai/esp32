@@ -164,68 +164,44 @@
                             </div>
                         </div>
                     </div>
-                    <div class="row text-center">
-                        <!-- Percent Running -->
-                        <div class="col-md-6 mb-2">
-                            <div class="card border-primary">
-                                <div class="card-body">
-                                    <h5 class="card-title text-primary">Total Percent</h5>
-                                    <p id="max-percent" class="card-text display-4">0.00%</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 mb-2">
+                    <div class="row text-center mb-4">
+                        
+                        <div class="col-md-3 mb-2">
                             <div class="card border-success">
                                 <div class="card-body">
                                     <h5 class="card-title text-success">Percent Running</h5>
-
-                                    <div class="d-flex justify-content-center align-items-center gap-4">
-                                        <!-- Left: Main percent -->
-                                        <p id="percent-running" class="card-text display-4 mb-0 mr-3">
-                                            0.00%
-                                        </p>
-                                        <p id="sub-percent" class="card-text display-4 mb-0 mr-3">
-                                            (-0.00%)
-                                        </p>
-                                    </div>
-
+                                    <p id="percent-running" class="card-text display-6">0.00%</p>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="row text-center mb-4">
-                        <!-- Hours Running -->
-                        <div class="col-md-4 mb-4">
+
+                        <div class="col-md-3 mb-2">
                             <div class="card border-success">
                                 <div class="card-body">
                                     <h5 class="card-title text-success">Hours Running</h5>
-                                    <p id="time-running" class="card-text display-4">0:00</p>
+                                    <p id="time-running" class="card-text display-6">0:00</p>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Hours Stopped -->
-                        <div class="col-md-4 mb-4">
+                        <div class="col-md-3 mb-2">
                             <div class="card border-danger">
                                 <div class="card-body">
                                     <h5 class="card-title text-danger">Hours Stopped</h5>
-                                    <p id="time-stopped" class="card-text display-4">0:00</p>
+                                    <p id="time-stopped" class="card-text display-6">0:00</p>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Hours Change Over -->
-                        <div class="col-md-4 mb-4">
+                        <div class="col-md-3 mb-2">
                             <div class="card border-warning">
                                 <div class="card-body">
                                     <h5 class="card-title text-warning">Change Over</h5>
-                                    <p id="time-changeover" class="card-text display-4">0:00
-                                    </p>
+                                    <p id="time-changeover" class="card-text display-6">0:00</p>
                                 </div>
                             </div>
                         </div>
                     </div>
-
                     <div class="card flex-fill p-4">
                         <h5>Working Timeline</h5>
                         <div class="mb-2 d-flex gap-1 align-items-center">
@@ -289,7 +265,6 @@
                         <thead class="text-center" style="position: sticky; top: 0;">
                             <tr>
                                 <th>Date</th>
-                                <th>Machine Count</th>
                                 <th>Running %</th>
                                 <th>Running (hrs)</th>
                                 <th>Stopped (hrs)</th>
@@ -302,6 +277,9 @@
                                         data-bs-title="Counts low-performing machines. For past dates: machines below 80% efficiency. For today: machines running 10% below the workshop's real-time average.">
                                     </i>
                                 </th>
+                                <th>Machine Count</th>
+                                <th>Machine List</th>
+                            </tr>
                         </thead>
                         <tbody id="performance-details-table-body">
                             <tr>
@@ -326,7 +304,7 @@
     function generateMachines() {
         const arr = [];
         if (typeof WORKSHOP_LAYOUT !== 'undefined') {
-            WORKSHOP_LAYOUT.map((row, index) => {
+            WORKSHOP_LAYOUT.forEach((row, index) => {
                 let line = index + 1;
                 for (let id of row) {
                     arr.push({ 
@@ -353,6 +331,7 @@
     let current_filter = 'all';
     let last_low_performing_machines = new Set(); 
     let last_overview_data = [];
+    let activeTooltips = [];
 
     function renderMachines(filter = 'all') {
         const grid = document.getElementById('machineGrid');
@@ -485,6 +464,15 @@
                                 indicator.className = `status-indicator ${newClass}`;
                             }
                         }
+                        if (current_filter !== 'all') {
+                            // Tìm thẻ bao ngoài (col) để ẩn
+                            const colElement = cardElement.parentElement; 
+                            if (state.status !== current_filter) {
+                                colElement.style.display = 'none'; 
+                            } else {
+                                colElement.style.display = 'block'; // Hiện lại nếu nó quay về trạng thái đúng
+                            }
+                        }
                     });
 
                     // Cập nhật số tổng
@@ -597,11 +585,6 @@
                         }
                     });
 
-                    // Cập nhật thông tin số máy
-                    let machine_count_info = document.getElementById('machine-count-info');
-                    if (machine_count_info) {
-                        machine_count_info.innerHTML = `(${avgMachines} / 174 machines)`;
-                    }
                 }
 
                 let total_running = document.getElementById('total-running');
@@ -711,8 +694,8 @@
                     $('#machine-id').val(formatMachineId(machine_id));
 
                     const percent = getMaxPercentPassedToday(from_date, to_date);
-                    $("#max-percent").text(percent + "%").fadeIn(200);
-                    $("#sub-percent").text("(" + -(percent - percentRunning).toFixed(2) + "%)").fadeIn(200);
+                    //$("#max-percent").text(percent + "%").fadeIn(200);
+                    // $("#sub-percent").text("(" + -(percent - percentRunning).toFixed(2) + "%)").fadeIn(200);
 
                     const e1 = $('#percent-running');
                     e1.fadeOut(200, function () {
@@ -756,7 +739,7 @@
     }
 
     function loadPercentRunningMonth(machine_id, month, year) {
-        const date = '01/' + (month + 1) + '/' + year;
+        const date = '01/' + String(month + 1).padStart(2, '0') + '/' + year;
         $.ajax({
             url: `/machine/api/machine-month`,
             method: "GET",
@@ -953,22 +936,13 @@ Changeover: ${changeover}%`;
         });
     });
 
-
     const performanceModal = document.getElementById('performanceDetailModal');
     if (performanceModal) {
-        performanceModal.addEventListener('show.bs.modal', function() {
-            // get today
-            function getTodayFormatted(date) {
-                const today = new Date();
-                const dd = String(today.getDate()).padStart(2, '0');
-                const mm = String(today.getMonth() + 1).padStart(2, '0'); // Tháng 1 là 0!
-                const yyyy = today.getFullYear();
-                return dd + '/' + mm + '/' + yyyy;
-            }
-            todayStr = getTodayFormatted();
-            
-            const fromDate = $('#history-from-date').val() || todayStr;
-            const toDate = $('#history-to-date').val() || todayStr;
+        // Biến lưu danh sách tooltip đang hoạt động để dọn dẹp
+        performanceModal?.addEventListener('show.bs.modal', function() {
+            // 1. Hiển thị thông tin Header (Date range)
+            const fromDate = $('#history-from-date').val();
+            const toDate = $('#history-to-date').val();
             const excludeDate = $('#history-exclude-date').val() || "None";
             
             $('#perf-modal-from-date').text(fromDate);
@@ -976,82 +950,89 @@ Changeover: ${changeover}%`;
             $('#perf-modal-exclude-date').text(excludeDate);
 
             const tableBody = document.getElementById('performance-details-table-body');
-            tableBody.innerHTML = ''; // Xóa nội dung cũ
+            
+            // 2. Dọn dẹp Tooltip cũ (Tránh rò rỉ bộ nhớ)
+            if (activeTooltips) {
+                activeTooltips.forEach(t => t.dispose());
+            }
+            activeTooltips = [];
 
-            if (last_overview_data && last_overview_data.length > 0) {
+            // 3. Kiểm tra dữ liệu
+            if (!last_overview_data || last_overview_data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8" class="text-center">No details found for this period.</td></tr>';
+                return;
+            }
+
+            // 4. TỐI ƯU: GOM CHUỖI HTML (Thay vì insertRow từng dòng)
+            let htmlContent = '';
+
+            last_overview_data.forEach((day, index) => {
+                // Xử lý ngày tháng
+                const dateObj = new Date(day.date);
+                const formattedDate = `${String(dateObj.getDate()).padStart(2, '0')}/${String(dateObj.getMonth() + 1).padStart(2, '0')}/${dateObj.getFullYear()}`;
+
+                // Xử lý màu sắc %
+                const percentClass = day.percent_running < 80 ? 'text-danger fw-bold' : 'text-success';
+                const percentBadge = `<span class="badge ${day.percent_running < 80 ? 'bg-danger' : 'bg-success'}">${parseFloat(day.percent_running).toFixed(2)}%</span>`;
+
+                // Xử lý nút mở rộng (Collapse Button)
+                const collapseId = `machine-list-${index}`;
+                let machineButton = `<span class="text-muted">None</span>`;
                 
-                // 5. TẠO BẢNG (Logic mới)
-                last_overview_data.forEach((day, index) => {
-                    
-                    const row = tableBody.insertRow();
-                    const collapseId = `machine-list-${index}`; 
-                    
-                    const dateObj = new Date(day.date);
-                    const formattedDate = `${String(dateObj.getDate()).padStart(2, '0')}/${String(dateObj.getMonth() + 1).padStart(2, '0')}/${dateObj.getFullYear()}`;
+                if (day.low_performance_count_80 > 0) {
+                    machineButton = `
+                        <button class="btn btn-sm btn-outline-danger" 
+                                type="button" 
+                                data-bs-toggle="collapse" 
+                                data-bs-target="#${collapseId}" 
+                                aria-expanded="false" 
+                                aria-controls="${collapseId}">
+                            ${day.low_performance_count_80} Machines
+                        </button>
+                    `;
+                }
 
-                    const percentClass = day.percent_running < 80 ? 'text-danger fw-bold' : 'text-success';
-                    const percentBadge = `<span class="badge ${day.percent_running < 80 ? 'bg-danger' : 'bg-success'}">${parseFloat(day.percent_running).toFixed(2)}%</span>`;
-
-                    let machineButton = '';
-                    if (day.low_performance_count_80 > 0) {
-                        machineButton = `
-                            <button class="btn btn-sm btn-outline-danger" 
-                                    type="button" 
-                                    data-bs-toggle="collapse" 
-                                    data-bs-target="#${collapseId}" 
-                                    aria-expanded="false" 
-                                    aria-controls="${collapseId}">
-                                ${day.low_performance_count_80} Machines
-                            </button>
-                        `;
-                    } else {
-                        machineButton = `<span class="text-muted">None</span>`;
-                    }
-
-                    row.innerHTML = `
+                // Cộng chuỗi dòng chính
+                htmlContent += `
+                    <tr>
                         <td class="text-center align-middle">${formattedDate}</td>
                         <td class="text-center align-middle ${percentClass}">${percentBadge}</td>
                         <td class="text-center align-middle">${parseFloat(day.running_hours).toFixed(2)}</td>
                         <td class="text-center align-middle">${parseFloat(day.stopped_hours).toFixed(2)}</td>
                         <td class="text-center align-middle">${parseFloat(day.changeover_hours).toFixed(2)}</td>
+                        <td class="text-center align-middle">${parseFloat(day.changeover_hours).toFixed(2)}</td>
                         <td class="text-center align-middle">${day.low_performance_count_80}</td>
                         <td class="text-center align-middle">${machineButton}</td>
+                    </tr>
+                `;
+
+                // Cộng chuỗi dòng chi tiết (Collapse Row)
+                if (day.low_performance_count_80 > 0) {
+                    const machines = (day.low_performing_list_80 || "").split(',').map(m => m.trim()).filter(m => m);
+                    const badgesHTML = machines.map(m => `<span class="badge bg-secondary me-1 mb-1">#${m}</span>`).join(' ');
+
+                    htmlContent += `
+                        <tr id="${collapseId}" class="collapse collapse-row bg-light">
+                            <td colspan="8" class="p-3 text-start">
+                                <strong class="text-danger small text-uppercase"><i class="bi bi-exclamation-triangle me-1"></i>Low Performing Machines:</strong><br>
+                                <div class="mt-2">${badgesHTML}</div>
+                            </td>
+                        </tr>
                     `;
-
-                    if (day.low_performance_count_80 > 0) {
-                        const collapseRow = tableBody.insertRow();
-                        collapseRow.id = collapseId;
-                        collapseRow.className = 'collapse collapse-row'; // Thêm class 'collapse' để ẩn
-
-                        const machines = (day.low_performing_list_80 || "").split(',');
-                        const badgesHTML = machines
-                            .map(m => m.trim())
-                            .filter(m => m)
-                            .map(m => `<span class="machine-badge">#${m}</span>`)
-                            .join(' ');
-
-                        const cell = collapseRow.insertCell();
-                        cell.colSpan = 7; 
-                        cell.innerHTML = `
-                            <strong>Low Performing Machines:</strong><br>
-                            ${badgesHTML || 'No list provided.'}
-                        `;
-                    }
-                });
-
-            } else {
-                tableBody.innerHTML = '<tr><td colspan="7" class="text-center">No details found for this period.</td></tr>';
-            }
-            
-            const tooltipTriggerList = [].slice.call(performanceModal.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {    
-                const existingTooltip = bootstrap.Tooltip.getInstance(tooltipTriggerEl);
-                if (existingTooltip) {
-                    existingTooltip.dispose();
                 }
-                
-            return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+
+            // 5. Gán HTML vào bảng 1 lần duy nhất (Nhanh hơn nhiều)
+            tableBody.innerHTML = htmlContent;
+
+            // 6. Khởi tạo Tooltip mới cho các phần tử vừa sinh ra
+            const tooltipTriggerList = [].slice.call(performanceModal.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            activeTooltips = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
             });      
         });
-    }
+    } else {
+        console.error("Performance Detail Modal not found!");
+    } 
+
 </script>
