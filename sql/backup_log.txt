@@ -1,0 +1,8 @@
+---------------------------------------------------------- 
+[START] Job bat dau luc: Thu 11/27/2025  9:03:56.69 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2025-09-27 09:03:56
+>>> Target Table: [dbo].[ws2_working_status_backup_2025_Q3]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Thu 11/27/2025  9:03:57.42 

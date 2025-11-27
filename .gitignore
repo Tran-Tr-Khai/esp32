@@ -15,5 +15,7 @@ coverage
 # Benchmarking
 benchmarks/graphs
 
+y
+
 # ignore additional files using core.excludesFile
 # https://git-scm.com/docs/gitignore

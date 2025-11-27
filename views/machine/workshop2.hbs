@@ -289,7 +289,6 @@
                         <thead class="text-center" style="position: sticky; top: 0;">
                             <tr>
                                 <th>Date</th>
-                                <th>Machine Count</th>
                                 <th>Running %</th>
                                 <th>Running (hrs)</th>
                                 <th>Stopped (hrs)</th>
@@ -302,6 +301,9 @@
                                         data-bs-title="Counts low-performing machines. For past dates: machines below 80% efficiency. For today: machines running 10% below the workshop's real-time average.">
                                     </i>
                                 </th>
+                                <th>Machine Count</th>
+                                <th>Machine List</th>
+                            </tr>
                         </thead>
                         <tbody id="performance-details-table-body">
                             <tr>
@@ -941,16 +943,18 @@ Changeover: ${changeover}%`;
     const performanceModal = document.getElementById('performanceDetailModal');
     if (performanceModal) {
         performanceModal.addEventListener('show.bs.modal', function() {
-            // get today
-            function getTodayFormatted(date) {
+            
+            // 1. Lấy ngày hôm nay
+            function getTodayFormatted() {
                 const today = new Date();
                 const dd = String(today.getDate()).padStart(2, '0');
-                const mm = String(today.getMonth() + 1).padStart(2, '0'); // Tháng 1 là 0!
+                const mm = String(today.getMonth() + 1).padStart(2, '0'); 
                 const yyyy = today.getFullYear();
                 return dd + '/' + mm + '/' + yyyy;
             }
-            todayStr = getTodayFormatted();
+            const todayStr = getTodayFormatted(); // Đã thêm const
             
+            // 2. Cập nhật Header Modal
             const fromDate = $('#history-from-date').val() || todayStr;
             const toDate = $('#history-to-date').val() || todayStr;
             const excludeDate = $('#history-exclude-date').val() || "None";
@@ -959,24 +963,28 @@ Changeover: ${changeover}%`;
             $('#perf-modal-to-date').text(toDate);
             $('#perf-modal-exclude-date').text(excludeDate);
 
+            // 3. Xử lý bảng dữ liệu
             const tableBody = document.getElementById('performance-details-table-body');
             tableBody.innerHTML = ''; // Xóa nội dung cũ
 
             if (last_overview_data && last_overview_data.length > 0) {
                 
-                // 5. TẠO BẢNG (Logic mới)
+                // [QUAN TRỌNG] Phải khai báo biến này trước khi dùng trong vòng lặp
+                let htmlContent = ''; 
+
                 last_overview_data.forEach((day, index) => {
-                    
-                    const row = tableBody.insertRow();
-                    const collapseId = `machine-list-${index}`; 
-                    
+                    // Xử lý ngày tháng
                     const dateObj = new Date(day.date);
                     const formattedDate = `${String(dateObj.getDate()).padStart(2, '0')}/${String(dateObj.getMonth() + 1).padStart(2, '0')}/${dateObj.getFullYear()}`;
 
+                    // Xử lý màu sắc %
                     const percentClass = day.percent_running < 80 ? 'text-danger fw-bold' : 'text-success';
                     const percentBadge = `<span class="badge ${day.percent_running < 80 ? 'bg-danger' : 'bg-success'}">${parseFloat(day.percent_running).toFixed(2)}%</span>`;
 
-                    let machineButton = '';
+                    // Xử lý nút mở rộng (Collapse Button)
+                    const collapseId = `machine-list-${index}`;
+                    let machineButton = `<span class="text-muted">None</span>`;
+                    
                     if (day.low_performance_count_80 > 0) {
                         machineButton = `
                             <button class="btn btn-sm btn-outline-danger" 
@@ -988,54 +996,62 @@ Changeover: ${changeover}%`;
                                 ${day.low_performance_count_80} Machines
                             </button>
                         `;
-                    } else {
-                        machineButton = `<span class="text-muted">None</span>`;
                     }
 
-                    row.innerHTML = `
-                        <td class="text-center align-middle">${formattedDate}</td>
-                        <td class="text-center align-middle ${percentClass}">${percentBadge}</td>
-                        <td class="text-center align-middle">${parseFloat(day.running_hours).toFixed(2)}</td>
-                        <td class="text-center align-middle">${parseFloat(day.stopped_hours).toFixed(2)}</td>
-                        <td class="text-center align-middle">${parseFloat(day.changeover_hours).toFixed(2)}</td>
-                        <td class="text-center align-middle">${day.low_performance_count_80}</td>
-                        <td class="text-center align-middle">${machineButton}</td>
+                    // Cộng chuỗi dòng chính
+                    htmlContent += `
+                        <tr>
+                            <td class="text-center align-middle">${formattedDate}</td>
+                            <td class="text-center align-middle ${percentClass}">${percentBadge}</td>
+                            <td class="text-center align-middle">${parseFloat(day.running_hours).toFixed(2)}</td>
+                            <td class="text-center align-middle">${parseFloat(day.stopped_hours).toFixed(2)}</td>
+                            <td class="text-center align-middle">${parseFloat(day.changeover_hours).toFixed(2)}</td>
+                            
+                            <td class="text-center align-middle fw-bold ${day.low_performance_count_80 > 0 ? 'text-danger' : ''}">${day.low_performance_count_80}</td>
+                            
+                            <td class="text-center align-middle">${day.machine_count || 174}</td>
+                            
+                            <td class="text-center align-middle">${machineButton}</td>
+                        </tr>
                     `;
 
+                    // Cộng chuỗi dòng chi tiết (Collapse Row)
                     if (day.low_performance_count_80 > 0) {
-                        const collapseRow = tableBody.insertRow();
-                        collapseRow.id = collapseId;
-                        collapseRow.className = 'collapse collapse-row'; // Thêm class 'collapse' để ẩn
+                        const machines = (day.low_performing_list_80 || "").split(',').map(m => m.trim()).filter(m => m);
+                        const badgesHTML = machines.map(m => 
+                            `<a href="#" class="badge bg-danger text-decoration-none me-1 mb-1" onclick="openMachineModal('${m}'); return false;">#${m}</a>`
+                        ).join(' ');
 
-                        const machines = (day.low_performing_list_80 || "").split(',');
-                        const badgesHTML = machines
-                            .map(m => m.trim())
-                            .filter(m => m)
-                            .map(m => `<span class="machine-badge">#${m}</span>`)
-                            .join(' ');
-
-                        const cell = collapseRow.insertCell();
-                        cell.colSpan = 7; 
-                        cell.innerHTML = `
-                            <strong>Low Performing Machines:</strong><br>
-                            ${badgesHTML || 'No list provided.'}
+                        htmlContent += `
+                            <tr id="${collapseId}" class="collapse collapse-row bg-light">
+                                <td colspan="8" class="p-3 text-start border-bottom-0">
+                                    <div class="alert alert-light border-danger m-0">
+                                        <strong class="text-danger small text-uppercase"><i class="bi bi-exclamation-triangle-fill me-1"></i>Low Performing Machines (< 80%):</strong>
+                                        <div class="mt-2 d-flex flex-wrap">${badgesHTML}</div>
+                                    </div>
+                                </td>
+                            </tr>
                         `;
                     }
                 });
 
+                // Gán HTML vào bảng sau khi vòng lặp kết thúc
+                tableBody.innerHTML = htmlContent;
+
+                // Khởi tạo Tooltip (Chỉ làm khi có dữ liệu)
+                const tooltipTriggerList = [].slice.call(performanceModal.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                tooltipTriggerList.forEach(function (tooltipTriggerEl) {    
+                    const existingTooltip = bootstrap.Tooltip.getInstance(tooltipTriggerEl);
+                    if (existingTooltip) {
+                        existingTooltip.dispose();
+                    }
+                    new bootstrap.Tooltip(tooltipTriggerEl);
+                });      
+
             } else {
-                tableBody.innerHTML = '<tr><td colspan="7" class="text-center">No details found for this period.</td></tr>';
+                // Xử lý khi không có dữ liệu (UX tốt hơn)
+                tableBody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No data available for the selected range.</td></tr>';
             }
-            
-            const tooltipTriggerList = [].slice.call(performanceModal.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {    
-                const existingTooltip = bootstrap.Tooltip.getInstance(tooltipTriggerEl);
-                if (existingTooltip) {
-                    existingTooltip.dispose();
-                }
-                
-            return new bootstrap.Tooltip(tooltipTriggerEl);
-            });      
         });
     }
 </script>

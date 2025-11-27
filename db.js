@@ -17,8 +17,9 @@ const config = {
     options: {
         encrypt: true, // Use encryption if required
         trustServerCertificate: true, // Use this for local development
+        requestTimeout: 300000
     },
-    requestTimeout: 60000,
+    requestTimeout: 300000,
 };
 
 const appPool = new sql.ConnectionPool(config);
