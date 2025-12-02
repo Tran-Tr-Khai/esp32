@@ -177,8 +177,12 @@ class DiagramZoom {
     }
     
     updateTransform() {
-        // Apply transform to image
-        this.img.style.transform = `scale(${this.scale}) translate(${this.translateX / this.scale}px, ${this.translateY / this.scale}px)`;
+        // Apply transform to wrapper so image and sensor overlays scale together
+        if (this.wrapper) {
+            this.wrapper.style.transform = `scale(${this.scale}) translate(${this.translateX / this.scale}px, ${this.translateY / this.scale}px)`;
+        } else {
+            this.img.style.transform = `scale(${this.scale}) translate(${this.translateX / this.scale}px, ${this.translateY / this.scale}px)`;
+        }
         
         // Update zoom display
         if (this.zoomDisplay) {

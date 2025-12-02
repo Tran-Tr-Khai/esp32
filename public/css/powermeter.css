@@ -391,3 +391,62 @@
         font-size: 20px;
     }
 }
+
+
+
+/* Container */
+#diagram-wrapper {
+    /* Các thuộc tính position/width/height sẽ do JS điều khiển */
+    /* Bạn có thể giữ hoặc xóa style mặc định này */
+    transform-origin: 0 0;
+}
+
+#power-diagram-img {
+    max-width: none;
+    /* JS sẽ set position absolute cho nó */
+}
+
+/* --- STYLE SỐ LIỆU ĐÃ CĂN CHỈNH --- */
+.sensor-group {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+
+    font-family: 'Arial', sans-serif;
+    font-weight: 700;
+    font-size: 12px; /* Nếu chữ to quá đè lên vạch thì giảm xuống 11px hoặc 12px */
+    color: #0b61a4;
+    text-align: center;
+    
+    display: flex;
+    flex-direction: column;
+    min-width: 60px;
+    z-index: 100;
+    
+    /* Mẹo: Thường thì nên để gap = 0 và chỉnh height cho chuẩn */
+    gap: 0.7px; 
+    
+    /* Nếu toàn bộ khối bị lệch lên trên so với tâm, đẩy nó xuống bằng margin */
+    /* margin-top: 5px; */ 
+}
+
+.sensor-val {
+    /* Chiều cao này quyết định việc khớp dòng kẻ */
+    /* Hãy thử thay đổi: 18px, 19px hoặc 20px */
+    height: 15.5px;       
+    line-height: 15.5px; /* Để line-height bằng height thì chữ sẽ nằm giữa theo chiều dọc */
+    
+    white-space: nowrap;
+    
+    /* DEBUG: Xóa 2 dòng dưới sau khi đã căn xong */
+}
+
+/* Sửa lại màu nháy: Màu cũ của bạn trùng màu thường nên không thấy nháy */
+.sensor-val.updated {
+    color: #0b61a4; /* Màu đỏ nhạt để báo hiệu có update */
+    transition: color 0.3s;
+}

@@ -483,7 +483,7 @@ export async function getTimeWorkshop2RunningInDate(fromDate, toDate, excludeDat
             .input('FromDate', fromDate)
             .input('ToDate', toDate)
             .input('ExcludeDates', excludeString) // Truyền chuỗi, SP sẽ tự tách
-            .input('MachineLimit', 174)           // Có thể đổi số này tùy ý
+            .input('MachineLimit', 252)           // Có thể đổi số này tùy ý
             .execute('sp_GetWorkshop2RunningPerformance'); // Gọi tên SP
 
         return result.recordset || [];

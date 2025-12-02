@@ -1,56 +1,149 @@
-// Powermeter monitoring JavaScript
+/**
+ * POWER METER MONITORING (CLEAN VERSION)
+ * - Giữ nguyên logic định vị của bạn (Hỗ trợ tốt thư viện Zoom)
+ * - Đã loại bỏ hoàn toàn Mock Data và code rác.
+ */
 
+// 1. CẤU HÌNH (Giữ nguyên tọa độ của bạn)
+const powerMeters = {
+    'msb1': { position: [50.8, 17.7], serverId: 'PM0001' }, 
+    'msb2': { position: [50.8, 33.0], serverId: 'PM0002' },
+    'msb3': { position: [50.8, 47.5], serverId: 'PM0003' },
+    'msb4': { position: [50.8, 74.6], serverId: 'PM0004' }
+};
+
+// 2. HÀM TẠO HTML & ĐỊNH VỊ (Giữ nguyên logic cũ của bạn vì nó hoạt động tốt nhất)
+function loadPowerSensors(sensors) {
+    const container = document.getElementById('diagram-wrapper');
+    if (!container) return;
+
+    // Xóa cũ
+    container.querySelectorAll('.sensor-group').forEach(el => el.remove());
+
+    // Tạo mới
+    for (const [key, data] of Object.entries(sensors)) {
+        const el = document.createElement('div');
+        el.className = 'sensor-group';
+        el.id = `group-${key}`; 
+        
+        // Lưu tọa độ % vào dataset
+        el.dataset.posTop = data.position[0];
+        el.dataset.posLeft = data.position[1];
+        
+        // HTML khung hiển thị
+        el.innerHTML = `
+            <div class="sensor-val" id="val-${key}-kw">---</div>
+            <div class="sensor-val" id="val-${key}-v">---</div>
+            <div class="sensor-val" id="val-${key}-a">---</div>
+            <div class="sensor-val" id="val-${key}-cos">---</div>
+            <div class="sensor-val" id="val-${key}-kwh">---</div>
+        `;
+        container.appendChild(el);
+    }
+
+    // Tính toán vị trí ngay lập tức
+    setTimeout(() => updateSensorPositions(), 0);
+}
+
+// --- LOGIC ĐỊNH VỊ QUAN TRỌNG (CỦA BẠN) ---
+function updateSensorPositions() {
+    const img = document.getElementById('power-diagram-img');
+    const wrapper = document.getElementById('diagram-wrapper');
+    if (!img || !wrapper) return;
+
+    const imgRect = img.getBoundingClientRect();
+    const dispW = imgRect.width;
+    const dispH = imgRect.height;
+
+    // Cập nhật vị trí từng sensor theo %
+    const groups = wrapper.querySelectorAll('.sensor-group');
+    groups.forEach(g => {
+        const topPercent = parseFloat(g.dataset.posTop || '0');
+        const leftPercent = parseFloat(g.dataset.posLeft || '0');
+        g.style.left = `${leftPercent}%`;
+        g.style.top = `${topPercent}%`;
+    });
+
+    // Ép kích thước wrapper bằng kích thước ảnh (để tọa độ % hiển thị đúng)
+    try {
+        wrapper.style.width = `${Math.round(dispW)}px`;
+        wrapper.style.height = `${Math.round(dispH)}px`;
+        
+        // CSS bắt buộc để wrapper hoạt động đúng
+        wrapper.style.display = 'block';
+        wrapper.style.position = 'relative';
+        wrapper.style.marginLeft = 'auto';
+        wrapper.style.marginRight = 'auto';
+        
+        // CSS bắt buộc cho ảnh
+        img.style.position = 'absolute';
+        img.style.left = '0';
+        img.style.top = '0';
+        img.style.width = '100%';
+        img.style.height = '100%';
+    } catch (e) {}
+}
+
+// 3. CLASS XỬ LÝ DỮ LIỆU (Đã làm sạch rác)
 class PowerMeterMonitor {
     constructor() {
         this.updateInterval = null;
-        this.refreshRate = 5000; // Update every 5 seconds
+        this.refreshRate = 5000; 
         this.init();
     }
 
     init() {
-        this.updateDateTime();
-        this.startAutoUpdate();
-        this.setupEventListeners();
-        
-        // Initial data fetch
-        this.fetchPowerData();
+        this.setupEventListeners(); // Cài đặt sự kiện Zoom/Resize
+        this.fetchPowerData();      // Lấy dữ liệu lần đầu
+        this.startWebSocket();      // Kết nối WebSocket
     }
 
-    // Update current date and time display
-    updateDateTime() {
-        const now = new Date();
-        const options = {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false
+    // Thiết lập các sự kiện để đảm bảo vị trí luôn đúng khi Zoom/Resize
+    setupEventListeners() {
+        // Resize window
+        let resizeTimeout;
+        const triggerUpdate = () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => updateSensorPositions(), 50);
         };
-        
-        const dateTimeStr = now.toLocaleString('vi-VN', options);
-        const dateTimeElement = document.getElementById('current-datetime');
-        if (dateTimeElement) {
-            dateTimeElement.textContent = dateTimeStr;
+
+        window.addEventListener('resize', triggerUpdate);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', triggerUpdate);
+            window.visualViewport.addEventListener('scroll', triggerUpdate);
         }
 
-        // Update every second
-        setTimeout(() => this.updateDateTime(), 1000);
+        // Image load
+        const img = document.getElementById('power-diagram-img');
+        if (img) img.addEventListener('load', triggerUpdate);
+
+        // ResizeObserver (cho các thay đổi layout khác)
+        try {
+            const ro = new ResizeObserver(triggerUpdate);
+            if (img) ro.observe(img);
+            const wrapper = document.getElementById('diagram-wrapper');
+            if (wrapper) ro.observe(wrapper);
+            ro.observe(document.body);
+        } catch (e) {}
+
+        // Auto update data fallback (Polling)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.stopAutoUpdate();
+            else {
+                this.startAutoUpdate();
+                this.fetchPowerData();
+            }
+        });
+        this.startAutoUpdate();
     }
 
-    // Start automatic data updates
+    // --- DATA HANDLING ---
+
     startAutoUpdate() {
-        if (this.updateInterval) {
-            clearInterval(this.updateInterval);
-        }
-        
-        this.updateInterval = setInterval(() => {
-            this.fetchPowerData();
-        }, this.refreshRate);
+        if (this.updateInterval) clearInterval(this.updateInterval);
+        this.updateInterval = setInterval(() => this.fetchPowerData(), this.refreshRate);
     }
 
-    // Stop automatic updates
     stopAutoUpdate() {
         if (this.updateInterval) {
             clearInterval(this.updateInterval);
@@ -58,146 +151,89 @@ class PowerMeterMonitor {
         }
     }
 
-    // Setup event listeners
-    setupEventListeners() {
-        // Handle page visibility change to pause/resume updates
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                this.stopAutoUpdate();
-            } else {
-                this.startAutoUpdate();
-                this.fetchPowerData();
-            }
-        });
-    }
-
-    // Fetch power data from API
     async fetchPowerData() {
         try {
-            this.updateConnectionStatus('connecting');
-            
-            const response = await fetch('/powermeter/api/powermeter-data');
-            
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+            const response = await fetch('/powermeter_data'); 
+            if (response.ok) {
+                const serverData = await response.json();
+                // Dùng chung hàm xử lý với WebSocket
+                this.handleIncomingStates(serverData); 
             }
-            
-            const result = await response.json();
-            
-            if (result.success && result.data) {
-                this.updateDisplay(result.data);
-                this.updateConnectionStatus('connected');
-            } else {
-                throw new Error('Invalid data format');
-            }
-            
         } catch (error) {
-            console.error('Error fetching power data:', error);
-            this.updateConnectionStatus('disconnected');
-            this.showErrorState();
+            console.error('Lỗi API:', error);
         }
     }
 
-    // Update display with new data
-    updateDisplay(data) {
-        // Update total power
-        this.updateElement('total-power', `${data.totalPower.toFixed(2)} kW`);
-        
-        // Update voltage
-        this.updateElement('voltage', `${data.voltage.toFixed(1)} V`);
-        
-        // Update current
-        this.updateElement('current', `${data.current.toFixed(2)} A`);
-        
-        // Update frequency
-        this.updateElement('frequency', `${data.frequency.toFixed(1)} Hz`);
-        
-        // Update power factor
-        this.updateElement('power-factor', data.powerFactor.toFixed(2));
-        
-        // Update last update time
-        const updateTime = new Date(data.timestamp);
-        const timeStr = updateTime.toLocaleTimeString('vi-VN', { 
-            hour: '2-digit', 
-            minute: '2-digit', 
-            second: '2-digit',
-            hour12: false
-        });
-        this.updateElement('last-update', timeStr);
+    startWebSocket() {
+        const scheme = (location.protocol === 'https:') ? 'wss://' : 'ws://';
+        const wsUrl = scheme + location.host + '/powermeter/ws';
+        let ws;
+
+        const connect = () => {
+            ws = new WebSocket(wsUrl);
+            ws.onopen = () => {
+                console.log('[WS] Connected');
+                // Có WS thì tắt polling đỡ tốn tài nguyên
+                this.stopAutoUpdate(); 
+            };
+            ws.onmessage = (evt) => {
+                try {
+                    const msg = JSON.parse(evt.data);
+                    if (msg && msg.type === 'powermeter_update' && msg.payload) {
+                        this.handleIncomingStates(msg.payload);
+                    }
+                } catch (e) {}
+            };
+            ws.onclose = () => {
+                console.log('[WS] Closed. Reconnecting & Polling...');
+                this.startAutoUpdate(); // Mất WS thì bật lại polling
+                setTimeout(connect, 3000);
+            };
+        };
+        connect();
     }
 
-    // Update a single element
-    updateElement(elementId, value) {
-        const element = document.getElementById(elementId);
-        if (element) {
-            element.textContent = value;
-            
-            // Add animation effect
-            element.classList.add('updated');
-            setTimeout(() => {
-                element.classList.remove('updated');
-            }, 300);
-        }
-    }
-
-    // Update connection status indicator
-    updateConnectionStatus(status) {
-        const statusIndicator = document.getElementById('connection-status');
-        if (!statusIndicator) return;
-
-        // Remove all status classes
-        statusIndicator.classList.remove('connected', 'disconnected', 'connecting');
+    // Hàm xử lý trung tâm (API và WS đều đổ về đây)
+    handleIncomingStates(payload) {
+        const pmStates = payload.powermeter_states || {};
         
-        // Add current status class
-        statusIndicator.classList.add(status);
-        
-        // Update status text
-        const statusText = statusIndicator.querySelector('.status-text');
-        if (statusText) {
-            switch(status) {
-                case 'connected':
-                    statusText.textContent = 'Connected';
-                    break;
-                case 'disconnected':
-                    statusText.textContent = 'Disconnected';
-                    break;
-                case 'connecting':
-                    statusText.textContent = 'Connecting...';
-                    break;
+        // Update từng trạm
+        for (const [uiKey, config] of Object.entries(powerMeters)) {
+            const raw = pmStates[config.serverId];
+            if (raw) {
+                this.updateText(`val-${uiKey}-kw`, raw.power_total);
+                this.updateText(`val-${uiKey}-v`, raw.voltage_LL_avg);
+                this.updateText(`val-${uiKey}-a`, raw.current_avg);
+                this.updateText(`val-${uiKey}-cos`, raw.power_factor, '', 2);
+                this.updateText(`val-${uiKey}-kwh`, raw.energy_kWh, '', 0);
             }
         }
+        
+        // Update thời gian
+        if (payload.current_time) {
+            const el = document.getElementById('current-datetime');
+            if (el) el.innerText = new Date(payload.current_time).toLocaleString('vi-VN');
+        }
     }
 
-    // Show error state
-    showErrorState() {
-        this.updateElement('total-power', '-- kW');
-        this.updateElement('voltage', '-- V');
-        this.updateElement('current', '-- A');
-        this.updateElement('frequency', '-- Hz');
-        this.updateElement('power-factor', '--');
-        this.updateElement('last-update', '--');
+    updateText(id, value, unit = '', decimals = 1) {
+        const el = document.getElementById(id);
+        if (el && value !== undefined) {
+            const valNum = parseFloat(value);
+            const text = isNaN(valNum) ? value : valNum.toFixed(decimals) + unit;
+            
+            if (el.innerText !== text) {
+                el.innerText = text;
+                el.classList.remove('updated');
+                void el.offsetWidth; 
+                el.classList.add('updated');
+            }
+        }
     }
 }
 
-// Initialize when DOM is ready
+// Khởi chạy
 document.addEventListener('DOMContentLoaded', () => {
-    const monitor = new PowerMeterMonitor();
-    
-    // Make it globally accessible for debugging
-    window.powerMeterMonitor = monitor;
+    loadPowerSensors(powerMeters);
+    window.powerMeterMonitor = new PowerMeterMonitor();
 });
-
-// Add CSS for update animation
-const style = document.createElement('style');
-style.textContent = `
-    .metric-value.updated {
-        animation: highlightUpdate 0.3s ease;
-    }
-    
-    @keyframes highlightUpdate {
-        0% { background-color: transparent; }
-        50% { background-color: rgba(102, 126, 234, 0.2); }
-        100% { background-color: transparent; }
-    }
-`;
-document.head.appendChild(style);

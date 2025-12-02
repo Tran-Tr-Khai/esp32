@@ -90,7 +90,7 @@
                             data-bs-toggle="tooltip" 
                             data-bs-placement="top" 
                             data-bs-html="true"
-                            data-bs-title="<strong>가동 성능 패널</strong><br><br><strong>가동 성능 %:</strong> IoT가 설치되고 효율적인 작동 기준이 설정된 기계를 기반으로 계산된 일일 작동 효율입니다.<br><br><strong>계산된 기계 수:</strong> 작업장 내 총 360대 중 IoT가 설치되고 기준이 설정된 기계 수 (174대)입니다.<br><br><strong>현재 가동/정지/교체 중:</strong> WebSocket 연결을 통해 지속적으로 업데이트되는 174대 IoT 설치 기계의 실시간 작동 상태입니다.">
+                            data-bs-title="<strong>가동 성능 패널</strong><br><br><strong>가동 성능 %:</strong> IoT가 설치되고 효율적인 작동 기준이 설정된 기계를 기반으로 계산된 일일 작동 효율입니다.<br><br><strong>계산된 기계 수:</strong> 작업장 내 총 360대 중 IoT가 설치되고 기준이 설정된 기계 수 (252대)입니다.<br><br><strong>현재 가동/정지/교체 중:</strong> WebSocket 연결을 통해 지속적으로 업데이트되는 252대 IoT 설치 기계의 실시간 작동 상태입니다.">
                         </i>
                     </div>
                     
@@ -104,25 +104,25 @@
                             <span style="color: #34495e; font-size: 0.9rem;">
                                 <i class="bi bi-gear-fill me-1" style="color: #34495e;"></i>Machines Calculated:
                             </span>
-                            <strong id="machines-calculated" style="color: #2c3e50; font-size: 1rem;">174 / 360</strong>
+                            <strong id="machines-calculated" style="color: #2c3e50; font-size: 1rem;">252 / 360</strong>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(52, 73, 94, 0.15);">
                             <span style="color: #27ae60; font-size: 0.9rem;">
                                 <i class="bi bi-play-circle-fill me-1"></i>Running Now:
                             </span>
-                            <strong id="machines-running-percent" style="color: #27ae60; font-size: 1rem; font-weight: 600;">0% (0/174)</strong>
+                            <strong id="machines-running-percent" style="color: #27ae60; font-size: 1rem; font-weight: 600;">0% (0/252)</strong>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(52, 73, 94, 0.15);">
                             <span style="color: #e74c3c; font-size: 0.9rem;">
                                 <i class="bi bi-stop-circle-fill me-1"></i>Stopped Now:
                             </span>
-                            <strong id="machines-stopped-percent" style="color: #e74c3c; font-size: 1rem; font-weight: 600;">0% (0/174)</strong>
+                            <strong id="machines-stopped-percent" style="color: #e74c3c; font-size: 1rem; font-weight: 600;">0% (0/252)</strong>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0;">
                             <span style="color: #f39c12; font-size: 0.9rem;">
                                 <i class="bi bi-arrow-repeat me-1"></i>Changeover Now:
                             </span>
-                            <strong id="machines-changeover-percent" style="color: #f39c12; font-size: 1rem; font-weight: 600;">0% (0/174)</strong>
+                            <strong id="machines-changeover-percent" style="color: #f39c12; font-size: 1rem; font-weight: 600;">0% (0/252)</strong>
                         </div>
                     </div>
                     
@@ -289,6 +289,7 @@
                         <thead class="text-center" style="position: sticky; top: 0;">
                             <tr>
                                 <th>Date</th>
+                                <th>Machine Count</th>
                                 <th>Running %</th>
                                 <th>Running (hrs)</th>
                                 <th>Stopped (hrs)</th>
@@ -301,7 +302,6 @@
                                         data-bs-title="Counts low-performing machines. For past dates: machines below 80% efficiency. For today: machines running 10% below the workshop's real-time average.">
                                     </i>
                                 </th>
-                                <th>Machine Count</th>
                                 <th>Machine List</th>
                             </tr>
                         </thead>
@@ -386,7 +386,7 @@
         }
         
         // Cập nhật % máy đang chạy và dừng trong Running Performance panel
-        const total_machines = 174; // Số máy đã setup IoT và có tiêu chuẩn
+        const total_machines = 252; // Số máy đã setup IoT và có tiêu chuẩn
         const running_percent = ((running_count / total_machines) * 100).toFixed(1);
         const stopped_percent = ((stopped_count / total_machines) * 100).toFixed(1);
         const changeover_percent = ((changeover_count / total_machines) * 100).toFixed(1);
@@ -396,13 +396,13 @@
         let changeoverPercentElement = document.getElementById('machines-changeover-percent');
         
         if(runningPercentElement) {
-            runningPercentElement.innerHTML = `${running_percent}% (${running_count}/174)`;
+            runningPercentElement.innerHTML = `${running_percent}% (${running_count}/252)`;
         }
         if(stoppedPercentElement) {
-            stoppedPercentElement.innerHTML = `${stopped_percent}% (${stopped_count}/174)`;
+            stoppedPercentElement.innerHTML = `${stopped_percent}% (${stopped_count}/252)`;
         }
         if(changeoverPercentElement) {
-            changeoverPercentElement.innerHTML = `${changeover_percent}% (${changeover_count}/174)`;
+            changeoverPercentElement.innerHTML = `${changeover_percent}% (${changeover_count}/252)`;
         }
     }
 
@@ -509,8 +509,8 @@
                 machines[index].status = machine_states[i].status;
                 machines[index].update_time = machine_states[i].update_time;
 
-                // Chỉ đếm cho 174 máy đã setup IoT (machine_id <= 174)
-                if (machine_id <= 174) {
+                // Chỉ đếm cho 252 máy đã setup IoT (machine_id <= 252)
+                if (machine_id <= 252) {
                     switch(machine_states[i].status) {
                         case "running":
                             running_count++;
@@ -586,7 +586,7 @@
                     // Cập nhật thông tin số máy
                     let machine_count_info = document.getElementById('machine-count-info');
                     if (machine_count_info) {
-                        machine_count_info.innerHTML = `(${avgMachines} / 174 machines)`;
+                        machine_count_info.innerHTML = `(${avgMachines} / 252 machines)`;
                     }
                 }
 
@@ -1002,14 +1002,13 @@ Changeover: ${changeover}%`;
                     htmlContent += `
                         <tr>
                             <td class="text-center align-middle">${formattedDate}</td>
+                            <td class="text-center align-middle">${day.machine_count || 252}</td>
                             <td class="text-center align-middle ${percentClass}">${percentBadge}</td>
                             <td class="text-center align-middle">${parseFloat(day.running_hours).toFixed(2)}</td>
                             <td class="text-center align-middle">${parseFloat(day.stopped_hours).toFixed(2)}</td>
                             <td class="text-center align-middle">${parseFloat(day.changeover_hours).toFixed(2)}</td>
                             
-                            <td class="text-center align-middle fw-bold ${day.low_performance_count_80 > 0 ? 'text-danger' : ''}">${day.low_performance_count_80}</td>
-                            
-                            <td class="text-center align-middle">${day.machine_count || 174}</td>
+                            <td class="text-center align-middle fw-bold ${day.low_performance_count_80 > 0 ? 'text-danger' : ''}">${day.low_performance_count_80}</td>    
                             
                             <td class="text-center align-middle">${machineButton}</td>
                         </tr>
