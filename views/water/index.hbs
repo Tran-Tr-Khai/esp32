@@ -1,0 +1,36 @@
+<link rel="stylesheet" href="/css/powermeter.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="diagram-fullscreen-page">
+    <div class="diagram-header">
+        <h1>Factory Water Distribution Diagram</h1>
+        <div class="zoom-controls">
+            <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)">
+                <i class="fas fa-search-minus"></i>
+            </button>
+            <span id="zoom-level" class="zoom-display">100%</span>
+            <button id="zoom-in" class="zoom-btn" title="Zoom In (+)">
+                <i class="fas fa-search-plus"></i>
+            </button>
+            <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)">
+                <i class="fas fa-compress-arrows-alt"></i>
+            </button>
+            <button id="zoom-fit" class="zoom-btn" title="Fit to Screen">
+                <i class="fas fa-expand"></i>
+            </button>
+        </div>
+    </div>
+    <div class="diagram-content" id="diagram-container">
+        <div class="diagram-wrapper" id="diagram-wrapper">
+            <img src="/img/photos/water_diagram.png" 
+                 alt="Power Distribution Diagram" 
+                 class="diagram-fullscreen-img"
+                 id="power-diagram-img"
+                 draggable="false">
+        </div>
+    </div>
+    <!-- powermeter overlay removed per request -->
+</div>
+
+<script src="/js/diagram-zoom.js"></script>
+

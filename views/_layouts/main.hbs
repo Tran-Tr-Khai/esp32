@@ -145,11 +145,19 @@
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/powermeter">
 									<i class="align-middle" data-feather="zap"></i> 
-									<span class="align-middle">Power Meter</span>
+									<span class="align-middle">Electric Diagram</span>
 								</a>
 							</li>
 						{{/ifRole}}
 
+						{{#ifRole "ADMIN"}}
+							<li class="sidebar-item">
+									<a class="sidebar-link" href="/water">
+										<i class="align-middle" data-feather="droplet"></i> 
+										<span class="align-middle">Water Diagram</span>
+									</a>
+								</li>
+						{{/ifRole}}
 						<li class="sidebar-item">
 							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="camera-submenu" aria-expanded="false">
 								<i class="align-middle" data-feather="video"></i> 

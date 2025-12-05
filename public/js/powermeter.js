@@ -6,10 +6,11 @@
 
 // 1. CẤU HÌNH (Giữ nguyên tọa độ của bạn)
 const powerMeters = {
-    'msb1': { position: [50.8, 17.7], serverId: 'PM0001' }, 
+    'msb1': { position: [50.8, 17.7], serverId: 'PM0005' }, 
     'msb2': { position: [50.8, 33.0], serverId: 'PM0002' },
     'msb3': { position: [50.8, 47.5], serverId: 'PM0003' },
-    'msb4': { position: [50.8, 74.6], serverId: 'PM0004' }
+    'msb4': { position: [50.8, 74.6], serverId: 'PM0004' }, 
+    'ws2/PP-05-02': {position: [75.2, 16.3], serverId: 'PM0001'}
 };
 
 // 2. HÀM TẠO HTML & ĐỊNH VỊ (Giữ nguyên logic cũ của bạn vì nó hoạt động tốt nhất)
@@ -153,7 +154,7 @@ class PowerMeterMonitor {
 
     async fetchPowerData() {
         try {
-            const response = await fetch('/powermeter_data'); 
+            const response = await fetch('/powermeter/powermeter_data'); 
             if (response.ok) {
                 const serverData = await response.json();
                 // Dùng chung hàm xử lý với WebSocket
