@@ -1,9 +1,10 @@
-import express, { urlencoded } from 'express';
+import express from 'express';
+import http from 'http'; // 1. Thêm import này
 import path from 'path';
 import dotenv from 'dotenv';
-import {expressEngine} from './utils/express_engine.js';
+import { expressEngine } from './utils/express_engine.js';
 import rtspRelay from 'rtsp-relay';
-import expressWs from 'express-ws'
+import expressWs from 'express-ws';
 
 import dashboardRoute from './routes/dashboard/index.route.js';
 import sensorsRoute from './routes/sensors/index.route.js';
@@ -17,23 +18,21 @@ import { sessionConfig } from './middlewares/middleware.js';
 
 dotenv.config();
 const PORT = process.env.PORT || 10000;
-const HOST = "0.0.0.0"; // Allows access from any IP
 const app = express();
 
-app.use(express.static('public'));
+// 2. Tạo server bằng http module (Chuẩn hơn cho WebSocket)
+const server = http.createServer(app);
 
-const server = app.listen(PORT, HOST, (error) => {
-    if (!error)
-        console.log("Server is Successfully Running, and App is listening on port " + PORT)
-    else
-        console.log("Error occurred, server can't start", error);
-}
-);
-
+// 3. Khởi tạo express-ws trước
+// Nó sẽ lắng nghe sự kiện upgrade trên server này
 expressWs(app, server);
 
-const { proxy, scriptUrl } = rtspRelay(app, server);
+// 4. Khởi tạo rtsp-relay NHƯNG KHÔNG TRUYỀN 'server' VÀO
+// Để tránh việc nó tranh giành sự kiện upgrade với express-ws.
+// Hàm proxy vẫn sẽ hoạt động bình thường trong route.
+const { proxy, scriptUrl } = rtspRelay(app); 
 
+app.use(express.static('public'));
 app.use('/', express.static(path.join(process.cwd(), 'public')));
 app.use(express.json());
 
@@ -50,19 +49,33 @@ app.use((req, res, next) => {
 });
 
 app.set('views', './views');
+
+// Routes
 app.use('/', dashboardRoute);
 app.use('/sensors', sensorsRoute);
-app.use('/camera', cameraRoute({proxy, scriptUrl}));
+
+// Truyền proxy vào route camera như cũ
+app.use('/camera', cameraRoute({ proxy, scriptUrl }));
+
 app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
 app.use('/powermeter', powermeterRoute);
 app.use('/water', waterRoute);
+
 app.get('/mes', (req, res) => {
     res.render('mes', { layout: false });
 });
 
+// 5. Lắng nghe server (thay vì app.listen)
+server.listen(PORT, () => {
+    console.log("Server is Successfully Running on port " + PORT);
+});
+
+// Xử lý tắt server gọn gàng
 process.on('SIGINT', async () => {
     console.log("Shutting down gracefully...");
     await closeConnection();
-    process.exit(0);
+    server.close(() => {
+        process.exit(0);
+    });
 });
