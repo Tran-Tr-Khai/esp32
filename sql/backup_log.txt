@@ -47,3 +47,21 @@
 >>> JOB COMPLETED SUCCESSFULLY!
  
 [END] Job ket thuc luc: Tue 12/02/2025  0:00:02.72 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Sat 12/06/2025  0:00:01.21 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2025-10-06 00:00:01
+>>> Target Table: [dbo].[ws2_working_status_backup_2025_Q4]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Sat 12/06/2025  0:00:01.74 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Sun 12/07/2025  0:00:01.28 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Sun 12/07/2025  0:00:01.47 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Mon 12/08/2025  0:00:01.28 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Mon 12/08/2025  0:00:01.42 

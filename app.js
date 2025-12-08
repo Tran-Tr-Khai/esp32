@@ -13,6 +13,7 @@ import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
 import powermeterRoute from './routes/powermeter/index.route.js';
 import waterRoute from './routes/water/index.route.js';
+import boilerRoute from './routes/boiler/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 
@@ -61,7 +62,7 @@ app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
 app.use('/powermeter', powermeterRoute);
 app.use('/water', waterRoute);
-
+app.use('/boiler', boilerRoute);
 app.get('/mes', (req, res) => {
     res.render('mes', { layout: false });
 });
@@ -71,11 +72,42 @@ server.listen(PORT, () => {
     console.log("Server is Successfully Running on port " + PORT);
 });
 
-// Xử lý tắt server gọn gàng
-process.on('SIGINT', async () => {
-    console.log("Shutting down gracefully...");
-    await closeConnection();
-    server.close(() => {
-        process.exit(0);
-    });
-});
+const shutdownServer = async () => {
+    console.log('Đang nhận lệnh tắt server (Ctrl+C)...');
+
+    // 1. CÀI ĐẶT BỘ ĐẾM NGƯỢC (QUAN TRỌNG NHẤT)
+    // Nếu sau 5 giây mà các kết nối chưa đóng xong, bắt buộc tắt máy luôn.
+    // Đây là thứ giúp bạn thoát khỏi tình trạng bấm Ctrl+C mà không ăn.
+    const forceExitTimeout = setTimeout(() => {
+        console.error('Server tắt quá lâu -> Kích hoạt chế độ cưỡng chế tắt (Force Exit)!');
+        process.exit(1);
+    }, 5000);
+
+    try {
+        // 2. Đóng kết nối Database trước
+        console.log('Đang đóng kết nối Database...');
+        if (typeof closeConnection === 'function') {
+             await closeConnection();
+        }
+
+        // 3. Đóng Server (Ngừng nhận request mới)
+        console.log('Đang đóng HTTP/WebSocket Server...');
+        server.close(() => {
+            console.log('Server đã tắt hoàn toàn êm đẹp.');
+            clearTimeout(forceExitTimeout); // Hủy bộ đếm ngược vì đã tắt thành công
+            process.exit(0);
+        });
+
+    } catch (err) {
+        console.error('Có lỗi khi tắt server (nhưng vẫn sẽ tắt):', err.message);
+        process.exit(1);
+    }
+};
+
+// Xóa các trình lắng nghe cũ (để tránh lỗi MaxListenersExceeded)
+process.removeAllListeners('SIGINT');
+process.removeAllListeners('SIGTERM');
+
+// Đăng ký sự kiện tắt
+process.on('SIGINT', shutdownServer);  // Bắt sự kiện Ctrl + C
+process.on('SIGTERM', shutdownServer); // Bắt lệnh kill

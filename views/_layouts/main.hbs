@@ -158,6 +158,14 @@
 									</a>
 								</li>
 						{{/ifRole}}
+						{{#ifRole "ADMIN"}}
+							<li class="sidebar-item">
+									<a class="sidebar-link" href="/boiler">
+										<i class="align-middle" data-feather="thermometer"></i> 
+										<span class="align-middle">Boiler Diagram</span>
+									</a>
+								</li>		
+						{{/ifRole}}
 						<li class="sidebar-item">
 							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="camera-submenu" aria-expanded="false">
 								<i class="align-middle" data-feather="video"></i> 

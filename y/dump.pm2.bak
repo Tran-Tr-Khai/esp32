@@ -71,7 +71,7 @@
       "VSCODE_GIT_IPC_HANDLE": "\\\\.\\pipe\\vscode-git-6a599e9473-sock",
       "VSCODE_INJECTION": "1",
       "esp32": {},
-      "unique_id": "299161af-decc-4f7b-8ab1-06639c655ef9"
+      "unique_id": "878f864a-9794-4d9d-97d0-836983d17585"
     },
     "namespace": "default",
     "filter_env": [],
@@ -144,9 +144,9 @@
     "VSCODE_GIT_ASKPASS_MAIN": "c:\\Users\\Administrator\\AppData\\Local\\Programs\\Microsoft VS Code\\resources\\app\\extensions\\git\\dist\\askpass-main.js",
     "VSCODE_GIT_IPC_HANDLE": "\\\\.\\pipe\\vscode-git-6a599e9473-sock",
     "VSCODE_INJECTION": "1",
-    "unique_id": "299161af-decc-4f7b-8ab1-06639c655ef9",
+    "unique_id": "878f864a-9794-4d9d-97d0-836983d17585",
     "status": "online",
-    "pm_uptime": 1763775463237,
+    "pm_uptime": 1763775762792,
     "axm_actions": [
       {
         "action_name": "km:heapdump",
@@ -176,31 +176,31 @@
     ],
     "axm_monitor": {
       "Used Heap Size": {
-        "value": "33.77",
+        "value": "33.59",
         "type": "internal/v8/heap/used",
         "unit": "MiB",
         "historic": true
       },
       "Heap Usage": {
-        "value": 92.35,
+        "value": 92.5,
         "type": "internal/v8/heap/usage",
         "unit": "%",
         "historic": true
       },
       "Heap Size": {
-        "value": "36.56",
+        "value": "36.31",
         "type": "internal/v8/heap/total",
         "unit": "MiB",
         "historic": true
       },
       "Event Loop Latency p95": {
-        "value": "328.89",
+        "value": "10.53",
         "type": "internal/libuv/latency/p95",
         "unit": "ms",
         "historic": true
       },
       "Event Loop Latency": {
-        "value": "5.31",
+        "value": "4.86",
         "type": "internal/libuv/latency/p50",
         "unit": "ms",
         "historic": true
@@ -242,7 +242,7 @@
       "module_version": "6.0.13"
     },
     "axm_dynamic": {},
-    "created_at": 1763775463237,
+    "created_at": 1763775762792,
     "restart_time": 0,
     "unstable_restarts": 0,
     "version": "1.0.0",
