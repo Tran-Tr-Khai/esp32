@@ -1,154 +1,188 @@
-/**
- * POWER METER MONITORING (CLEAN VERSION)
- * - Giữ nguyên logic định vị của bạn (Hỗ trợ tốt thư viện Zoom)
- * - Đã loại bỏ hoàn toàn Mock Data và code rác.
- */
 
 // 1. CẤU HÌNH (Giữ nguyên tọa độ của bạn)
 const powerMeters = {
-
-    'ws2/PP-05-02': {position: [75.2, 16.3], serverId: 'PM0001'}
+    'ws2/PP-05-02': { 
+        position: [41.6, 16.3], // [Top%, Left%]
+        serverId: 'PM0001', 
+        buttonOffset: [1.1, -7] // Vị trí nút tròn trạng thái (tùy chỉnh nếu lệch)
+    }, 
+    'msb2': { position: [28.1, 33.0], serverId: 'PM0002' },
+    'msb3': { position: [28.1, 47.4], serverId: 'PM0003' },
+    'msb4': { position: [28.1, 74.3], serverId: 'PM0004' }
 };
 
-const GRAFANA_BASE = '/grafana'; // <-- Đã đổi sang domain
-const DASH_UID = 'adwxj4n';
+// --- CẤU HÌNH GRAFANA ---
+const GRAFANA_BASE = '/grafana'; 
+const DASH_UID = 'adwxj4n'; // UID Dashboard của bạn
 
 function grafanaUrlFor(serverId, key) {
-    // 1. Thời gian: Từ đầu tháng đến Hiện tại (để thấy dữ liệu real-time)
     const fromTime = "now/M";
     const toTime = "now/M%2B1M"; 
-    
-    // 2. Refresh rate
     const refreshRate = "10s";
 
-    // 3. Các biến cố định bạn muốn (Category=Current, Phase=Average)
-    // Tôi thêm var-serverId vào để Grafana biết đang lọc trạm nào
-    // Nếu Dashboard của bạn không dùng biến serverId thì bỏ đoạn &var-serverId=${...} đi
-    
     return `${GRAFANA_BASE}/d/${DASH_UID}/pwmeter-dashboard?` + 
            `orgId=1` +
-           `&var-serverId=${encodeURIComponent(serverId)}` + // Biến động (theo từng trạm)
-           `&var-category=Current` +  // Biến cố định
-           `&var-phase=Average` +     // Biến cố định
-           `&theme=light` +           // Giao diện sáng
-           `&kiosk` +                 // <-- QUAN TRỌNG: Ẩn menu để nhúng đẹp hơn
+           `&var-serverId=${encodeURIComponent(serverId)}` + 
+           `&var-category=Current` + 
+           `&var-phase=Average` + 
+           `&theme=light` + 
+           `&kiosk` + 
            `&refresh=${refreshRate}` +
            `&from=${fromTime}` +
            `&to=${toTime}`;
 }
 
+// --- LOGIC MODAL ---
 function showGrafanaModal(url) {
     let modal = document.getElementById('grafana-modal');
     if (!modal) return;
     const iframe = modal.querySelector('iframe#grafana-iframe');
-    if (iframe) {
-        iframe.src = url;
-    }
+    if (iframe) iframe.src = url;
+    
     modal.style.display = 'flex';
+    // Animation fade-in nhẹ
+    setTimeout(() => modal.classList.add('active'), 10);
     document.body.style.overflow = 'hidden';
 }
 
 function closeGrafanaModal() {
     const modal = document.getElementById('grafana-modal');
     if (!modal) return;
-    const iframe = modal.querySelector('iframe#grafana-iframe');
-    if (iframe) iframe.src = 'about:blank';
-    modal.style.display = 'none';
-    document.body.style.overflow = '';
+    
+    modal.classList.remove('active');
+    setTimeout(() => {
+        const iframe = modal.querySelector('iframe#grafana-iframe');
+        if (iframe) iframe.src = 'about:blank'; // Reset iframe để dừng tải
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+    }, 300); // Đợi animation xong
 }
 
-// 2. HÀM TẠO HTML & ĐỊNH VỊ (Giữ nguyên logic cũ của bạn vì nó hoạt động tốt nhất)
+// --- 2. HÀM TẠO SVG & ĐỊNH VỊ ---
 function loadPowerSensors(sensors) {
-    const container = document.getElementById('diagram-wrapper');
-    if (!container) return;
+    const svg = document.getElementById('power-diagram-svg');
+    if (!svg) return;
+    const layer = svg.querySelector('#sensor-layer');
+    if (!layer) return;
 
     // Xóa cũ
-    container.querySelectorAll('.sensor-group').forEach(el => el.remove());
+    while (layer.firstChild) layer.removeChild(layer.firstChild);
 
-    // Tạo mới
+    // Tạo mới từng trạm
     for (const [key, data] of Object.entries(sensors)) {
-        const el = document.createElement('div');
-        el.className = 'sensor-group';
-        el.id = `group-${key}`; 
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('id', `group-${key}`);
+        g.dataset.posTop = data.position[0];
+        g.dataset.posLeft = data.position[1];
         
-        // Lưu tọa độ % vào dataset
-        el.dataset.posTop = data.position[0];
-        el.dataset.posLeft = data.position[1];
-        
-            // HTML khung hiển thị + visible marker (marker positioned absolutely so it doesn't push data)
-            el.innerHTML = `
-                <div class="sensor-marker" title="Mở dashboard"></div>
-                <div class="sensor-box">
-                    <div class="sensor-val" id="val-${key}-kw">---</div>
-                    <div class="sensor-val" id="val-${key}-v">---</div>
-                    <div class="sensor-val" id="val-${key}-a">---</div>
-                    <div class="sensor-val" id="val-${key}-cos">---</div>
-                    <div class="sensor-val" id="val-${key}-kwh">---</div>
-                </div>
-            `;
-            container.appendChild(el);
+        // --- TÍCH HỢP GRAFANA CLICK ---
+        if (data.serverId) {
+            g.style.cursor = 'pointer'; // Hiển thị con trỏ tay
+            
+            // Tạo một hình chữ nhật trong suốt bao quanh để dễ bấm (Hitbox)
+            const hitBox = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            hitBox.setAttribute('x', '-5'); // Mở rộng sang trái
+            hitBox.setAttribute('y', '-2.5'); // Mở rộng lên trên
+            hitBox.setAttribute('width', '10'); // Chiều rộng vùng bấm
+            hitBox.setAttribute('height', '5'); // Chiều cao vùng bấm
+            hitBox.setAttribute('fill', 'transparent'); // Trong suốt
+            // hitBox.setAttribute('stroke', 'red'); // Bật dòng này nếu muốn debug vùng bấm
+            g.appendChild(hitBox);
 
-            // Click handler: mở modal Grafana (nút dot sẽ được dùng làm điểm nhấn clickable)
-            if (data && data.serverId) {
-                const marker = el.querySelector('.sensor-marker');
+            // Sự kiện Click
+            g.addEventListener('click', (e) => {
+                e.stopPropagation();
                 const url = grafanaUrlFor(data.serverId, key);
-                if (marker) {
-                    marker.addEventListener('click', (ev) => {
-                        ev.stopPropagation();
-                        showGrafanaModal(url);
-                    });
-                }
-                // cũng cho phép click vào toàn bộ group
-                el.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    showGrafanaModal(url);
-                });
-            }
+                showGrafanaModal(url);
+            });
+        }
+
+        // Định vị
+        const left = parseFloat(data.position[1] || 0);
+        const top = parseFloat(data.position[0] || 0);
+        g.setAttribute('transform', `translate(${left}, ${top})`);
+
+        // Cấu hình Text
+        const fontSize = 0.8;    
+        const rowSpacing = 1.0;  
+
+        const lines = ['kw', 'v', 'a', 'cos', 'kwh'];
+        const centerOffset = (lines.length - 1) / 2;
+
+        lines.forEach((ln, i) => {
+            const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            t.setAttribute('id', `val-${key}-${ln}`);
+            t.setAttribute('class', 'sensor-text');
+            t.setAttribute('x', '0');
+            const y = (i - centerOffset) * rowSpacing; 
+            t.setAttribute('y', `${y}`);
+            t.setAttribute('font-size', String(fontSize));
+            t.textContent = '---';
+            g.appendChild(t);
+        });
+
+        // Create a small clickable status button (SVG circle). Position can be
+        // customized per-sensor via `buttonOffset: [dx, dy]` in the sensor config
+        // (viewBox units). If omitted, a sensible default offset is used.
+        const btnOffset = Array.isArray(data.buttonOffset) ? data.buttonOffset : [6, -6];
+        const btnRadius = (typeof data.buttonRadius === 'number') ? data.buttonRadius : 0.8;
+        const btn = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        btn.setAttribute('class', 'sensor-button');
+        btn.setAttribute('cx', String(btnOffset[0]));
+        btn.setAttribute('cy', String(btnOffset[1]));
+        btn.setAttribute('r', String(btnRadius));
+        btn.setAttribute('data-sensor-key', key);
+        // default state: if config.serverState provided use it, otherwise 'online'
+        const initState = data.serverState || 'online';
+        btn.classList.add(initState === 'online' ? 'online' : 'offline');
+
+        // clicking the button opens the same Grafana modal as clicking the group
+        if (data.serverId) {
+            btn.style.cursor = 'pointer';
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const url = grafanaUrlFor(data.serverId, key);
+                showGrafanaModal(url);
+            });
+        }
+        g.appendChild(btn);
+
+        layer.appendChild(g);
     }
 
-    // Tính toán vị trí ngay lập tức
     setTimeout(() => updateSensorPositions(), 0);
 }
 
-// --- LOGIC ĐỊNH VỊ QUAN TRỌNG (CỦA BẠN) ---
 function updateSensorPositions() {
-    const img = document.getElementById('power-diagram-img');
-    const wrapper = document.getElementById('diagram-wrapper');
-    if (!img || !wrapper) return;
+    const svg = document.getElementById('power-diagram-svg');
+    if (!svg) return;
+    const layer = svg.querySelector('#sensor-layer');
+    if (!layer) return;
 
-    const imgRect = img.getBoundingClientRect();
-    const dispW = imgRect.width;
-    const dispH = imgRect.height;
-
-    // Cập nhật vị trí từng sensor theo %
-    const groups = wrapper.querySelectorAll('.sensor-group');
+    const groups = layer.querySelectorAll('g');
     groups.forEach(g => {
         const topPercent = parseFloat(g.dataset.posTop || '0');
         const leftPercent = parseFloat(g.dataset.posLeft || '0');
-        g.style.left = `${leftPercent}%`;
-        g.style.top = `${topPercent}%`;
+        g.setAttribute('transform', `translate(${leftPercent}, ${topPercent})`);
     });
-
-    // Ép kích thước wrapper bằng kích thước ảnh (để tọa độ % hiển thị đúng)
-    try {
-        wrapper.style.width = `${Math.round(dispW)}px`;
-        wrapper.style.height = `${Math.round(dispH)}px`;
-        
-        // CSS bắt buộc để wrapper hoạt động đúng
-        wrapper.style.display = 'block';
-        wrapper.style.position = 'relative';
-        wrapper.style.marginLeft = 'auto';
-        wrapper.style.marginRight = 'auto';
-        
-        // CSS bắt buộc cho ảnh
-        img.style.position = 'absolute';
-        img.style.left = '0';
-        img.style.top = '0';
-        img.style.width = '100%';
-        img.style.height = '100%';
-    } catch (e) {}
 }
 
+// Public helper: set the status button state for a sensor key ('online'|'offline'|'customColor')
+function setSensorButtonState(key, stateOrColor) {
+    const btn = document.querySelector(`#group-${key} .sensor-button`);
+    if (!btn) return false;
+    btn.classList.remove('online', 'offline');
+    if (stateOrColor === 'online') btn.classList.add('online');
+    else if (stateOrColor === 'offline') btn.classList.add('offline');
+    else {
+        // treat as color string (e.g. '#ff0' or 'orange')
+        btn.style.fill = String(stateOrColor);
+    }
+    return true;
+}
+
+// expose helper globally
+window.setSensorButtonState = setSensorButtonState;
 // 3. CLASS XỬ LÝ DỮ LIỆU (Đã làm sạch rác)
 class PowerMeterMonitor {
     constructor() {
@@ -179,13 +213,22 @@ class PowerMeterMonitor {
         }
 
         // Image load
-        const img = document.getElementById('power-diagram-img');
-        if (img) img.addEventListener('load', triggerUpdate);
+        // SVG image / SVG element (we moved to an SVG-based diagram)
+        const svgImg = document.getElementById('power-diagram-img-svg');
+        const svg = document.getElementById('power-diagram-svg');
+        if (svgImg) {
+            try { svgImg.addEventListener('load', triggerUpdate); } catch (e) {}
+        }
+        if (svg) {
+            try { svg.addEventListener('load', triggerUpdate); } catch (e) {}
+        }
 
         // ResizeObserver (cho các thay đổi layout khác)
         try {
             const ro = new ResizeObserver(triggerUpdate);
-            if (img) ro.observe(img);
+            // observe the svg and the wrapper for layout changes
+            if (svg) ro.observe(svg);
+            if (svgImg) ro.observe(svgImg);
             const wrapper = document.getElementById('diagram-wrapper');
             if (wrapper) ro.observe(wrapper);
             ro.observe(document.body);
@@ -272,18 +315,6 @@ class PowerMeterMonitor {
                 this.updateText(`val-${uiKey}-cos`, raw.power_factor, '', 2);
                 this.updateText(`val-${uiKey}-kwh`, raw.energy_kWh, '', 0);
             }
-            // Set marker color: green if data exists, red if not
-            try {
-                const groupEl = document.getElementById(`group-${uiKey}`);
-                if (groupEl) {
-                    const marker = groupEl.querySelector('.sensor-marker');
-                    if (marker) {
-                        marker.classList.remove('marker-ok', 'marker-alert');
-                        if (raw) marker.classList.add('marker-ok');
-                        else marker.classList.add('marker-alert');
-                    }
-                }
-            } catch (e) {}
         }
         
         // Update thời gian
@@ -294,32 +325,48 @@ class PowerMeterMonitor {
     }
 
     updateText(id, value, unit = '', decimals = 1) {
+        // Works for both HTML elements and SVG <text> elements
         const el = document.getElementById(id);
-        if (el && value !== undefined) {
-            const valNum = parseFloat(value);
-            const text = isNaN(valNum) ? value : valNum.toFixed(decimals) + unit;
-            
-            if (el.innerText !== text) {
-                el.innerText = text;
-                el.classList.remove('updated');
-                void el.offsetWidth; 
-                el.classList.add('updated');
-            }
+        if (!el || value === undefined) return;
+
+        const formatShort = (v, d) => {
+            const n = Number(v);
+            if (isNaN(n)) return String(v);
+            const mag = Math.abs(n);
+            if (mag >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+            if (mag >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+            return n.toLocaleString(undefined, { maximumFractionDigits: d });
+        };
+
+        const isNumberLike = !isNaN(parseFloat(value)) && isFinite(value);
+        const text = isNumberLike ? formatShort(value, decimals) + unit : String(value);
+
+        // Update SVG textContent or HTML innerText
+        const prev = el.textContent || el.innerText || '';
+        if (prev !== text) {
+            if (typeof el.textContent !== 'undefined') el.textContent = text;
+            else el.innerText = text;
+
+            // simple update animation using class toggle (works for SVG via CSS)
+            el.classList.remove('updated');
+            // Force reflow for animation
+            void (el.getBBox && el.getBBox());
+            el.classList.add('updated');
         }
     }
 }
 
-// Khởi chạy
 document.addEventListener('DOMContentLoaded', () => {
-    loadPowerSensors(powerMeters);
+    // Create SVG sensor overlays first, then start monitor
+    try { loadPowerSensors(powerMeters); } catch (e) {}
     window.powerMeterMonitor = new PowerMeterMonitor();
 
-    // Modal close bindings
-    const grafanaClose = document.getElementById('grafana-close');
-    const grafanaBackdrop = document.getElementById('grafana-backdrop');
-    const grafanaModal = document.getElementById('grafana-modal');
-    if (grafanaClose) grafanaClose.addEventListener('click', closeGrafanaModal);
-    if (grafanaBackdrop) grafanaBackdrop.addEventListener('click', closeGrafanaModal);
+    // Event listener cho Modal
+    const closeBtn = document.getElementById('grafana-close');
+    const backdrop = document.getElementById('grafana-backdrop');
+    
+    if (closeBtn) closeBtn.addEventListener('click', closeGrafanaModal);
+    if (backdrop) backdrop.addEventListener('click', closeGrafanaModal);
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeGrafanaModal();
     });
