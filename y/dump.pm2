@@ -58,7 +58,7 @@
       "windir": "C:\\Windows",
       "ZES_ENABLE_SYSMAN": "1",
       "esp32": {},
-      "unique_id": "66656632-93d5-4e2e-96bb-75c73a34ac94"
+      "unique_id": "334200ae-3f07-4952-af1e-2df5a5fddd82"
     },
     "namespace": "default",
     "filter_env": [],
@@ -118,9 +118,9 @@
     "USERPROFILE": "C:\\Users\\Administrator",
     "windir": "C:\\Windows",
     "ZES_ENABLE_SYSMAN": "1",
-    "unique_id": "66656632-93d5-4e2e-96bb-75c73a34ac94",
+    "unique_id": "334200ae-3f07-4952-af1e-2df5a5fddd82",
     "status": "online",
-    "pm_uptime": 1765158618099,
+    "pm_uptime": 1765177518220,
     "axm_actions": [
       {
         "action_name": "km:heapdump",
@@ -175,7 +175,7 @@
       "module_version": "6.0.13"
     },
     "axm_dynamic": {},
-    "created_at": 1765158618099,
+    "created_at": 1765177518220,
     "restart_time": 0,
     "unstable_restarts": 0,
     "version": "1.0.0",

@@ -29,6 +29,16 @@
                  draggable="false">
         </div>
     </div>
+    
+    <!-- powermeter overlay removed per request -->
+        <!-- Grafana modal (iframe) -->
+    <div id="grafana-modal" class="grafana-modal" style="display:none;">
+        <div class="grafana-modal-backdrop" id="grafana-backdrop"></div>
+        <div class="grafana-modal-content">
+            <button id="grafana-close" class="grafana-modal-close" aria-label="Close">×</button>
+            <iframe id="grafana-iframe" src="about:blank" frameborder="0" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+        </div>
+    </div>
     <!-- powermeter overlay removed per request -->
 </div>
 

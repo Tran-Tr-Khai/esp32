@@ -17,3 +17,8 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login
 Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
  
 [END] Job AutoCleanup ket thuc luc: Mon 12/08/2025  8:05:26.78 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 12/09/2025  1:00:01.82 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 12/09/2025  1:00:01.92 

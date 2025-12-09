@@ -16,6 +16,9 @@ coverage
 benchmarks/graphs
 
 y
+y/pm2.pid
+*.pid
+*.log
 
 # ignore additional files using core.excludesFile
 # https://git-scm.com/docs/gitignore

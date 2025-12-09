@@ -410,7 +410,7 @@
 .sensor-group {
     position: absolute;
     transform: translate(-50%, -50%);
-    
+
     background: transparent;
     border: none;
     box-shadow: none;
@@ -418,35 +418,124 @@
 
     font-family: 'Arial', sans-serif;
     font-weight: 700;
-    font-size: 12px; /* Nếu chữ to quá đè lên vạch thì giảm xuống 11px hoặc 12px */
     color: #0b61a4;
     text-align: center;
-    
+
     display: flex;
     flex-direction: column;
-    min-width: 60px;
+    align-items: center;
     z-index: 100;
-    
-    /* Mẹo: Thường thì nên để gap = 0 và chỉnh height cho chuẩn */
-    gap: 0.7px; 
-    
-    /* Nếu toàn bộ khối bị lệch lên trên so với tâm, đẩy nó xuống bằng margin */
-    /* margin-top: 5px; */ 
+    gap: 0;
+}
+
+/* container with border/background for the numeric values; marker is positioned above it */
+.sensor-box {
+    background: rgba(255,255,255,0.98);
+    border: 1px solid rgba(0,0,0,0.65);
+    padding: 8px 6px 6px 6px;
+    border-radius: 4px;
+    min-width: 70px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
 }
 
 .sensor-val {
-    /* Chiều cao này quyết định việc khớp dòng kẻ */
-    /* Hãy thử thay đổi: 18px, 19px hoặc 20px */
-    height: 15.5px;       
-    line-height: 15.5px; /* Để line-height bằng height thì chữ sẽ nằm giữa theo chiều dọc */
-    
     white-space: nowrap;
-    
-    /* DEBUG: Xóa 2 dòng dưới sau khi đã căn xong */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+    font-size: 12px;
+    line-height: 1.1;
+    margin: 1px 0;
 }
 
-/* Sửa lại màu nháy: Màu cũ của bạn trùng màu thường nên không thấy nháy */
+/* marker sits visually above the box and is absolutely positioned relative to the group */
+.sensor-marker {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: linear-gradient(135deg,#6ec1ff 0%,#2b9bdb 100%);
+    border: 2px solid rgba(255,255,255,0.9);
+    box-shadow: 0 2px 8px rgba(43,155,219,0.35);
+    position: absolute;
+    left: 50%;
+    top: -10px;
+    transform: translateX(-50%);
+}
+
+/* marker status classes */
+.sensor-marker.marker-ok { background: radial-gradient(circle at 30% 30%, #ffffff, #2ecc71); box-shadow: 0 2px 10px rgba(46,204,113,0.35); }
+.sensor-marker.marker-alert { background: radial-gradient(circle at 30% 30%, #ffffff, #ff5e5e); box-shadow: 0 2px 10px rgba(255,94,94,0.35); }
+
+/* Sửa lại màu nháy */
 .sensor-val.updated {
-    color: #0b61a4; /* Màu đỏ nhạt để báo hiệu có update */
+    color: #ff6b6b;
     transition: color 0.3s;
+}
+
+/* Grafana modal */
+.grafana-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+.grafana-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+}
+.grafana-modal-content {
+    position: relative;
+    /* Đổi width/height thành viewport unit (vw/vh) để to theo màn hình */
+    width: 95vw;  /* Chiếm 95% chiều ngang màn hình */
+    height: 90vh; /* Chiếm 90% chiều dọc màn hình */
+    max-width: none; /* Bỏ giới hạn độ rộng tối đa để nó to hết cỡ */
+    
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+}
+.grafana-modal-close {
+    position: absolute;
+    right: 8px;
+    top: 6px;
+    z-index: 10100;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    font-size: 20px;
+    cursor: pointer;
+}
+.grafana-modal iframe#grafana-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+@media (max-width: 768px) {
+    .grafana-modal-content { width: 98%; height: 88%; }
+}
+
+/* Boiler marker style (uses same visual language as sensor-marker) */
+.boiler-marker {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: linear-gradient(135deg,#ff5e5e 0%,#ff2b2b 100%);
+    border: 2px solid #fff;
+    box-shadow: 0 3px 10px rgba(255,30,30,0.35);
+    position: absolute;
+    left: 50%;
+    top: -12px;
+    transform: translateX(-50%);
 }
