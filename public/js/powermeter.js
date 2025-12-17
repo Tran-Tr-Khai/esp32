@@ -4,12 +4,126 @@ const powerMeters = {
     'ws2/PP-05-02': { 
         position: [41.6, 16.3], // [Top%, Left%]
         serverId: 'PM0001', 
-        buttonOffset: [1.1, -7] // Vị trí nút tròn trạng thái (tùy chỉnh nếu lệch)
     }, 
-    'msb2': { position: [28.1, 33.0], serverId: 'PM0002' },
-    'msb3': { position: [28.1, 47.4], serverId: 'PM0003' },
-    'msb4': { position: [28.1, 74.3], serverId: 'PM0004' }
+    'PP-05-01': { position: [41.6, 8.75], serverId: 'PM0002' },
+    'PP-05-03': { position: [52.7, 8.75], serverId: 'PM0003' },
+    'PP-05-05': { position: [52.7, 16.3], serverId: 'PM0004' }
 };
+
+// EVN framed button config (rectangle with label)
+const evnButtonConfig = {
+    id: 'evn-frame',
+    groupId: 'evn-frame-group',
+    position: [20.5, 6.5], // [top, left] in viewBox units
+    width: 12, // viewBox units
+    height: 6,
+    rx: 1.0, // corner radius
+    stroke: '#2e7d32',
+    strokeWidth: 0.4,
+    fill: 'rgba(255,255,255,0.95)',
+    label: 'EVN Dashboard',
+    labelColor: '#111',
+    // click target
+    url: 'http://pnsmro.site/grafana/d/adt75mw/evn-dashboard?orgId=1&from=now%2FM&to=now%2FM&timezone=browser&showCategory=Legend&kiosk&theme=light',
+    serverId: null
+};
+
+function createEvnButton() {
+    const svg = document.getElementById('power-diagram-svg');
+    if (!svg) return;
+
+    // remove old group if present
+    const old = svg.querySelector(`#${evnButtonConfig.groupId}`);
+    if (old) old.remove();
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('id', evnButtonConfig.groupId);
+    g.setAttribute('class', 'evn-frame-group');
+    g.style.cursor = 'pointer';
+
+    const top = Number(evnButtonConfig.position[0]);
+    const left = Number(evnButtonConfig.position[1]);
+    const w = Number(evnButtonConfig.width);
+    const h = Number(evnButtonConfig.height);
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', String(left - w / 2));
+    rect.setAttribute('y', String(top - h / 2));
+    rect.setAttribute('width', String(w));
+    rect.setAttribute('height', String(h));
+    rect.setAttribute('rx', String(evnButtonConfig.rx));
+    rect.setAttribute('fill', evnButtonConfig.fill);
+    rect.setAttribute('stroke', evnButtonConfig.stroke);
+    rect.setAttribute('stroke-width', String(evnButtonConfig.strokeWidth));
+    rect.setAttribute('class', 'evn-frame-rect');
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', String(left));
+    text.setAttribute('y', String(top));
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('class', 'evn-frame-label');
+    text.setAttribute('fill', evnButtonConfig.labelColor);
+    text.textContent = evnButtonConfig.label;
+
+    g.appendChild(rect);
+    g.appendChild(text);
+
+    g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (evnButtonConfig.url) {
+            showGrafanaModal(evnButtonConfig.url);
+            return;
+        }
+        if (evnButtonConfig.serverId) {
+            const url = grafanaUrlFor(evnButtonConfig.serverId, 'evn');
+            showGrafanaModal(url);
+            return;
+        }
+        // fallback open grafana base
+        showGrafanaModal(grafanaUrlFor('', 'evn'));
+    });
+
+    svg.appendChild(g);
+}
+
+function setEvnButtonPosition(top, left) {
+    evnButtonConfig.position = [Number(top), Number(left)];
+    const svg = document.getElementById('power-diagram-svg');
+    if (!svg) return;
+    const g = svg.querySelector(`#${evnButtonConfig.groupId}`);
+    if (!g) return;
+    const rect = g.querySelector('rect');
+    const text = g.querySelector('text');
+    const topN = Number(evnButtonConfig.position[0]);
+    const leftN = Number(evnButtonConfig.position[1]);
+    const w = Number(evnButtonConfig.width);
+    const h = Number(evnButtonConfig.height);
+    if (rect) {
+        rect.setAttribute('x', String(leftN - w / 2));
+        rect.setAttribute('y', String(topN - h / 2));
+    }
+    if (text) {
+        text.setAttribute('x', String(leftN));
+        text.setAttribute('y', String(topN));
+    }
+}
+
+function setEvnButtonLabel(label) {
+    evnButtonConfig.label = String(label);
+    const svg = document.getElementById('power-diagram-svg');
+    if (!svg) return;
+    const text = svg.querySelector(`#${evnButtonConfig.groupId} text`);
+    if (text) text.textContent = evnButtonConfig.label;
+}
+
+function setEvnButtonUrl(url) { evnButtonConfig.url = url; }
+function setEvnButtonServerId(id) { evnButtonConfig.serverId = id; }
+
+window.setEvnButtonPosition = setEvnButtonPosition;
+window.setEvnButtonLabel = setEvnButtonLabel;
+window.setEvnButtonUrl = setEvnButtonUrl;
+window.setEvnButtonServerId = setEvnButtonServerId;
 
 // --- CẤU HÌNH GRAFANA ---
 const GRAFANA_BASE = '/grafana'; 
@@ -121,32 +235,6 @@ function loadPowerSensors(sensors) {
             g.appendChild(t);
         });
 
-        // Create a small clickable status button (SVG circle). Position can be
-        // customized per-sensor via `buttonOffset: [dx, dy]` in the sensor config
-        // (viewBox units). If omitted, a sensible default offset is used.
-        const btnOffset = Array.isArray(data.buttonOffset) ? data.buttonOffset : [6, -6];
-        const btnRadius = (typeof data.buttonRadius === 'number') ? data.buttonRadius : 0.8;
-        const btn = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        btn.setAttribute('class', 'sensor-button');
-        btn.setAttribute('cx', String(btnOffset[0]));
-        btn.setAttribute('cy', String(btnOffset[1]));
-        btn.setAttribute('r', String(btnRadius));
-        btn.setAttribute('data-sensor-key', key);
-        // default state: if config.serverState provided use it, otherwise 'online'
-        const initState = data.serverState || 'online';
-        btn.classList.add(initState === 'online' ? 'online' : 'offline');
-
-        // clicking the button opens the same Grafana modal as clicking the group
-        if (data.serverId) {
-            btn.style.cursor = 'pointer';
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const url = grafanaUrlFor(data.serverId, key);
-                showGrafanaModal(url);
-            });
-        }
-        g.appendChild(btn);
-
         layer.appendChild(g);
     }
 
@@ -181,8 +269,6 @@ function setSensorButtonState(key, stateOrColor) {
     return true;
 }
 
-// expose helper globally
-window.setSensorButtonState = setSensorButtonState;
 // 3. CLASS XỬ LÝ DỮ LIỆU (Đã làm sạch rác)
 class PowerMeterMonitor {
     constructor() {
@@ -359,6 +445,7 @@ class PowerMeterMonitor {
 document.addEventListener('DOMContentLoaded', () => {
     // Create SVG sensor overlays first, then start monitor
     try { loadPowerSensors(powerMeters); } catch (e) {}
+    try { createEvnButton(); } catch (e) {}
     window.powerMeterMonitor = new PowerMeterMonitor();
 
     // Event listener cho Modal

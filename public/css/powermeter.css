@@ -1,11 +1,18 @@
-/* Fullscreen Diagram Page */
-.diagram-fullscreen-page {
+/* =========================================
+   1. LAYOUT CHÍNH (FULLSCREEN & SCROLL)
+   ========================================= */
+
+   .diagram-fullscreen-page {
     width: 100%;
-    height: calc(100vh - 56px);
+    /* Trừ đi chiều cao Header nếu có, đảm bảo nằm trong màn hình */
+    height: calc(100vh - 56px); 
     display: flex;
     flex-direction: column;
-    background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
-    overflow: hidden;
+    background: #ffffff; /* Nền trắng sáng */
+    
+    /* QUAN TRỌNG: Cho phép cuộn dọc */
+    overflow-y: auto; 
+    overflow-x: hidden;
     position: relative;
     z-index: 1;
 }
@@ -22,7 +29,7 @@
     position: relative;
     z-index: 10;
     border-bottom: 3px solid #3498db;
-    margin-bottom: 0; /* ensure no extra gap under header */
+    flex-shrink: 0; /* Đảm bảo header không bị co lại khi cuộn */
 }
 
 .diagram-header h1 {
@@ -40,7 +47,101 @@
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
 }
 
-/* Zoom Controls */
+/* Container chứa sơ đồ */
+.diagram-content {
+    flex: 1;
+    width: 100%;
+    display: block; /* Để nội dung chảy từ trên xuống */
+    overflow: visible; /* Để thanh cuộn của cha (fullscreen-page) xử lý */
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+    box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+/* Wrapper bao quanh SVG */
+.diagram-wrapper {
+    width: 100%;
+    height: auto;      /* Chiều cao tự giãn theo SVG */
+    min-height: auto; 
+    display: block;    /* QUAN TRỌNG: Không dùng Flex để tránh bị đẩy lên trên */
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+    text-align: center;
+    background: transparent;
+}
+
+/* =========================================
+   2. CẤU HÌNH SVG & ẢNH (LOGIC HIỂN THỊ)
+   ========================================= */
+
+/* Thẻ SVG cha */
+.diagram-wrapper svg,
+#power-diagram-svg {
+    width: 100%;       /* Luôn full chiều ngang */
+    height: auto;      /* Chiều cao tự tính theo tỷ lệ viewBox */
+    display: block;    /* Loại bỏ khoảng trắng thừa */
+}
+
+/* Thẻ Image bên trong SVG */
+.diagram-fullscreen-page .diagram-wrapper svg image {
+    transform-box: fill-box;
+    transform-origin: 0 0; /* Gốc tọa độ chuẩn */
+    transform: none;       /* Không dịch chuyển vị trí */
+    
+    width: 100%;           /* Phủ kín bề ngang SVG */
+    height: 100%;          /* Phủ kín chiều dọc SVG (Không dùng auto ở đây) */
+    object-fit: cover;
+}
+
+/* =========================================
+   3. STYLE CHO CÁC PHẦN TỬ TRONG SVG
+   ========================================= */
+
+/* Chữ hiển thị số liệu */
+.sensor-text {
+    font-family: 'Arial', sans-serif;
+    font-weight: 600;
+    fill: #0b61a4;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none; /* Để không chặn click vào vùng HitBox */
+}
+
+/* Hiệu ứng khi số liệu cập nhật */
+.sensor-text.updated {
+    fill: #e74c3c; /* Đổi màu đỏ nhẹ khi có dữ liệu mới */
+    transition: fill 0.5s ease;
+}
+
+/* Nút bấm EVN */
+.evn-frame-group { 
+    pointer-events: all; 
+    cursor: pointer;
+}
+.evn-frame-rect {
+    vector-effect: non-scaling-stroke;
+    transition: transform 0.12s ease, stroke 0.12s ease, fill 0.12s ease;
+    rx: 1px;
+}
+.evn-frame-group:hover .evn-frame-rect { 
+    transform: scale(1.02); 
+    stroke: #2ecc71;
+}
+.evn-frame-label {
+    font-family: 'Arial', sans-serif;
+    font-weight: 450;
+    font-size: 1.4px; 
+    fill: #111;
+    pointer-events: none;
+}
+
+/* =========================================
+   4. MODAL & CÁC THÀNH PHẦN KHÁC
+   ========================================= */
+
+/* Zoom Controls (Giữ lại nếu sau này dùng) */
 .zoom-controls {
     display: flex;
     align-items: center;
@@ -51,7 +152,6 @@
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.2);
 }
-
 .zoom-btn {
     background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
     border: none;
@@ -65,436 +165,18 @@
     align-items: center;
     justify-content: center;
     font-size: 18px;
-    box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);
-    position: relative;
-    overflow: hidden;
 }
-
-.zoom-btn::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 0;
-    height: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.3);
-    transform: translate(-50%, -50%);
-    transition: width 0.4s, height 0.4s;
-}
-
-.zoom-btn:hover::before {
-    width: 100px;
-    height: 100px;
-}
-
 .zoom-btn:hover {
     background: linear-gradient(135deg, #5dade2 0%, #3498db 100%);
-    transform: translateY(-2px) scale(1.05);
-    box-shadow: 0 6px 20px rgba(52, 152, 219, 0.5);
+    transform: translateY(-2px);
 }
-
-.zoom-btn:active {
-    transform: translateY(0) scale(0.98);
-    box-shadow: 0 2px 8px rgba(52, 152, 219, 0.4);
-}
-
-.zoom-btn:disabled {
-    background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
-    opacity: 0.6;
-    cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
-}
-
-.zoom-btn:disabled:hover {
-    transform: none;
-}
-
 .zoom-display {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.15) 100%);
-    padding: 10px 20px;
-    border-radius: 10px;
-    font-weight: 700;
-    min-width: 80px;
-    text-align: center;
-    font-size: 16px;
-    border: 2px solid rgba(255, 255, 255, 0.3);
     color: #ecf0f1;
-    letter-spacing: 1px;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);
+    font-weight: bold;
+    padding: 0 10px;
 }
 
-.diagram-content {
-    flex: 1;
-    overflow: auto;
-    padding: 0;
-    background: #ffffff;
-    position: relative;
-    min-height: 0;
-    box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.05);
-    display: flex; /* ensure child can be aligned */
-    align-items: flex-start; /* pin content to top to avoid vertical centering */
-    justify-content: center; /* keep diagram centered horizontally */
-    padding-top: 0; /* explicit: no top padding */
-}
-
-.diagram-wrapper {
-    width: 100%;
-    min-height: 100%;
-    display: block;
-    overflow: visible;
-    cursor: grab;
-    padding: 0;
-    margin: 0;
-}
-
-.diagram-wrapper {
-    align-self: flex-start; /* ensure wrapper sits at the top of the content area */
-}
-
-.diagram-wrapper:active {
-    cursor: grabbing;
-}
-
-.diagram-wrapper.zoomed {
-    cursor: move;
-}
-
-.diagram-fullscreen-img {
-    width: 100%;
-    height: auto;
-    display: block;
-    object-fit: contain;
-    transition: transform 0.15s ease-out;
-    user-select: none;
-    -webkit-user-drag: none;
-    margin: 0;
-    padding: 0;
-    filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.1));
-}
-
-/* SVG overlay: make svg fill the wrapper and let viewBox handle scaling */
-.diagram-wrapper svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-}
-
-#power-diagram-svg {
-    width: 100%;
-    height: 100%;
-}
-
-
-/* Powermeter Container - Old (kept for compatibility) */
-.powermeter-container {
-    padding: 20px;
-    max-width: 1600px;
-    margin: 0 auto;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-
-/* Header Section */
-.powermeter-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-    padding: 20px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 10px;
-    color: white;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-.powermeter-header h1 {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 600;
-}
-
-.datetime-display {
-    font-size: 16px;
-    font-weight: 500;
-}
-
-/* Main Content */
-.powermeter-main {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 30px;
-}
-
-@media (max-width: 1200px) {
-    .powermeter-main {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Diagram Section */
-.diagram-section {
-    background: white;
-    padding: 25px;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.diagram-section h2 {
-    margin-top: 0;
-    margin-bottom: 20px;
-    color: #333;
-    font-size: 22px;
-    font-weight: 600;
-    border-bottom: 3px solid #667eea;
-    padding-bottom: 10px;
-}
-
-.diagram-wrapper {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #f8f9fa;
-    padding: 20px;
-    border-radius: 8px;
-    min-height: 400px;
-}
-
-/* Fullscreen-specific overrides: remove extra padding and pin image upward */
-.diagram-fullscreen-page .diagram-wrapper {
-    padding: 0; /* remove the 20px gap in fullscreen layout */
-    background: transparent;
-    min-height: 0;
-}
-
-/* Nudge the embedded SVG image upward to crop internal whitespace in the asset */
-.diagram-fullscreen-page .diagram-wrapper svg image {
-    transform-box: fill-box;
-    transform-origin: 50% 0%;
-    /* increased negative translate to remove internal whitespace in SVG */
-    transform: translateY(-15%);
-}
-
-/* Ensure svg itself sits at the very top of the wrapper */
-.diagram-fullscreen-page .diagram-wrapper svg {
-    display: block;
-    margin-top: 0;
-}
-
-.power-diagram-image {
-    max-width: 100%;
-    height: auto;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-/* Data Section */
-.data-section {
-    background: white;
-    padding: 25px;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.data-section h2 {
-    margin-top: 0;
-    margin-bottom: 20px;
-    color: #333;
-    font-size: 22px;
-    font-weight: 600;
-    border-bottom: 3px solid #667eea;
-    padding-bottom: 10px;
-}
-
-/* Metrics Grid */
-.metrics-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-    margin-bottom: 30px;
-}
-
-@media (max-width: 768px) {
-    .metrics-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Metric Card */
-.metric-card {
-    display: flex;
-    align-items: center;
-    padding: 20px;
-    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-    border-radius: 10px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.metric-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.metric-icon {
-    font-size: 36px;
-    margin-right: 20px;
-    color: #667eea;
-    width: 50px;
-    text-align: center;
-}
-
-.metric-info {
-    flex: 1;
-}
-
-.metric-label {
-    font-size: 14px;
-    color: #666;
-    margin-bottom: 5px;
-    font-weight: 500;
-}
-
-.metric-value {
-    font-size: 24px;
-    font-weight: 700;
-    color: #333;
-}
-
-/* Status Section */
-.status-section {
-    margin-top: 20px;
-    padding: 15px;
-    background: #f8f9fa;
-    border-radius: 8px;
-}
-
-.status-indicator {
-    display: flex;
-    align-items: center;
-    font-size: 16px;
-    font-weight: 500;
-}
-
-.status-dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    margin-right: 10px;
-    animation: pulse 2s infinite;
-}
-
-.status-indicator.connected .status-dot {
-    background-color: #4caf50;
-}
-
-.status-indicator.disconnected .status-dot {
-    background-color: #f44336;
-    animation: none;
-}
-
-.status-indicator.connecting .status-dot {
-    background-color: #ff9800;
-}
-
-@keyframes pulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
-    }
-    70% {
-        box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
-    }
-    100% {
-        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
-    }
-}
-
-.status-text {
-    color: #333;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .powermeter-header {
-        flex-direction: column;
-        text-align: center;
-        gap: 10px;
-    }
-    
-    .powermeter-header h1 {
-        font-size: 22px;
-    }
-    
-    .datetime-display {
-        font-size: 14px;
-    }
-    
-    .metric-value {
-        font-size: 20px;
-    }
-}
-
-
-
-/* Container */
-#diagram-wrapper {
-    /* Các thuộc tính position/width/height sẽ do JS điều khiển */
-    /* Bạn có thể giữ hoặc xóa style mặc định này */
-    transform-origin: 0 0;
-}
-
-#power-diagram-img {
-    max-width: none;
-    /* JS sẽ set position absolute cho nó */
-}
-
-/* Legacy HTML overlay rules kept for compatibility but not used with SVG */
-.sensor-val {
-    height: auto;
-    line-height: normal;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* SVG text styling - uses viewBox units so font-size scales with the image */
-.sensor-text {
-    font-family: 'Arial', sans-serif;
-    font-weight: 600;
-    fill: #0b61a4;
-    text-anchor: middle;
-    dominant-baseline: central;
-    pointer-events: none;
-}
-
-.sensor-text.updated {
-    fill: #0b61a4;
-}
-
-/* Sửa lại màu nháy: Màu cũ của bạn trùng màu thường nên không thấy nháy */
-.sensor-val.updated {
-    color: #0b61a4; /* Màu đỏ nhạt để báo hiệu có update */
-    transition: color 0.3s;
-}
-
-/* Small SVG status button indicating clickability (green/red) */
-.sensor-button {
-    stroke-width: 0.2;
-    fill: #4caf50; /* default green */
-    opacity: 0.95;
-    transition: fill 0.18s ease, opacity 0.18s ease, transform 0.12s ease;
-}
-.sensor-button:hover { transform: scale(1.08); opacity: 1; }
-.sensor-button.online { fill: #4caf50; }
-.sensor-button.offline { fill: #f44336; }
-
-/* Optional: allow a slightly larger hit area by adding an invisible circle behind (if needed) */
-.sensor-button-hit {
-    fill: transparent;
-    pointer-events: none;
-}
-
-/* Grafana modal */
+/* Grafana Modal */
 .grafana-modal {
     position: fixed;
     inset: 0;
@@ -510,11 +192,8 @@
 }
 .grafana-modal-content {
     position: relative;
-    /* Đổi width/height thành viewport unit (vw/vh) để to theo màn hình */
-    width: 95vw;  /* Chiếm 95% chiều ngang màn hình */
-    height: 90vh; /* Chiếm 90% chiều dọc màn hình */
-    max-width: none; /* Bỏ giới hạn độ rộng tối đa để nó to hết cỡ */
-    
+    width: 95vw;
+    height: 90vh;
     background: #fff;
     border-radius: 8px;
     overflow: hidden;
@@ -544,5 +223,7 @@
 }
 
 @media (max-width: 768px) {
+    .powermeter-header { flex-direction: column; gap: 10px; }
+    .powermeter-header h1 { font-size: 22px; }
     .grafana-modal-content { width: 98%; height: 88%; }
 }

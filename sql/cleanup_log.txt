@@ -22,3 +22,52 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login
 Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
  
 [END] Job AutoCleanup ket thuc luc: Tue 12/09/2025  1:00:01.92 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 12/10/2025  1:00:01.89 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 12/10/2025  1:00:02.00 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 12/11/2025  1:00:01.98 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 12/11/2025  1:00:02.08 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 12/12/2025  1:00:02.04 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 12/12/2025  1:00:02.22 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 12/13/2025  1:00:02.06 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 12/13/2025  1:00:02.18 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 12/14/2025  1:00:02.10 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 12/14/2025  1:00:02.21 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 12/15/2025  1:00:02.14 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 12/15/2025  1:00:02.25 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 12/16/2025  1:00:01.22 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 12/16/2025  1:00:01.32 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 12/17/2025  1:00:01.21 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 12/17/2025  1:00:01.32 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 12/17/2025  7:48:17.14 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed for user 'sa'..
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 12/17/2025  7:48:17.20 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 12/17/2025  7:49:00.81 
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 12/17/2025  7:49:01.09 

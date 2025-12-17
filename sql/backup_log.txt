@@ -70,3 +70,56 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login
 Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
  
 [END] Job ket thuc luc: Tue 12/09/2025  0:00:01.95 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Wed 12/10/2025  0:00:01.78 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Wed 12/10/2025  0:00:01.94 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Thu 12/11/2025  0:00:01.87 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Thu 12/11/2025  0:00:02.07 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Fri 12/12/2025  0:00:01.86 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Fri 12/12/2025  0:00:02.06 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Sat 12/13/2025  0:00:01.91 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Sat 12/13/2025  0:00:02.11 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Sun 12/14/2025  0:00:01.95 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Sun 12/14/2025  0:00:02.15 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Mon 12/15/2025  0:00:01.94 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Mon 12/15/2025  0:00:02.11 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Tue 12/16/2025  0:00:01.93 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Tue 12/16/2025  0:00:02.12 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Wed 12/17/2025  0:00:01.89 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Wed 12/17/2025  0:00:02.02 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Wed 12/17/2025  7:40:17.95 
+Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login is from an untrusted domain and cannot be used with Integrated authentication..
+ 
+[END] Job ket thuc luc: Wed 12/17/2025  7:40:18.15 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Wed 12/17/2025  7:47:49.30 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2025-10-17 07:47:49
+>>> Target Table: [dbo].[ws2_working_status_backup_2025_Q4]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Wed 12/17/2025  7:47:49.78 

@@ -1,9 +1,8 @@
 import sql from "mssql";
 import dotenv from "dotenv";
 
-dotenv.config(); // Load environment variables
+dotenv.config();
 
-// Database configuration
 const config = {
     user: process.env.DB_USERNAME,
     password: process.env.DB_PASSWORD,
@@ -15,29 +14,46 @@ const config = {
         idleTimeoutMillis: 30000
     },
     options: {
-        encrypt: true, // Use encryption if required
-        trustServerCertificate: true, // Use this for local development
-        requestTimeout: 300000
+        // FIX 1: Tắt encrypt khi chạy LAN/IP để tránh lỗi SSPI handshake
+        encrypt: false, 
+        trustServerCertificate: true,
+        requestTimeout: 300000,
+        
+        // Bổ sung để fix lỗi "ServerName IP" warning
+        cryptoCredentialsDetails: {
+            minVersion: 'TLSv1'
+        }
     },
     requestTimeout: 300000,
 };
 
 const appPool = new sql.ConnectionPool(config);
 
-// Function to get a connection pool
+// FIX 2: QUAN TRỌNG NHẤT - Chống sập server
+// Bắt lỗi cấp độ Pool. Nếu không có dòng này, khi rớt mạng hoặc lỗi DB, app sẽ tắt ngúm.
+appPool.on('error', err => {
+    console.error('Database Pool Error (Đã chặn crash):', err);
+});
+
+// Logic kết nối tối ưu hơn: Kết nối 1 lần và tái sử dụng
+let poolPromise = appPool.connect()
+    .then(pool => {
+        console.log('Connected to SQL Server!');
+        return pool;
+    })
+    .catch(err => {
+        console.error('Database Connection Failed at Startup:', err);
+    });
+
 async function getConnection() {
-    try {
-        return await appPool.connect();
-    } catch (err) {
-        console.error("Database Connection Failed", err);
-        throw err;
-    }
+    // Trả về promise kết nối đã khởi tạo
+    return poolPromise;
 }
 
-// Function to close the pool
 async function closeConnection() {
     try {
-        appPool.close();
+        await appPool.close();
+        console.log('Database connection closed');
     } catch (err) {
         console.error("Error closing connection", err);
     }
