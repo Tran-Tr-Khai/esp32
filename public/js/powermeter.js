@@ -2,24 +2,24 @@
 // 1. CẤU HÌNH (Giữ nguyên tọa độ của bạn)
 const powerMeters = {
     'ws2/PP-05-02': { 
-        position: [41.6, 16.3], // [Top%, Left%]
+        position: [343.75, 138], // [Top%, Left%]
         serverId: 'PM0001', 
     }, 
-    'PP-05-01': { position: [41.6, 8.75], serverId: 'PM0002' },
-    'PP-05-03': { position: [52.7, 8.75], serverId: 'PM0003' },
-    'PP-05-05': { position: [52.7, 16.3], serverId: 'PM0004' }
+    'PP-05-01': { position: [343.75, 77], serverId: 'PM0002' },
+    'PP-05-03': { position: [454, 77], serverId: 'PM0003' },
+    'PP-05-05': { position: [454, 138], serverId: 'PM0004' }
 };
 
 // EVN framed button config (rectangle with label)
 const evnButtonConfig = {
     id: 'evn-frame',
     groupId: 'evn-frame-group',
-    position: [20.5, 6.5], // [top, left] in viewBox units
-    width: 12, // viewBox units
-    height: 6,
+    position: [140, 54], // [top, left] in viewBox units
+    width: 80, // viewBox units
+    height: 35,
     rx: 1.0, // corner radius
     stroke: '#2e7d32',
-    strokeWidth: 0.4,
+    strokeWidth: 0.7,
     fill: 'rgba(255,255,255,0.95)',
     label: 'EVN Dashboard',
     labelColor: '#111',
@@ -195,12 +195,12 @@ function loadPowerSensors(sensors) {
             
             // Tạo một hình chữ nhật trong suốt bao quanh để dễ bấm (Hitbox)
             const hitBox = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-            hitBox.setAttribute('x', '-5'); // Mở rộng sang trái
-            hitBox.setAttribute('y', '-2.5'); // Mở rộng lên trên
-            hitBox.setAttribute('width', '10'); // Chiều rộng vùng bấm
-            hitBox.setAttribute('height', '5'); // Chiều cao vùng bấm
+            hitBox.setAttribute('x', '-15'); // Mở rộng sang trái
+            hitBox.setAttribute('y', '-30'); // Mở rộng lên trên
+            hitBox.setAttribute('width', '45'); // Chiều rộng vùng bấm
+            hitBox.setAttribute('height', '50'); // Chiều cao vùng bấm
             hitBox.setAttribute('fill', 'transparent'); // Trong suốt
-            // hitBox.setAttribute('stroke', 'red'); // Bật dòng này nếu muốn debug vùng bấm
+            //hitBox.setAttribute('stroke', 'red'); // Bật dòng này nếu muốn debug vùng bấm
             g.appendChild(hitBox);
 
             // Sự kiện Click
@@ -217,8 +217,8 @@ function loadPowerSensors(sensors) {
         g.setAttribute('transform', `translate(${left}, ${top})`);
 
         // Cấu hình Text
-        const fontSize = 0.8;    
-        const rowSpacing = 1.0;  
+        const fontSize = 6.3;    
+        const rowSpacing = 8;  
 
         const lines = ['kw', 'v', 'a', 'cos', 'kwh'];
         const centerOffset = (lines.length - 1) / 2;
@@ -240,6 +240,29 @@ function loadPowerSensors(sensors) {
 
     setTimeout(() => updateSensorPositions(), 0);
 }
+
+
+// function enableCoordinateFinder() {
+//     const svg = document.getElementById('power-diagram-svg');
+//     if(!svg) return;
+    
+//     console.log("%c BẬT CHẾ ĐỘ DÒ TỌA ĐỘ! Hãy click vào giữa các ô đồng hồ.", "color: lime; font-size: 16px; background: black;");
+    
+//     svg.addEventListener('click', (event) => {
+//         // Biến đổi tọa độ chuột thành tọa độ SVG chuẩn
+//         let point = svg.createSVGPoint();
+//         point.x = event.clientX;
+//         point.y = event.clientY;
+//         let svgPoint = point.matrixTransform(svg.getScreenCTM().inverse());
+        
+//         // Làm tròn số
+//         const x = Math.round(svgPoint.x);
+//         const y = Math.round(svgPoint.y);
+
+//         console.log(`📍 Tọa độ click: [${y}, ${x}]  <-- Copy số này vào powerMeters`);
+//         alert(`Tọa độ: [${y}, ${x}]\n(Đã log vào Console)`);
+//     });
+// }
 
 function updateSensorPositions() {
     const svg = document.getElementById('power-diagram-svg');
@@ -420,7 +443,7 @@ class PowerMeterMonitor {
             if (isNaN(n)) return String(v);
             const mag = Math.abs(n);
             if (mag >= 1e6) return (n / 1e6).toFixed(1) + 'M';
-            if (mag >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+            if (mag >= 1e3) return (n / 1e3).toFixed(2);
             return n.toLocaleString(undefined, { maximumFractionDigits: d });
         };
 
@@ -457,4 +480,5 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeGrafanaModal();
     });
+    // enableCoordinateFinder();
 });
