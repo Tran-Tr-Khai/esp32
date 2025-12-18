@@ -3,6 +3,7 @@ import expressWs from 'express-ws';
 import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
+import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw } from '../../models/pm.model.js';
 
 dotenv.config();
 
@@ -122,6 +123,76 @@ router.get('/powermeter_data', (req, res) => {
 // API lấy config (Proxy từ RAM nodejs, không cần gọi lại Python)
 router.get('/powermeter_config', (req, res) => {
     res.json({ powermeter_config: systemState.powermeter_config });
+});
+
+// API: list pm locations
+router.get('/api/pm_locations', async (req, res) => {
+    try {
+        const list = await getLocations();
+        res.json({ locations: list });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: list devices (pm_id), optional filter by location
+router.get('/api/pm_devices', async (req, res) => {
+    try {
+        const location = req.query.location || null;
+        const list = await getDevices(location);
+        res.json({ devices: list });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: list available parameters
+router.get('/api/pm_params', async (req, res) => {
+    try {
+        const params = await getAvailableParams();
+        res.json({ params });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: hourly timeseries aggregated by hour (00..23)
+// query params: pm_id (preferred), pm_location, param, from (YYYY-MM-DD), to (YYYY-MM-DD)
+router.get('/api/history', async (req, res) => {
+    try {
+        const pm_id = req.query.pm_id || null;
+        const pm_location = req.query.pm_location || req.query.location || null;
+        const param = req.query.param || 'power_total';
+        let from = req.query.from;
+        let to = req.query.to;
+
+        if (!pm_id && !pm_location) return res.status(400).json({ error: 'pm_id or pm_location is required' });
+        // default to today
+        const today = new Date();
+        const todayStr = today.toISOString().slice(0,10);
+        from = from || todayStr;
+        to = to || todayStr;
+
+        // build inclusive datetime range for the dates
+        const fromDate = `${from} 00:00:00`;
+        const toDate = `${to} 23:59:59`;
+
+        // support raw timestamped data when client requests granularity=raw
+        const gran = (req.query.granularity || req.query.interval || '').toString().toLowerCase();
+        if (gran === 'raw' || gran === '15' || gran === '15m') {
+            const rows = await queryRaw(pm_id, pm_location, param, fromDate, toDate);
+            if (!rows || rows.length === 0) {
+                const fallback = await queryHourly(pm_id, pm_location, param, fromDate, toDate);
+                return res.json({ series: fallback });
+            }
+            return res.json({ series: rows });
+        }
+
+        const rows = await queryHourly(pm_id, pm_location, param, fromDate, toDate);
+        res.json({ series: rows });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
 // --- QUAN TRỌNG: KHỞI ĐỘNG ---

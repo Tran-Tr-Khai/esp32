@@ -24,7 +24,7 @@ const evnButtonConfig = {
     label: 'EVN Dashboard',
     labelColor: '#111',
     // click target
-    url: 'http://pnsmro.site/grafana/d/adt75mw/evn-dashboard?orgId=1&from=now%2FM&to=now%2FM&timezone=browser&showCategory=Legend&kiosk&theme=light',
+    url: null,
     serverId: null
 };
 
