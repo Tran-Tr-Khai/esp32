@@ -23,7 +23,7 @@ export async function getDevices(location = null) {
     try {
         const pool = await getConnection2();
         let q = `
-            SELECT DISTINCT pm_id
+            SELECT DISTINCT pm_id, pm_name
             FROM ${CONFIG_TABLE}
             WHERE pm_id IS NOT NULL
         `;
@@ -35,7 +35,8 @@ export async function getDevices(location = null) {
         const req = pool.request();
         if (location) req.input('location', location);
         const result = await req.query(q);
-        return result.recordset.map(r => r.pm_id);
+        // return array of objects { id: pm_id, name: pm_name }
+        return result.recordset.map(r => ({ id: r.pm_id, name: r.pm_name }));
     } catch (err) {
         console.error('getDevices error', err);
         return [];

@@ -178,18 +178,21 @@ router.get('/api/history', async (req, res) => {
         const toDate = `${to} 23:59:59`;
 
         // support raw timestamped data when client requests granularity=raw
+        // However, if the requested parameter is cumulative energy ('energy_kWh'),
+        // always use the specialized hourly energy delta aggregation (queryEnergyHourly)
         const gran = (req.query.granularity || req.query.interval || '').toString().toLowerCase();
-        if (gran === 'raw' || gran === '15' || gran === '15m') {
+        const wantRaw = (gran === 'raw' || gran === '15' || gran === '15m') && param !== 'energy_kWh';
+        if (wantRaw) {
             const rows = await queryRaw(pm_id, pm_location, param, fromDate, toDate);
             if (!rows || rows.length === 0) {
                 const fallback = await queryHourly(pm_id, pm_location, param, fromDate, toDate);
                 return res.json({ series: fallback });
             }
             return res.json({ series: rows });
+        } else {
+            const rows = await queryHourly(pm_id, pm_location, param, fromDate, toDate);
+            res.json({ series: rows });
         }
-
-        const rows = await queryHourly(pm_id, pm_location, param, fromDate, toDate);
-        res.json({ series: rows });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

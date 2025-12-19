@@ -387,7 +387,14 @@ async function populateDevices(location) {
     try {
         const resp = await fetchJson(`${CONFIG.api.devices}?location=${encodeURIComponent(location)}`);
         const list = resp.devices || resp;
-        sel.innerHTML = `<option value="">-- Chọn thiết bị --</option>` + list.map(d => `<option value="${d}">${d}</option>`).join('');
+        // support both legacy array of strings and new array of objects { id, name }
+        sel.innerHTML = `<option value="">-- Select Device --</option>` + (Array.isArray(list) ? list.map(d => {
+            if (typeof d === 'string') return `<option value="${d}">${d}</option>`;
+            const id = d.id || d.pm_id || '';
+            const name = d.name || d.pm_name || '';
+            // Display only the friendly name (fallback to id if name missing)
+            return `<option value="${id}">${name || id}</option>`;
+        }).join('') : '');
     } catch (err) {
         sel.innerHTML = '<option value="">Lỗi tải</option>';
     } finally {
@@ -425,16 +432,17 @@ async function updateChart() {
         if (dates.length > 7 && !confirm('Khoảng thời gian > 7 ngày có thể gây chậm. Tiếp tục?')) return;
 
         const requests = [];
-        // Request raw timestamped points only for single-day queries and when not asking for energy_kWh.
-        // For energy_kWh we want the server-side hourly consumption aggregation (SQL LAG),
-        // so do not set granularity=raw when energy is selected.
-        const useRaw = (dates.length === 1) && !selectedParams.includes('energy_kWh');
+        // request raw timestamped points for single-day except when energy_kWh selected
+        const useRaw = dates.length === 1 && !selectedParams.includes('energy_kWh');
         for (const d of dates) {
             for (const p of selectedParams) {
-                const qs = pmId ? `pm_id=${encodeURIComponent(pmId)}` : `pm_location=${encodeURIComponent(loc)}`;
-                const gran = useRaw ? '&granularity=raw' : '';
-                requests.push({ date: d, param: p, promise: fetchJson(`${CONFIG.api.history}?${qs}&param=${encodeURIComponent(p)}&from=${d}&to=${d}${gran}`) });
-            }
+                    const qs = pmId ? `pm_id=${encodeURIComponent(pmId)}` : `pm_location=${encodeURIComponent(loc)}`;
+                    // energy should be requested with 15-minute aggregation
+                    let gran = '';
+                    if (p === 'energy_kWh') gran = '&granularity=15';
+                    else gran = useRaw ? '&granularity=raw' : '';
+                    requests.push({ date: d, param: p, promise: fetchJson(`${CONFIG.api.history}?${qs}&param=${encodeURIComponent(p)}&from=${d}&to=${d}${gran}`) });
+                }
         }
 
         const resolved = await Promise.all(requests.map(r => r.promise.catch(e => ({ error: e }))));
@@ -486,34 +494,52 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
         return Array.isArray(r && r.series) && r.series.length > 0 && r.series[0].timestamp;
     });
 
+    // determine bucket count and minutesPerBucket for non-raw charts
+    let bucketCount = 24;
+    let minutesPerBucket = 60;
+    if (!anyRaw) {
+        // infer bucketCount from returned series if available (max index + 1)
+        let maxIndex = -1;
+        for (const p of paramKeys) {
+            const r = dataMap && dataMap[p];
+            if (r && Array.isArray(r.series)) {
+                r.series.forEach(row => {
+                    const idx = Number(row.hour);
+                    if (Number.isFinite(idx) && idx > maxIndex) maxIndex = idx;
+                });
+            }
+        }
+        if (maxIndex >= 0) bucketCount = maxIndex + 1;
+        else bucketCount = 24;
+        minutesPerBucket = Math.round(24 * 60 / bucketCount) || 60;
+        // For today's date, cut off future buckets
+        const todayStr = getLocalDateStr();
+        if (date === todayStr) {
+            const now = new Date();
+            const currentBucket = Math.floor((now.getHours() * 60 + now.getMinutes()) / minutesPerBucket) + 1;
+            bucketCount = Math.min(bucketCount, currentBucket);
+            if (bucketCount < 1) bucketCount = 1;
+        }
+    }
+
     paramKeys.forEach(p => {
         const apiRes = dataMap[p];
         if (anyRaw) {
             const data = (apiRes && apiRes.series) ? apiRes.series.map(item => ({ x: item.timestamp, y: item.value === null ? null : parseFloat(item.value) })) : [];
             series.push({ name: labelMap[p] || p, data: data });
         } else {
-            // Expecting hourly aggregated response: array of { hour: 0..23, value }
-            let data = Array.from({length: 24}, () => 0);
-            if (apiRes && Array.isArray(apiRes.series)) {
-                // If entries include 'hour' field, map explicitly to buckets to avoid missing hours
-                if (apiRes.series.length > 0 && apiRes.series[0].hasOwnProperty('hour')) {
-                    apiRes.series.forEach(item => {
-                        const h = Number(item.hour);
-                        if (!Number.isNaN(h) && h >= 0 && h < 24) {
-                            data[h] = (item.value === null || typeof item.value === 'undefined') ? 0 : Number(item.value);
-                        }
+            let data = Array.from({length: bucketCount}, () => 0);
+            if (apiRes && apiRes.series) {
+                    apiRes.series.forEach(row => {
+                        const h = Number(row.hour);
+                        if (!Number.isFinite(h)) return;
+                        if (h >= 0 && h < bucketCount) data[h] = row.value === null ? null : Number(row.value);
                     });
-                } else {
-                    // fallback: map by order
-                    data = apiRes.series.map(item => item.value === null ? null : parseFloat(item.value));
-                }
             }
             series.push({ name: labelMap[p] || p, data: data });
         }
     });
 
-    // determine unit from first param (all selected params are same-unit due to UI enforcement)
-    const firstUnit = (paramKeys && paramKeys.length > 0) ? (PARAM_META[paramKeys[0]] ? PARAM_META[paramKeys[0]].unit : undefined) : undefined;
     const options = {
         series: series,
         chart: {
@@ -524,7 +550,7 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
                 show: true,
                 tools: {
                     selection: true,
-                    zoom: false, // disabled to remove magnifying-glass icon
+                    zoom: true,
                     zoomin: true,
                     zoomout: true,
                     pan: false,
@@ -555,10 +581,15 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
             type: 'solid',
             opacity: 1 // Để 1 để đường kẻ đậm đặc, không bị mờ
         },
-        xaxis: anyRaw ? { type: 'datetime' } : { categories: Array.from({length: 24}, (_, i) => `${i}:00`), tooltip: { enabled: false }, axisBorder: { show: true }, axisTicks: { show: true } },
+            xaxis: anyRaw ? { type: 'datetime' } : { categories: Array.from({length: bucketCount}, (_, i) => {
+                const totalMins = i * minutesPerBucket;
+                const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+                const mm = String(totalMins % 60).padStart(2, '0');
+                return `${hh}:${mm}`;
+            }), tooltip: { enabled: false }, axisBorder: { show: true }, axisTicks: { show: true } },
         yaxis: {
             labels: { formatter: val => val ? val.toFixed(2) : val },
-            title: { text: firstUnit || 'Value' }
+            title: { text: 'Value' }
         },
         grid: {
             borderColor: '#e3e6f0',
@@ -571,11 +602,7 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
         },
         tooltip: {
             theme: 'light',
-            y: { formatter: val => {
-                if (val === null || typeof val === 'undefined') return 'N/A';
-                const formatted = (typeof val === 'number') ? val.toFixed(2) : val;
-                return firstUnit ? `${formatted} ${firstUnit}` : formatted;
-            } }
+            y: { formatter: val => val ? val.toFixed(2) : 'N/A' }
         },
         legend: {
             position: 'bottom',
