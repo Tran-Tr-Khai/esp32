@@ -436,13 +436,10 @@ async function updateChart() {
         const useRaw = dates.length === 1 && !selectedParams.includes('energy_kWh');
         for (const d of dates) {
             for (const p of selectedParams) {
-                    const qs = pmId ? `pm_id=${encodeURIComponent(pmId)}` : `pm_location=${encodeURIComponent(loc)}`;
-                    // energy should be requested with 15-minute aggregation
-                    let gran = '';
-                    if (p === 'energy_kWh') gran = '&granularity=15';
-                    else gran = useRaw ? '&granularity=raw' : '';
-                    requests.push({ date: d, param: p, promise: fetchJson(`${CONFIG.api.history}?${qs}&param=${encodeURIComponent(p)}&from=${d}&to=${d}${gran}`) });
-                }
+                const qs = pmId ? `pm_id=${encodeURIComponent(pmId)}` : `pm_location=${encodeURIComponent(loc)}`;
+                const gran = useRaw ? '&granularity=raw' : '';
+                requests.push({ date: d, param: p, promise: fetchJson(`${CONFIG.api.history}?${qs}&param=${encodeURIComponent(p)}&from=${d}&to=${d}${gran}`) });
+            }
         }
 
         const resolved = await Promise.all(requests.map(r => r.promise.catch(e => ({ error: e }))));
@@ -494,31 +491,13 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
         return Array.isArray(r && r.series) && r.series.length > 0 && r.series[0].timestamp;
     });
 
-    // determine bucket count and minutesPerBucket for non-raw charts
-    let bucketCount = 24;
-    let minutesPerBucket = 60;
+    // determine category length for non-raw hourly charts
+    let hourCount = 24;
     if (!anyRaw) {
-        // infer bucketCount from returned series if available (max index + 1)
-        let maxIndex = -1;
-        for (const p of paramKeys) {
-            const r = dataMap && dataMap[p];
-            if (r && Array.isArray(r.series)) {
-                r.series.forEach(row => {
-                    const idx = Number(row.hour);
-                    if (Number.isFinite(idx) && idx > maxIndex) maxIndex = idx;
-                });
-            }
-        }
-        if (maxIndex >= 0) bucketCount = maxIndex + 1;
-        else bucketCount = 24;
-        minutesPerBucket = Math.round(24 * 60 / bucketCount) || 60;
-        // For today's date, cut off future buckets
         const todayStr = getLocalDateStr();
         if (date === todayStr) {
-            const now = new Date();
-            const currentBucket = Math.floor((now.getHours() * 60 + now.getMinutes()) / minutesPerBucket) + 1;
-            bucketCount = Math.min(bucketCount, currentBucket);
-            if (bucketCount < 1) bucketCount = 1;
+            hourCount = new Date().getHours() + 1; // include current hour
+            if (hourCount < 1) hourCount = 1;
         }
     }
 
@@ -528,12 +507,13 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
             const data = (apiRes && apiRes.series) ? apiRes.series.map(item => ({ x: item.timestamp, y: item.value === null ? null : parseFloat(item.value) })) : [];
             series.push({ name: labelMap[p] || p, data: data });
         } else {
-            let data = Array.from({length: bucketCount}, () => 0);
+            let data = Array.from({length: 24}, () => 0);
             if (apiRes && apiRes.series) {
+                    data = Array.from({length: hourCount}, () => 0);
                     apiRes.series.forEach(row => {
                         const h = Number(row.hour);
                         if (!Number.isFinite(h)) return;
-                        if (h >= 0 && h < bucketCount) data[h] = row.value === null ? null : Number(row.value);
+                        if (h >= 0 && h < hourCount) data[h] = row.value === null ? null : Number(row.value);
                     });
             }
             series.push({ name: labelMap[p] || p, data: data });
@@ -581,12 +561,7 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
             type: 'solid',
             opacity: 1 // Để 1 để đường kẻ đậm đặc, không bị mờ
         },
-            xaxis: anyRaw ? { type: 'datetime' } : { categories: Array.from({length: bucketCount}, (_, i) => {
-                const totalMins = i * minutesPerBucket;
-                const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-                const mm = String(totalMins % 60).padStart(2, '0');
-                return `${hh}:${mm}`;
-            }), tooltip: { enabled: false }, axisBorder: { show: true }, axisTicks: { show: true } },
+            xaxis: anyRaw ? { type: 'datetime' } : { categories: Array.from({length: hourCount}, (_, i) => `${i}:00`), tooltip: { enabled: false }, axisBorder: { show: true }, axisTicks: { show: true } },
         yaxis: {
             labels: { formatter: val => val ? val.toFixed(2) : val },
             title: { text: 'Value' }

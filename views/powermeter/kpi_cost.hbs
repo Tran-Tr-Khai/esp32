@@ -1,0 +1,106 @@
+<link rel="stylesheet" href="/css/kpi_cost.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="kpi-dashboard">
+    <!-- Header with Navigation -->
+    <div class="kpi-header">
+        <div class="nav-tabs">
+            <a href="/powermeter" class="nav-tab">
+                <i class="fas fa-chart-line"></i> Operational Monitoring
+            </a>
+            <a href="/powermeter/kpi" class="nav-tab active">
+                <i class="fas fa-analytics"></i> KPI & Cost
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="kpi-filters card">
+        <div class="filter-grid">
+            <div class="filter-item">
+                <label class="filter-label">Location</label>
+                <select id="kpi-location" class="form-control">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+            <div class="filter-item filter-button-group">
+                <button id="kpi-refresh" class="btn btn-primary">
+                    Refresh Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Cards Section -->
+    <div class="kpi-cards-row">
+        <div class="kpi-card card">
+            <div class="kpi-card-header">
+                    <span class="kpi-card-title">Today Cost</span>
+                </div>
+            <div class="kpi-card-body">
+                <div class="kpi-value" id="kpi-today-cost">--</div>
+                <div class="kpi-label">VND</div>
+            </div>
+        </div>
+
+        <div class="kpi-card card">
+            <div class="kpi-card-header">
+                    <span class="kpi-card-title">Monthly Cost</span>
+                </div>
+            <div class="kpi-card-body">
+                <div class="kpi-value" id="kpi-period-cost">--</div>
+                <div class="kpi-label">VND</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="kpi-charts-row">
+        <div class="kpi-chart-card card">
+            <div class="chart-header">
+                <h5 class="chart-title">Today Cost Breakdown</h5>
+                <div class="chart-subtitle" id="today-subtitle">By Time Frame</div>
+            </div>
+            <div class="chart-body">
+                <div id="today-chart" class="chart-container"></div>
+                <div id="today-legend" class="chart-legend"></div>
+            </div>
+        </div>
+
+        <div class="kpi-chart-card card">
+            <div class="chart-header">
+                <h5 class="chart-title">Monthly Cost Breakdown</h5>
+                <div class="chart-subtitle" id="period-subtitle">By Time Frame</div>
+            </div>
+            <div class="chart-body">
+                <div id="period-chart" class="chart-container"></div>
+                <div id="period-legend" class="chart-legend"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Advanced Charts Section -->
+    <div class="kpi-charts-row" style="margin-top: 20px;">
+        <div class="kpi-chart-card card">
+            <div class="chart-header">
+                <h5 class="chart-title">Hourly Cost Breakdown (Today)</h5>
+                <div class="chart-subtitle">Stacked by Time Frame with Yesterday Comparison</div>
+            </div>
+            <div class="chart-body">
+                <div id="hourly-chart" class="chart-container"></div>
+            </div>
+        </div>
+
+        <div class="kpi-chart-card card">
+            <div class="chart-header">
+                <h5 class="chart-title">Daily Cost Breakdown (Current Month)</h5>
+                <div class="chart-subtitle">Stacked by Time Frame with Average Line</div>
+            </div>
+            <div class="chart-body">
+                <div id="monthly-daily-chart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/kpi_cost.js"></script>

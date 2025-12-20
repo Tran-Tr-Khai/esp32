@@ -4,6 +4,7 @@ import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
 import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw } from '../../models/pm.model.js';
+import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 
 dotenv.config();
 
@@ -112,6 +113,11 @@ router.get('/', (req, res) => {
     res.render('powermeter/index'); // Giả sử bạn dùng view engine
 });
 
+// Trang KPI & Cost
+router.get('/kpi', (req, res) => {
+    res.render('powermeter/kpi_cost');
+});
+
 // API lấy dữ liệu realtime (cho Frontend polling nếu không dùng WS)
 router.get('/powermeter_data', (req, res) => {
     res.json({
@@ -193,6 +199,93 @@ router.get('/api/history', async (req, res) => {
             const rows = await queryHourly(pm_id, pm_location, param, fromDate, toDate);
             res.json({ series: rows });
         }
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: KPI cost summary
+router.get('/api/kpi/cost_summary', async (req, res) => {
+    try {
+        const location = req.query.location;
+        // If client doesn't provide dates, default to current month range server-side
+        if (!location) return res.status(400).json({ error: 'location is required' });
+
+        const today = new Date();
+        const toDate = req.query.to || today.toISOString().slice(0, 10);
+        const fromDate = req.query.from || new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+        const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
+
+        const summary = await getCostSummary(location, fromDate, toDate, excludeDates);
+        res.json(summary);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: KPI daily cost breakdown
+router.get('/api/kpi/daily_breakdown', async (req, res) => {
+    try {
+        const location = req.query.location;
+        // Default to today if date not provided
+        if (!location) return res.status(400).json({ error: 'location is required' });
+        const today = new Date().toISOString().slice(0, 10);
+        const targetDate = req.query.date || today;
+
+        const breakdown = await getDailyCostBreakdown(location, targetDate);
+        console.log('[KPI] daily_breakdown', { location, targetDate, rows: breakdown ? breakdown.length : 0 });
+        res.json({ breakdown });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: KPI period cost breakdown
+router.get('/api/kpi/period_breakdown', async (req, res) => {
+    try {
+        const location = req.query.location;
+        if (!location) return res.status(400).json({ error: 'location is required' });
+        const today = new Date();
+        const toDate = req.query.to || today.toISOString().slice(0, 10);
+        const fromDate = req.query.from || new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+        const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
+
+        const breakdown = await getPeriodCostBreakdown(location, fromDate, toDate, excludeDates);
+        console.log('[KPI] period_breakdown', { location, fromDate, toDate, excludeDates, rows: breakdown ? breakdown.length : 0 });
+        res.json({ breakdown });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: KPI hourly cost breakdown (with comparison)
+router.get('/api/kpi/hourly_breakdown', async (req, res) => {
+    try {
+        const location = req.query.location;
+        if (!location) return res.status(400).json({ error: 'location is required' });
+        const today = new Date().toISOString().slice(0, 10);
+        const targetDate = req.query.date || today;
+        const compareDate = req.query.compareDate || null;
+
+        const breakdown = await getHourlyCostBreakdown(location, targetDate, compareDate);
+        console.log('[KPI] hourly_breakdown', { location, targetDate, compareDate, currentRows: breakdown.current.length, compareRows: breakdown.compare.length });
+        res.json(breakdown);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: KPI monthly daily cost breakdown
+router.get('/api/kpi/monthly_daily_breakdown', async (req, res) => {
+    try {
+        const location = req.query.location;
+        if (!location) return res.status(400).json({ error: 'location is required' });
+        const today = new Date();
+        const yearMonth = req.query.yearMonth || `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}`;
+
+        const breakdown = await getMonthlyDailyCostBreakdown(location, yearMonth);
+        console.log('[KPI] monthly_daily_breakdown', { location, yearMonth, rows: breakdown.length });
+        res.json({ breakdown });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

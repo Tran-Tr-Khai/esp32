@@ -93,7 +93,7 @@ const shutdownServer = async () => {
         // 3. Đóng Server (Ngừng nhận request mới)
         console.log('Đang đóng HTTP/WebSocket Server...');
         server.close(() => {
-            console.log('Server đã tắt hoàn toàn êm đẹp.');
+            console.log('Server đã tắt.');
             clearTimeout(forceExitTimeout); // Hủy bộ đếm ngược vì đã tắt thành công
             process.exit(0);
         });
