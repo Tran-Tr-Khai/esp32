@@ -1,7 +1,12 @@
 import express from 'express';
 import { getWaterAnalytics, getROChemicalEfficiencyByRefill } from '../../models/water.model.js';
+import { authenticate, requireSecondaryAuth } from '../../middlewares/middleware.js';
 
 const router = express.Router();
+
+// Apply authentication and secondary auth to all CMS routes
+router.use(authenticate);
+router.use(requireSecondaryAuth);
 
 // Render the embedded Google Sheet page with tabs
 router.get('/', (req, res) => {
