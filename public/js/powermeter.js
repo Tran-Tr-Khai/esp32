@@ -2,12 +2,21 @@
 // 1. CẤU HÌNH (Giữ nguyên tọa độ của bạn)
 const powerMeters = {
     'ws2/PP-05-02': { 
-        position: [343.75, 138], // [Top%, Left%]
+        position: [343, 138], // [Top%, Left%]
         serverId: 'PM0001', 
     }, 
-    'PP-05-01': { position: [343.75, 77], serverId: 'PM0002' },
-    'PP-05-03': { position: [454, 77], serverId: 'PM0003' },
-    'PP-05-05': { position: [454, 138], serverId: 'PM0004' }
+    'PP-05-01': { position: [343, 77], serverId: 'PM0002' },
+    'PP-05-03': { position: [453.25, 77], serverId: 'PM0003' },
+    'PP-05-05': { position: [453.25, 138], serverId: 'PM0004' }, 
+    'PP-07-03': { position: [343, 728], serverId: 'PM0015'}, 
+    'PP-07-01': { position: [343, 607], serverId: 'PM0013' },
+    'PP-05-06': { position: [343, 255], serverId: 'PM0005' }, 
+    'PP-05-08': { position: [453.25, 255], serverId: 'PM0007' },
+    'PP-07-02': { position: [343, 667], serverId: 'PM0014' },
+    'PP-06-01': { position: [343, 439], serverId: 'PM0009' },
+    'PP-06-02': { position: [343, 500], serverId: 'PM0010' },
+    'PP-06-03': { position: [453.25, 439], serverId: 'PM0011' },
+    'PP-06-04': { position: [453.25, 500], serverId: 'PM0012' },
 };
 
 // EVN framed button config (rectangle with label)
@@ -24,7 +33,7 @@ const evnButtonConfig = {
     label: 'EVN Dashboard',
     labelColor: '#111',
     // click target
-    url: null,
+    url: 'http://pnsmro.site/grafana/d/adt75mw/evn-dashboard?orgId=1&from=now%2FM&to=now%2FM&timezone=browser&showCategory=Legend&kiosk&theme=light',
     serverId: null
 };
 

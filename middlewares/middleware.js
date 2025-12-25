@@ -40,9 +40,48 @@ export const authenticateWebSocket = (ws, req, next) => {
         const user = jwt.verify(token, secretKey);
         req.user = user;
 
-        const validRoles = ['ADMIN', 'USER1', 'USER2', 'USER3', 'USER4', 'SECURITY'];
-        if (!validRoles.includes(user.role)) {
-            ws.close(4003, "Unauthorized role");
+        // Roles normally allowed to start streams
+        const validRoles = ['ADMIN', 'USER1', 'USER2', 'USER3', 'USER4', 'SECURITY', 'SYSADMIN'];
+
+        // Cameras that should be viewable only by SYSADMIN
+        const blockedIPs = [
+            '192.168.10.185', // 11.5
+            '192.168.10.184', // 9.5
+            '192.168.10.124', // 4.8
+            '192.168.10.188', // 7.7
+            '192.168.10.132'  // M5
+        ];
+
+        // Extract camera IP robustly: prefer req.params.cameraIP, otherwise find IPv4 in the URL
+        let cameraIP = null;
+        try {
+            if (req.params && req.params.cameraIP) {
+                cameraIP = req.params.cameraIP;
+            } else {
+                const urlPath = req.url || '';
+                const ipMatch = urlPath.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+                cameraIP = ipMatch ? ipMatch[0] : null;
+            }
+        } catch (e) {
+            cameraIP = null;
+        }
+
+        // If requested camera is in blocked list, only allow SYSADMIN
+        if (cameraIP && blockedIPs.includes(cameraIP)) {
+            const allowed = (user.role === 'SYSADMIN');
+            console.log('[WS AUTH] blocked camera request', { cameraIP, role: user.role, allowed });
+            if (allowed) {
+                return next();
+            }
+            ws.close(4003, 'Only SYSADMIN allowed for this camera');
+            return;
+        }
+
+        // Otherwise allow normal roles
+        const allowed = validRoles.includes(user.role);
+        console.log('[WS AUTH] general camera request', { cameraIP, role: user.role, allowed });
+        if (!allowed) {
+            ws.close(4003, 'Unauthorized role');
             return;
         }
 

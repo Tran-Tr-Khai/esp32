@@ -173,7 +173,7 @@
 								<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
 							</a>
 							<ul id="camera-submenu" class="sidebar-submenu">
-								{{#ifRole "ADMIN"}}
+								{{#ifRole "ADMIN, SYSADMIN"}}
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/camera">
 											<span class="align-middle">Factory</span>
@@ -181,7 +181,7 @@
 									</li>
 								{{/ifRole}}
 								
-								{{#ifRole "ADMIN, USER1"}}
+								{{#ifRole "ADMIN, USER1, SYSADMIN"}}
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/camera/workshop1">
 											<span class="align-middle">Workshop 1</span>
@@ -189,7 +189,7 @@
 									</li>
 								{{/ifRole}}
 
-								{{#ifRole "ADMIN, USER2"}}
+								{{#ifRole "ADMIN, USER2, SYSADMIN"}}
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/camera/workshop2">
 											<span class="align-middle">Workshop 2</span>
@@ -197,7 +197,7 @@
 									</li>
 								{{/ifRole}}
 
-								{{#ifRole "ADMIN, USER3"}}
+								{{#ifRole "ADMIN, USER3, SYSADMIN"}}
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/camera/workshop3">
 											<span class="align-middle">Workshop 3</span>
@@ -205,7 +205,7 @@
 									</li>
 								{{/ifRole}}
 
-								{{#ifRole "ADMIN, USER4"}}
+								{{#ifRole "ADMIN, USER4, SYSADMIN"}}
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/camera/workshop4">
 											<span class="align-middle">Workshop 4</span>

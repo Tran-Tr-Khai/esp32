@@ -26,23 +26,23 @@ export default function cameraRouter({ proxy, scriptUrl }) {
     
     const activeStreams = new Map(); // Store active FFmpeg processes
 
-    router.get('/', authenticate, authorize(['ADMIN']), (req, res, next) => {
+    router.get('/', authenticate, authorize(['ADMIN', 'SYSADMIN']), (req, res, next) => {
         res.render('camera');
     });
 
-    router.get('/workshop1', authenticate, authorize(['ADMIN', 'USER1']), (req, res, next) => {
+    router.get('/workshop1', authenticate, authorize(['ADMIN', 'USER1', 'SYSADMIN']), (req, res, next) => {
         res.render('camera/workshop1.hbs');
     });
 
-    router.get('/workshop2', authenticate, authorize(['ADMIN', 'USER2']), (req, res, next) => {
+    router.get('/workshop2', authenticate, authorize(['ADMIN', 'USER2', 'SYSADMIN']), (req, res, next) => {
         res.render('camera/workshop2.hbs');
     });
 
-    router.get('/workshop3', authenticate, authorize(['ADMIN', 'USER3']), (req, res, next) => {
+    router.get('/workshop3', authenticate, authorize(['ADMIN', 'USER3', 'SYSADMIN']), (req, res, next) => {
         res.render('camera/workshop3.hbs');
     });
 
-    router.get('/workshop4', authenticate, authorize(['ADMIN', 'USER4']), (req, res, next) => {
+    router.get('/workshop4', authenticate, authorize(['ADMIN', 'USER4', 'SYSADMIN']), (req, res, next) => {
         res.render('camera/workshop4.hbs');
     });
 

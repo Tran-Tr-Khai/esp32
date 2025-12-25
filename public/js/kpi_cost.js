@@ -362,7 +362,21 @@ function renderHourlyChart(data) {
             stacked: true,
             fontFamily: 'Nunito, sans-serif',
             toolbar: {
-                show: true
+                show: true,
+                tools: {
+                    download: true,
+                    selection: false,
+                    zoom: false,
+                    zoomin: false,
+                    zoomout: false,
+                    pan: false,
+                    reset: true,
+                    customIcons: []
+                }
+            },
+            zoom: {
+                enabled: false,
+                type: 'x'
             }
         },
         stroke: {
@@ -379,6 +393,13 @@ function renderHourlyChart(data) {
             categories: hours.map(h => h.toString().padStart(2, '0') + ':00'),
             title: {
                 text: 'Hour of Day'
+            },
+            labels: {
+                rotate: -45,
+                rotateAlways: true,
+                style: {
+                    fontSize: '11px'
+                }
             }
         },
         yaxis: {
@@ -480,7 +501,21 @@ function renderMonthlyDailyChart(data) {
             stacked: true,
             fontFamily: 'Nunito, sans-serif',
             toolbar: {
-                show: true
+                show: true,
+                tools: {
+                    download: true,
+                    selection: false,
+                    zoom: false,
+                    zoomin: false,
+                    zoomout: false,
+                    pan: false,
+                    reset: true,
+                    customIcons: []
+                }
+            },
+            zoom: {
+                enabled: false,
+                type: 'x'
             }
         },
         stroke: {

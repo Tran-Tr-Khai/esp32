@@ -14,7 +14,7 @@ const CONFIG = {
     defaults: {
         location: 'Workshop 2',
         pmId: 'PM0001',
-        param: 'energy_kWh' 
+        param: 'power_total' 
     }
 };
 
