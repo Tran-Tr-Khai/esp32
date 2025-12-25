@@ -19,6 +19,7 @@
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 	<link href="/css/app.css" rel="stylesheet">
 	<link href="/css/custom.css" rel="stylesheet">
+	<link href="/css/cms.css" rel="stylesheet">
 	<link href="/css/machine.css" rel="stylesheet">
 	<link href="/css/machine_dashboard.css" rel="stylesheet">
 	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -152,20 +153,22 @@
 
 						{{#ifRole "ADMIN"}}
 							<li class="sidebar-item">
-									<a class="sidebar-link" href="/water">
-										<i class="align-middle" data-feather="droplet"></i> 
-										<span class="align-middle">Water Diagram</span>
-									</a>
-								</li>
+								<a class="sidebar-link" href="/water">
+									<i class="align-middle" data-feather="droplet"></i> 
+									<span class="align-middle">Water Diagram</span>
+								</a>
+							</li>
 						{{/ifRole}}
+		
 						{{#ifRole "ADMIN"}}
 							<li class="sidebar-item">
-									<a class="sidebar-link" href="/boiler">
-										<i class="align-middle" data-feather="thermometer"></i> 
-										<span class="align-middle">Boiler Diagram</span>
-									</a>
-								</li>		
+								<a class="sidebar-link" href="/boiler">
+									<i class="align-middle" data-feather="thermometer"></i> 
+									<span class="align-middle">Boiler Diagram</span>
+								</a>
+							</li>		
 						{{/ifRole}}
+
 						<li class="sidebar-item">
 							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="camera-submenu" aria-expanded="false">
 								<i class="align-middle" data-feather="video"></i> 
@@ -214,6 +217,15 @@
 								{{/ifRole}}
 							</ul>
 						</li>
+
+						{{#ifRole "ADMIN"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="{{#if GOOGLE_SHEET_GID}}/cms?gid={{GOOGLE_SHEET_GID}}{{else}}/cms{{/if}}">
+									<i class="align-middle" data-feather="file-text"></i>
+									<span class="align-middle">Daily Records</span>
+								</a>
+							</li>
+						{{/ifRole}}
 					</ul>
 				{{/if}}
 			</div>
@@ -425,6 +437,27 @@
 	</div>
 
 	<script src="/js/app.js"></script>
+	<!-- Ensure Chart.js v4 is loaded after the app bundle (override older Chart.js if present) -->
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+	<script>
+		// If the analytics page already initialized charts using an older Chart.js,
+		// re-run the analytics loader so charts are recreated with the v4 runtime.
+		document.addEventListener('DOMContentLoaded', function() {
+			if (typeof loadWaterAnalytics === 'function') {
+				const analyticsTab = document.getElementById('analytics-tab');
+				if (analyticsTab && analyticsTab.classList.contains('active')) {
+					// Small delay to ensure Chart.js scripts are fully parsed
+					setTimeout(() => { try { loadWaterAnalytics(); } catch(e) { console.error('Re-init analytics failed', e); } }, 50);
+				}
+			}
+		});
+	</script>
+	<script>
+		// Helper for simple equality check used by templates that may render client-side
+		// (Not used server-side; kept for future client-side toggles.)
+		function _eq(a, b) { return String(a) === String(b); }
+	</script>
 	<script>
 		document.addEventListener("DOMContentLoaded", function () {
 			const currentPath = window.location.pathname;
@@ -507,9 +540,12 @@
 		});
 	</script>
 	<script>
-		document.getElementById("login").addEventListener("click", () => {
-			window.location.href = "/account/login";
-		});
+		const _loginBtn = document.getElementById("login");
+		if (_loginBtn) {
+			_loginBtn.addEventListener("click", () => {
+				window.location.href = "/account/login";
+			});
+		}
 	</script>
 </body>
 

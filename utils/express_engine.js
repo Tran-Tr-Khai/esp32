@@ -3,6 +3,10 @@ import { engine } from 'express-handlebars';
 export const expressEngine = engine({
     defaultLayout: 'main.hbs',
     layoutsDir: 'views/_layouts',
+    partialsDir: [
+        'views/cms'           
+    ],
+    extname: '.hbs',
     helpers: {
         sub: (a, b) => a - b, // Subtract helper
         add: (a, b) => a + b, // Add helper

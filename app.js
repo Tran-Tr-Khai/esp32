@@ -14,6 +14,7 @@ import machineRoute from './routes/machine/index.route.js';
 import powermeterRoute from './routes/powermeter/index.route.js';
 import waterRoute from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
+import cmsRoute from './routes/cms/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 
@@ -46,6 +47,7 @@ app.use((req, res, next) => {
     if (req.session.user) {
         res.locals.user = req.session.user;
     }
+    res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
     next();
 });
 
@@ -63,6 +65,7 @@ app.use('/machine', machineRoute);
 app.use('/powermeter', powermeterRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
+app.use('/cms', cmsRoute);
 app.get('/mes', (req, res) => {
     res.render('mes', { layout: false });
 });

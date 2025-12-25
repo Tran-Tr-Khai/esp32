@@ -1,0 +1,73 @@
+<!-- RO System Tab Content -->
+<div class="charts-section">
+    <div class="section-header">
+        <h2><i class="fas fa-filter"></i> RO System Analysis</h2>
+        <p>Chemical protection tracking for RO membrane</p>
+    </div>
+    
+    <div class="charts-row">
+        <div class="chart-card card full-width">
+            <div class="chart-header">
+                <h3 class="chart-title">RO Protection Chemicals</h3>
+                <div class="chart-subtitle">Antiscale & SBS usage monitoring</div>
+            </div>
+            <div class="chart-body">
+                <canvas id="chart-ro-chemicals"></canvas>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- RO Efficiency Summary Table -->
+    <div class="charts-row">
+        <div class="card full-width">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-table"></i> RO Chemical Efficiency Summary (By Refill Event)</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover" id="ro-efficiency-table">
+                        <thead>
+                            <tr>
+                                <th>Period</th>
+                                <th>RO Output (m³)</th>
+                                <th>Antiscale (kg)</th>
+                                <th>SBS (kg)</th>
+                                <th>Antiscale Rate (kg/m³)</th>
+                                <th>SBS Rate (kg/m³)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ro-efficiency-body">
+                            <tr>
+                                <td colspan="6" class="text-center">Loading summary data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="charts-row">
+        <div class="chart-card card">
+            <div class="chart-header">
+                <h3 class="chart-title">Operation Performance</h3>
+                <div class="chart-subtitle">Daily water output & energy intensity correlation</div>
+            </div>
+            <div class="chart-body">
+                <canvas id="chart-ro-performance"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card card">
+            <div class="chart-header">
+                <h3 class="chart-title">Maintenance & Cleaning</h3>
+                <div class="chart-subtitle">Daily cleaning chemicals consumption trends</div>
+            </div>
+            <div class="chart-body">
+                <canvas id="chart-ro-maintenance"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
