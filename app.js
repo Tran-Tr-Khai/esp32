@@ -15,6 +15,7 @@ import powermeterRoute from './routes/powermeter/index.route.js';
 import waterRoute from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import cmsRoute from './routes/cms/index.route.js';
+import operationsRoute from './routes/operations/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 
@@ -66,6 +67,7 @@ app.use('/powermeter', powermeterRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/cms', cmsRoute);
+app.use('/operations', operationsRoute);
 app.get('/mes', (req, res) => {
     res.render('mes', { layout: false });
 });

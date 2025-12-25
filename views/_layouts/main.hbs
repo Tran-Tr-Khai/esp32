@@ -227,7 +227,14 @@
 								</a>
 							</li>
 						{{/ifRole}}
-					</ul>
+					{{#ifRole "ADMIN"}}
+						<li class="sidebar-item">
+							<a class="sidebar-link" href="/operations">
+								<i class="align-middle" data-feather="clipboard"></i>
+								<span class="align-middle">Operations Data Entry</span>
+							</a>
+						</li>
+					{{/ifRole}}					</ul>
 				{{/if}}
 			</div>
 		</nav>

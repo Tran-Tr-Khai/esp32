@@ -1,0 +1,454 @@
+/* =========================================
+   OPERATIONS DATA ENTRY - SPREADSHEET MODULE
+   Google Sheets-like Interface
+   ========================================= */
+
+/* Main Container */
+.operations-page {
+    width: 100%;
+    min-height: 100vh;
+    background: #f8f9fa;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header Section */
+.operations-header {
+    background: white;
+    padding: 20px 30px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.header-left .page-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: #202124;
+    margin: 0 0 5px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header-left .page-title i {
+    color: #1a73e8;
+    font-size: 28px;
+}
+
+.header-left .page-subtitle {
+    font-size: 14px;
+    color: #5f6368;
+    margin: 0;
+}
+
+.header-right {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-action {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+}
+
+.btn-action i {
+    font-size: 16px;
+}
+
+.btn-save {
+    background: #1a73e8;
+    color: white;
+}
+
+.btn-save:hover {
+    background: #1557b0;
+    box-shadow: 0 2px 8px rgba(26,115,232,0.3);
+}
+
+.btn-export {
+    background: #34a853;
+    color: white;
+}
+
+.btn-export:hover {
+    background: #2d8e47;
+    box-shadow: 0 2px 8px rgba(52,168,83,0.3);
+}
+
+/* Tabs Navigation (Like Google Sheets) */
+.spreadsheet-tabs {
+    background: white;
+    padding: 0 30px;
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #dadce0;
+    flex-shrink: 0;
+}
+
+.tab-item {
+    padding: 12px 24px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    color: #5f6368;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 8px 8px 0 0;
+    margin-top: 4px;
+}
+
+.tab-item i {
+    font-size: 16px;
+}
+
+.tab-item:hover {
+    background: #f1f3f4;
+    color: #202124;
+}
+
+.tab-item.active {
+    background: white;
+    color: #1a73e8;
+    border-color: #dadce0;
+    border-bottom-color: white;
+    position: relative;
+    z-index: 1;
+}
+
+.tab-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: #1a73e8;
+}
+
+/* Spreadsheet Container */
+.spreadsheet-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    margin: 0;
+    overflow: hidden;
+}
+
+/* Toolbar */
+.spreadsheet-toolbar {
+    padding: 8px 16px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #dadce0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.toolbar-left,
+.toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.toolbar-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: #5f6368;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.toolbar-btn:hover {
+    background: #e8eaed;
+    color: #202124;
+}
+
+.toolbar-btn:active {
+    background: #dadce0;
+}
+
+.toolbar-divider {
+    width: 1px;
+    height: 24px;
+    background: #dadce0;
+    margin: 0 8px;
+}
+
+/* Spreadsheet Wrapper */
+.spreadsheet-wrapper {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: white;
+}
+
+.sheet-content {
+    display: none;
+    width: 100%;
+    height: 100%;
+}
+
+.sheet-content.active {
+    display: block;
+}
+
+.spreadsheet-grid {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+}
+
+/* Coming Soon Placeholder */
+.coming-soon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #5f6368;
+}
+
+.coming-soon i {
+    font-size: 64px;
+    color: #dadce0;
+    margin-bottom: 16px;
+}
+
+.coming-soon h3 {
+    font-size: 24px;
+    font-weight: 500;
+    color: #202124;
+    margin: 0 0 8px 0;
+}
+
+.coming-soon p {
+    font-size: 14px;
+    color: #5f6368;
+    margin: 0;
+}
+
+/* Status Bar (Like Google Sheets) */
+.spreadsheet-statusbar {
+    background: #f8f9fa;
+    border-top: 1px solid #dadce0;
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #5f6368;
+    flex-shrink: 0;
+}
+
+.status-left,
+.status-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.status-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.status-divider {
+    color: #dadce0;
+}
+
+.status-message {
+    font-weight: 500;
+}
+
+/* Handsontable Customization to match Google Sheets */
+.handsontable {
+    font-family: 'Inter', 'Roboto', Arial, sans-serif;
+    font-size: 13px;
+    color: #202124;
+}
+
+.handsontable .ht_clone_top {
+    background: #f8f9fa;
+}
+
+.handsontable thead th {
+    background: #f8f9fa;
+    color: #5f6368;
+    font-weight: 500;
+    border-right: 1px solid #dadce0;
+    border-bottom: 1px solid #dadce0;
+}
+
+.handsontable tbody th {
+    background: #f8f9fa;
+    color: #5f6368;
+    font-weight: 500;
+    text-align: center;
+    border-right: 1px solid #dadce0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.handsontable td {
+    border-right: 1px solid #e0e0e0;
+    border-bottom: 1px solid #e0e0e0;
+    padding: 4px 8px;
+}
+
+.handsontable td.current {
+    background: #c2dbff;
+}
+
+.handsontable td.area {
+    background: #e3f2fd;
+}
+
+.handsontable .currentRow {
+    background: #f5f5f5;
+}
+
+.handsontable .currentCol {
+    background: #f5f5f5;
+}
+
+/* Custom scrollbar for better UX */
+.spreadsheet-grid::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+.spreadsheet-grid::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.spreadsheet-grid::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 6px;
+}
+
+.spreadsheet-grid::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .operations-header {
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-start;
+    }
+
+    .header-right {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .spreadsheet-tabs {
+        overflow-x: auto;
+        padding: 0 15px;
+    }
+
+    .tab-item {
+        white-space: nowrap;
+        padding: 10px 16px;
+        font-size: 13px;
+    }
+
+    .toolbar-btn {
+        width: 28px;
+        height: 28px;
+    }
+}
+
+/* Loading State */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #1a73e8;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Toast Notification */
+.toast-notification {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #323232;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    z-index: 2000;
+    animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translate(-50%, 100px);
+        opacity: 0;
+    }
+    to {
+        transform: translate(-50%, 0);
+        opacity: 1;
+    }
+}
+
+.toast-notification.success {
+    background: #34a853;
+}
+
+.toast-notification.error {
+    background: #ea4335;
+}
+
+.toast-notification.warning {
+    background: #fbbc04;
+    color: #202124;
+}

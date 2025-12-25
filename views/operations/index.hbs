@@ -1,0 +1,123 @@
+<link rel="stylesheet" href="/css/operations.css">
+
+<div class="operations-page">
+    <!-- Header Section -->
+    <div class="operations-header">
+        <div class="header-left">
+            <h1 class="page-title">
+                <i class="bi bi-clipboard-data"></i>
+                Nhập Dữ Liệu Tập Trung
+            </h1>
+            <p class="page-subtitle">Quản lý dữ liệu vận hành các phòng ban</p>
+        </div>
+        <div class="header-right">
+            <button class="btn-action btn-save" id="btn-save-data">
+                <i class="bi bi-save"></i>
+                Lưu dữ liệu
+            </button>
+            <button class="btn-action btn-export" id="btn-export-data">
+                <i class="bi bi-file-earmark-excel"></i>
+                Xuất Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="spreadsheet-tabs">
+        <div class="tab-item active" data-sheet="water">
+            <i class="bi bi-droplet-fill"></i>
+            <span>Phòng Cấp nước</span>
+        </div>
+        <div class="tab-item" data-sheet="electric">
+            <i class="bi bi-lightning-charge-fill"></i>
+            <span>Phòng Điện lực</span>
+        </div>
+        <div class="tab-item" data-sheet="it">
+            <i class="bi bi-pc-display"></i>
+            <span>Phòng Công nghệ thông tin</span>
+        </div>
+    </div>
+
+    <!-- Spreadsheet Container -->
+    <div class="spreadsheet-container">
+        <!-- Toolbar -->
+        <div class="spreadsheet-toolbar">
+            <div class="toolbar-left">
+                <button class="toolbar-btn" id="btn-add-row" title="Thêm dòng">
+                    <i class="bi bi-plus-circle"></i>
+                </button>
+                <button class="toolbar-btn" id="btn-delete-row" title="Xóa dòng đã chọn">
+                    <i class="bi bi-dash-circle"></i>
+                </button>
+                <div class="toolbar-divider"></div>
+                <button class="toolbar-btn" id="btn-undo" title="Hoàn tác (Ctrl+Z)">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+                <button class="toolbar-btn" id="btn-redo" title="Làm lại (Ctrl+Y)">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+            <div class="toolbar-right">
+                <button class="toolbar-btn" id="btn-filter" title="Lọc dữ liệu">
+                    <i class="bi bi-funnel"></i>
+                </button>
+                <button class="toolbar-btn" id="btn-sort" title="Sắp xếp">
+                    <i class="bi bi-sort-down"></i>
+                </button>
+                <button class="toolbar-btn" id="btn-refresh" title="Làm mới dữ liệu">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Spreadsheet Grid -->
+        <div class="spreadsheet-wrapper">
+            <!-- Water Department Sheet -->
+            <div class="sheet-content active" id="sheet-water">
+                <div class="spreadsheet-grid" id="grid-water"></div>
+            </div>
+
+            <!-- Electric Department Sheet (Coming Soon) -->
+            <div class="sheet-content" id="sheet-electric">
+                <div class="coming-soon">
+                    <i class="bi bi-tools"></i>
+                    <h3>Đang phát triển</h3>
+                    <p>Chức năng này sẽ sớm được ra mắt</p>
+                </div>
+            </div>
+
+            <!-- IT Department Sheet (Coming Soon) -->
+            <div class="sheet-content" id="sheet-it">
+                <div class="coming-soon">
+                    <i class="bi bi-tools"></i>
+                    <h3>Đang phát triển</h3>
+                    <p>Chức năng này sẽ sớm được ra mắt</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="spreadsheet-statusbar">
+        <div class="status-left">
+            <span class="status-item">
+                <i class="bi bi-table"></i>
+                <span id="status-rows">0 dòng</span>
+            </span>
+            <span class="status-divider">|</span>
+            <span class="status-item">
+                <span id="status-selected">Chưa chọn ô nào</span>
+            </span>
+        </div>
+        <div class="status-right">
+            <span class="status-item" id="status-message">Sẵn sàng</span>
+        </div>
+    </div>
+</div>
+
+<!-- Load Handsontable Library -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable@13.1.0/dist/handsontable.full.min.css">
+<script src="https://cdn.jsdelivr.net/npm/handsontable@13.1.0/dist/handsontable.full.min.js"></script>
+
+<!-- Load Custom JavaScript -->
+<script src="/js/operations.js"></script>

@@ -1,0 +1,180 @@
+╔═══════════════════════════════════════════════════════════════════╗
+║          SECONDARY AUTHENTICATION - QUICK REFERENCE               ║
+╚═══════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 🚀 QUICK SETUP (3 STEPS)                                        │
+└─────────────────────────────────────────────────────────────────┘
+
+1️⃣  RUN DATABASE MIGRATION
+   Execute: sql/add_secondary_password.sql
+
+2️⃣  SET PASSWORD FOR ADMIN USER
+   node scripts/set_secondary_password.js admin YourPassword123
+
+3️⃣  RESTART APPLICATION
+   pm2 restart all
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 📝 COMMON COMMANDS                                              │
+└─────────────────────────────────────────────────────────────────┘
+
+Set password:
+  node scripts/set_secondary_password.js <username> <password>
+
+Test password:
+  node scripts/test_secondary_password.js <username> <password>
+
+Direct SQL update:
+  UPDATE account 
+  SET secondary_password = '<bcrypt-hash>'
+  WHERE username = '<username>';
+
+Remove secondary auth:
+  UPDATE account 
+  SET secondary_password = NULL
+  WHERE username = '<username>';
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 🔐 HOW IT WORKS                                                 │
+└─────────────────────────────────────────────────────────────────┘
+
+1. User logs in normally ✅
+2. User clicks "Daily Records" (CMS) 🖱️
+3. Password prompt appears 🔒
+4. User enters secondary password 📝
+5. Backend verifies password ✓
+6. Access granted for 1 hour ⏰
+7. After 1 hour, prompt appears again 🔄
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ ⚙️  CONFIGURATION                                               │
+└─────────────────────────────────────────────────────────────────┘
+
+Change session duration:
+  File: routes/account/index.route.js & middlewares/middleware.js
+  
+  const ONE_HOUR = 60 * 60 * 1000;  // Change this value
+  
+  Examples:
+    15 min  = 15 * 60 * 1000
+    30 min  = 30 * 60 * 1000
+    1 hour  = 60 * 60 * 1000
+    2 hours = 2 * 60 * 60 * 1000
+
+Protect additional routes:
+  router.use('/route', authenticate, requireSecondaryAuth);
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 🛠️  TROUBLESHOOTING                                             │
+└─────────────────────────────────────────────────────────────────┘
+
+❌ "Secondary authentication not configured"
+   ➜ User has no secondary password set
+   ➜ Run: node scripts/set_secondary_password.js username password
+
+❌ Modal doesn't appear
+   ➜ Check browser console for errors
+   ➜ Verify user is logged in
+   ➜ Check that secondary_auth.js is loaded
+
+❌ Password always rejected
+   ➜ Test with: node scripts/test_secondary_password.js username pass
+   ➜ Verify password is bcrypt-hashed in database
+   ➜ Re-set password if needed
+
+❌ Keeps asking for password
+   ➜ Check session configuration
+   ➜ Verify sessions are persisting
+   ➜ Check Redis/session store if using one
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 📊 API ENDPOINTS                                                │
+└─────────────────────────────────────────────────────────────────┘
+
+POST /account/verify-secondary-password
+  Body: { "password": "string" }
+  Returns: { "success": boolean, "message": "string" }
+
+GET /account/check-secondary-auth
+  Returns: { "authenticated": boolean, "expiresIn": number }
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 🔒 PROTECTED ROUTES                                             │
+└─────────────────────────────────────────────────────────────────┘
+
+Currently protected:
+  ✓ /cms (Daily Records)
+  ✓ /cms/api/* (All CMS APIs)
+
+To protect more routes:
+  import { requireSecondaryAuth } from './middlewares/middleware.js';
+  router.use(requireSecondaryAuth);
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 📋 CHECKLIST FOR NEW ADMIN                                      │
+└─────────────────────────────────────────────────────────────────┘
+
+□ Create normal account
+□ Assign ADMIN role
+□ Set secondary password:
+  node scripts/set_secondary_password.js newadmin SecurePass123
+□ Test login and CMS access
+□ Provide credentials securely (not via email/chat)
+□ Confirm they can access CMS
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 🔐 SECURITY BEST PRACTICES                                      │
+└─────────────────────────────────────────────────────────────────┘
+
+✓ Use different password than main login
+✓ Minimum 12 characters
+✓ Mix uppercase, lowercase, numbers, symbols
+✓ Change periodically (every 90 days recommended)
+✓ Never share passwords via unsecured channels
+✓ Don't write passwords in plain text
+✓ Use password manager if needed
+✓ Monitor access logs regularly
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 📞 SUPPORT                                                       │
+└─────────────────────────────────────────────────────────────────┘
+
+Documentation:
+  ► SECONDARY_AUTH_SETUP.md (detailed setup guide)
+  ► IMPLEMENTATION_SUMMARY.md (technical overview)
+  ► This quick reference card
+
+Scripts Location:
+  ► scripts/set_secondary_password.js
+  ► scripts/test_secondary_password.js
+
+Database Script:
+  ► sql/add_secondary_password.sql
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 💡 TIPS                                                          │
+└─────────────────────────────────────────────────────────────────┘
+
+• Secondary auth expires after 1 hour (configurable)
+• Each user needs their own secondary password
+• Password is bcrypt-hashed (never stored in plain text)
+• Session-based (no tokens in URLs)
+• Works alongside existing authentication
+• Can be applied to any sensitive route
+• Modal appearance is customizable via CSS
+
+
+╔═══════════════════════════════════════════════════════════════════╗
+║  For detailed information, see SECONDARY_AUTH_SETUP.md           ║
+╚═══════════════════════════════════════════════════════════════════╝
