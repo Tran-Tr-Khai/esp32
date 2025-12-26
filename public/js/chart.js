@@ -432,8 +432,8 @@ async function updateChart() {
         if (dates.length > 7 && !confirm('Khoảng thời gian > 7 ngày có thể gây chậm. Tiếp tục?')) return;
 
         const requests = [];
-        // request raw timestamped points for single-day except when energy_kWh selected
-        const useRaw = dates.length === 1 && !selectedParams.includes('energy_kWh');
+        // request raw timestamped points except when energy_kWh selected
+        const useRaw = !selectedParams.includes('energy_kWh');
         for (const d of dates) {
             for (const p of selectedParams) {
                 const qs = pmId ? `pm_id=${encodeURIComponent(pmId)}` : `pm_location=${encodeURIComponent(loc)}`;
@@ -563,6 +563,7 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
         },
             xaxis: anyRaw ? { type: 'datetime' } : { categories: Array.from({length: hourCount}, (_, i) => `${i}:00`), tooltip: { enabled: false }, axisBorder: { show: true }, axisTicks: { show: true } },
         yaxis: {
+            min: 0, 
             labels: { formatter: val => val ? val.toFixed(2) : val },
             title: { text: 'Value' }
         },
