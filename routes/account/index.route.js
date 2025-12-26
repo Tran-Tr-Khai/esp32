@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import express from 'express';
-import { getUserByUserName } from '../../models/user_data.model.js';
+import { getUserByUserName, getUserById } from '../../models/user_data.model.js';
 
 let router = express.Router();
 router.use((req, res, next) => {
@@ -98,6 +98,96 @@ router.post('/logout', (req, res) => {
     } else {
         res.json({ message: "No active session" });
     }
+});
+
+// Secondary authentication route
+router.post('/verify-secondary-password', async (req, res) => {
+    try {
+        // Check if user is logged in
+        if (!req.session.user) {
+            return res.status(401).json({ 
+                success: false, 
+                message: 'You must be logged in first' 
+            });
+        }
+
+        const { password } = req.body;
+
+        if (!password) {
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Password is required' 
+            });
+        }
+
+        // Get user with secondary password
+        const user = await getUserById(req.session.user.id);
+
+        if (!user) {
+            return res.status(404).json({ 
+                success: false, 
+                message: 'User not found' 
+            });
+        }
+
+        // Check if secondary password is set
+        if (!user.secondary_password) {
+            return res.status(403).json({ 
+                success: false, 
+                message: 'Secondary authentication not configured for your account. Please contact administrator.' 
+            });
+        }
+
+        // Verify the secondary password
+        const match = await bcrypt.compare(password, user.secondary_password);
+
+        if (!match) {
+            return res.status(401).json({ 
+                success: false, 
+                message: 'Invalid password' 
+            });
+        }
+
+        // Store secondary auth token in session with timestamp
+        req.session.secondaryAuth = {
+            verified: true,
+            timestamp: Date.now(),
+            userId: user.id
+        };
+
+        res.status(200).json({ 
+            success: true, 
+            message: 'Secondary authentication successful' 
+        });
+
+    } catch (error) {
+        console.error('Secondary auth error:', error);
+        return res.status(500).json({ 
+            success: false, 
+            message: 'Server error during authentication' 
+        });
+    }
+});
+
+// Check if secondary auth is still valid
+router.get('/check-secondary-auth', (req, res) => {
+    if (!req.session.user) {
+        return res.json({ authenticated: false });
+    }
+
+    const secondaryAuth = req.session.secondaryAuth;
+    
+    // Check if secondary auth exists and is less than 1 hour old
+    const ONE_HOUR = 60 * 60 * 1000;
+    const isValid = secondaryAuth && 
+                   secondaryAuth.verified && 
+                   secondaryAuth.userId === req.session.user.id &&
+                   (Date.now() - secondaryAuth.timestamp) < ONE_HOUR;
+
+    res.json({ 
+        authenticated: isValid,
+        expiresIn: isValid ? ONE_HOUR - (Date.now() - secondaryAuth.timestamp) : 0
+    });
 });
 
 router.get('/profile', (req, res) => {

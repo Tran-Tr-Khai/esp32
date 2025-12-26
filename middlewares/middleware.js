@@ -27,6 +27,41 @@ export const authorize = (allowedRoles) => {
     };
 };
 
+// Secondary authentication middleware for sensitive features
+export const requireSecondaryAuth = (req, res, next) => {
+    // Check if user is logged in
+    if (!req.session.user) {
+        return res.status(401).json({ 
+            success: false, 
+            message: 'You must be logged in' 
+        });
+    }
+
+    const secondaryAuth = req.session.secondaryAuth;
+    const ONE_HOUR = 60 * 60 * 1000;
+
+    // Check if secondary auth exists and is valid
+    const isValid = secondaryAuth && 
+                   secondaryAuth.verified && 
+                   secondaryAuth.userId === req.session.user.id &&
+                   (Date.now() - secondaryAuth.timestamp) < ONE_HOUR;
+
+    if (!isValid) {
+        // For API requests, return JSON
+        if (req.path.startsWith('/api/')) {
+            return res.status(403).json({ 
+                success: false, 
+                message: 'Secondary authentication required',
+                requiresSecondaryAuth: true
+            });
+        }
+        // For page requests, redirect to a prompt or show error
+        return res.status(403).send('<h1>403 Forbidden</h1><p>Secondary authentication required to access this feature</p>');
+    }
+
+    next();
+};
+
 export const authenticateWebSocket = (ws, req, next) => {
     try {
         const query = new URLSearchParams(req.url.split('?')[1]);
