@@ -1,0 +1,22 @@
+<div class="container-fluid p-0">
+    <div class="card mb-0">
+        <div class="card-body p-0">
+            <iframe id="google-sheet-iframe"
+                {{#if sheetId}}
+                    {{#if (eq mode "pub")}}
+                    src="https://docs.google.com/spreadsheets/d/{{sheetId}}/pubhtml?gid={{#if gid}}{{gid}}{{else}}0{{/if}}&single=true&widget=true&headers=false"
+                    {{else}}
+                    src="https://docs.google.com/spreadsheets/d/{{sheetId}}/edit#gid={{#if gid}}{{gid}}{{else}}0{{/if}}{{#if range}}&range={{range}}{{/if}}"
+                    {{/if}}
+                {{else}}
+                src="about:blank"
+                {{/if}}
+                title="Google Sheet"
+                allow="fullscreen"
+                style="border:0; width:100%;"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade">
+            </iframe>
+        </div>
+    </div>
+</div>

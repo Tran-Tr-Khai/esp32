@@ -227,6 +227,24 @@
 								</a>
 							</li>
 						{{/ifRole}}
+
+						{{#ifRole "ADMIN, USER1, SYSADMIN"}}
+							<li class="sidebar-item">
+								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="management-submenu" aria-expanded="false">
+									<i class="align-middle" data-feather="settings"></i> 
+									<span class="align-middle">Management</span>
+									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
+								</a>
+								<ul id="management-submenu" class="sidebar-submenu">
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/management/energy-kpi">
+											<span class="align-middle">Energy KPI</span>
+										</a>
+									</li>
+								</ul>
+							</li>
+						{{/ifRole}}
+
 					</ul>
 				{{/if}}
 			</div>

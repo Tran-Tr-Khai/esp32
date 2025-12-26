@@ -100,9 +100,9 @@ class SecondaryAuthManager {
     }
 
     interceptCMSLinks() {
-        // Find all CMS links and add click handler
+        // Find all CMS and Management links and add click handler
         document.addEventListener('click', (e) => {
-            const link = e.target.closest('a[href*="/cms"]');
+            const link = e.target.closest('a[href*="/cms"], a[href*="/management"]');
             
             if (link) {
                 e.preventDefault();
