@@ -310,7 +310,32 @@ function createControls(locations, params) {
     const btnUpdate = document.getElementById('btn-update');
     if (btnUpdate) btnUpdate.addEventListener('click', updateChart);
     
-    if (locSelect) locSelect.addEventListener('change', async (e) => await populateDevices(e.target.value));
+    if (locSelect) {
+        locSelect.addEventListener('change', async (e) => {
+            const location = e.target.value;
+            // Check if EVN location selected
+            if (location && location.includes('EVN')) {
+                // Disable and hide device dropdown for EVN
+                const deviceSelect = document.getElementById('pm-id');
+                if (deviceSelect) {
+                    deviceSelect.disabled = true;
+                    deviceSelect.innerHTML = '<option value="">N/A (EVN data)</option>';
+                    deviceSelect.style.opacity = '0.5';
+                }
+                // Reload parameters for EVN
+                await reloadParams(location);
+            } else {
+                // Re-enable device dropdown for regular locations
+                const deviceSelect = document.getElementById('pm-id');
+                if (deviceSelect) {
+                    deviceSelect.style.opacity = '1';
+                }
+                await populateDevices(location);
+                // Reload parameters for regular location
+                await reloadParams(location);
+            }
+        });
+    }
     
     document.querySelectorAll('.param-checkbox').forEach(chk => {
         chk.addEventListener('change', (e) => { handleParamChangeEvent(e); updateDropdownLabel(); });
@@ -379,6 +404,50 @@ function updateDropdownLabel() {
     else btn.textContent = `${checked.length} params selected`;
 }
 
+async function reloadParams(location) {
+    try {
+        const url = location ? `${CONFIG.api.params}?location=${encodeURIComponent(location)}` : CONFIG.api.params;
+        const paramsResp = await fetchJson(url);
+        const params = paramsResp.params || [];
+        
+        const menuParams = document.getElementById('menuParams');
+        if (!menuParams) return;
+        
+        // Clear and rebuild param checkboxes
+        menuParams.innerHTML = params.map(p => {
+            let unit = p.unit || p.uom || p.unit_name || null;
+            if (!unit && p.label) {
+                const m = p.label.match(/\[([^\]]+)\]/);
+                if (m) unit = m[1];
+            }
+            PARAM_META[p.key] = { label: p.label, unit };
+            return `
+            <div class="form-check mb-1">
+                <input class="form-check-input param-checkbox" type="checkbox" value="${p.key}" id="chk-${p.key}" style="cursor: pointer;">
+                <label class="form-check-label w-100" style="cursor: pointer; user-select: none;" for="chk-${p.key}">${p.label}</label>
+            </div>
+        `;
+        }).join('');
+        
+        // Re-attach event listeners
+        document.querySelectorAll('.param-checkbox').forEach(chk => {
+            chk.addEventListener('change', (e) => { handleParamChangeEvent(e); updateDropdownLabel(); });
+        });
+        
+        // Reselect default param if exists
+        if (CONFIG.defaults.param) {
+            const chk = document.querySelector(`input.param-checkbox[value="${CONFIG.defaults.param}"]`);
+            if (chk) {
+                chk.checked = true;
+                updateDropdownLabel();
+                try { handleParamChangeEvent({ target: chk }); } catch (e) {}
+            }
+        }
+    } catch (e) {
+        console.error('reloadParams failed:', e);
+    }
+}
+
 async function populateDevices(location) {
     const sel = document.getElementById('pm-id');
     if (!sel) return;
@@ -419,6 +488,8 @@ async function updateChart() {
     const to = document.getElementById('pm-to')?.value;
     const selectedParams = Array.from(document.querySelectorAll('.param-checkbox:checked')).map(c => c.value);
 
+    // For EVN location, pmId is not required
+    const isEVN = loc && loc.includes('EVN');
     if ((!loc && !pmId) || !from || !to) return alert('Vui lòng kiểm tra lại thông tin nhập!');
     if (selectedParams.length === 0) return alert('Vui lòng chọn ít nhất một thông số');
 
@@ -436,7 +507,8 @@ async function updateChart() {
         const useRaw = !selectedParams.includes('energy_kWh');
         for (const d of dates) {
             for (const p of selectedParams) {
-                const qs = pmId ? `pm_id=${encodeURIComponent(pmId)}` : `pm_location=${encodeURIComponent(loc)}`;
+                // For EVN, always use location parameter (no device)
+                const qs = (isEVN || !pmId) ? `pm_location=${encodeURIComponent(loc)}` : `pm_id=${encodeURIComponent(pmId)}`;
                 const gran = useRaw ? '&granularity=raw' : '';
                 requests.push({ date: d, param: p, promise: fetchJson(`${CONFIG.api.history}?${qs}&param=${encodeURIComponent(p)}&from=${d}&to=${d}${gran}`) });
             }
@@ -529,8 +601,8 @@ function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
             toolbar: { 
                 show: true,
                 tools: {
-                    selection: true,
-                    zoom: true,
+                    selection: false,
+                    zoom: false,
                     zoomin: true,
                     zoomout: true,
                     pan: false,

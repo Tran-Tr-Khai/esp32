@@ -1,0 +1,173 @@
+import { getConnection2 } from "../db.js";
+
+const EVN_TABLE = 'evncpc_final_2';
+
+/**
+ * Get available EVN parameters for frontend display
+ */
+export async function getEVNParams() {
+    return [
+        { key: 'energy_kWh', label: 'Energy [kWh]', unit: 'kWh' },
+        { key: 'voltage_LN_avg', label: 'Voltage (LN avg) [V]', unit: 'V' },
+        { key: 'power_total', label: 'Power (total) [kW]', unit: 'kW' },
+        { key: 'current_avg', label: 'Current (avg) [A]', unit: 'A' },
+        { key: 'power_factor', label: 'Power Factor', unit: '' },
+        { key: 'voltage_LL_avg', label: 'Voltage (LL avg) [V]', unit: 'V' },
+        { key: 'energy_bt', label: 'Energy (Off-Peak) [kWh]', unit: 'kWh' },
+        { key: 'energy_cd', label: 'Energy (Normal) [kWh]', unit: 'kWh' },
+        { key: 'energy_td', label: 'Energy (Peak) [kWh]', unit: 'kWh' }
+    ];
+}
+
+/**
+ * Query EVN data aggregated by hour for a specific date range and parameter
+ * @param {string} param - Parameter name (e.g., 'energy_kWh', 'voltage_LN_avg')
+ * @param {string} fromDate - Start date (YYYY-MM-DD)
+ * @param {string} toDate - End date (YYYY-MM-DD)
+ * @returns {Promise<Array>} Array of { hour: 0..23, value }
+ */
+export async function queryEVNHourly(param, fromDate, toDate) {
+    // Whitelist allowed columns to prevent SQL injection
+    const allowed = new Set([
+        'power_total', 'current_avg', 'power_factor',
+        'voltage_AB', 'voltage_BC', 'voltage_CA', 'voltage_LL_avg',
+        'voltage_AN', 'voltage_BN', 'voltage_CN', 'voltage_LN_avg',
+        'energy_kWh', 'energy_bt', 'energy_cd', 'energy_td'
+    ]);
+    
+    if (!allowed.has(param)) {
+        throw new Error('Invalid parameter');
+    }
+
+    try {
+        // Special handling for energy parameters - compute deltas
+        if (param.startsWith('energy_')) {
+            return await queryEVNEnergyHourly(param, fromDate, toDate);
+        }
+
+        const pool = await getConnection2();
+        const query = `
+            SELECT 
+                DATEPART(HOUR, timestamp) AS hour,
+                AVG(ISNULL([${param}], 0)) AS value
+            FROM ${EVN_TABLE}
+            WHERE timestamp >= @fromDate AND timestamp < DATEADD(DAY, 1, @toDate)
+              AND Is_Interpolated = 0
+            GROUP BY DATEPART(HOUR, timestamp)
+            ORDER BY hour
+        `;
+
+        const result = await pool.request()
+            .input('fromDate', fromDate)
+            .input('toDate', toDate)
+            .query(query);
+
+        // Normalize to ensure all 24 hours are present
+        const map = new Map(result.recordset.map(r => [r.hour, Number(r.value)]));
+        const out = [];
+        for (let h = 0; h < 24; h++) {
+            out.push({ hour: h, value: map.has(h) ? map.get(h) : 0 });
+        }
+        return out;
+    } catch (err) {
+        console.error('queryEVNHourly error', err);
+        return [];
+    }
+}
+
+/**
+ * Query raw timestamped EVN data (no aggregation)
+ * @param {string} param - Parameter name
+ * @param {string} fromDate - Start date (YYYY-MM-DD)
+ * @param {string} toDate - End date (YYYY-MM-DD)
+ * @returns {Promise<Array>} Array of { timestamp: ISO string, value }
+ */
+export async function queryEVNRaw(param, fromDate, toDate) {
+    const allowed = new Set([
+        'power_total', 'current_avg', 'power_factor',
+        'voltage_AB', 'voltage_BC', 'voltage_CA', 'voltage_LL_avg',
+        'voltage_AN', 'voltage_BN', 'voltage_CN', 'voltage_LN_avg',
+        'energy_kWh', 'energy_bt', 'energy_cd', 'energy_td'
+    ]);
+    
+    if (!allowed.has(param)) {
+        throw new Error('Invalid parameter');
+    }
+
+    try {
+        const pool = await getConnection2();
+        const query = `
+            SELECT 
+                timestamp AS ts,
+                [${param}] AS value
+            FROM ${EVN_TABLE}
+            WHERE timestamp >= @fromDate AND timestamp < DATEADD(DAY, 1, @toDate)
+              AND Is_Interpolated = 0
+            ORDER BY timestamp
+        `;
+
+        const result = await pool.request()
+            .input('fromDate', fromDate)
+            .input('toDate', toDate)
+            .query(query);
+
+        return result.recordset.map(r => ({
+            timestamp: (r.ts instanceof Date) ? r.ts.toISOString() : new Date(r.ts).toISOString(),
+            value: r.value === null ? null : Number(r.value)
+        }));
+    } catch (err) {
+        console.error('queryEVNRaw error', err);
+        return [];
+    }
+}
+
+/**
+ * Compute per-hour energy consumption by taking lag(delta) of cumulative energy
+ * @param {string} energyParam - Energy parameter (energy_kWh, energy_bt, energy_cd, energy_td)
+ * @param {string} fromDate - Start date
+ * @param {string} toDate - End date
+ * @returns {Promise<Array>} Array of { hour: 0..23, value }
+ */
+export async function queryEVNEnergyHourly(energyParam, fromDate, toDate) {
+    try {
+        const pool = await getConnection2();
+        const query = `
+            WITH CalculatedData AS (
+                SELECT
+                    timestamp AS VN_Time,
+                    [${energyParam}] - COALESCE(
+                        LAG([${energyParam}]) OVER (ORDER BY timestamp),
+                        (SELECT TOP 1 [${energyParam}] FROM ${EVN_TABLE} 
+                         WHERE timestamp < @fromDate 
+                         ORDER BY timestamp DESC)
+                    ) AS kWh_used
+                FROM ${EVN_TABLE}
+                WHERE timestamp >= @fromDate AND timestamp < DATEADD(DAY, 1, @toDate)
+                  AND Is_Interpolated = 0
+            )
+            SELECT 
+                DATEPART(HOUR, VN_Time) AS hour, 
+                SUM(kWh_used) AS value
+            FROM CalculatedData
+            WHERE kWh_used >= 0
+            GROUP BY DATEPART(HOUR, VN_Time)
+            ORDER BY hour
+        `;
+
+        const result = await pool.request()
+            .input('fromDate', fromDate)
+            .input('toDate', toDate)
+            .query(query);
+
+        // Normalize to ensure all 24 hours present
+        const map = new Map(result.recordset.map(r => [r.hour, Number(r.value)]));
+        const out = [];
+        for (let h = 0; h < 24; h++) {
+            out.push({ hour: h, value: map.has(h) ? map.get(h) : 0 });
+        }
+        return out;
+    } catch (err) {
+        console.error('queryEVNEnergyHourly error', err);
+        return [];
+    }
+}

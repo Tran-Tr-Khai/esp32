@@ -5,6 +5,8 @@ import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend g
 import dotenv from 'dotenv';
 import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw } from '../../models/pm.model.js';
 import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
+import { getEVNParams, queryEVNHourly, queryEVNRaw } from '../../models/evn.model.js';
+import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
 
 dotenv.config();
 
@@ -135,6 +137,11 @@ router.get('/powermeter_config', (req, res) => {
 router.get('/api/pm_locations', async (req, res) => {
     try {
         const list = await getLocations();
+        // Add EVN as a special location
+        const evnLocation = 'EVN (Electricity Company)';
+        if (!list.includes(evnLocation)) {
+            list.push(evnLocation);
+        }
         res.json({ locations: list });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -155,6 +162,12 @@ router.get('/api/pm_devices', async (req, res) => {
 // API: list available parameters
 router.get('/api/pm_params', async (req, res) => {
     try {
+        const location = req.query.location || '';
+        // Return EVN-specific params if EVN location is selected
+        if (location.includes('EVN')) {
+            const params = await getEVNParams();
+            return res.json({ params });
+        }
         const params = await getAvailableParams();
         res.json({ params });
     } catch (err) {
@@ -178,6 +191,24 @@ router.get('/api/history', async (req, res) => {
         const todayStr = today.toISOString().slice(0,10);
         from = from || todayStr;
         to = to || todayStr;
+
+        // Handle EVN data source
+        if (pm_location && pm_location.includes('EVN')) {
+            const gran = (req.query.granularity || req.query.interval || '').toString().toLowerCase();
+            const wantRaw = (gran === 'raw' || gran === '15' || gran === '15m') && param !== 'energy_kWh';
+            
+            if (wantRaw) {
+                const rows = await queryEVNRaw(param, from, to);
+                if (!rows || rows.length === 0) {
+                    const fallback = await queryEVNHourly(param, from, to);
+                    return res.json({ series: fallback });
+                }
+                return res.json({ series: rows });
+            } else {
+                const rows = await queryEVNHourly(param, from, to);
+                return res.json({ series: rows });
+            }
+        }
 
         // build inclusive datetime range for the dates
         const fromDate = `${from} 00:00:00`;
@@ -216,7 +247,10 @@ router.get('/api/kpi/cost_summary', async (req, res) => {
         const fromDate = req.query.from || new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
         const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
 
-        const summary = await getCostSummary(location, fromDate, toDate, excludeDates);
+        // Route to EVN or IoT based on location
+        const summary = location.includes('EVN') 
+            ? await getEVNCostSummary(fromDate, toDate, excludeDates)
+            : await getCostSummary(location, fromDate, toDate, excludeDates);
         res.json(summary);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -232,7 +266,10 @@ router.get('/api/kpi/daily_breakdown', async (req, res) => {
         const today = new Date().toISOString().slice(0, 10);
         const targetDate = req.query.date || today;
 
-        const breakdown = await getDailyCostBreakdown(location, targetDate);
+        // Route to EVN or IoT based on location
+        const breakdown = location.includes('EVN')
+            ? await getEVNDailyCostBreakdown(targetDate)
+            : await getDailyCostBreakdown(location, targetDate);
         console.log('[KPI] daily_breakdown', { location, targetDate, rows: breakdown ? breakdown.length : 0 });
         res.json({ breakdown });
     } catch (err) {
@@ -250,7 +287,10 @@ router.get('/api/kpi/period_breakdown', async (req, res) => {
         const fromDate = req.query.from || new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
         const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
 
-        const breakdown = await getPeriodCostBreakdown(location, fromDate, toDate, excludeDates);
+        // Route to EVN or IoT based on location
+        const breakdown = location.includes('EVN')
+            ? await getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates)
+            : await getPeriodCostBreakdown(location, fromDate, toDate, excludeDates);
         console.log('[KPI] period_breakdown', { location, fromDate, toDate, excludeDates, rows: breakdown ? breakdown.length : 0 });
         res.json({ breakdown });
     } catch (err) {
@@ -267,7 +307,10 @@ router.get('/api/kpi/hourly_breakdown', async (req, res) => {
         const targetDate = req.query.date || today;
         const compareDate = req.query.compareDate || null;
 
-        const breakdown = await getHourlyCostBreakdown(location, targetDate, compareDate);
+        // Route to EVN or IoT based on location
+        const breakdown = location.includes('EVN')
+            ? await getEVNHourlyCostBreakdown(targetDate, compareDate)
+            : await getHourlyCostBreakdown(location, targetDate, compareDate);
         console.log('[KPI] hourly_breakdown', { location, targetDate, compareDate, currentRows: breakdown.current.length, compareRows: breakdown.compare.length });
         res.json(breakdown);
     } catch (err) {
@@ -283,7 +326,10 @@ router.get('/api/kpi/monthly_daily_breakdown', async (req, res) => {
         const today = new Date();
         const yearMonth = req.query.yearMonth || `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}`;
 
-        const breakdown = await getMonthlyDailyCostBreakdown(location, yearMonth);
+        // Route to EVN or IoT based on location
+        const breakdown = location.includes('EVN')
+            ? await getEVNMonthlyDailyCostBreakdown(yearMonth)
+            : await getMonthlyDailyCostBreakdown(location, yearMonth);
         console.log('[KPI] monthly_daily_breakdown', { location, yearMonth, rows: breakdown.length });
         res.json({ breakdown });
     } catch (err) {
