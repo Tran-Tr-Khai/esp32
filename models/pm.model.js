@@ -110,7 +110,185 @@ export async function queryHourly(pm_id, location, param, fromDate, toDate) {
         return [];
     }
 }
+/**
+ * Get all location summaries with monthly cost and consumption
+ * @returns {Array} [{ location, monthly_cost, monthly_kwh }]
+ */
+export async function getAllLocationsSummary() {
+    try {
+        const pool = await getConnection2();
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = (today.getMonth() + 1).toString().padStart(2, '0');
+        const fromDate = `${year}-${month}-01`;
+        const lastDay = new Date(year, today.getMonth() + 1, 0).getDate();
+        const toDate = `${year}-${month}-${lastDay.toString().padStart(2, '0')} 23:59:59`;
 
+        const query = `
+            WITH EnergyData AS (
+                SELECT 
+                    pc.pm_location,
+                    pmh.pm_id,
+                    pmh.timestamp,
+                    pmh.energy_kWh,
+                    LAG(pmh.energy_kWh) OVER (PARTITION BY pmh.pm_id ORDER BY pmh.timestamp) as prev_energy
+                FROM ${HISTORY_TABLE} pmh
+                INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
+                WHERE pmh.timestamp >= @fromDate 
+                  AND pmh.timestamp <= @toDate
+                  AND pc.pm_location IS NOT NULL
+            ),
+            EnergyDeltas AS (
+                SELECT 
+                    pm_location,
+                    CASE 
+                        WHEN prev_energy IS NOT NULL AND energy_kWh >= prev_energy
+                        THEN energy_kWh - prev_energy
+                        ELSE 0
+                    END as delta_kwh
+                FROM EnergyData
+            )
+            SELECT 
+                pm_location as location,
+                CAST(SUM(delta_kwh) * 2000 AS BIGINT) as monthly_cost,
+                CAST(SUM(delta_kwh) AS DECIMAL(18, 2)) as monthly_kwh
+            FROM EnergyDeltas
+            GROUP BY pm_location
+            ORDER BY pm_location;
+        `;
+
+        const request = pool.request()
+            .input('fromDate', fromDate)
+            .input('toDate', toDate);
+
+        const result = await request.query(query);
+        return result.recordset || [];
+    } catch (err) {
+        console.error('getAllLocationsSummary error', err);
+        return [];
+    }
+}
+
+/**
+ * Get detailed history data with JOIN between pm_status_history and pm_config
+ * Returns ALL columns from pm_status_history plus pm_name and pm_location
+ * Excludes pm_id from the final result
+ * @param {Object} filters - { dateFrom, dateTo, location, name, page, pageSize }
+ * @returns {Object} { data: [], pagination: { page, pageSize, totalRows, totalPages } }
+ */
+export async function getDetailedHistory(filters = {}) {
+    try {
+        const {
+            dateFrom,
+            dateTo,
+            location = null,
+            name = null,
+            page = 1,
+            pageSize = 50
+        } = filters;
+
+        const pool = await getConnection2();
+        
+        // Build WHERE clauses
+        let whereConditions = [];
+        let havingConditions = [];
+        
+        if (dateFrom && dateTo) {
+            whereConditions.push(`pmh.timestamp >= @dateFrom AND pmh.timestamp <= @dateTo`);
+        }
+        
+        if (location) {
+            whereConditions.push(`pc.pm_location = @location`);
+        }
+        
+        if (name) {
+            whereConditions.push(`pc.pm_name LIKE @name`);
+        }
+
+        const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+        // Count query
+        const countQuery = `
+            SELECT COUNT(*) as total
+            FROM ${HISTORY_TABLE} pmh
+            INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
+            ${whereClause}
+        `;
+
+        const request = pool.request();
+        if (dateFrom && dateTo) {
+            request.input('dateFrom', dateFrom + ' 00:00:00');
+            request.input('dateTo', dateTo + ' 23:59:59');
+        }
+        if (location) request.input('location', location);
+        if (name) request.input('name', `%${name}%`);
+
+        const countResult = await request.query(countQuery);
+        const totalRows = countResult.recordset[0].total;
+        const totalPages = Math.ceil(totalRows / pageSize);
+
+        // Data query with pagination
+        const offset = (page - 1) * pageSize;
+        const dataQuery = `
+            SELECT 
+                pmh.timestamp,
+                pc.pm_name,
+                pc.pm_location,
+                pmh.power_total,
+                pmh.power_A,
+                pmh.power_B,
+                pmh.power_C,
+                pmh.current_A,
+                pmh.current_B,
+                pmh.current_C,
+                pmh.current_avg,
+                pmh.voltage_AB,
+                pmh.voltage_BC,
+                pmh.voltage_CA,
+                pmh.voltage_LL_avg,
+                pmh.voltage_AN,
+                pmh.voltage_BN,
+                pmh.voltage_CN,
+                pmh.voltage_LN_avg,
+                pmh.power_factor,
+                pmh.energy_kWh
+            FROM ${HISTORY_TABLE} pmh
+            INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
+            ${whereClause}
+            ORDER BY pmh.timestamp DESC, pc.pm_name
+            OFFSET @offset ROWS
+            FETCH NEXT @pageSize ROWS ONLY
+        `;
+
+        const request2 = pool.request();
+        if (dateFrom && dateTo) {
+            request2.input('dateFrom', dateFrom + ' 00:00:00');
+            request2.input('dateTo', dateTo + ' 23:59:59');
+        }
+        if (location) request2.input('location', location);
+        if (name) request2.input('name', `%${name}%`);
+        request2.input('offset', offset);
+        request2.input('pageSize', pageSize);
+
+        const dataResult = await request2.query(dataQuery);
+
+        return {
+            data: dataResult.recordset || [],
+            pagination: {
+                page: parseInt(page),
+                pageSize: parseInt(pageSize),
+                totalRows: totalRows,
+                totalPages: totalPages
+            }
+        };
+    } catch (err) {
+        console.error('getDetailedHistory error', err);
+        return {
+            data: [],
+            pagination: { page: 1, pageSize: 50, totalRows: 0, totalPages: 0 }
+        };
+    }
+}
 export async function getAvailableParams() {
     // Return the friendly list of available parameters the frontend may choose from
     return [

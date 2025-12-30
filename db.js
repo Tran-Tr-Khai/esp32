@@ -18,6 +18,7 @@ const config = {
         encrypt: false, 
         trustServerCertificate: true,
         requestTimeout: 300000,
+        useUTC: false, // Bổ sung để lấy đúng giờ địa phương từ SQL Server
         
         // Bổ sung để fix lỗi "ServerName IP" warning
         cryptoCredentialsDetails: {
@@ -64,6 +65,7 @@ if (hasDb2) {
             encrypt: false,
             trustServerCertificate: true,
             requestTimeout: 300000,
+            useUTC: false, // Bổ sung để lấy đúng giờ địa phương từ SQL Server
             cryptoCredentialsDetails: {
                 minVersion: 'TLSv1'
             }

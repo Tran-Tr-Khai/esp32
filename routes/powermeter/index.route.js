@@ -3,7 +3,7 @@ import expressWs from 'express-ws';
 import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
-import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw } from '../../models/pm.model.js';
+import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getAllLocationsSummary, getDetailedHistory } from '../../models/pm.model.js';
 import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 import { getEVNParams, queryEVNHourly, queryEVNRaw } from '../../models/evn.model.js';
 import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
@@ -118,6 +118,11 @@ router.get('/', (req, res) => {
 // Trang KPI & Cost
 router.get('/kpi', (req, res) => {
     res.render('powermeter/kpi_cost');
+});
+
+// Trang Report & Data
+router.get('/report', (req, res) => {
+    res.render('powermeter/report');
 });
 
 // API lấy dữ liệu realtime (cho Frontend polling nếu không dùng WS)
@@ -333,6 +338,58 @@ router.get('/api/kpi/monthly_daily_breakdown', async (req, res) => {
         console.log('[KPI] monthly_daily_breakdown', { location, yearMonth, rows: breakdown.length });
         res.json({ breakdown });
     } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: Report - Get all locations summary
+router.get('/api/report/all_locations_summary', async (req, res) => {
+    try {
+        const summary = await getAllLocationsSummary();
+        
+        // Fetch EVN summary for current month
+        const now = new Date();
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
+        
+        const evnBreakdown = await getEVNPeriodCostBreakdown(firstDay, lastDay);
+        if (evnBreakdown && evnBreakdown.length > 0) {
+            const totalCost = evnBreakdown.reduce((sum, item) => sum + (item.cost || 0), 0);
+            const totalKwh = evnBreakdown.reduce((sum, item) => sum + (item.mwh * 1000 || 0), 0);
+            
+            summary.push({
+                location: 'EVN (Electricity Company)',
+                monthly_kwh: totalKwh,
+                monthly_cost: totalCost
+            });
+        }
+
+        // Sort by cost descending
+        summary.sort((a, b) => (b.monthly_cost || 0) - (a.monthly_cost || 0));
+
+        res.json({ locations: summary });
+    } catch (err) {
+        console.error('[Report] all_locations_summary error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: Report - Get detailed history with JOIN
+router.get('/api/report/detailed_history', async (req, res) => {
+    try {
+        const filters = {
+            dateFrom: req.query.dateFrom,
+            dateTo: req.query.dateTo,
+            location: req.query.location || null,
+            name: req.query.name || null,
+            page: parseInt(req.query.page) || 1,
+            pageSize: parseInt(req.query.pageSize) || 50
+        };
+
+        const result = await getDetailedHistory(filters);
+        res.json(result);
+    } catch (err) {
+        console.error('[Report] detailed_history error:', err);
         res.status(500).json({ error: err.message });
     }
 });

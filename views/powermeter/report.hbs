@@ -1,0 +1,115 @@
+<link rel="stylesheet" href="/css/report.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+<div class="report-dashboard">
+    <!-- Header with Navigation -->
+    <div class="report-header">
+        <div class="nav-tabs">
+            <a href="/powermeter" class="nav-tab">
+                <i class="fas fa-chart-line"></i> Operational Monitoring
+            </a>
+            <a href="/powermeter/kpi" class="nav-tab">
+                <i class="fas fa-analytics"></i> KPI & Cost
+            </a>
+            <a href="/powermeter/report" class="nav-tab active">
+                <i class="fas fa-file-alt"></i> Report & Data
+            </a>
+        </div>
+    </div>
+
+    <!-- Overview Section: Location Cards -->
+    <div class="overview-section">
+        <div class="section-header">
+            <h2 class="section-title">Monthly Overview by Location</h2>
+            <button id="refresh-all-cards" class="btn-refresh-all">
+                <i class="fas fa-sync-alt"></i> Refresh All
+            </button>
+        </div>
+        
+        <div id="location-cards-grid" class="location-cards-grid">
+            <div class="loading-spinner">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>Loading location data...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Table Section -->
+    <div class="table-section">
+        <div class="table-controls">
+            <h3 class="table-title">Power Meter Status History</h3>
+            <div class="table-filters">
+                <div class="filter-group">
+                    <label>Date From</label>
+                    <input type="date" id="filter-date-from" class="form-control">
+                </div>
+                <div class="filter-group">
+                    <label>Date To</label>
+                    <input type="date" id="filter-date-to" class="form-control">
+                </div>
+                <div class="filter-group">
+                    <label>Location</label>
+                    <select id="filter-location" class="form-control">
+                        <option value="">All Locations</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>&nbsp;</label>
+                    <button id="btn-apply-filter" class="btn btn-primary">
+                        <i class="fas fa-filter"></i> Apply Filter
+                    </button>
+                </div>
+                <div class="filter-group">
+                    <label>&nbsp;</label>
+                    <button id="btn-export-excel" class="btn btn-success">
+                        <i class="fas fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="table-loading" class="loading-spinner" style="display: none;">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p>Loading table data...</p>
+        </div>
+
+        <div id="table-content" style="display: none;">
+            <div class="table-wrapper">
+                <table class="data-table" id="data-table">
+                    <thead>
+                        <tr id="table-headers">
+                            <!-- Headers will be dynamically generated -->
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <!-- Data will be dynamically populated -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination" id="table-pagination">
+                <button id="btn-first-page">
+                    <i class="fas fa-angle-double-left"></i>
+                </button>
+                <button id="btn-prev-page">
+                    <i class="fas fa-angle-left"></i> Prev
+                </button>
+                <span class="pagination-info">
+                    Page <span id="current-page">1</span> of <span id="total-pages">1</span>
+                    (<span id="total-rows">0</span> rows)
+                </span>
+                <button id="btn-next-page">
+                    Next <i class="fas fa-angle-right"></i>
+                </button>
+                <button id="btn-last-page">
+                    <i class="fas fa-angle-double-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="/js/report.js"></script>
