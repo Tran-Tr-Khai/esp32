@@ -223,7 +223,9 @@ export async function getDetailedHistory(filters = {}) {
         let havingConditions = [];
         
         if (dateFrom && dateTo) {
-            whereConditions.push(`pmh.timestamp >= @dateFrom AND pmh.timestamp <= @dateTo`);
+            // Filter by date range (full days) and then by time window within each day
+            whereConditions.push(`pmh.timestamp >= @dateFromStart AND pmh.timestamp <= @dateToEnd`);
+            whereConditions.push(`CAST(pmh.timestamp AS TIME) >= @timeFrom AND CAST(pmh.timestamp AS TIME) <= @timeTo`);
         }
         
         if (location) {
@@ -250,8 +252,10 @@ export async function getDetailedHistory(filters = {}) {
             const tFrom = timeFrom.split(':').length === 2 ? timeFrom + ':00' : timeFrom;
             const tTo = timeTo.split(':').length === 2 ? timeTo + ':59' : timeTo;
             
-            request.input('dateFrom', dateFrom + ' ' + tFrom);
-            request.input('dateTo', dateTo + ' ' + tTo);
+            request.input('dateFromStart', dateFrom + ' 00:00:00');
+            request.input('dateToEnd', dateTo + ' 23:59:59');
+            request.input('timeFrom', tFrom);
+            request.input('timeTo', tTo);
         }
         if (location) request.input('location', location);
         if (name) request.input('name', `%${name}%`);
@@ -298,8 +302,10 @@ export async function getDetailedHistory(filters = {}) {
             const tFrom = timeFrom.split(':').length === 2 ? timeFrom + ':00' : timeFrom;
             const tTo = timeTo.split(':').length === 2 ? timeTo + ':59' : timeTo;
 
-            request2.input('dateFrom', dateFrom + ' ' + tFrom);
-            request2.input('dateTo', dateTo + ' ' + tTo);
+            request2.input('dateFromStart', dateFrom + ' 00:00:00');
+            request2.input('dateToEnd', dateTo + ' 23:59:59');
+            request2.input('timeFrom', tFrom);
+            request2.input('timeTo', tTo);
         }
         if (location) request2.input('location', location);
         if (name) request2.input('name', `%${name}%`);
