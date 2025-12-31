@@ -8,14 +8,26 @@ const EVN_TABLE = 'evncpc_final_2';
 export async function getEVNParams() {
     return [
         { key: 'energy_kWh', label: 'Energy [kWh]', unit: 'kWh' },
-        { key: 'voltage_LN_avg', label: 'Voltage (LN avg) [V]', unit: 'V' },
-        { key: 'power_total', label: 'Power (total) [kW]', unit: 'kW' },
-        { key: 'current_avg', label: 'Current (avg) [A]', unit: 'A' },
-        { key: 'power_factor', label: 'Power Factor', unit: '' },
-        { key: 'voltage_LL_avg', label: 'Voltage (LL avg) [V]', unit: 'V' },
         { key: 'energy_bt', label: 'Energy (Off-Peak) [kWh]', unit: 'kWh' },
         { key: 'energy_cd', label: 'Energy (Normal) [kWh]', unit: 'kWh' },
-        { key: 'energy_td', label: 'Energy (Peak) [kWh]', unit: 'kWh' }
+        { key: 'energy_td', label: 'Energy (Peak) [kWh]', unit: 'kWh' },
+        { key: 'voltage_LN_avg', label: 'Voltage (LN avg) [V]', unit: 'V' },
+        { key: 'voltage_AN', label: 'Voltage (AN) [V]' },
+        { key: 'voltage_BN', label: 'Voltage (BN) [V]' },
+        { key: 'voltage_CN', label: 'Voltage (CN) [V]' },
+        { key: 'power_total', label: 'Power (total) [kW]', unit: 'kW' },
+        { key: 'power_A', label: 'Power (A) [kW]', unit: 'kW' },
+        { key: 'power_B', label: 'Power (B) [kW]', unit: 'kW' },
+        { key: 'power_C', label: 'Power (C) [kW]', unit: 'kW' },
+        { key: 'current_avg', label: 'Current (avg) [A]', unit: 'A' },
+        { key: 'current_A', label: 'Current (A) [A]', unit: 'A' },
+        { key: 'current_B', label: 'Current (B) [A]', unit: 'A' },
+        { key: 'current_C', label: 'Current (C) [A]', unit: 'A' },
+        { key: 'power_factor', label: 'Power Factor', unit: '' },
+        { key: 'voltage_LL_avg', label: 'Voltage (LL avg) [V]', unit: 'V' }, 
+        { key: 'voltage_AB', label: 'Voltage (AB) [V]', unit: 'V' },
+        { key: 'voltage_BC', label: 'Voltage (BC) [V]', unit: 'V' },
+        { key: 'voltage_CA', label: 'Voltage (CA) [V]', unit: 'V' }
     ];
 }
 

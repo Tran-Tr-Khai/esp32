@@ -9,16 +9,20 @@
     let currentFilters = {
         dateFrom: '',
         dateTo: '',
-        location: ''
+        timeFrom: '00:00',
+        timeTo: '23:59',
+        location: '', 
+        name: ''
     };
     const pageSize = 50;
     let tableColumns = [];
 
     // Initialize on page load
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', async function() {
         initializeDatePickers();
         loadLocationCards();
-        loadLocationFilter();
+        await loadLocationFilter();
+        await loadNameFilter();
         setupEventListeners();
         
         // Load initial table data
@@ -135,8 +139,40 @@
                     select.appendChild(option);
                 }
             });
+            return;
         } catch (err) {
             console.error('Error loading location filter:', err);
+        }
+    }
+
+    /**
+     * Load device names for the name filter dropdown (optionally filtered by location)
+     */
+    async function loadNameFilter() {
+        try {
+            const select = document.getElementById('filter-name');
+            const location = document.getElementById('filter-location').value || '';
+            const url = location ? `/powermeter/api/pm_devices?location=${encodeURIComponent(location)}` : '/powermeter/api/pm_devices';
+
+            const response = await fetch(url);
+            const data = await response.json();
+
+            select.innerHTML = '<option value="">All Names</option>';
+            if (Array.isArray(data.devices)) {
+                data.devices.forEach(d => {
+                    const option = document.createElement('option');
+                    // Use name as value so backend can filter by name
+                    option.value = d.name || d.pm_name || '';
+                    option.textContent = d.name || d.pm_name || option.value;
+                    select.appendChild(option);
+                });
+            }
+
+            // Reset currentFilters.name when reloading names
+            currentFilters.name = '';
+            select.value = '';
+        } catch (err) {
+            console.error('Error loading name filter:', err);
         }
     }
 
@@ -148,8 +184,22 @@
         document.getElementById('refresh-all-cards').addEventListener('click', loadLocationCards);
 
         // Filter inputs
+        document.getElementById('filter-time-from').addEventListener('change', function(e) {
+            currentFilters.timeFrom = e.target.value;
+        });
+
+        document.getElementById('filter-time-to').addEventListener('change', function(e) {
+            currentFilters.timeTo = e.target.value;
+        });
+
         document.getElementById('filter-location').addEventListener('change', function(e) {
             currentFilters.location = e.target.value;
+            // reload available names for this location
+            loadNameFilter();
+        });
+
+        document.getElementById('filter-name').addEventListener('change', function(e) {
+            currentFilters.name = e.target.value;
         });
 
         // Apply filter button
@@ -183,11 +233,14 @@
             const params = new URLSearchParams({
                 dateFrom: currentFilters.dateFrom,
                 dateTo: currentFilters.dateTo,
+                timeFrom: currentFilters.timeFrom,
+                timeTo: currentFilters.timeTo,
                 page: currentPage,
                 pageSize: pageSize
             });
 
             if (currentFilters.location) params.append('location', currentFilters.location);
+            if (currentFilters.name) params.append('name', currentFilters.name);
 
             const response = await fetch(`/powermeter/api/report/detailed_history?${params}`);
             const result = await response.json();
@@ -333,12 +386,14 @@
             const params = new URLSearchParams({
                 dateFrom: currentFilters.dateFrom,
                 dateTo: currentFilters.dateTo,
+                timeFrom: currentFilters.timeFrom,
+                timeTo: currentFilters.timeTo,
                 page: 1,
                 pageSize: 100000
             });
 
             if (currentFilters.location) params.append('location', currentFilters.location);
-
+            if (currentFilters.name) params.append('name', currentFilters.name);
             const response = await fetch(`/powermeter/api/report/detailed_history?${params}`);
             const result = await response.json();
 

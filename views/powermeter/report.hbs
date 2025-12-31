@@ -38,7 +38,7 @@
     <!-- Data Table Section -->
     <div class="table-section">
         <div class="table-controls">
-            <h3 class="table-title">Power Meter Status History</h3>
+            <h3 class="table-title">Data</h3>
             <div class="table-filters">
                 <div class="filter-group">
                     <label>Date From</label>
@@ -49,11 +49,25 @@
                     <input type="date" id="filter-date-to" class="form-control">
                 </div>
                 <div class="filter-group">
+                    <label>Time From</label>
+                    <input type="time" id="filter-time-from" class="form-control" value="00:00">
+                </div>
+                <div class="filter-group">
+                    <label>Time To</label>
+                    <input type="time" id="filter-time-to" class="form-control" value="23:59">
+                </div>
+                <div class="filter-group">
                     <label>Location</label>
                     <select id="filter-location" class="form-control">
                         <option value="">All Locations</option>
                     </select>
                 </div>
+                <div class="filter-group">
+                    <label>Name</label>
+                    <select id="filter-name" class="form-control">
+                        <option value="">All Names</option>
+                    </select>
+                </div>                  
                 <div class="filter-group">
                     <label>&nbsp;</label>
                     <button id="btn-apply-filter" class="btn btn-primary">

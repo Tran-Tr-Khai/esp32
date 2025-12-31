@@ -125,6 +125,7 @@ export async function getAllLocationsSummary() {
         const toDate = `${year}-${month}-${lastDay.toString().padStart(2, '0')} 23:59:59`;
 
         const query = `
+            SET DATEFIRST 7;
             WITH EnergyData AS (
                 SELECT 
                     pc.pm_location,
@@ -136,23 +137,49 @@ export async function getAllLocationsSummary() {
                 INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
                 WHERE pmh.timestamp >= @fromDate 
                   AND pmh.timestamp <= @toDate
-                  AND pc.pm_location IS NOT NULL
+                  AND pc.pm_location IN ('Workshop 1', 'Workshop 2', 'Workshop 3', 'Workshop 4', 'boiler', 'dirty water', 'Domitory')
             ),
             EnergyDeltas AS (
                 SELECT 
                     pm_location,
+                    timestamp,
                     CASE 
                         WHEN prev_energy IS NOT NULL AND energy_kWh >= prev_energy
                         THEN energy_kWh - prev_energy
                         ELSE 0
                     END as delta_kwh
                 FROM EnergyData
+            ),
+            CostCalculation AS (
+                SELECT 
+                    pm_location,
+                    delta_kwh,
+                    (delta_kwh * CASE 
+                        WHEN DATEPART(WEEKDAY, timestamp) = 1 THEN -- Sunday
+                            CASE 
+                                WHEN (DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) >= 1320 
+                                  OR (DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) < 240 THEN 1190
+                                ELSE 1833
+                            END
+                        ELSE -- Monday - Saturday
+                            CASE 
+                                WHEN (DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) >= 1320 
+                                  OR (DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) < 240 THEN 1190
+                                WHEN ((DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) >= 570 
+                                  AND (DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) < 690) THEN 3398
+                                WHEN ((DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) >= 1020 
+                                  AND (DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) < 1200) THEN 3398
+                                ELSE 1833
+                            END
+                    END) as cost_vnd
+                FROM EnergyDeltas
+                WHERE delta_kwh >= 0
             )
             SELECT 
                 pm_location as location,
-                CAST(SUM(delta_kwh) * 2000 AS BIGINT) as monthly_cost,
+                CAST(SUM(cost_vnd) AS BIGINT) as monthly_cost,
                 CAST(SUM(delta_kwh) AS DECIMAL(18, 2)) as monthly_kwh
-            FROM EnergyDeltas
+            FROM CostCalculation
             GROUP BY pm_location
             ORDER BY pm_location;
         `;
@@ -181,6 +208,8 @@ export async function getDetailedHistory(filters = {}) {
         const {
             dateFrom,
             dateTo,
+            timeFrom = '00:00:00',
+            timeTo = '23:59:59',
             location = null,
             name = null,
             page = 1,
@@ -217,8 +246,12 @@ export async function getDetailedHistory(filters = {}) {
 
         const request = pool.request();
         if (dateFrom && dateTo) {
-            request.input('dateFrom', dateFrom + ' 00:00:00');
-            request.input('dateTo', dateTo + ' 23:59:59');
+            // Ensure time has seconds
+            const tFrom = timeFrom.split(':').length === 2 ? timeFrom + ':00' : timeFrom;
+            const tTo = timeTo.split(':').length === 2 ? timeTo + ':59' : timeTo;
+            
+            request.input('dateFrom', dateFrom + ' ' + tFrom);
+            request.input('dateTo', dateTo + ' ' + tTo);
         }
         if (location) request.input('location', location);
         if (name) request.input('name', `%${name}%`);
@@ -262,8 +295,11 @@ export async function getDetailedHistory(filters = {}) {
 
         const request2 = pool.request();
         if (dateFrom && dateTo) {
-            request2.input('dateFrom', dateFrom + ' 00:00:00');
-            request2.input('dateTo', dateTo + ' 23:59:59');
+            const tFrom = timeFrom.split(':').length === 2 ? timeFrom + ':00' : timeFrom;
+            const tTo = timeTo.split(':').length === 2 ? timeTo + ':59' : timeTo;
+
+            request2.input('dateFrom', dateFrom + ' ' + tFrom);
+            request2.input('dateTo', dateTo + ' ' + tTo);
         }
         if (location) request2.input('location', location);
         if (name) request2.input('name', `%${name}%`);

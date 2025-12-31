@@ -358,14 +358,21 @@ router.get('/api/report/all_locations_summary', async (req, res) => {
             const totalKwh = evnBreakdown.reduce((sum, item) => sum + (item.mwh * 1000 || 0), 0);
             
             summary.push({
-                location: 'EVN (Electricity Company)',
+                location: 'EVN',
                 monthly_kwh: totalKwh,
                 monthly_cost: totalCost
             });
         }
 
-        // Sort by cost descending
-        summary.sort((a, b) => (b.monthly_cost || 0) - (a.monthly_cost || 0));
+        // Sort by specific order
+        const order = ['EVN', 'Workshop 1', 'Workshop 2', 'Workshop 3', 'Workshop 4', 'boiler', 'dirty water', 'Domitory'];
+        summary.sort((a, b) => {
+            let indexA = order.indexOf(a.location);
+            let indexB = order.indexOf(b.location);
+            if (indexA === -1) indexA = 999;
+            if (indexB === -1) indexB = 999;
+            return indexA - indexB;
+        });
 
         res.json({ locations: summary });
     } catch (err) {
@@ -380,6 +387,8 @@ router.get('/api/report/detailed_history', async (req, res) => {
         const filters = {
             dateFrom: req.query.dateFrom,
             dateTo: req.query.dateTo,
+            timeFrom: req.query.timeFrom,
+            timeTo: req.query.timeTo,
             location: req.query.location || null,
             name: req.query.name || null,
             page: parseInt(req.query.page) || 1,
