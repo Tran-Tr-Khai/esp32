@@ -16,10 +16,32 @@ router.use((req, res, next) => {
 });
 
 router.get('/', authenticate, (req, res) => {
+    res.redirect('/operations/water');
+});
+
+router.get('/water', authenticate, (req, res) => {
     try {
-        res.render('operations/index.hbs');
+        res.render('operations/water.hbs');
     } catch (e) {
-        console.error('Render operations view error', e);
+        console.error('Render operations water view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
+router.get('/electric', authenticate, (req, res) => {
+    try {
+        res.render('operations/electric.hbs');
+    } catch (e) {
+        console.error('Render operations electric view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
+router.get('/it', authenticate, (req, res) => {
+    try {
+        res.render('operations/it.hbs');
+    } catch (e) {
+        console.error('Render operations it view error', e);
         res.status(500).send('Internal Server Error');
     }
 });

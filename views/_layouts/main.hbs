@@ -227,14 +227,32 @@
 								</a>
 							</li>
 						{{/ifRole}}
-					{{#ifRole "ADMIN"}}
-						<li class="sidebar-item">
-							<a class="sidebar-link" href="/operations">
-								<i class="align-middle" data-feather="clipboard"></i>
-								<span class="align-middle">Operations Data Entry</span>
-							</a>
-						</li>
-					{{/ifRole}}					</ul>
+						{{#ifRole "ADMIN"}}
+							<li class="sidebar-item">
+								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="operations-submenu" aria-expanded="false">
+									<i class="align-middle" data-feather="clipboard"></i> 
+									<span class="align-middle">Operations Data Entry</span>
+									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
+								</a>
+								<ul id="operations-submenu" class="sidebar-submenu">
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/operations/water">
+											<span class="align-middle">Water</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/operations/electric">
+											<span class="align-middle">Electric</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/operations/it">
+											<span class="align-middle">IT</span>
+										</a>
+									</li>
+								</ul>
+							</li>
+						{{/ifRole}}					</ul>
 				{{/if}}
 			</div>
 		</nav>

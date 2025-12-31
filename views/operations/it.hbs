@@ -1,0 +1,114 @@
+<link rel="stylesheet" href="/css/operations.css">
+
+<div class="operations-page">
+    <!-- Header Section -->
+    <div class="operations-header">
+        <div class="header-left">
+            <h1 class="page-title">
+                <i class="bi bi-pc-display"></i>
+                Phòng Công nghệ thông tin - Nhập Dữ Liệu
+            </h1>
+            <p class="page-subtitle">Quản lý dữ liệu vận hành hệ thống IT</p>
+        </div>
+        <div class="header-right">
+            <button class="btn-action btn-save" id="btn-save-data">
+                <i class="bi bi-save"></i>
+                Lưu dữ liệu
+            </button>
+            <button class="btn-action btn-export" id="btn-export-data">
+                <i class="bi bi-file-earmark-excel"></i>
+                Xuất Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Spreadsheet Container -->
+    <div class="spreadsheet-container">
+        <!-- Sheet Tabs -->
+        <div class="sheet-tabs-container sheet-tabs-top">
+            <div class="sheet-tabs" id="sheet-tabs">
+                <div class="sheet-tab active" data-sheet-id="1">
+                    <span class="sheet-name">Sheet 1</span>
+                    <button class="sheet-menu-btn" title="Tùy chọn">
+                        <i class="bi bi-three-dots-vertical"></i>
+                    </button>
+                </div>
+                <button class="add-sheet-btn" id="add-sheet-btn" title="Thêm sheet mới">
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="spreadsheet-toolbar">
+            <div class="toolbar-left">
+                <button class="toolbar-btn" id="btn-add-row" title="Thêm dòng">
+                    <i class="bi bi-plus-circle"></i>
+                </button>
+                <button class="toolbar-btn" id="btn-delete-row" title="Xóa dòng đã chọn">
+                    <i class="bi bi-dash-circle"></i>
+                </button>
+                <div class="toolbar-divider"></div>
+                <button class="toolbar-btn" id="btn-undo" title="Hoàn tác (Ctrl+Z)">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+                <button class="toolbar-btn" id="btn-redo" title="Làm lại (Ctrl+Y)">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+            <div class="toolbar-right">
+                <button class="toolbar-btn" id="btn-filter" title="Lọc dữ liệu">
+                    <i class="bi bi-funnel"></i>
+                </button>
+                <button class="toolbar-btn" id="btn-sort" title="Sắp xếp">
+                    <i class="bi bi-sort-down"></i>
+                </button>
+                <button class="toolbar-btn" id="btn-refresh" title="Làm mới dữ liệu">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Spreadsheet Grid -->
+        <div class="spreadsheet-wrapper">
+            <!-- IT Department Sheet -->
+            <div class="sheet-content active" id="sheet-it">
+                <div class="spreadsheet-grid" id="grid-it"></div>
+                <div class="coming-soon">
+                    <i class="bi bi-tools"></i>
+                    <h3>Đang phát triển</h3>
+                    <p>Chức năng này sẽ sớm được ra mắt</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="spreadsheet-statusbar">
+        <div class="status-left">
+            <span class="status-item">
+                <i class="bi bi-table"></i>
+                <span id="status-rows">0 dòng</span>
+            </span>
+            <span class="status-divider">|</span>
+            <span class="status-item">
+                <span id="status-selected">Chưa chọn ô nào</span>
+            </span>
+        </div>
+        <div class="status-right">
+            <span class="status-item" id="status-message">Sẵn sàng</span>
+        </div>
+    </div>
+</div>
+
+<!-- Load Handsontable Library -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable@13.1.0/dist/handsontable.full.min.css">
+<script src="https://cdn.jsdelivr.net/npm/handsontable@13.1.0/dist/handsontable.full.min.js"></script>
+
+<!-- Set current sheet for JS -->
+<script>
+    window.CURRENT_SHEET = 'it';
+</script>
+
+<!-- Load Custom JavaScript -->
+<script src="/js/operations.js"></script>

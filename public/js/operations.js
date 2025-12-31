@@ -5,88 +5,59 @@
 
 // Global variables
 let hotInstance = null;
-let currentSheet = 'water';
+let currentSheet = window.CURRENT_SHEET || 'water';
+let currentSheetId = 1;
+let sheets = [
+    { id: 1, name: 'Sheet 1', data: [] }
+];
+let sheetIdCounter = 1;
 let undoStack = [];
 let redoStack = [];
 let isDataModified = false;
 
-// Water Department Column Configuration
-const waterColumns = [
-    { data: 'log_date', title: 'Ngày ghi nhận', type: 'date', dateFormat: 'YYYY-MM-DD', width: 120 },
-    { data: 'dirty_water_system_electric_kwh', title: 'Điện hệ thống nước thải (kWh)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 180 },
-    { data: 'ro_water_system_electric_kwh', title: 'Điện hệ thống RO (kWh)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 160 },
-    { data: 'circulating_system_electric_kwh', title: 'Điện hệ thống tuần hoàn (kWh)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 180 },
-    { data: 'dirty_water_system_flowmeter_output_m3', title: 'Lưu lượng nước thải (m³)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 180 },
-    { data: 'ro_water_system_flowmeter_output_m3', title: 'Lưu lượng RO (m³)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 160 },
-    { data: 'circulating_system_flowmeter_input_m3', title: 'Lưu lượng tuần hoàn (m³)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 180 },
-    { data: 'water_meter_clean_water_input_m3', title: 'Đầu vào nước sạch (m³)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 160 },
-    { data: 'water_meter_dirty_water_output', title: 'Đầu ra nước thải (m³)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 160 },
-    { data: 'water_meter_ro_output', title: 'Đầu ra RO (m³)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 140 },
-    { data: 'water_meter_ws2_circulation', title: 'Tuần hoàn WS2 (m³)', type: 'numeric', numericFormat: { pattern: '0,0.00' }, width: 160 }
-];
+// Spreadsheet Configuration
+const DEFAULT_COLUMNS = 26; // A-Z
+const DEFAULT_ROWS = 100;
 
 /**
  * Initialize the application
  */
 document.addEventListener('DOMContentLoaded', function() {
-    initializeTabs();
     initializeSpreadsheet();
     initializeToolbarActions();
     initializeKeyboardShortcuts();
-    loadWaterData();
-});
-
-/**
- * Initialize tab switching
- */
-function initializeTabs() {
-    const tabs = document.querySelectorAll('.tab-item');
+    initializeSheetTabs();
     
-    tabs.forEach(tab => {
-        tab.addEventListener('click', function() {
-            const sheetName = this.getAttribute('data-sheet');
-            switchSheet(sheetName);
-        });
-    });
-}
-
-/**
- * Switch between sheets
- */
-function switchSheet(sheetName) {
-    // Update active tab
-    document.querySelectorAll('.tab-item').forEach(tab => {
-        tab.classList.remove('active');
-    });
-    document.querySelector(`.tab-item[data-sheet="${sheetName}"]`).classList.add('active');
-    
-    // Update active sheet content
-    document.querySelectorAll('.sheet-content').forEach(sheet => {
-        sheet.classList.remove('active');
-    });
-    document.getElementById(`sheet-${sheetName}`).classList.add('active');
-    
-    currentSheet = sheetName;
-    
-    // Reinitialize spreadsheet for active sheet
-    if (sheetName === 'water' && hotInstance) {
-        hotInstance.render();
+    if (currentSheet === 'water') {
+        loadWaterData();
+    } else {
+        // For other sheets, just update status bar for now
+        updateStatusBar();
     }
-}
+});
 
 /**
  * Initialize Handsontable spreadsheet
  */
 function initializeSpreadsheet() {
-    const container = document.getElementById('grid-water');
+    const container = document.getElementById(`grid-${currentSheet}`);
+    if (!container) return;
+
+    // Create empty data array with default rows
+    const emptyData = Array(DEFAULT_ROWS).fill(null).map(() => Array(DEFAULT_COLUMNS).fill(''));
     
+    // Generate A-Z column labels
+    const columnLabels = Array.from({ length: DEFAULT_COLUMNS }).map((_, i) => String.fromCharCode(65 + i));
+
     hotInstance = new Handsontable(container, {
-        data: [],
-        columns: waterColumns,
-        colHeaders: true,
+        data: emptyData,
+        colHeaders: columnLabels,
         rowHeaders: true,
-        height: 'auto',
+        height: '100%',
         width: '100%',
+        minCols: DEFAULT_COLUMNS,
+        minRows: DEFAULT_ROWS,
+        minSpareRows: 1,
         licenseKey: 'non-commercial-and-evaluation',
         stretchH: 'all',
         autoWrapRow: true,
@@ -94,25 +65,13 @@ function initializeSpreadsheet() {
         manualRowResize: true,
         manualColumnResize: true,
         manualRowMove: true,
-        manualColumnMove: false,
+        manualColumnMove: true,
         contextMenu: true,
         dropdownMenu: true,
         filters: true,
         columnSorting: true,
         multiColumnSorting: true,
-        fixedColumnsLeft: 1,
-        minSpareRows: 1,
         className: 'htCenter htMiddle',
-        cells: function(row, col) {
-            const cellProperties = {};
-            
-            // Make date column required
-            if (col === 0) {
-                cellProperties.className = 'date-column';
-            }
-            
-            return cellProperties;
-        },
         afterChange: function(changes, source) {
             if (source !== 'loadData') {
                 isDataModified = true;
@@ -138,7 +97,7 @@ function initializeSpreadsheet() {
 function initializeToolbarActions() {
     // Add row
     document.getElementById('btn-add-row').addEventListener('click', function() {
-        if (hotInstance && currentSheet === 'water') {
+        if (hotInstance) {
             const rowCount = hotInstance.countRows();
             hotInstance.alter('insert_row_below', rowCount - 1);
             showToast('Đã thêm dòng mới', 'success');
@@ -148,7 +107,7 @@ function initializeToolbarActions() {
     
     // Delete row
     document.getElementById('btn-delete-row').addEventListener('click', function() {
-        if (hotInstance && currentSheet === 'water') {
+        if (hotInstance) {
             const selected = hotInstance.getSelected();
             if (selected && selected.length > 0) {
                 const [row1, , row2] = selected[0];
@@ -169,7 +128,7 @@ function initializeToolbarActions() {
     
     // Undo
     document.getElementById('btn-undo').addEventListener('click', function() {
-        if (hotInstance && currentSheet === 'water') {
+        if (hotInstance) {
             hotInstance.undo();
             showToast('Đã hoàn tác', 'success');
         }
@@ -177,7 +136,7 @@ function initializeToolbarActions() {
     
     // Redo
     document.getElementById('btn-redo').addEventListener('click', function() {
-        if (hotInstance && currentSheet === 'water') {
+        if (hotInstance) {
             hotInstance.redo();
             showToast('Đã làm lại', 'success');
         }
@@ -185,14 +144,12 @@ function initializeToolbarActions() {
     
     // Refresh
     document.getElementById('btn-refresh').addEventListener('click', function() {
-        if (currentSheet === 'water') {
-            if (isDataModified) {
-                if (confirm('Bạn có thay đổi chưa lưu. Tải lại dữ liệu sẽ mất các thay đổi này. Tiếp tục?')) {
-                    loadWaterData();
-                }
-            } else {
-                loadWaterData();
+        if (isDataModified) {
+            if (confirm('Bạn có thay đổi chưa lưu. Tải lại dữ liệu sẽ mất các thay đổi này. Tiếp tục?')) {
+                refreshData();
             }
+        } else {
+            refreshData();
         }
     });
     
@@ -205,6 +162,24 @@ function initializeToolbarActions() {
     document.getElementById('btn-export-data').addEventListener('click', function() {
         exportToExcel();
     });
+}
+
+/**
+ * Refresh data based on current sheet
+ */
+function refreshData() {
+    if (currentSheet === 'water') {
+        if (confirm('Tải lại dữ liệu sẽ xóa tất cả các sheet hiện tại. Bạn có chắc chắn?')) {
+            // Reset sheets
+            sheets = [{ id: 1, name: 'Sheet 1', data: [] }];
+            sheetIdCounter = 1;
+            currentSheetId = 1;
+            renderSheetTabs();
+            loadWaterData();
+        }
+    } else {
+        showToast('Chức năng đang phát triển', 'info');
+    }
 }
 
 /**
@@ -235,41 +210,20 @@ async function loadWaterData() {
         // const response = await fetch('/api/operations/water');
         // const data = await response.json();
         
-        // Mock data for development
-        const mockData = [
-            {
-                log_date: '2025-12-24',
-                dirty_water_system_electric_kwh: 150.5,
-                ro_water_system_electric_kwh: 120.3,
-                circulating_system_electric_kwh: 95.7,
-                dirty_water_system_flowmeter_output_m3: 450.2,
-                ro_water_system_flowmeter_output_m3: 380.5,
-                circulating_system_flowmeter_input_m3: 420.8,
-                water_meter_clean_water_input_m3: 500.0,
-                water_meter_dirty_water_output: 460.5,
-                water_meter_ro_output: 390.2,
-                water_meter_ws2_circulation: 430.5
-            },
-            {
-                log_date: '2025-12-23',
-                dirty_water_system_electric_kwh: 148.2,
-                ro_water_system_electric_kwh: 118.9,
-                circulating_system_electric_kwh: 93.4,
-                dirty_water_system_flowmeter_output_m3: 445.8,
-                ro_water_system_flowmeter_output_m3: 375.2,
-                circulating_system_flowmeter_input_m3: 415.3,
-                water_meter_clean_water_input_m3: 495.5,
-                water_meter_dirty_water_output: 455.2,
-                water_meter_ro_output: 385.8,
-                water_meter_ws2_circulation: 425.2
-            }
-        ];
+        // Create empty data array for new sheet
+        const emptyData = Array(DEFAULT_ROWS).fill(null).map(() => Array(DEFAULT_COLUMNS).fill(''));
         
         if (hotInstance) {
-            hotInstance.loadData(mockData);
+            // Load empty data into current sheet
+            const currentSheetData = sheets.find(s => s.id === currentSheetId);
+            if (currentSheetData && currentSheetData.data.length === 0) {
+                currentSheetData.data = emptyData;
+            }
+            
+            hotInstance.loadData(currentSheetData ? currentSheetData.data : emptyData);
             isDataModified = false;
             updateStatusBar();
-            showToast('Đã tải dữ liệu thành công', 'success');
+            showToast('Sheet đã sẵn sàng', 'success');
         }
     } catch (error) {
         console.error('Error loading water data:', error);
@@ -284,34 +238,37 @@ async function loadWaterData() {
  * Save data
  */
 async function saveData() {
-    if (!hotInstance || currentSheet !== 'water') return;
+    if (!hotInstance) return;
+    if (currentSheet !== 'water') {
+        showToast('Chức năng đang phát triển', 'info');
+        return;
+    }
     
-    const data = hotInstance.getData();
+    // Save current sheet data before validating
+    const currentSheetData = sheets.find(s => s.id === currentSheetId);
+    if (currentSheetData) {
+        currentSheetData.data = hotInstance.getSourceData();
+    }
+    
     const sourceData = hotInstance.getSourceData();
     
-    // Validate data
-    let hasError = false;
-    sourceData.forEach((row, index) => {
-        if (!row.log_date) {
-            showToast(`Dòng ${index + 1}: Ngày ghi nhận không được để trống`, 'error');
-            hasError = true;
-            return;
-        }
+    // Filter out completely empty rows
+    const nonEmptyData = sourceData.filter(row => {
+        return row.some(cell => cell !== null && cell !== '');
     });
-    
-    if (hasError) return;
     
     showLoadingOverlay();
     updateStatusMessage('Đang lưu dữ liệu...');
     
     try {
         // TODO: Replace with actual API endpoint
+        // Save all sheets data
         // const response = await fetch('/api/operations/water', {
         //     method: 'POST',
         //     headers: {
         //         'Content-Type': 'application/json',
         //     },
-        //     body: JSON.stringify({ data: sourceData })
+        //     body: JSON.stringify({ sheets: sheets })
         // });
         
         // if (response.ok) {
@@ -324,7 +281,7 @@ async function saveData() {
         // Mock save for development
         await new Promise(resolve => setTimeout(resolve, 1000));
         isDataModified = false;
-        showToast('Đã lưu dữ liệu thành công', 'success');
+        showToast(`Đã lưu ${sheets.length} sheet thành công`, 'success');
     } catch (error) {
         console.error('Error saving data:', error);
         showToast('Lỗi khi lưu dữ liệu', 'error');
@@ -338,14 +295,14 @@ async function saveData() {
  * Export to Excel
  */
 function exportToExcel() {
-    if (!hotInstance || currentSheet !== 'water') return;
+    if (!hotInstance) return;
     
     const exportPlugin = hotInstance.getPlugin('exportFile');
     
     if (exportPlugin) {
         const today = new Date().toISOString().split('T')[0];
         exportPlugin.downloadFile('csv', {
-            filename: `Water_Data_${today}`,
+            filename: `${currentSheet.charAt(0).toUpperCase() + currentSheet.slice(1)}_Data_${today}`,
             columnHeaders: true,
             rowHeaders: true
         });
@@ -358,10 +315,305 @@ function exportToExcel() {
  * Update status bar
  */
 function updateStatusBar() {
-    if (hotInstance && currentSheet === 'water') {
+    if (hotInstance) {
         const rowCount = hotInstance.countRows() - 1; // Exclude spare row
         document.getElementById('status-rows').textContent = `${rowCount} dòng`;
     }
+}
+
+/**
+ * Initialize sheet tabs functionality
+ */
+function initializeSheetTabs() {
+    // Add sheet button
+    const addSheetBtn = document.getElementById('add-sheet-btn');
+    if (addSheetBtn) {
+        addSheetBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            addNewSheet();
+        });
+    }
+
+    // Sheet tab clicks
+    document.addEventListener('click', function(e) {
+        const sheetTab = e.target.closest('.sheet-tab');
+        if (sheetTab && !e.target.closest('.sheet-menu-btn')) {
+            const sheetId = parseInt(sheetTab.getAttribute('data-sheet-id'));
+            switchToSheet(sheetId);
+        }
+
+        // Sheet menu button
+        if (e.target.closest('.sheet-menu-btn')) {
+            e.stopPropagation();
+            const sheetTab = e.target.closest('.sheet-tab');
+            const sheetId = parseInt(sheetTab.getAttribute('data-sheet-id'));
+            showSheetContextMenu(e, sheetId);
+        }
+
+        // Close context menu when clicking outside
+        if (!e.target.closest('.sheet-context-menu')) {
+            closeContextMenu();
+        }
+    });
+
+    // Double-click to rename sheet
+    document.addEventListener('dblclick', function(e) {
+        const sheetName = e.target.closest('.sheet-name');
+        if (sheetName) {
+            e.stopPropagation();
+            const sheetTab = sheetName.closest('.sheet-tab');
+            const sheetId = parseInt(sheetTab.getAttribute('data-sheet-id'));
+            startRenameSheet(sheetId, sheetName);
+        }
+    });
+
+    // Initial render
+    renderSheetTabs();
+}
+
+/**
+ * Add a new sheet
+ */
+function addNewSheet() {
+    sheetIdCounter++;
+    const newSheet = {
+        id: sheetIdCounter,
+        name: `Sheet ${sheetIdCounter}`,
+        data: []
+    };
+    sheets.push(newSheet);
+    
+    renderSheetTabs();
+    switchToSheet(sheetIdCounter);
+    showToast('Đã tạo sheet mới', 'success');
+}
+
+/**
+ * Switch to a specific sheet
+ */
+function switchToSheet(sheetId) {
+    if (currentSheetId === sheetId) return;
+
+    // Save current sheet data
+    if (hotInstance && currentSheet === 'water') {
+        const currentSheetData = sheets.find(s => s.id === currentSheetId);
+        if (currentSheetData) {
+            currentSheetData.data = hotInstance.getSourceData();
+        }
+    }
+
+    currentSheetId = sheetId;
+    renderSheetTabs();
+
+    // Load new sheet data
+    const targetSheet = sheets.find(s => s.id === sheetId);
+    if (targetSheet && hotInstance) {
+        hotInstance.loadData(targetSheet.data);
+        isDataModified = false;
+        updateStatusBar();
+    }
+}
+
+/**
+ * Render sheet tabs
+ */
+function renderSheetTabs() {
+    const sheetTabsContainer = document.getElementById('sheet-tabs');
+    if (!sheetTabsContainer) return;
+
+    // Keep reference to add button or create it if it doesn't exist
+    let addSheetBtn = sheetTabsContainer.querySelector('.add-sheet-btn');
+    if (!addSheetBtn) {
+        addSheetBtn = document.createElement('button');
+        addSheetBtn.className = 'add-sheet-btn';
+        addSheetBtn.id = 'add-sheet-btn';
+        addSheetBtn.title = 'Thêm sheet mới';
+        addSheetBtn.innerHTML = '<i class="bi bi-plus-lg"></i>';
+        addSheetBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            addNewSheet();
+        });
+    }
+
+    sheetTabsContainer.innerHTML = '';
+
+    sheets.forEach(sheet => {
+        const tab = document.createElement('div');
+        tab.className = `sheet-tab ${sheet.id === currentSheetId ? 'active' : ''}`;
+        tab.setAttribute('data-sheet-id', sheet.id);
+        tab.innerHTML = `
+            <span class="sheet-name">${sheet.name}</span>
+            <button class="sheet-menu-btn" title="Tùy chọn">
+                <i class="bi bi-three-dots-vertical"></i>
+            </button>
+        `;
+        sheetTabsContainer.appendChild(tab);
+    });
+
+    sheetTabsContainer.appendChild(addSheetBtn);
+}
+
+/**
+ * Show sheet context menu
+ */
+function showSheetContextMenu(event, sheetId) {
+    closeContextMenu();
+
+    const menu = document.createElement('div');
+    menu.className = 'sheet-context-menu';
+    menu.id = 'sheet-context-menu';
+
+    const canDelete = sheets.length > 1;
+
+    menu.innerHTML = `
+        <div class="menu-item" data-action="rename">
+            <i class="bi bi-pencil"></i>
+            <span>Đổi tên</span>
+        </div>
+        <div class="menu-item" data-action="duplicate">
+            <i class="bi bi-files"></i>
+            <span>Nhân bản</span>
+        </div>
+        <div class="menu-divider"></div>
+        <div class="menu-item ${!canDelete ? 'disabled' : 'danger'}" data-action="delete" ${!canDelete ? 'style="opacity: 0.5; cursor: not-allowed;"' : ''}>
+            <i class="bi bi-trash"></i>
+            <span>Xóa</span>
+        </div>
+    `;
+
+    document.body.appendChild(menu);
+
+    // Position menu
+    const rect = event.target.getBoundingClientRect();
+    menu.style.left = rect.left + 'px';
+    menu.style.top = (rect.bottom + 5) + 'px';
+
+    // Menu item clicks
+    menu.querySelectorAll('.menu-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const action = this.getAttribute('data-action');
+            handleSheetAction(action, sheetId);
+            closeContextMenu();
+        });
+    });
+}
+
+/**
+ * Close context menu
+ */
+function closeContextMenu() {
+    const menu = document.getElementById('sheet-context-menu');
+    if (menu) {
+        menu.remove();
+    }
+}
+
+/**
+ * Handle sheet actions
+ */
+function handleSheetAction(action, sheetId) {
+    switch (action) {
+        case 'rename':
+            const sheetTab = document.querySelector(`.sheet-tab[data-sheet-id="${sheetId}"]`);
+            const sheetName = sheetTab.querySelector('.sheet-name');
+            startRenameSheet(sheetId, sheetName);
+            break;
+
+        case 'duplicate':
+            duplicateSheet(sheetId);
+            break;
+
+        case 'delete':
+            deleteSheet(sheetId);
+            break;
+    }
+}
+
+/**
+ * Start renaming a sheet
+ */
+function startRenameSheet(sheetId, sheetNameElement) {
+    const sheet = sheets.find(s => s.id === sheetId);
+    if (!sheet) return;
+
+    const currentName = sheet.name;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = currentName;
+    input.className = 'sheet-name-input';
+    input.style.cssText = 'border: 1px solid #1a73e8; padding: 2px 4px; border-radius: 2px; background: white; outline: none; width: 100%; font-size: 13px;';
+
+    sheetNameElement.innerHTML = '';
+    sheetNameElement.appendChild(input);
+    input.focus();
+    input.select();
+
+    const finishRename = () => {
+        const newName = input.value.trim();
+        if (newName && newName !== currentName) {
+            sheet.name = newName;
+            showToast('Đã đổi tên sheet', 'success');
+        }
+        renderSheetTabs();
+    };
+
+    input.addEventListener('blur', finishRename);
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            finishRename();
+        } else if (e.key === 'Escape') {
+            renderSheetTabs();
+        }
+    });
+}
+
+/**
+ * Duplicate a sheet
+ */
+function duplicateSheet(sheetId) {
+    const sourceSheet = sheets.find(s => s.id === sheetId);
+    if (!sourceSheet) return;
+
+    sheetIdCounter++;
+    const newSheet = {
+        id: sheetIdCounter,
+        name: `${sourceSheet.name} (Copy)`,
+        data: JSON.parse(JSON.stringify(sourceSheet.data))
+    };
+    sheets.push(newSheet);
+
+    renderSheetTabs();
+    showToast('Đã nhân bản sheet', 'success');
+}
+
+/**
+ * Delete a sheet
+ */
+function deleteSheet(sheetId) {
+    if (sheets.length <= 1) {
+        showToast('Không thể xóa sheet cuối cùng', 'warning');
+        return;
+    }
+
+    const sheet = sheets.find(s => s.id === sheetId);
+    if (!sheet) return;
+
+    if (!confirm(`Bạn có chắc muốn xóa sheet "${sheet.name}"?`)) {
+        return;
+    }
+
+    sheets = sheets.filter(s => s.id !== sheetId);
+
+    // Switch to another sheet if current sheet was deleted
+    if (currentSheetId === sheetId) {
+        const newCurrentSheet = sheets[sheets.length - 1];
+        switchToSheet(newCurrentSheet.id);
+    } else {
+        renderSheetTabs();
+    }
+
+    showToast('Đã xóa sheet', 'success');
 }
 
 /**
