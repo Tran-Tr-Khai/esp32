@@ -200,6 +200,34 @@
     margin: 0 8px;
 }
 
+.toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.toolbar-label {
+    font-size: 13px;
+    color: #5f6368;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.toolbar-select {
+    padding: 4px 8px;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #3c4043;
+    background: white;
+    cursor: pointer;
+    outline: none;
+}
+
+.toolbar-select:focus {
+    border-color: #1a73e8;
+}
+
 /* Spreadsheet Wrapper */
 .spreadsheet-wrapper {
     flex: 1;

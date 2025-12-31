@@ -8,7 +8,7 @@ let hotInstance = null;
 let currentSheet = window.CURRENT_SHEET || 'water';
 let currentSheetId = 1;
 let sheets = [
-    { id: 1, name: 'Sheet 1', data: [] }
+    { id: 1, name: 'Sheet 1', data: [], columnSettings: Array(26).fill().map(() => ({ type: 'text' })) }
 ];
 let sheetIdCounter = 1;
 let undoStack = [];
@@ -52,6 +52,13 @@ function initializeSpreadsheet() {
     hotInstance = new Handsontable(container, {
         data: emptyData,
         colHeaders: columnLabels,
+        columns: function(column) {
+            const sheet = sheets.find(s => s.id === currentSheetId);
+            if (sheet && sheet.columnSettings && sheet.columnSettings[column]) {
+                return sheet.columnSettings[column];
+            }
+            return { type: 'text' };
+        },
         rowHeaders: true,
         height: '100%',
         width: '100%',
@@ -80,6 +87,17 @@ function initializeSpreadsheet() {
         },
         afterSelection: function(row, col, row2, col2) {
             updateSelectionStatus(row, col, row2, col2);
+            
+            // Sync column type dropdown
+            const colTypeSelect = document.getElementById('select-col-type');
+            if (colTypeSelect) {
+                const sheet = sheets.find(s => s.id === currentSheetId);
+                if (sheet && sheet.columnSettings && sheet.columnSettings[col]) {
+                    colTypeSelect.value = sheet.columnSettings[col].type || 'text';
+                } else {
+                    colTypeSelect.value = 'text';
+                }
+            }
         }
     });
     
@@ -158,6 +176,46 @@ function initializeToolbarActions() {
         saveData();
     });
     
+    // Column type change
+    const colTypeSelect = document.getElementById('select-col-type');
+    if (colTypeSelect) {
+        colTypeSelect.addEventListener('change', function() {
+            if (hotInstance) {
+                const selected = hotInstance.getSelected();
+                if (selected && selected.length > 0) {
+                    const [, col1, , col2] = selected[0];
+                    const startCol = Math.min(col1, col2);
+                    const endCol = Math.max(col1, col2);
+                    const newType = this.value;
+                    
+                    const sheet = sheets.find(s => s.id === currentSheetId);
+                    if (sheet) {
+                        for (let i = startCol; i <= endCol; i++) {
+                            sheet.columnSettings[i] = { type: newType };
+                            // Special handling for numeric to ensure alignment
+                            if (newType === 'numeric') {
+                                sheet.columnSettings[i].className = 'htRight htMiddle';
+                            } else {
+                                sheet.columnSettings[i].className = 'htCenter htMiddle';
+                            }
+                        }
+                        
+                        hotInstance.updateSettings({
+                            columns: function(column) {
+                                return sheet.columnSettings[column] || { type: 'text' };
+                            }
+                        });
+                        
+                        showToast(`Đã đổi loại cột sang: ${newType}`, 'success');
+                        isDataModified = true;
+                    }
+                } else {
+                    showToast('Vui lòng chọn cột cần đổi loại', 'warning');
+                }
+            }
+        });
+    }
+    
     // Export data
     document.getElementById('btn-export-data').addEventListener('click', function() {
         exportToExcel();
@@ -171,7 +229,12 @@ function refreshData() {
     if (currentSheet === 'water') {
         if (confirm('Tải lại dữ liệu sẽ xóa tất cả các sheet hiện tại. Bạn có chắc chắn?')) {
             // Reset sheets
-            sheets = [{ id: 1, name: 'Sheet 1', data: [] }];
+            sheets = [{ 
+                id: 1, 
+                name: 'Sheet 1', 
+                data: [], 
+                columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })) 
+            }];
             sheetIdCounter = 1;
             currentSheetId = 1;
             renderSheetTabs();
@@ -379,7 +442,8 @@ function addNewSheet() {
     const newSheet = {
         id: sheetIdCounter,
         name: `Sheet ${sheetIdCounter}`,
-        data: []
+        data: [],
+        columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' }))
     };
     sheets.push(newSheet);
     
@@ -408,6 +472,11 @@ function switchToSheet(sheetId) {
     // Load new sheet data
     const targetSheet = sheets.find(s => s.id === sheetId);
     if (targetSheet && hotInstance) {
+        hotInstance.updateSettings({
+            columns: function(column) {
+                return targetSheet.columnSettings[column] || { type: 'text' };
+            }
+        });
         hotInstance.loadData(targetSheet.data);
         isDataModified = false;
         updateStatusBar();
@@ -579,7 +648,8 @@ function duplicateSheet(sheetId) {
     const newSheet = {
         id: sheetIdCounter,
         name: `${sourceSheet.name} (Copy)`,
-        data: JSON.parse(JSON.stringify(sourceSheet.data))
+        data: JSON.parse(JSON.stringify(sourceSheet.data)),
+        columnSettings: JSON.parse(JSON.stringify(sourceSheet.columnSettings))
     };
     sheets.push(newSheet);
 
