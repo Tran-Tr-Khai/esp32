@@ -248,25 +248,27 @@
 
 /* Data Table */
 .table-wrapper {
-    overflow-x: auto;
+    overflow: auto;
+    max-height: calc(100vh - 320px); /* Responsive height to keep header visible */
+    min-height: 400px;
     margin-top: 15px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
 }
 
 .data-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate; /* Needed for sticky header borders */
+    border-spacing: 0;
     min-width: 100%;
 }
 
-.data-table thead {
-    background: linear-gradient(135deg, #2c3e50 0%, #34495e 50%, #2c3e50 100%);
+.data-table thead th {
+    background: #34495e;
     color: white;
     position: sticky;
     top: 0;
     z-index: 10;
-}
-
-.data-table th {
     padding: 14px 12px;
     text-align: left;
     font-weight: 600;
@@ -274,10 +276,11 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     white-space: nowrap;
-    border-right: 1px solid rgba(255,255,255,0.2);
+    border-bottom: 2px solid #2c3e50;
+    border-right: 1px solid rgba(255,255,255,0.1);
 }
 
-.data-table th:last-child {
+.data-table thead th:last-child {
     border-right: none;
 }
 
