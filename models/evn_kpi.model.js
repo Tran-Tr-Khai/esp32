@@ -20,6 +20,16 @@ export async function getEVNCostSummary(fromDate, toDate, excludeDates = []) {
     try {
         const pool = await getConnection2();
         
+        // Xác định ngày đầu tháng dựa trên toDate
+        const targetDate = new Date(toDate);
+        targetDate.setDate(1); // Set về ngày mùng 1
+        const monthStart = targetDate.toISOString().slice(0, 10);
+        
+        // Tính vùng đệm (Lùi 2 tiếng so với ngày đầu tháng để hàm LAG chạy đúng cho ngày mùng 1)
+        const bufferDate = new Date(monthStart);
+        bufferDate.setHours(bufferDate.getHours() - 2);
+        const startBuffer = bufferDate.toISOString().slice(0, 19).replace('T', ' ');
+        
         // Build exclusion filter
         let excludeFilter = '';
         if (excludeDates && excludeDates.length > 0) {
@@ -28,6 +38,8 @@ export async function getEVNCostSummary(fromDate, toDate, excludeDates = []) {
         }
 
         const query = `
+            SET DATEFIRST 7;
+            
             WITH ConsumptionData AS (
                 SELECT 
                     timestamp,
@@ -36,8 +48,8 @@ export async function getEVNCostSummary(fromDate, toDate, excludeDates = []) {
                     (energy_cd - LAG(energy_cd, 1, energy_cd) OVER (ORDER BY timestamp)) * 4000 AS Kwh_CD,
                     (energy_td - LAG(energy_td, 1, energy_td) OVER (ORDER BY timestamp)) * 4000 AS Kwh_TD
                 FROM ${EVN_TABLE}
-                WHERE timestamp >= @fromDate 
-                  AND timestamp <= @toDate
+                WHERE timestamp >= @startBuffer
+                  AND timestamp <= @toDateEnd
                   AND Is_Interpolated = 0
                   ${excludeFilter}
             ),
@@ -54,13 +66,18 @@ export async function getEVNCostSummary(fromDate, toDate, excludeDates = []) {
                     WHEN CAST(timestamp AS DATE) = @toDate 
                     THEN Total_Money ELSE 0 
                 END), 0) as today,
-                ISNULL(SUM(Total_Money), 0) as total
+                ISNULL(SUM(CASE
+                    WHEN timestamp >= @monthStart AND timestamp <= @toDateEnd
+                    THEN Total_Money ELSE 0
+                END), 0) as total
             FROM CostData;
         `;
 
         const request = pool.request()
-            .input('fromDate', fromDate + ' 00:00:00')
-            .input('toDate', toDate + ' 23:59:59');
+            .input('monthStart', monthStart + ' 00:00:00')
+            .input('toDate', toDate)
+            .input('toDateEnd', toDate + ' 23:59:59')
+            .input('startBuffer', startBuffer);
 
         const result = await request.query(query);
         return result.recordset[0] || { today: 0, total: 0 };
@@ -80,6 +97,8 @@ export async function getEVNDailyCostBreakdown(targetDate) {
         const pool = await getConnection2();
         
         const query = `
+            SET DATEFIRST 7;
+            
             WITH RawPoints AS (
                 SELECT
                     timestamp,
@@ -177,6 +196,16 @@ export async function getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates =
     try {
         const pool = await getConnection2();
         
+        // Xác định ngày đầu tháng dựa trên toDate
+        const targetDate = new Date(toDate);
+        targetDate.setDate(1); // Set về ngày mùng 1
+        const monthStart = targetDate.toISOString().slice(0, 10);
+        
+        // Tính vùng đệm (Lùi 2 tiếng so với ngày đầu tháng để hàm LAG chạy đúng cho ngày mùng 1)
+        const bufferDate = new Date(monthStart);
+        bufferDate.setHours(bufferDate.getHours() - 2);
+        const startBuffer = bufferDate.toISOString().slice(0, 19).replace('T', ' ');
+        
         let excludeFilter = '';
         if (excludeDates && excludeDates.length > 0) {
             const excludeList = excludeDates.map(d => `'${d}'`).join(',');
@@ -184,6 +213,8 @@ export async function getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates =
         }
 
         const query = `
+            SET DATEFIRST 7;
+            
             WITH ConsumptionData AS (
                 SELECT 
                     timestamp,
@@ -191,8 +222,8 @@ export async function getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates =
                     (energy_cd - LAG(energy_cd, 1, energy_cd) OVER (ORDER BY timestamp)) * 4000 AS Kwh_CD,
                     (energy_td - LAG(energy_td, 1, energy_td) OVER (ORDER BY timestamp)) * 4000 AS Kwh_TD
                 FROM ${EVN_TABLE}
-                WHERE timestamp >= @fromDate 
-                  AND timestamp <= @toDate
+                WHERE timestamp >= @startBuffer
+                  AND timestamp <= @toDateEnd
                   AND Is_Interpolated = 0
                   ${excludeFilter}
             ),
@@ -200,6 +231,8 @@ export async function getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates =
                 SELECT *
                 FROM ConsumptionData
                 WHERE Kwh_BT >= 0 AND Kwh_CD >= 0 AND Kwh_TD >= 0
+                  AND timestamp >= @monthStart
+                  AND timestamp <= @toDateEnd
             ),
             Summary AS (
                 SELECT
@@ -231,8 +264,9 @@ export async function getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates =
         `;
 
         const request = pool.request()
-            .input('fromDate', fromDate + ' 00:00:00')
-            .input('toDate', toDate + ' 23:59:59');
+            .input('monthStart', monthStart + ' 00:00:00')
+            .input('toDateEnd', toDate + ' 23:59:59')
+            .input('startBuffer', startBuffer);
 
         const result = await request.query(query);
         const raw = result.recordset || [];
@@ -269,6 +303,8 @@ export async function getEVNHourlyCostBreakdown(targetDate, compareDate = null) 
         }
 
         const query = `
+            SET DATEFIRST 7;
+            
             WITH ConsumptionData AS (
                 SELECT 
                     timestamp,
@@ -363,8 +399,15 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
         const fromDate = `${yearMonth}-01`;
         const lastDay = new Date(parseInt(year), parseInt(month), 0).getDate();
         const toDate = `${yearMonth}-${lastDay.toString().padStart(2, '0')}`;
+        
+        // Tính vùng đệm (Lùi 2 tiếng so với ngày đầu tháng để hàm LAG chạy đúng cho ngày mùng 1)
+        const startDate = new Date(fromDate + ' 00:00:00');
+        startDate.setHours(startDate.getHours() - 2);
+        const startBuffer = startDate.toISOString().slice(0, 19).replace('T', ' ');
 
         const query = `
+            SET DATEFIRST 7;
+            
             WITH ConsumptionData AS (
                 SELECT 
                     timestamp,
@@ -373,7 +416,7 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
                     (energy_cd - LAG(energy_cd, 1, energy_cd) OVER (ORDER BY timestamp)) * 4000 AS Kwh_CD,
                     (energy_td - LAG(energy_td, 1, energy_td) OVER (ORDER BY timestamp)) * 4000 AS Kwh_TD
                 FROM ${EVN_TABLE}
-                WHERE timestamp >= @fromDate 
+                WHERE timestamp >= @startBuffer
                   AND timestamp <= @toDate
                   AND Is_Interpolated = 0
             ),
@@ -381,6 +424,7 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
                 SELECT *
                 FROM ConsumptionData
                 WHERE Kwh_BT >= 0 AND Kwh_CD >= 0 AND Kwh_TD >= 0
+                  AND timestamp >= @fromDate
             ),
             DailySummary AS (
                 SELECT
@@ -414,7 +458,8 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
 
         const request = pool.request()
             .input('fromDate', fromDate + ' 00:00:00')
-            .input('toDate', toDate + ' 23:59:59');
+            .input('toDate', toDate + ' 23:59:59')
+            .input('startBuffer', startBuffer);
 
         const result = await request.query(query);
         const raw = result.recordset || [];

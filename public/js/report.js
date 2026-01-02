@@ -78,11 +78,53 @@
             const data = await response.json();
 
             if (data.locations && data.locations.length > 0) {
+                const evnLoc = data.locations.find(l => l.location && l.location.toString().toLowerCase().includes('evn'));
+                
+                // Compute Other if EVN exists
+                let otherCost = 0;
+                let otherKwh = 0;
+                if (evnLoc) {
+                    const sumKnown = data.locations.reduce((acc, item) => {
+                        if (!item || !item.location) return acc;
+                        if (item.location.toString().toLowerCase().includes('evn')) return acc;
+                        acc.cost += Number(item.monthly_cost || 0);
+                        acc.kwh += Number(item.monthly_kwh || 0);
+                        return acc;
+                    }, { cost: 0, kwh: 0 });
+                    otherCost = Math.max(0, Math.round(Number(evnLoc.monthly_cost || 0) - sumKnown.cost));
+                    otherKwh = Math.max(0, (Number(evnLoc.monthly_kwh || 0) - sumKnown.kwh));
+                }
+
+                // Build location list with Other for chart
+                const locsWithOther = [...data.locations];
+                if (otherCost > 0 || otherKwh > 0) {
+                    locsWithOther.push({ location: 'Other', monthly_cost: otherCost, monthly_kwh: otherKwh });
+                }
+
+                // Generate color map for all locations (including Other)
+                const colorMap = generateLocationColorMap(locsWithOther);
+
                 container.innerHTML = '';
                 data.locations.forEach(loc => {
-                    const card = createLocationCard(loc);
+                    const color = colorMap[loc.location] || '#95a5a6';
+                    const card = createLocationCard(loc, color);
                     container.appendChild(card);
                 });
+
+                // Add Other card with its assigned color
+                if (otherCost > 0 || otherKwh > 0) {
+                    const otherColor = colorMap['Other'] || '#95a5a6';
+                    const otherCard = createOtherCardComputed(otherCost, otherKwh, otherColor);
+                    container.appendChild(otherCard);
+                }
+
+                // Render donut with EVN total and color map
+                try {
+                    const evnTotal = evnLoc ? Number(evnLoc.monthly_cost || 0) : 0;
+                    renderCostDistributionChart(locsWithOther, evnTotal, colorMap);
+                } catch (e) {
+                    console.warn('Cost distribution chart failed:', e);
+                }
             } else {
                 container.innerHTML = '<div class="no-data">No location data available</div>';
             }
@@ -93,30 +135,195 @@
     }
 
     /**
-     * Create a location card element
+     * Create a location card element with assigned color
      */
-    function createLocationCard(location) {
+    function createLocationCard(location, color) {
         const card = document.createElement('div');
         card.className = 'location-card';
+        card.style.borderLeft = `4px solid ${color}`;
         
         card.innerHTML = `
             <div class="location-card-header">
-                <i class="fas fa-map-marker-alt location-icon"></i>
-                <div class="location-name">${escapeHtml(location.location)}</div>
+                <i class="fas fa-map-marker-alt location-icon" style="color: ${color};"></i>
+                <div class="location-name" style="color: ${color}; font-weight: 700;">${escapeHtml(location.location)}</div>
             </div>
             <div class="location-card-body">
                 <div class="metric-row">
                     <span class="metric-label">Monthly Cost</span>
-                    <span class="metric-value">${formatNumber(location.monthly_cost, 0)}<span class="metric-unit">VND</span></span>
+                    <span class="metric-value" style="color: ${color};">${formatNumber(location.monthly_cost, 0)}<span class="metric-unit">VND</span></span>
                 </div>
                 <div class="metric-row">
                     <span class="metric-label">Consumption</span>
-                    <span class="metric-value">${formatNumber(location.monthly_kwh, 2)}<span class="metric-unit">kWh</span></span>
+                    <span class="metric-value" style="color: ${color};">${formatNumber(location.monthly_kwh, 2)}<span class="metric-unit">kWh</span></span>
                 </div>
             </div>
         `;
         
         return card;
+    }
+
+    /**
+     * Create an "Other" card using computed cost and kwh with assigned color
+     */
+    function createOtherCardComputed(monthlyCost, monthlyKwh, color) {
+        const card = document.createElement('div');
+        card.className = 'location-card other-card';
+        card.style.borderLeft = `4px solid ${color}`;
+
+        card.innerHTML = `
+            <div class="location-card-header">
+                <i class="fas fa-map-marker-alt location-icon" style="color: ${color};"></i>
+                <div class="location-name" style="color: ${color}; font-weight: 700;">Other</div>
+            </div>
+            <div class="location-card-body">
+                <div class="metric-row">
+                    <span class="metric-label">Monthly Cost</span>
+                    <span class="metric-value" style="color: ${color};">${formatNumber(monthlyCost, 0)}<span class="metric-unit">VND</span></span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Consumption</span>
+                    <span class="metric-value" style="color: ${color};">${formatNumber(monthlyKwh, 2)}<span class="metric-unit">kWh</span></span>
+                </div>
+            </div>
+        `;
+
+        return card;
+    }
+
+    // --- Cost Distribution Chart (Donut) ---
+    let costDistributionChart = null;
+
+    // Load script helper
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+
+    // Format currency VND
+    function formatCurrencyVND(value) {
+        try {
+            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Math.round(value));
+        } catch (err) {
+            return formatNumber(value, 0) + ' ₫';
+        }
+    }
+
+    // Generate color map for all locations (excluding EVN)
+    function generateLocationColorMap(locations) {
+        const palette = ['#2E86AB', '#F39C12', '#8E44AD', '#27AE60', '#E74C3C', '#5D6D7E', '#16A085', '#D35400', '#7D3C98', '#3498DB'];
+        const subs = (locations || []).filter(l => l && l.location && !l.location.toString().toLowerCase().includes('evn'));
+        const sorted = subs.map(l => ({ label: l.location, cost: Number(l.monthly_cost || 0) })).sort((a, b) => b.cost - a.cost);
+        
+        const colorMap = {};
+        sorted.forEach((item, idx) => {
+            colorMap[item.label] = palette[idx % palette.length];
+        });
+        return colorMap;
+    }
+
+    // Render donut using ApexCharts; expects array with Other included, EVN total, and color map
+    async function renderCostDistributionChart(locations, evnTotal, colorMap) {
+        const container = document.getElementById('cost-distribution-chart');
+        if (!container) return;
+
+        // Filter out EVN master record
+        const subs = (locations || []).filter(l => l && l.location && !l.location.toString().toLowerCase().includes('evn'));
+
+        if (subs.length === 0) {
+            container.innerHTML = '<div class="no-data">No sub-location data available</div>';
+            return;
+        }
+
+        // Prepare {label, cost} and sort descending
+        const items = subs.map(l => ({ label: l.location, cost: Number(l.monthly_cost || 0) })).filter(i => i.cost > 0);
+        if (items.length === 0) {
+            container.innerHTML = '<div class="no-data">No cost data available</div>';
+            return;
+        }
+
+        items.sort((a, b) => b.cost - a.cost);
+
+        const labels = items.map(i => i.label);
+        const series = items.map(i => i.cost);
+
+        // Use color map
+        const colors = labels.map(label => colorMap[label] || '#95a5a6');
+
+        // Load ApexCharts if needed
+        if (typeof ApexCharts === 'undefined') {
+            await loadScript('https://cdn.jsdelivr.net/npm/apexcharts');
+        }
+
+        const options = {
+            series: series,
+            chart: {
+                type: 'donut',
+                height: 420,
+                fontFamily: 'Nunito, sans-serif'
+            },
+            labels: labels,
+            colors: colors,
+            legend: {
+                position: 'bottom',
+                horizontalAlign: 'center',
+                floating: false,
+                offsetY: 8,
+                itemMargin: { horizontal: 8, vertical: 6 },
+                formatter: function(label, opts) {
+                    const val = series[opts.seriesIndex] || 0;
+                    return label + ' — ' + formatCurrencyVND(val);
+                }
+            },
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '70%',
+                        labels: {
+                            show: true,
+                            name: {
+                                show: true,
+                                fontSize: '14px'
+                            },
+                            value: {
+                                show: true,
+                                formatter: function(val) {
+                                    return formatCurrencyVND(val);
+                                }
+                            },
+                            total: {
+                                show: true,
+                                label: 'Total',
+                                formatter: function(w) {
+                                    return formatCurrencyVND(evnTotal);
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            dataLabels: {
+                enabled: false
+            },
+            tooltip: {
+                y: {
+                    formatter: function(val, opts) {
+                        const pct = evnTotal > 0 ? ((val / evnTotal) * 100) : 0;
+                        return formatCurrencyVND(val) + ' (' + pct.toFixed(1) + '%)';
+                    }
+                }
+            }
+        };
+
+        // Destroy previous
+        if (costDistributionChart) costDistributionChart.destroy();
+
+        costDistributionChart = new ApexCharts(container, options);
+        costDistributionChart.render();
     }
 
     /**

@@ -342,6 +342,40 @@ router.get('/api/kpi/monthly_daily_breakdown', async (req, res) => {
     }
 });
 
+// API: KPI yearly cost history (monthly totals for last year and current year)
+router.get('/api/kpi/yearly_cost_history', async (req, res) => {
+    try {
+        const location = req.query.location;
+        if (!location) return res.status(400).json({ error: 'location is required' });
+
+        const requestedYear = parseInt(req.query.year) || new Date().getFullYear();
+        const prevYear = requestedYear - 1;
+
+        const monthlySumForYear = async (year) => {
+            const out = [];
+            for (let m = 1; m <= 12; m++) {
+                const ym = `${year}-${m.toString().padStart(2, '0')}`;
+                const rows = location.includes('EVN')
+                    ? await getEVNMonthlyDailyCostBreakdown(ym)
+                    : await getMonthlyDailyCostBreakdown(location, ym);
+                const monthTotal = (rows || []).reduce((s, r) => s + (r.cost || 0), 0);
+                out.push({ month: m, cost: Math.round(monthTotal) });
+            }
+            return out;
+        };
+
+        const [lastYearArr, currYearArr] = await Promise.all([
+            monthlySumForYear(prevYear),
+            monthlySumForYear(requestedYear)
+        ]);
+
+        res.json({ lastYear: lastYearArr, currentYear: currYearArr, lastYearLabel: prevYear.toString(), currentYearLabel: requestedYear.toString() });
+    } catch (err) {
+        console.error('[KPI] yearly_cost_history error', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // API: Report - Get all locations summary
 router.get('/api/report/all_locations_summary', async (req, res) => {
     try {

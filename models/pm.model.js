@@ -268,7 +268,7 @@ export async function getDetailedHistory(filters = {}) {
         const offset = (page - 1) * pageSize;
         const dataQuery = `
             SELECT 
-                pmh.timestamp,
+                FORMAT(pmh.timestamp, 'yyyy-MM-ddTHH:mm:ss+07:00') as timestamp,
                 pc.pm_name,
                 pc.pm_location,
                 pmh.power_total,
@@ -331,6 +331,8 @@ export async function getDetailedHistory(filters = {}) {
         };
     }
 }
+
+
 export async function getAvailableParams() {
     // Return the friendly list of available parameters the frontend may choose from
     return [

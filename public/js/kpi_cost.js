@@ -10,6 +10,7 @@ const KPI_CONFIG = {
         periodBreakdown: '/powermeter/api/kpi/period_breakdown',
         hourlyBreakdown: '/powermeter/api/kpi/hourly_breakdown',
         monthlyDailyBreakdown: '/powermeter/api/kpi/monthly_daily_breakdown'
+        ,yearlyCostHistory: '/powermeter/api/kpi/yearly_cost_history'
     },
     colors: {
         rushHour: '#C0392B', // Đỏ trầm (Brick Red) - Cảnh báo nhưng không chói
@@ -22,10 +23,21 @@ let todayChart = null;
 let periodChart = null;
 let hourlyChart = null;
 let monthlyDailyChart = null;
+let yearlyChart = null;
 
 // Utility: Format number with commas
 function formatNumber(num) {
     return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+// Utility: Format currency in Vietnamese locale (VND)
+function formatCurrencyVND(value) {
+    try {
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Math.round(value));
+    } catch (err) {
+        // Fallback
+        return formatNumber(value) + ' ₫';
+    }
 }
 
 // Utility: Fetch JSON
@@ -84,7 +96,7 @@ async function refreshData() {
     btn.disabled = true;
 
     try {
-        // Fetch all data in parallel, only passing location
+        // Fetch main data in parallel. Yearly history is optional and fetched separately
         const [summary, dailyBreakdown, periodBreakdown, hourlyBreakdown, monthlyDailyBreakdown] = await Promise.all([
             fetchJson(`${KPI_CONFIG.api.costSummary}?location=${encodeURIComponent(location)}`),
             fetchJson(`${KPI_CONFIG.api.dailyBreakdown}?location=${encodeURIComponent(location)}`),
@@ -92,6 +104,29 @@ async function refreshData() {
             fetchJson(`${KPI_CONFIG.api.hourlyBreakdown}?location=${encodeURIComponent(location)}`),
             fetchJson(`${KPI_CONFIG.api.monthlyDailyBreakdown}?location=${encodeURIComponent(location)}`)
         ]);
+
+        // Try fetching yearly history but tolerate 404 / missing endpoint (avoid throwing)
+        let yearlyHistory = null;
+        if (KPI_CONFIG.api.yearlyCostHistory) {
+            try {
+                const yUrl = `${KPI_CONFIG.api.yearlyCostHistory}?location=${encodeURIComponent(location)}`;
+                const resp = await fetch(yUrl);
+                if (resp.ok) {
+                    yearlyHistory = await resp.json();
+                } else if (resp.status === 404) {
+                    // Endpoint not present for this deployment; silently skip showing chart
+                    yearlyHistory = null;
+                } else {
+                    // Log other HTTP errors for debugging but don't break the dashboard
+                    const body = await resp.text().catch(() => resp.statusText);
+                    console.warn('Yearly cost history fetch failed:', resp.status, resp.statusText, body);
+                    yearlyHistory = null;
+                }
+            } catch (err) {
+                console.warn('Yearly cost history fetch error:', err && err.message ? err.message : err);
+                yearlyHistory = null;
+            }
+        }
 
         // Update KPI cards
         document.getElementById('kpi-today-cost').textContent = formatNumber(summary.today || 0);
@@ -102,6 +137,7 @@ async function refreshData() {
         renderPeriodChart(periodBreakdown.breakdown || []);
         renderHourlyChart(hourlyBreakdown);
         renderMonthlyDailyChart(monthlyDailyBreakdown.breakdown || []);
+        renderYearlyCostHistory(yearlyHistory);
 
     } catch (err) {
         console.error('Refresh data error:', err);
@@ -566,6 +602,116 @@ function renderMonthlyDailyChart(data) {
 
     monthlyDailyChart = new ApexCharts(container, options);
     monthlyDailyChart.render();
+}
+
+// Render Yearly Cost History (Grouped Bar: Last Year vs Current Year)
+function renderYearlyCostHistory(response) {
+    const container = document.getElementById('yearly-cost-history-chart');
+
+    if (!container) return; // No placeholder in DOM
+
+    // Normalize response shapes
+    let lastYearArr = [];
+    let currYearArr = [];
+    let lastLabel = 'Last Year';
+    let currLabel = 'Current Year';
+
+    // If no response, optionally render mock data for local preview when enabled.
+    if (!response) {
+        if (window.KPI_MOCK_YEARLY) {
+            // generate simple mock: last year slightly lower than current year
+            const gen = (base) => Array.from({ length: 12 }, (_, i) => ({ month: i + 1, cost: Math.round(base * (0.6 + Math.random() * 0.8)) }));
+            response = {
+                lastYear: gen(6000000),
+                currentYear: gen(8000000),
+                lastYearLabel: (new Date().getFullYear() - 1).toString(),
+                currentYearLabel: (new Date().getFullYear()).toString()
+            };
+        } else {
+            container.innerHTML = '<div class="no-data">No data available</div>';
+            return;
+        }
+    }
+
+    if (Array.isArray(response)) {
+        // If backend only passed a single array, treat as current year
+        currYearArr = response;
+    } else {
+        lastYearArr = response.lastYear || response.previousYear || response.last || response.prev || [];
+        currYearArr = response.currentYear || response.thisYear || response.current || response.curr || [];
+        if (response.lastYearLabel) lastLabel = response.lastYearLabel;
+        if (response.currentYearLabel) currLabel = response.currentYearLabel;
+    }
+
+    // Helper to build month-indexed array length 12
+    const buildMonthArray = (arr) => {
+        const out = Array(12).fill(0);
+        if (!Array.isArray(arr)) return out;
+        arr.forEach(item => {
+            const m = Number(item.month);
+            const c = Number(item.cost) || 0;
+            if (m >= 1 && m <= 12) out[m - 1] = c;
+        });
+        return out;
+    };
+
+    const lastCosts = buildMonthArray(lastYearArr);
+    const currCosts = buildMonthArray(currYearArr);
+
+    const labels = Array.from({ length: 12 }, (_, i) => 'T' + (i + 1));
+
+    const options = {
+        series: [
+            { name: lastLabel, data: lastCosts },
+            { name: currLabel, data: currCosts }
+        ],
+        chart: {
+            type: 'bar',
+            height: 360,
+            fontFamily: 'Nunito, sans-serif',
+            toolbar: { show: true }
+        },
+        plotOptions: {
+            bar: {
+                horizontal: false,
+                columnWidth: '45%',
+                borderRadius: 6
+            }
+        },
+        // Use distinct colors for last year / current year to avoid collision
+        colors: ['#afb4bbff', '#3b82f6'],
+        dataLabels: { enabled: false },
+        xaxis: {
+            categories: labels,
+            title: { text: 'Month' }
+        },
+        yaxis: {
+            title: { text: 'Cost (VND)' },
+            labels: {
+                formatter: function(val) {
+                    return formatCurrencyVND(val);
+                }
+            }
+        },
+        tooltip: {
+            y: {
+                formatter: function(val) {
+                    return formatCurrencyVND(val);
+                }
+            }
+        },
+        legend: {
+            position: 'top',
+            horizontalAlign: 'left'
+        }
+    };
+
+    if (yearlyChart) {
+        yearlyChart.destroy();
+    }
+
+    yearlyChart = new ApexCharts(container, options);
+    yearlyChart.render();
 }
 
 // Load external script

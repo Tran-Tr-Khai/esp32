@@ -8,11 +8,11 @@
             <a href="/powermeter" class="nav-tab">
                 <i class="fas fa-chart-line"></i> Operational Monitoring
             </a>
-            <a href="/powermeter/kpi" class="nav-tab active">
-                <i class="fas fa-analytics"></i> KPI & Cost
-            </a>
             <a href="/powermeter/report" class="nav-tab">
                 <i class="fas fa-file-alt"></i> Report & Data
+            </a>
+            <a href="/powermeter/kpi" class="nav-tab active">
+                <i class="fas fa-chart-bar"></i> Cost Analytics
             </a>
         </div>
     </div>
@@ -103,7 +103,23 @@
                 <div id="monthly-daily-chart" class="chart-container"></div>
             </div>
         </div>
+        
+        
     </div>
+
+    <!-- Yearly full width chart row -->
+    <div class="kpi-charts-row">
+        <div class="kpi-chart-card card">
+            <div class="chart-header">
+                <h5 class="chart-title">Yearly Cost History</h5>
+                <div class="chart-subtitle">Compare Last Year vs Current Year</div>
+            </div>
+            <div class="chart-body">
+                <div id="yearly-cost-history-chart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <script src="/js/kpi_cost.js"></script>
