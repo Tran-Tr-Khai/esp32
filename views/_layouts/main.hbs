@@ -219,14 +219,14 @@
 							</ul>
 						</li>
 
-						{{#ifRole "ADMIN"}}
+						{{!-- {{#ifRole "ADMIN"}}
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="{{#if GOOGLE_SHEET_GID}}/cms?gid={{GOOGLE_SHEET_GID}}{{else}}/cms{{/if}}">
 									<i class="align-middle" data-feather="file-text"></i>
 									<span class="align-middle">Daily Records</span>
 								</a>
 							</li>
-						{{/ifRole}}
+						{{/ifRole}} --}}
 
 						{{#ifRole "ADMIN, USER1, SYSADMIN"}}
 							<li class="sidebar-item">

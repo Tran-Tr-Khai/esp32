@@ -17,6 +17,17 @@ const powerMeters = {
     'PP-06-02': { position: [343, 500], serverId: 'PM0010' },
     'PP-06-03': { position: [453.25, 439], serverId: 'PM0011' },
     'PP-06-04': { position: [453.25, 500], serverId: 'PM0012' },
+    'PP-04': { position: [453.25, 607], serverId: 'PM0016' },
+    'Dirty water': { position: [564, 502.5], serverId: 'PM0023' },
+    'Domitory': { position: [564, 669], serverId: 'PM0025' },
+    'PP-10': { position: [453.25, 728], serverId: 'PM0017' },
+    'Circulation': { position: [564, 442], serverId: 'PM0022' },
+    'PP-05-10': { position: [453.25, 316], serverId: 'PM0008' },
+    'PP-05-7': { position: [343, 316], serverId: 'PM0006' },
+    'MSB 1': { position: [220, 149], serverId: 'PM0018' },
+    'MSB 2': { position: [220, 383], serverId: 'PM0019' },
+    'MSB 3': { position: [220, 270], serverId: 'PM0020' },
+    'MSB 4': { position: [220, 597], serverId: 'PM0021' },
 };
 
 // EVN framed button config (rectangle with label)

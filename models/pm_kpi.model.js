@@ -22,6 +22,16 @@ export async function getCostSummary(location, fromDate, toDate, excludeDates = 
     try {
         const pool = await getConnection2();
         
+        // Xác định ngày đầu tháng dựa trên toDate
+        const targetDate = new Date(toDate);
+        targetDate.setDate(1); // Set về ngày mùng 1
+        const monthStart = targetDate.toISOString().slice(0, 10); 
+        
+        // Tính vùng đệm (Lùi 2 tiếng so với ngày đầu tháng để hàm LAG chạy đúng cho ngày mùng 1)
+        const bufferDate = new Date(monthStart);
+        bufferDate.setHours(bufferDate.getHours() - 2);
+        const startBuffer = bufferDate.toISOString().slice(0, 19).replace('T', ' ');
+
         // Build exclusion filter
         let excludeFilter = '';
         if (excludeDates && excludeDates.length > 0) {
@@ -30,30 +40,36 @@ export async function getCostSummary(location, fromDate, toDate, excludeDates = 
         }
 
         const query = `
-            WITH RawData AS (
+            SET DATEFIRST 7;
+
+            WITH RawData_Deduped AS (
                 SELECT 
-                    pmh.timestamp,
-                    pmh.energy_kWh,
-                    LAG(pmh.energy_kWh, 1, pmh.energy_kWh) OVER (PARTITION BY pmh.pm_id ORDER BY pmh.timestamp) as prev_energy_kWh
+                    CAST(pmh.timestamp AS SMALLDATETIME) as TimePoint,
+                    pmh.pm_id, 
+                    MAX(pmh.energy_kWh) as Max_Energy
                 FROM ${HISTORY_TABLE} pmh
                 INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
                 WHERE pc.pm_location = @location
-                  AND pmh.timestamp >= @startBuffer
+                  AND pmh.timestamp >= @startBuffer -- Buffer tính từ đầu tháng
+                  AND pmh.timestamp <= @toDateEnd
                   ${excludeFilter}
+                GROUP BY CAST(pmh.timestamp AS SMALLDATETIME), pmh.pm_id
             ),
+            
             CalculatedDelta AS (
                 SELECT 
-                    timestamp,
-                    energy_kWh - prev_energy_kWh as kWh_used
-                FROM RawData
-                WHERE timestamp >= @fromDate
+                    TimePoint as timestamp,
+                    pm_id,
+                    Max_Energy - LAG(Max_Energy, 1, Max_Energy) OVER (PARTITION BY pm_id ORDER BY TimePoint) as kWh_used
+                FROM RawData_Deduped
             ),
+
             CostCalculation AS (
                 SELECT 
                     timestamp,
                     kWh_used,
                     (kWh_used * CASE 
-                        WHEN DATEPART(WEEKDAY, timestamp) = 1 THEN -- Sunday (with DATEFIRST 7)
+                        WHEN DATEPART(WEEKDAY, timestamp) = 1 THEN -- Sunday
                             CASE 
                                 WHEN (DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) >= 1320 
                                   OR (DATEPART(HOUR, timestamp) * 60 + DATEPART(MINUTE, timestamp)) < 240 THEN ${RATES.OFF_PEAK}
@@ -72,27 +88,27 @@ export async function getCostSummary(location, fromDate, toDate, excludeDates = 
                     END) as Cost_VND
                 FROM CalculatedDelta
                 WHERE kWh_used >= 0
+                  AND timestamp >= @monthStart 
+                  AND timestamp <= @toDateEnd
             )
+            
             SELECT 
                 ISNULL(SUM(CASE 
-                    WHEN CAST(timestamp AS DATE) = @toDate
+                    WHEN CAST(timestamp AS DATE) = @toDate 
                     THEN Cost_VND 
                     ELSE 0 
                 END), 0) as today,
-                ISNULL(SUM(Cost_VND), 0) as total
+                
+                ISNULL(SUM(Cost_VND), 0) as total 
             FROM CostCalculation;
         `;
 
-        // Add buffer before start date for LAG calculation
-        const startDate = new Date(fromDate);
-        startDate.setHours(startDate.getHours() - 2);
-        const startBuffer = startDate.toISOString().slice(0, 19).replace('T', ' ');
-
         const request = pool.request()
             .input('location', location)
-            .input('fromDate', fromDate + ' 00:00:00')
-            .input('toDate', toDate)
-            .input('startBuffer', startBuffer);
+            .input('monthStart', monthStart + ' 00:00:00') // Ngày 1 đầu tháng
+            .input('toDate', toDate)                       // Ngày hiện tại (để tính today)
+            .input('toDateEnd', toDate + ' 23:59:59')      // Giới hạn cuối
+            .input('startBuffer', startBuffer);            // Buffer
 
         const result = await request.query(query);
         return result.recordset[0] || { today: 0, total: 0 };
@@ -117,26 +133,29 @@ export async function getDailyCostBreakdown(location, targetDate) {
             
             WITH RawData_Deduped AS (
                 SELECT 
-                    CAST(pmh.timestamp AS SMALLDATETIME) as TimePoint, 
+                    CAST(pmh.timestamp AS SMALLDATETIME) as TimePoint,
+                    pmh.pm_id,
                     MAX(pmh.energy_kWh) as Max_Energy
                 FROM ${HISTORY_TABLE} pmh
                 INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
                 WHERE pc.pm_location = @location
                   AND pmh.timestamp >= @yesterdayStart
                   AND pmh.timestamp <= @targetEnd
-                GROUP BY CAST(pmh.timestamp AS SMALLDATETIME)
+                GROUP BY CAST(pmh.timestamp AS SMALLDATETIME), pmh.pm_id
             ),
             CalculatedFlow AS (
                 SELECT 
                     TimePoint as VN_Time,
-                    Max_Energy - LAG(Max_Energy, 1, Max_Energy) OVER (ORDER BY TimePoint) as kWh_used,
-                    DATEDIFF(MINUTE, LAG(TimePoint, 1) OVER (ORDER BY TimePoint), TimePoint) / 60.0 as Duration_Raw,
-                    LAG(TimePoint, 1) OVER (ORDER BY TimePoint) as Prev_TimePoint
+                    pm_id,
+                    Max_Energy - LAG(Max_Energy, 1, Max_Energy) OVER (PARTITION BY pm_id ORDER BY TimePoint) as kWh_used,
+                    DATEDIFF(MINUTE, LAG(TimePoint, 1) OVER (PARTITION BY pm_id ORDER BY TimePoint), TimePoint) / 60.0 as Duration_Raw,
+                    LAG(TimePoint, 1) OVER (PARTITION BY pm_id ORDER BY TimePoint) as Prev_TimePoint
                 FROM RawData_Deduped
             ),
             CleanedData AS (
                 SELECT 
                     VN_Time,
+                    pm_id,
                     kWh_used,
                     CASE 
                         WHEN Duration_Raw > 1 THEN 0
@@ -149,6 +168,7 @@ export async function getDailyCostBreakdown(location, targetDate) {
             ),
             CostType AS (
                 SELECT 
+                    pm_id,
                     kWh_used,
                     Duration_Hours,
                     CASE 
@@ -170,7 +190,8 @@ export async function getDailyCostBreakdown(location, targetDate) {
             Agg AS (
                 SELECT
                     Time_Frame as timeFrame,
-                    CAST(SUM(Duration_Hours) AS DECIMAL(10, 1)) as hours,
+                    -- Compute average hours per device so UI shows hours-per-device (avoids summing across devices)
+                    CAST(SUM(Duration_Hours) / NULLIF(COUNT(DISTINCT pm_id), 0) AS DECIMAL(10, 1)) as hours,
                     CAST(SUM(kWh_used) / 1000.0 AS DECIMAL(10, 2)) as mwh,
                     SUM(kWh_used) as kwh_total,
                     CAST(SUM(kWh_used * CASE 
@@ -227,8 +248,15 @@ export async function getDailyCostBreakdown(location, targetDate) {
 export async function getPeriodCostBreakdown(location, fromDate, toDate, excludeDates = []) {
     try {
         const pool = await getConnection2();
-        
-        // Build exclusion filter
+
+        const targetDate = new Date(toDate);
+        targetDate.setDate(1); // Set về ngày mùng 1
+        const monthStart = targetDate.toISOString().slice(0, 10); 
+
+        const bufferDate = new Date(monthStart);
+        bufferDate.setHours(bufferDate.getHours() - 2);
+        const startBuffer = bufferDate.toISOString().slice(0, 19).replace('T', ' ');
+
         let excludeFilter = '';
         if (excludeDates && excludeDates.length > 0) {
             const excludeList = excludeDates.map(d => `'${d}'`).join(',');
@@ -238,18 +266,28 @@ export async function getPeriodCostBreakdown(location, fromDate, toDate, exclude
         const query = `
             SET DATEFIRST 7;
             
-            WITH RawData AS (
+            WITH RawData_Deduped AS (
                 SELECT 
-                    pmh.timestamp as VN_Time, 
-                    pmh.energy_kWh - LAG(pmh.energy_kWh, 1, pmh.energy_kWh) 
-                        OVER (PARTITION BY pmh.pm_id ORDER BY pmh.timestamp) as kWh_used
+                    CAST(pmh.timestamp AS SMALLDATETIME) as TimePoint,
+                    pmh.pm_id, 
+                    MAX(pmh.energy_kWh) as Max_Energy
                 FROM ${HISTORY_TABLE} pmh
                 INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
                 WHERE pc.pm_location = @location
-                  AND pmh.timestamp >= @fromDate
-                  AND pmh.timestamp <= @toDate
+                  AND pmh.timestamp >= @startBuffer 
+                  AND pmh.timestamp <= @toDateEnd   
                   ${excludeFilter}
+                GROUP BY CAST(pmh.timestamp AS SMALLDATETIME), pmh.pm_id
             ),
+
+            CalculatedFlow AS (
+                SELECT 
+                    TimePoint as VN_Time,
+                    pm_id,
+                    Max_Energy - LAG(Max_Energy, 1, Max_Energy) OVER (PARTITION BY pm_id ORDER BY TimePoint) as kWh_used
+                FROM RawData_Deduped
+            ),
+            
             CostType AS (
                 SELECT 
                     kWh_used,
@@ -265,10 +303,12 @@ export async function getPeriodCostBreakdown(location, fromDate, toDate, exclude
                                 ELSE 'Normal'
                             END
                     END as Time_Frame
-                FROM RawData
+                FROM CalculatedFlow
                 WHERE kWh_used >= 0
+                  AND VN_Time >= @monthStart
+                  AND VN_Time <= @toDateEnd
             ),
-            -- Aggregate first, then compute percent using window function on aggregated totals
+
             Agg AS (
                 SELECT
                     Time_Frame as timeFrame,
@@ -282,6 +322,7 @@ export async function getPeriodCostBreakdown(location, fromDate, toDate, exclude
                 FROM CostType
                 GROUP BY Time_Frame
             )
+            
             SELECT
                 timeFrame,
                 mwh,
@@ -292,11 +333,13 @@ export async function getPeriodCostBreakdown(location, fromDate, toDate, exclude
 
         const request = pool.request()
             .input('location', location)
-            .input('fromDate', fromDate + ' 00:00:00')
-            .input('toDate', toDate + ' 23:59:59');
+            .input('monthStart', monthStart + ' 00:00:00') // Input mới: Ngày đầu tháng
+            .input('toDateEnd', toDate + ' 23:59:59')      // Input: Hết ngày hiện tại
+            .input('startBuffer', startBuffer);             // Input: Buffer
 
         const result = await request.query(query);
         const raw = result.recordset || [];
+        
         const normalized = raw.map(r => {
             if (r.percent === undefined) {
                 if (Object.prototype.hasOwnProperty.call(r, '[percent]')) r.percent = r['[percent]'];
@@ -335,7 +378,8 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
             
             WITH RawData_Deduped AS (
                 SELECT 
-                    CAST(pmh.timestamp AS SMALLDATETIME) as TimePoint, 
+                    CAST(pmh.timestamp AS SMALLDATETIME) as TimePoint,
+                    pmh.pm_id,
                     MAX(pmh.energy_kWh) as Max_Energy
                 FROM ${HISTORY_TABLE} pmh
                 INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
@@ -345,14 +389,15 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
                     OR
                     (pmh.timestamp >= @compareDateStart AND pmh.timestamp <= @compareDateEnd)
                   )
-                GROUP BY CAST(pmh.timestamp AS SMALLDATETIME)
+                GROUP BY CAST(pmh.timestamp AS SMALLDATETIME), pmh.pm_id
             ),
             CalculatedFlow AS (
                 SELECT 
                     TimePoint,
+                    pm_id,
                     CAST(TimePoint AS DATE) as DateOnly,
                     DATEPART(HOUR, TimePoint) as HourOfDay,
-                    Max_Energy - LAG(Max_Energy, 1, Max_Energy) OVER (PARTITION BY CAST(TimePoint AS DATE) ORDER BY TimePoint) as kWh_used
+                    Max_Energy - LAG(Max_Energy, 1, Max_Energy) OVER (PARTITION BY pm_id ORDER BY TimePoint) as kWh_used
                 FROM RawData_Deduped
             ),
             CostType AS (
@@ -453,16 +498,25 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
         const query = `
             SET DATEFIRST 7;
             
-            WITH RawData AS (
+            WITH RawData_Deduped AS (
                 SELECT 
-                    pmh.timestamp as VN_Time,
-                    pmh.energy_kWh - LAG(pmh.energy_kWh, 1, pmh.energy_kWh) 
-                        OVER (PARTITION BY pmh.pm_id ORDER BY pmh.timestamp) as kWh_used
+                    CAST(pmh.timestamp AS SMALLDATETIME) as TimePoint,
+                    pmh.pm_id,
+                    MAX(pmh.energy_kWh) as Max_Energy
                 FROM ${HISTORY_TABLE} pmh
                 INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
                 WHERE pc.pm_location = @location
-                  AND pmh.timestamp >= @fromDate
+                  AND pmh.timestamp >= @startBuffer
                   AND pmh.timestamp <= @toDate
+                GROUP BY CAST(pmh.timestamp AS SMALLDATETIME), pmh.pm_id
+            ),
+            RawData AS (
+                SELECT 
+                    TimePoint as VN_Time,
+                    pm_id,
+                    Max_Energy - LAG(Max_Energy, 1, Max_Energy) 
+                        OVER (PARTITION BY pm_id ORDER BY TimePoint) as kWh_used
+                FROM RawData_Deduped
             ),
             CostType AS (
                 SELECT 
@@ -482,6 +536,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
                     END as Time_Frame
                 FROM RawData
                 WHERE kWh_used >= 0
+                  AND VN_Time >= @fromDate
             ),
             DailyAgg AS (
                 SELECT
@@ -503,10 +558,15 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
             ORDER BY DateOnly, timeFrame;
         `;
 
+        const startDate = new Date(fromDate + ' 00:00:00');
+        startDate.setHours(startDate.getHours() - 2);
+        const startBuffer = startDate.toISOString().slice(0, 19).replace('T', ' ');
+
         const request = pool.request()
             .input('location', location)
             .input('fromDate', fromDate + ' 00:00:00')
-            .input('toDate', toDate + ' 23:59:59');
+            .input('toDate', toDate + ' 23:59:59')
+            .input('startBuffer', startBuffer);
 
         const result = await request.query(query);
         const raw = result.recordset || [];
