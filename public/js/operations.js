@@ -46,23 +46,38 @@ function initializeSpreadsheet() {
     // Create empty data array with default rows
     const emptyData = Array(DEFAULT_ROWS).fill(null).map(() => Array(DEFAULT_COLUMNS).fill(''));
     
-    // Generate A-Z column labels
-    const columnLabels = Array.from({ length: DEFAULT_COLUMNS }).map((_, i) => String.fromCharCode(65 + i));
+    // Dynamic column header generator (A, B, C... based on current column count)
+    const generateColumnLabel = (index) => {
+        let label = '';
+        let num = index;
+        while (num >= 0) {
+            label = String.fromCharCode(65 + (num % 26)) + label;
+            num = Math.floor(num / 26) - 1;
+        }
+        return label;
+    };
 
     hotInstance = new Handsontable(container, {
         data: emptyData,
-        colHeaders: columnLabels,
-        columns: function(column) {
+        colHeaders: function(index) {
+            return generateColumnLabel(index);
+        },
+        cells: function(row, col) {
             const sheet = sheets.find(s => s.id === currentSheetId);
-            if (sheet && sheet.columnSettings && sheet.columnSettings[column]) {
-                return sheet.columnSettings[column];
+            const cellProperties = {};
+            
+            if (sheet && sheet.columnSettings && sheet.columnSettings[col]) {
+                Object.assign(cellProperties, sheet.columnSettings[col]);
+            } else {
+                cellProperties.type = 'text';
             }
-            return { type: 'text' };
+            
+            return cellProperties;
         },
         rowHeaders: true,
         height: '100%',
         width: '100%',
-        minCols: DEFAULT_COLUMNS,
+        minCols: 1,
         minRows: DEFAULT_ROWS,
         minSpareRows: 1,
         licenseKey: 'non-commercial-and-evaluation',
@@ -73,7 +88,36 @@ function initializeSpreadsheet() {
         manualColumnResize: true,
         manualRowMove: true,
         manualColumnMove: true,
-        contextMenu: true,
+        contextMenu: {
+            items: {
+                'row_above': {
+                    name: 'Insert row above'
+                },
+                'row_below': {
+                    name: 'Insert row below'
+                },
+                'col_left': {
+                    name: 'Insert column left'
+                },
+                'col_right': {
+                    name: 'Insert column right'
+                },
+                'sep1': '---------',
+                'remove_row': {
+                    name: 'Remove rows'
+                },
+                'remove_col': {
+                    name: 'Remove columns'
+                },
+                'sep2': '---------',
+                'undo': {},
+                'redo': {},
+                'sep3': '---------',
+                'copy': {},
+                'cut': {},
+                'alignment': {}
+            }
+        },
         dropdownMenu: true,
         filters: true,
         columnSorting: true,
@@ -97,6 +141,23 @@ function initializeSpreadsheet() {
                 } else {
                     colTypeSelect.value = 'text';
                 }
+            }
+        },
+        afterCreateCol: function(index, amount) {
+            // Sync columnSettings when columns are added
+            const sheet = sheets.find(s => s.id === currentSheetId);
+            if (sheet) {
+                const newSettings = Array(amount).fill().map(() => ({ type: 'text' }));
+                sheet.columnSettings.splice(index, 0, ...newSettings);
+                isDataModified = true;
+            }
+        },
+        afterRemoveCol: function(index, amount) {
+            // Sync columnSettings when columns are removed
+            const sheet = sheets.find(s => s.id === currentSheetId);
+            if (sheet) {
+                sheet.columnSettings.splice(index, amount);
+                isDataModified = true;
             }
         }
     });
@@ -200,11 +261,8 @@ function initializeToolbarActions() {
                             }
                         }
                         
-                        hotInstance.updateSettings({
-                            columns: function(column) {
-                                return sheet.columnSettings[column] || { type: 'text' };
-                            }
-                        });
+                        // Trigger re-render to apply new column settings
+                        hotInstance.render();
                         
                         showToast(`Đã đổi loại cột sang: ${newType}`, 'success');
                         isDataModified = true;
@@ -472,12 +530,8 @@ function switchToSheet(sheetId) {
     // Load new sheet data
     const targetSheet = sheets.find(s => s.id === sheetId);
     if (targetSheet && hotInstance) {
-        hotInstance.updateSettings({
-            columns: function(column) {
-                return targetSheet.columnSettings[column] || { type: 'text' };
-            }
-        });
         hotInstance.loadData(targetSheet.data);
+        hotInstance.render();
         isDataModified = false;
         updateStatusBar();
     }
