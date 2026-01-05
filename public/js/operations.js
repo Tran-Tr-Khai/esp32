@@ -34,18 +34,10 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeKeyboardShortcuts();
     initializeSheetTabs();
     
-    // Check if there's a sheet ID in the URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const sheetId = urlParams.get('id');
-    
-    if (sheetId && currentSheet === 'water') {
-        // Load sheet from database if ID exists in URL
-        loadSheetFromURL(sheetId);
-    } else if (currentSheet === 'water') {
-        // Load default/empty sheet
-        loadWaterData();
+    // Load workbook metadata (all sheets) and then load active sheet
+    if (currentSheet === 'water') {
+        loadAllSheetsMetadata();
     } else {
-        // For other sheets, just update status bar for now
         updateStatusBar();
     }
 });
@@ -341,28 +333,151 @@ async function loadWaterData() {
     updateStatusMessage('Đang tải dữ liệu...');
     
     try {
-        // TODO: Replace with actual API endpoint
-        // const response = await fetch('/api/operations/water');
-        // const data = await response.json();
-        
-        // Create empty data array for new sheet
-        const emptyData = Array(DEFAULT_ROWS).fill(null).map(() => Array(DEFAULT_COLUMNS).fill(''));
-        
-        if (hotInstance) {
-            // Load empty data into current sheet
-            const currentSheetData = sheets.find(s => s.id === currentSheetId);
-            if (currentSheetData && currentSheetData.data.length === 0) {
-                currentSheetData.data = emptyData;
+        // Try to fetch the latest saved sheet from backend. If none found or error, fall back to empty sheet.
+        let loaded = false;
+        try {
+            const resp = await fetch('/operations/api/sheet/latest');
+            if (resp.ok) {
+                const result = await resp.json();
+                if (result.status === 'success' && result.data) {
+                    const { id, sheetName, jsonData, configData } = result.data;
+
+                    // Normalize and load into first sheet
+                    const normalized = normalizeJsonToArray(jsonData);
+                    const firstSheet = sheets[0];
+                    firstSheet.name = sheetName || firstSheet.name;
+                    firstSheet.data = normalized.length ? normalized : Array(DEFAULT_ROWS).fill(null).map(() => Array(DEFAULT_COLUMNS).fill(''));
+                    firstSheet.columnSettings = configData || firstSheet.columnSettings;
+                    firstSheet.dbId = id;
+
+                    if (hotInstance) {
+                        hotInstance.updateSettings({
+                            data: firstSheet.data,
+                            columns: undefined,
+                            dataSchema: undefined
+                        });
+                        hotInstance.render();
+                    }
+
+                    // Update URL to latest sheet id
+                    const newUrl = `${window.location.pathname}?id=${id}`;
+                    window.history.replaceState({ sheetId: id }, '', newUrl);
+
+                    renderSheetTabs();
+                    isDataModified = false;
+                    updateStatusBar();
+                    showToast('Đã tải sheet mới nhất', 'success');
+                    loaded = true;
+                }
             }
+        } catch (fetchErr) {
+            console.warn('Could not load latest sheet:', fetchErr);
+        }
+
+        if (!loaded) {
+            // Create empty data array for new sheet
+            const emptyData = Array(DEFAULT_ROWS).fill(null).map(() => Array(DEFAULT_COLUMNS).fill(''));
             
-            hotInstance.loadData(currentSheetData ? currentSheetData.data : emptyData);
-            isDataModified = false;
-            updateStatusBar();
-            showToast('Sheet đã sẵn sàng', 'success');
+            if (hotInstance) {
+                // Load empty data into current sheet
+                const currentSheetData = sheets.find(s => s.id === currentSheetId);
+                if (currentSheetData && (!currentSheetData.data || currentSheetData.data.length === 0)) {
+                    currentSheetData.data = emptyData;
+                }
+                
+                hotInstance.updateSettings({
+                    data: currentSheetData ? currentSheetData.data : emptyData,
+                    columns: undefined,
+                    dataSchema: undefined
+                });
+                hotInstance.render();
+                isDataModified = false;
+                updateStatusBar();
+                showToast('Sheet đã sẵn sàng', 'success');
+            }
         }
     } catch (error) {
         console.error('Error loading water data:', error);
         showToast('Lỗi khi tải dữ liệu', 'error');
+    } finally {
+        hideLoadingOverlay();
+        updateStatusMessage('Sẵn sàng');
+    }
+}
+
+/**
+ * Load metadata (id + name) for all sheets and render tabs.
+ * Does not load heavy JSON data for each sheet (lazy-load later).
+ */
+async function loadAllSheetsMetadata() {
+    showLoadingOverlay();
+    updateStatusMessage('Đang tải danh sách sheet...');
+
+    try {
+        const resp = await fetch('/operations/api/sheets/list');
+        if (resp.ok) {
+            const result = await resp.json();
+            if (result.status === 'success' && Array.isArray(result.data)) {
+                // Build frontend sheets array from metadata
+                sheets = [];
+                sheetIdCounter = 0;
+
+                result.data.forEach(item => {
+                    sheetIdCounter++;
+                    sheets.push({
+                        id: sheetIdCounter,            // frontend local id
+                        name: item.name || `Sheet ${sheetIdCounter}`,
+                        data: [],                     // lazy
+                        columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })),
+                        dbId: item.id                  // database id
+                    });
+                });
+
+                // If no sheets in DB, create a default empty sheet
+                if (sheets.length === 0) {
+                    sheetIdCounter = 1;
+                    sheets = [{ id: 1, name: 'Sheet 1', data: [], columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })), dbId: null }];
+                }
+
+                renderSheetTabs();
+
+                // Decide which sheet to open: URL param or first
+                const urlParams = new URLSearchParams(window.location.search);
+                const dbIdParam = urlParams.get('id');
+                if (dbIdParam) {
+                    // find local id matching dbId
+                    const found = sheets.find(s => String(s.dbId) === String(dbIdParam));
+                    if (found) {
+                        switchToSheet(found.id);
+                    } else {
+                        // fallback to first
+                        switchToSheet(sheets[0].id);
+                    }
+                } else {
+                    // open first sheet
+                    switchToSheet(sheets[0].id);
+                }
+            } else {
+                // fallback to empty sheet behavior
+                sheets = [{ id: 1, name: 'Sheet 1', data: [], columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })), dbId: null }];
+                sheetIdCounter = 1;
+                renderSheetTabs();
+                switchToSheet(1);
+            }
+        } else {
+            // fallback
+            sheets = [{ id: 1, name: 'Sheet 1', data: [], columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })), dbId: null }];
+            sheetIdCounter = 1;
+            renderSheetTabs();
+            switchToSheet(1);
+        }
+    } catch (err) {
+        console.error('Error loading sheets metadata:', err);
+        // fallback
+        sheets = [{ id: 1, name: 'Sheet 1', data: [], columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })), dbId: null }];
+        sheetIdCounter = 1;
+        renderSheetTabs();
+        switchToSheet(1);
     } finally {
         hideLoadingOverlay();
         updateStatusMessage('Sẵn sàng');
@@ -476,11 +591,14 @@ async function loadSheetFromURL(sheetId) {
         
         if (response.ok && result.status === 'success') {
             const { sheetName, jsonData, configData } = result.data;
-            
+
+            // Normalize backend JSON to array-of-arrays for Handsontable
+            const normalized = normalizeJsonToArray(jsonData);
+
             // Update the existing first sheet with loaded data
             const firstSheet = sheets[0];
             firstSheet.name = sheetName;
-            firstSheet.data = jsonData || [];
+            firstSheet.data = normalized;
             firstSheet.columnSettings = configData || Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' }));
             firstSheet.dbId = parseInt(sheetId); // Store the database ID
             
@@ -524,17 +642,18 @@ async function loadSheetFromDB(sheetId) {
             
             // Create a new sheet with the loaded data
             sheetIdCounter++;
+            const normalized = normalizeJsonToArray(jsonData);
             const newSheet = {
                 id: sheetIdCounter,
                 name: sheetName,
-                data: jsonData || [],
+                data: normalized,
                 columnSettings: configData || Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })),
                 dbId: parseInt(sheetId) // Store the database ID
             };
             
             sheets.push(newSheet);
             renderSheetTabs();
-            switchToSheet(sheetIdCounter);
+            switchTab(sheetIdCounter, null, true);
             
             showToast('Đã tải sheet thành công', 'success');
         } else {
@@ -574,18 +693,22 @@ function initializeSheetTabs() {
 
     // Sheet tab clicks
     document.addEventListener('click', function(e) {
+        const sheetMenuBtn = e.target.closest('.sheet-menu-btn');
         const sheetTab = e.target.closest('.sheet-tab');
-        if (sheetTab && !e.target.closest('.sheet-menu-btn')) {
-            const sheetId = parseInt(sheetTab.getAttribute('data-sheet-id'));
-            switchToSheet(sheetId);
+
+        // If user clicked the menu button, open the context menu and stop further handling
+        if (sheetMenuBtn) {
+            e.stopPropagation();
+            const sheetId = parseInt(sheetMenuBtn.closest('.sheet-tab').getAttribute('data-sheet-id'));
+            showSheetContextMenu(sheetMenuBtn, sheetId);
+            return;
         }
 
-        // Sheet menu button
-        if (e.target.closest('.sheet-menu-btn')) {
-            e.stopPropagation();
-            const sheetTab = e.target.closest('.sheet-tab');
+        // If clicked a sheet tab (but not the menu button), switch to that sheet
+        if (sheetTab) {
             const sheetId = parseInt(sheetTab.getAttribute('data-sheet-id'));
-            showSheetContextMenu(e, sheetId);
+            switchTab(sheetId, sheetTab);
+            return;
         }
 
         // Close context menu when clicking outside
@@ -624,34 +747,58 @@ function addNewSheet() {
     sheets.push(newSheet);
     
     renderSheetTabs();
-    switchToSheet(sheetIdCounter);
+    // Switch to newly created sheet (will clear URL since dbId is null)
+    switchTab(sheetIdCounter, null, true);
     showToast('Đã tạo sheet mới', 'success');
 }
 
 /**
- * Switch to a specific sheet
+ * Legacy wrapper for backward compatibility
+ * Use switchTab() instead for full functionality
  */
 function switchToSheet(sheetId) {
+    // If already current, no-op
     if (currentSheetId === sheetId) return;
 
-    // Save current sheet data
-    if (hotInstance && currentSheet === 'water') {
-        const currentSheetData = sheets.find(s => s.id === currentSheetId);
-        if (currentSheetData) {
-            currentSheetData.data = hotInstance.getSourceData();
-        }
+    const target = sheets.find(s => s.id === sheetId);
+    if (!target) return;
+
+    // If data already present, just switch (this will also update URL)
+    if (target.data && target.data.length > 0) {
+        switchTab(sheetId, null, true);
+        return;
     }
 
-    currentSheetId = sheetId;
-    renderSheetTabs();
-
-    // Load new sheet data
-    const targetSheet = sheets.find(s => s.id === sheetId);
-    if (targetSheet && hotInstance) {
-        hotInstance.loadData(targetSheet.data);
-        hotInstance.render();
-        isDataModified = false;
-        updateStatusBar();
+    // If we have a dbId, lazy-load the full sheet data
+    if (target.dbId) {
+        (async () => {
+            showLoadingOverlay();
+            updateStatusMessage('Đang tải sheet...');
+            try {
+                const resp = await fetch(`/operations/api/sheet/${target.dbId}`);
+                const result = await resp.json();
+                if (resp.ok && result.status === 'success') {
+                    const { sheetName, jsonData, configData } = result.data;
+                    const normalized = normalizeJsonToArray(jsonData);
+                    target.name = sheetName || target.name;
+                    target.data = normalized.length ? normalized : Array(DEFAULT_ROWS).fill(null).map(() => Array(DEFAULT_COLUMNS).fill(''));
+                    target.columnSettings = configData || target.columnSettings;
+                    // Now switch to it (update URL)
+                    switchTab(sheetId, null, true);
+                } else {
+                    throw new Error(result.message || 'Failed to load sheet');
+                }
+            } catch (err) {
+                console.error('Error loading sheet in switchToSheet:', err);
+                showToast('Lỗi khi tải sheet', 'error');
+            } finally {
+                hideLoadingOverlay();
+                updateStatusMessage('Sẵn sàng');
+            }
+        })();
+    } else {
+        // No dbId -> empty/new sheet
+        switchTab(sheetId, null, true);
     }
 }
 
@@ -696,8 +843,9 @@ function renderSheetTabs() {
 
 /**
  * Show sheet context menu
+ * targetElem: the element (button) that was clicked to open the menu
  */
-function showSheetContextMenu(event, sheetId) {
+function showSheetContextMenu(targetElem, sheetId) {
     closeContextMenu();
 
     const menu = document.createElement('div');
@@ -724,10 +872,17 @@ function showSheetContextMenu(event, sheetId) {
 
     document.body.appendChild(menu);
 
-    // Position menu
-    const rect = event.target.getBoundingClientRect();
-    menu.style.left = rect.left + 'px';
-    menu.style.top = (rect.bottom + 5) + 'px';
+    // Position menu using the clicked button element
+    try {
+        const rect = targetElem.getBoundingClientRect();
+        menu.style.left = rect.left + 'px';
+        menu.style.top = (rect.bottom + 5) + 'px';
+    } catch (e) {
+        // Fallback to center of viewport if positioning fails
+        menu.style.left = '50%';
+        menu.style.top = '50%';
+        menu.style.transform = 'translate(-50%, -50%)';
+    }
 
     // Menu item clicks
     menu.querySelectorAll('.menu-item').forEach(item => {
@@ -737,6 +892,80 @@ function showSheetContextMenu(event, sheetId) {
             closeContextMenu();
         });
     });
+}
+
+/**
+ * Switch tab handler with URL synchronization (MAIN FUNCTION)
+ * localSheetId: frontend sheet ID (from sheets array)
+ * element: the tab DOM element that was clicked (optional)
+ * updateUrl: whether to update browser URL (default: true)
+ */
+function switchTab(localSheetId, element = null, updateUrl = true) {
+    // Don't switch if already on this sheet
+    if (currentSheetId === localSheetId) return;
+
+    // Save current sheet data before switching
+    if (hotInstance && currentSheet === 'water') {
+        const currentSheetData = sheets.find(s => s.id === currentSheetId);
+        if (currentSheetData) {
+            currentSheetData.data = hotInstance.getSourceData();
+        }
+    }
+
+    // Visual: remove active from all tabs and add to clicked element
+    document.querySelectorAll('.sheet-tab').forEach(t => t.classList.remove('active'));
+    if (element) {
+        element.classList.add('active');
+    } else {
+        // If no element provided, find it by localSheetId
+        const tabElem = document.querySelector(`.sheet-tab[data-sheet-id="${localSheetId}"]`);
+        if (tabElem) tabElem.classList.add('active');
+    }
+
+    // Update current sheet ID
+    currentSheetId = localSheetId;
+
+    // Get the target sheet
+    const targetSheet = sheets.find(s => s.id === localSheetId);
+    if (!targetSheet) return;
+
+    // URL handling (only if updateUrl is true)
+    if (updateUrl) {
+        if (targetSheet.dbId) {
+            // Sheet has database ID -> update URL with ?id=
+            const newUrl = `${window.location.pathname}?id=${targetSheet.dbId}`;
+            window.history.pushState({ sheetId: targetSheet.dbId }, '', newUrl);
+        } else {
+            // New/unsaved sheet -> clear URL parameter
+            const cleanUrl = window.location.pathname;
+            window.history.pushState({}, '', cleanUrl);
+        }
+    }
+
+    // Load sheet data into grid
+    if (hotInstance) {
+        if (targetSheet.data && targetSheet.data.length > 0) {
+            // Load existing data
+            hotInstance.loadData(targetSheet.data);
+        } else {
+            // Create empty grid for new sheet
+            const emptyData = Array(DEFAULT_ROWS).fill(null).map(() => Array(DEFAULT_COLUMNS).fill(''));
+            targetSheet.data = emptyData;
+            
+            // Reset settings to remove schema lock
+            hotInstance.updateSettings({
+                data: emptyData,
+                columns: undefined,
+                dataSchema: undefined
+            });
+        }
+        hotInstance.render();
+    }
+
+    // Update UI
+    renderSheetTabs();
+    isDataModified = false;
+    updateStatusBar();
 }
 
 /**
@@ -850,7 +1079,7 @@ function deleteSheet(sheetId) {
     // Switch to another sheet if current sheet was deleted
     if (currentSheetId === sheetId) {
         const newCurrentSheet = sheets[sheets.length - 1];
-        switchToSheet(newCurrentSheet.id);
+        switchTab(newCurrentSheet.id, null, true);
     } else {
         renderSheetTabs();
     }
@@ -928,6 +1157,21 @@ function formatDate(date) {
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+}
+
+/**
+ * Normalize JSON data returned from backend into array-of-arrays
+ * Handsontable prefers array datasource; backend may return array of objects.
+ */
+function normalizeJsonToArray(jsonData) {
+    if (!jsonData) return [];
+    if (!Array.isArray(jsonData)) return [];
+    if (jsonData.length === 0) return [];
+    // Already arrays of arrays
+    if (Array.isArray(jsonData[0])) return jsonData;
+    // Array of objects -> convert using keys of first object
+    const keys = Object.keys(jsonData[0]);
+    return jsonData.map(rowObj => keys.map(k => (rowObj[k] !== undefined && rowObj[k] !== null) ? rowObj[k] : ''));
 }
 
 // Warn user before leaving if there are unsaved changes

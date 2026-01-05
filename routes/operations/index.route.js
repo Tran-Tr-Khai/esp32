@@ -58,6 +58,67 @@ router.get('/sheet-editor', authenticate, (req, res) => {
     }
 });
 
+// API: Get latest sheet (most recently updated)
+router.get('/api/sheet/latest', authenticate, async (req, res) => {
+    try {
+        const pool = await poolPromise2;
+        const result = await pool.request()
+            .query(`
+                SELECT TOP 1 Id, SheetName, JsonData, ConfigData
+                FROM sheets.RawData
+                ORDER BY UpdatedAt DESC, CreatedAt DESC
+            `);
+
+        if (result.recordset.length === 0) {
+            return res.status(404).json({ status: 'error', message: 'No sheets found' });
+        }
+
+        const row = result.recordset[0];
+
+        let jsonData = [];
+        let configData = {};
+        try {
+            jsonData = row.JsonData ? JSON.parse(row.JsonData) : [];
+            configData = row.ConfigData ? JSON.parse(row.ConfigData) : {};
+        } catch (parseError) {
+            return res.status(500).json({ status: 'error', message: `Invalid JSON format in database: ${parseError.message}` });
+        }
+
+        res.json({
+            status: 'success',
+            data: {
+                id: row.Id,
+                sheetName: row.SheetName,
+                jsonData: jsonData,
+                configData: configData
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching latest sheet:', error);
+        res.status(500).json({ status: 'error', message: `Failed to fetch latest sheet: ${error.message}` });
+    }
+});
+
+// API: List all sheets (lightweight metadata)
+router.get('/api/sheets/list', authenticate, async (req, res) => {
+    try {
+        const pool = await poolPromise2;
+        const result = await pool.request()
+            .query(`
+                SELECT Id, SheetName
+                FROM sheets.RawData
+                ORDER BY Id ASC
+            `);
+
+        const list = result.recordset.map(r => ({ id: r.Id, name: r.SheetName }));
+
+        res.json({ status: 'success', data: list });
+    } catch (error) {
+        console.error('Error fetching sheets list:', error);
+        res.status(500).json({ status: 'error', message: `Failed to fetch sheets list: ${error.message}` });
+    }
+});
+
 // API: Get sheet data by ID
 router.get('/api/sheet/:sheet_id', authenticate, async (req, res) => {
     try {
