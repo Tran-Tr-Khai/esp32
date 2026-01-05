@@ -118,4 +118,4 @@ async function closeConnection2() {
     }
 }
 
-export { getConnection, getConnection2, closeConnection, closeConnection2, sql };
+export { getConnection, getConnection2, closeConnection, closeConnection2, sql, poolPromise, poolPromise2 };

@@ -1,6 +1,8 @@
 import express from 'express';
 const router = express.Router();
 import { authenticate } from '../../middlewares/middleware.js';
+import sql from 'mssql';
+import { poolPromise2 } from '../../db.js';
 
 // Disable caching for GET HTML views under this router
 router.use((req, res, next) => {
@@ -43,6 +45,149 @@ router.get('/it', authenticate, (req, res) => {
     } catch (e) {
         console.error('Render operations it view error', e);
         res.status(500).send('Internal Server Error');
+    }
+});
+
+// Render the custom sheet editor for data entry
+router.get('/sheet-editor', authenticate, (req, res) => {
+    try {
+        res.render('operations/sheet_editor.hbs');
+    } catch (e) {
+        console.error('Render sheet editor view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
+// API: Get sheet data by ID
+router.get('/api/sheet/:sheet_id', authenticate, async (req, res) => {
+    try {
+        const { sheet_id } = req.params;
+        const pool = await poolPromise2
+        
+        const result = await pool.request()
+            .input('sheet_id', sql.Int, sheet_id)
+            .query(`
+                SELECT SheetName, JsonData, ConfigData 
+                FROM sheets.RawData 
+                WHERE Id = @sheet_id
+            `);
+        
+        if (result.recordset.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Sheet not found'
+            });
+        }
+        
+        const row = result.recordset[0];
+        
+        // Parse JSON strings to objects
+        let jsonData = [];
+        let configData = {};
+        
+        try {
+            jsonData = row.JsonData ? JSON.parse(row.JsonData) : [];
+            configData = row.ConfigData ? JSON.parse(row.ConfigData) : {};
+        } catch (parseError) {
+            return res.status(500).json({
+                status: 'error',
+                message: `Invalid JSON format in database: ${parseError.message}`
+            });
+        }
+        
+        res.json({
+            status: 'success',
+            data: {
+                sheetName: row.SheetName,
+                jsonData: jsonData,
+                configData: configData
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching sheet:', error);
+        res.status(500).json({
+            status: 'error',
+            message: `Failed to fetch sheet: ${error.message}`
+        });
+    }
+});
+
+// API: Save sheet (create or update)
+router.post('/api/sheet/save', authenticate, async (req, res) => {
+    try {
+        console.log('Received sheet save request:', req.body);
+        const { id, sheetName, data, columnSettings } = req.body;
+        
+        if (!sheetName || sheetName.trim() === '') {
+            return res.status(400).json({
+                status: 'error',
+                message: 'sheetName is required'
+            });
+        }
+        
+        const jsonDataStr = data ? JSON.stringify(data) : '[]';
+        const configDataStr = columnSettings ? JSON.stringify(columnSettings) : '{}';
+        
+        const pool = await poolPromise2
+        
+        let newId = id;
+        let message = '';
+        
+        if (id) {
+            // Update existing sheet
+            const checkResult = await pool.request()
+                .input('id', sql.Int, id)
+                .query('SELECT Id FROM sheets.RawData WHERE Id = @id');
+            
+            if (checkResult.recordset.length === 0) {
+                return res.status(404).json({
+                    status: 'error',
+                    message: 'Sheet ID not found'
+                });
+            }
+            
+            await pool.request()
+                .input('id', sql.Int, id)
+                .input('sheet_name', sql.NVarChar, sheetName)
+                .input('json_data', sql.NVarChar(sql.MAX), jsonDataStr)
+                .input('config_data', sql.NVarChar(sql.MAX), configDataStr)
+                .query(`
+                    UPDATE sheets.RawData 
+                    SET SheetName = @sheet_name,
+                        JsonData = @json_data,
+                        ConfigData = @config_data,
+                        UpdatedAt = GETDATE()
+                    WHERE Id = @id
+                `);
+            
+            message = 'Sheet updated successfully';
+        } else {
+            // Create new sheet
+            const insertResult = await pool.request()
+                .input('sheet_name', sql.NVarChar, sheetName)
+                .input('json_data', sql.NVarChar(sql.MAX), jsonDataStr)
+                .input('config_data', sql.NVarChar(sql.MAX), configDataStr)
+                .query(`
+                    INSERT INTO sheets.RawData (SheetName, JsonData, ConfigData)
+                    OUTPUT INSERTED.Id
+                    VALUES (@sheet_name, @json_data, @config_data)
+                `);
+            
+            newId = insertResult.recordset[0].Id;
+            message = 'Sheet created successfully';
+        }
+        
+        res.json({
+            status: 'success',
+            message: message,
+            id: newId
+        });
+    } catch (error) {
+        console.error('Error saving sheet:', error);
+        res.status(500).json({
+            status: 'error',
+            message: error.message
+        });
     }
 });
 

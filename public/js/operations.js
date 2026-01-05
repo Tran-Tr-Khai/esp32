@@ -8,7 +8,13 @@ let hotInstance = null;
 let currentSheet = window.CURRENT_SHEET || 'water';
 let currentSheetId = 1;
 let sheets = [
-    { id: 1, name: 'Sheet 1', data: [], columnSettings: Array(26).fill().map(() => ({ type: 'text' })) }
+    { 
+        id: 1, 
+        name: 'Sheet 1', 
+        data: [], 
+        columnSettings: Array(26).fill().map(() => ({ type: 'text' })),
+        dbId: null // Database ID - null means not saved yet
+    }
 ];
 let sheetIdCounter = 1;
 let undoStack = [];
@@ -28,7 +34,15 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeKeyboardShortcuts();
     initializeSheetTabs();
     
-    if (currentSheet === 'water') {
+    // Check if there's a sheet ID in the URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const sheetId = urlParams.get('id');
+    
+    if (sheetId && currentSheet === 'water') {
+        // Load sheet from database if ID exists in URL
+        loadSheetFromURL(sheetId);
+    } else if (currentSheet === 'water') {
+        // Load default/empty sheet
         loadWaterData();
     } else {
         // For other sheets, just update status bar for now
@@ -120,7 +134,6 @@ function initializeSpreadsheet() {
         },
         dropdownMenu: true,
         filters: true,
-        columnSorting: true,
         multiColumnSorting: true,
         className: 'htCenter htMiddle',
         afterChange: function(changes, source) {
@@ -291,7 +304,8 @@ function refreshData() {
                 id: 1, 
                 name: 'Sheet 1', 
                 data: [], 
-                columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })) 
+                columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })),
+                dbId: null
             }];
             sheetIdCounter = 1;
             currentSheetId = 1;
@@ -360,18 +374,21 @@ async function loadWaterData() {
  */
 async function saveData() {
     if (!hotInstance) return;
-    if (currentSheet !== 'water') {
-        showToast('Chức năng đang phát triển', 'info');
-        return;
-    }
     
-    // Save current sheet data before validating
+    // Save current sheet data before saving to backend
     const currentSheetData = sheets.find(s => s.id === currentSheetId);
     if (currentSheetData) {
         currentSheetData.data = hotInstance.getSourceData();
     }
     
-    const sourceData = hotInstance.getSourceData();
+    // Get the current active sheet
+    const activeSheet = sheets.find(s => s.id === currentSheetId);
+    if (!activeSheet) {
+        showToast('Không tìm thấy sheet hiện tại', 'error');
+        return;
+    }
+    
+    const sourceData = activeSheet.data;
     
     // Filter out completely empty rows
     const nonEmptyData = sourceData.filter(row => {
@@ -382,30 +399,44 @@ async function saveData() {
     updateStatusMessage('Đang lưu dữ liệu...');
     
     try {
-        // TODO: Replace with actual API endpoint
-        // Save all sheets data
-        // const response = await fetch('/api/operations/water', {
-        //     method: 'POST',
-        //     headers: {
-        //         'Content-Type': 'application/json',
-        //     },
-        //     body: JSON.stringify({ sheets: sheets })
-        // });
+        // Prepare payload for API
+        const payload = {
+            id: activeSheet.dbId, // null for new sheets, ID for existing sheets
+            sheetName: activeSheet.name,
+            data: nonEmptyData,
+            columnSettings: activeSheet.columnSettings
+        };
         
-        // if (response.ok) {
-        //     isDataModified = false;
-        //     showToast('Đã lưu dữ liệu thành công', 'success');
-        // } else {
-        //     throw new Error('Failed to save data');
-        // }
+        // Call the save API endpoint
+        const response = await fetch('/operations/api/sheet/save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload)
+        });
         
-        // Mock save for development
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        isDataModified = false;
-        showToast(`Đã lưu ${sheets.length} sheet thành công`, 'success');
+        const result = await response.json();
+        
+        if (response.ok && result.status === 'success') {
+            // Update the sheet's database ID if it was newly created
+            if (!activeSheet.dbId && result.id) {
+                activeSheet.dbId = result.id;
+                
+                // Update URL with the new sheet ID
+                const newUrl = `${window.location.pathname}?id=${result.id}`;
+                window.history.pushState({ sheetId: result.id }, '', newUrl);
+            }
+            
+            isDataModified = false;
+            showToast(result.message || 'Đã lưu dữ liệu thành công', 'success');
+            updateStatusBar();
+        } else {
+            throw new Error(result.message || 'Failed to save data');
+        }
     } catch (error) {
         console.error('Error saving data:', error);
-        showToast('Lỗi khi lưu dữ liệu', 'error');
+        showToast(`Lỗi khi lưu dữ liệu: ${error.message}`, 'error');
     } finally {
         hideLoadingOverlay();
         updateStatusMessage('Sẵn sàng');
@@ -429,6 +460,92 @@ function exportToExcel() {
         });
         
         showToast('Đã xuất dữ liệu thành công', 'success');
+    }
+}
+
+/**
+ * Load sheet from URL parameter on page load
+ */
+async function loadSheetFromURL(sheetId) {
+    showLoadingOverlay();
+    updateStatusMessage('Đang tải dữ liệu đã lưu...');
+    
+    try {
+        const response = await fetch(`/operations/api/sheet/${sheetId}`);
+        const result = await response.json();
+        
+        if (response.ok && result.status === 'success') {
+            const { sheetName, jsonData, configData } = result.data;
+            
+            // Update the existing first sheet with loaded data
+            const firstSheet = sheets[0];
+            firstSheet.name = sheetName;
+            firstSheet.data = jsonData || [];
+            firstSheet.columnSettings = configData || Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' }));
+            firstSheet.dbId = parseInt(sheetId); // Store the database ID
+            
+            // Load data into Handsontable
+            if (hotInstance) {
+                hotInstance.loadData(firstSheet.data);
+                hotInstance.render();
+            }
+            
+            renderSheetTabs();
+            isDataModified = false;
+            updateStatusBar();
+            showToast('Đã tải dữ liệu thành công', 'success');
+        } else {
+            throw new Error(result.message || 'Failed to load sheet');
+        }
+    } catch (error) {
+        console.error('Error loading sheet from URL:', error);
+        showToast(`Lỗi khi tải dữ liệu: ${error.message}`, 'error');
+        // Fall back to empty sheet
+        updateStatusBar();
+    } finally {
+        hideLoadingOverlay();
+        updateStatusMessage('Sẵn sàng');
+    }
+}
+
+/**
+ * Load sheet from database by ID (for adding additional sheets)
+ */
+async function loadSheetFromDB(sheetId) {
+    showLoadingOverlay();
+    updateStatusMessage('Đang tải sheet...');
+    
+    try {
+        const response = await fetch(`/operations/api/sheet/${sheetId}`);
+        const result = await response.json();
+        
+        if (response.ok && result.status === 'success') {
+            const { sheetName, jsonData, configData } = result.data;
+            
+            // Create a new sheet with the loaded data
+            sheetIdCounter++;
+            const newSheet = {
+                id: sheetIdCounter,
+                name: sheetName,
+                data: jsonData || [],
+                columnSettings: configData || Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })),
+                dbId: parseInt(sheetId) // Store the database ID
+            };
+            
+            sheets.push(newSheet);
+            renderSheetTabs();
+            switchToSheet(sheetIdCounter);
+            
+            showToast('Đã tải sheet thành công', 'success');
+        } else {
+            throw new Error(result.message || 'Failed to load sheet');
+        }
+    } catch (error) {
+        console.error('Error loading sheet:', error);
+        showToast(`Lỗi khi tải sheet: ${error.message}`, 'error');
+    } finally {
+        hideLoadingOverlay();
+        updateStatusMessage('Sẵn sàng');
     }
 }
 
@@ -501,7 +618,8 @@ function addNewSheet() {
         id: sheetIdCounter,
         name: `Sheet ${sheetIdCounter}`,
         data: [],
-        columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' }))
+        columnSettings: Array(DEFAULT_COLUMNS).fill().map(() => ({ type: 'text' })),
+        dbId: null // New sheets don't have database ID yet
     };
     sheets.push(newSheet);
     
