@@ -22,15 +22,130 @@
     </div>
     <div class="diagram-content" id="diagram-container">
         <div class="diagram-wrapper" id="diagram-wrapper">
-            <img src="/img/photos/Water diagram.png" 
-                 alt="Power Distribution Diagram" 
-                 class="diagram-fullscreen-img"
-                 id="power-diagram-img"
-                 draggable="false">
+            <svg id="power-diagram-svg" 
+                viewBox="0 0 1280 720" 
+                style="max-height: 85vh; width: auto; max-width: 100%; display: block; margin: 0 auto;"
+                preserveAspectRatio="xMidYMid meet" 
+                role="img" 
+                aria-label="Water Distribution Diagram">
+                
+                <image href="/img/photos/Monitor_water.svg" 
+                    id="power-diagram-img-svg"
+                    x="0" y="0" 
+                    width="1280" 
+                    height="720" />
+                    
+                <g id="sensor-layer"></g>
+            </svg>
+            <div class="pm-separator" aria-hidden="true">
+                <span class="pm-sep-label">Water Parameters Trend</span>
+            </div>
+            <!-- Chart Controls (populated by chart.js) -->
+            <div id="pm-controls" class="diagram-chart-controls p-3 bg-white">
+                <div class="control-group">
+                    <label class="fw-bold small text-muted mb-1">Location</label>
+                    <select id="pm-loc" class="form-select">
+                        <option value="">-- Loading... --</option>
+                    </select>
+                </div>
+                {{!-- <div class="control-group">
+                    <label class="fw-bold small text-muted mb-1">Name</label>
+                    <select id="pm-id" class="form-select" style="min-width:150px;"><option value="">-- Select --</option></select>
+                </div> --}}
+                <div class="control-group">
+                    <label class="fw-bold small text-muted mb-1">Param</label>
+                    <div class="dropdown" style="min-width: 200px; position: relative;">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
+                            type="button" id="btnParamsToggle" aria-expanded="false">Select Param</button>
+                        <div class="dropdown-menu param-dropdown-menu p-2 shadow" id="menuParams"
+                            style="width: 100%; max-height: 300px; overflow-y: auto; display: none;">
+                        </div>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label class="fw-bold small text-muted mb-1">From Date</label>
+                    <input type="date" id="pm-from" value="" class="form-control">
+                </div>
+                <div class="control-group">
+                    <label class="fw-bold small text-muted mb-1">To Date</label>
+                    <input type="date" id="pm-to" value="" class="form-control">
+                </div>
+                <div class="control-group">
+                    <label class="fw-bold small text-muted mb-1">Except Date</label>
+                    <div>
+                        <input type="date" id="pm-except" class="form-control" placeholder="Except Date" readonly>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <button id="btn-update" class="btn btn-primary px-4"><i class="align-middle"></i> View Chart</button>
+                </div> 
+            </div>
         </div>
     </div>
     <!-- powermeter overlay removed per request -->
 </div>
 
+
 <script src="/js/diagram-zoom.js"></script>
+<script src="/js/chart.js"></script>
+<script src="/js/flowmeter.js"></script>
+<script>
+// Instantiate UniversalMonitor for water meters
+document.addEventListener('DOMContentLoaded', () => {
+    // Use fm_config IDs from sql/flow.md
+    const waterMeters = {
+        // 'Total': { position: [338, 37], serverId: 'WT0001' },
+        'Workshop 2': { position: [58, 344], serverId: 'WT0002' },
+        'Workshop 3': { position: [189, 192], serverId: 'WT0003' },
+        'Boiler': { position: [596, 185], serverId: 'WT0004' },
+        //'General': { position: [440, 140], serverId: 'WT0005' }
+    };
+
+    // Water uses simple field names 'flow' and 'total' (see sql/flow.md)
+    const fields = [
+        { key: 'flow', dataProp: 'flow', unit: ' m³/h', decimals: 2 },
+        { key: 'total', dataProp: 'total', unit: ' m³', decimals: 1 }
+    ];
+
+    const settings = {
+        wsEndpoint: '/water/ws',
+        apiEndpoint: '/water/flowmeter_data',
+        dataKey: 'flowmeter_states',
+        updateMsgType: 'flowmeter_update'
+    };
+
+    // Create monitor (makes SVG placeholders and manages WS/polling)
+    try {
+        window.waterMonitor = new UniversalMonitor(waterMeters, fields, settings);
+    } catch (e) {
+        console.error('Failed to start UniversalMonitor for water:', e);
+    }
+    //enableCoordinateFinder(); // Uncomment to find coordinates
+});
+
+// Coordinate finder for SVG-based layout
+function enableCoordinateFinder() {
+    const svg = document.getElementById('power-diagram-svg');
+    if (!svg) return;
+    
+    console.log("%c COORDINATE FINDER ENABLED! Click on diagram.", "color: lime; font-size: 16px; background: black;");
+    
+    svg.addEventListener('click', (event) => {
+        // Transform mouse coordinates to SVG viewBox coordinates
+        let point = svg.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        let svgPoint = point.matrixTransform(svg.getScreenCTM().inverse());
+        
+        const x = Math.round(svgPoint.x);
+        const y = Math.round(svgPoint.y);
+
+        console.log(`📍 Coordinates: [${y}, ${x}]  <-- Copy to waterMeters config`);
+        alert(`Coordinates: [${y}, ${x}]\n(See Console for details)`);
+    });
+}
+</script>
+
+
+
 

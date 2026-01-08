@@ -13,7 +13,8 @@ class DiagramZoom {
         this.startX = 0;
         this.startY = 0;
         
-        this.img = document.getElementById('power-diagram-img');
+        // Support both HTML <img id="power-diagram-img"> and SVG <image id="power-diagram-img-svg"> cases
+        this.img = document.getElementById('power-diagram-img') || document.getElementById('power-diagram-img-svg') || (document.querySelector('#power-diagram-svg image') || null);
         this.container = document.getElementById('diagram-container');
         this.wrapper = document.getElementById('diagram-wrapper');
         this.zoomDisplay = document.getElementById('zoom-level');
@@ -22,7 +23,8 @@ class DiagramZoom {
     }
     
     init() {
-        if (!this.img || !this.container) return;
+        // container/wrapper are required; img may be an HTML <img> or an SVG <image>
+        if (!this.container || !this.wrapper) return;
         
         // Button controls
         document.getElementById('zoom-in')?.addEventListener('click', () => this.zoomIn());
@@ -47,8 +49,10 @@ class DiagramZoom {
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => this.handleKeyboard(e));
         
-        // Prevent context menu on image
-        this.img.addEventListener('contextmenu', (e) => e.preventDefault());
+        // Prevent context menu on image (if present)
+        if (this.img && this.img.addEventListener) {
+            try { this.img.addEventListener('contextmenu', (e) => e.preventDefault()); } catch (e) {}
+        }
         
         this.updateTransform();
     }

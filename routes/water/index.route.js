@@ -1,8 +1,93 @@
 import express from 'express';
-const router = express.Router();
+import expressWs from 'express-ws'; 
+import axios from 'axios';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { getLocations, getDevices, getAvailableParams, getHistoryData } from '../../models/fm.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 
-// Disable caching for GET HTML views under this router
+dotenv.config();
+
+const router = express.Router(); 
+
+router.use(cors({
+    origin: '*',
+    credentials: true
+}));
+
+expressWs(router);
+
+const PYTHON_API_URL = process.env.PYTHON_API_URL; 
+const POLL_INTERVAL_MS = parseInt(process.env.POLL_INTERVAL_MS, 10);
+
+let systemState = {
+    flowmeter_config: {}, 
+    flow_data: {}, 
+    last_updated: null
+}
+
+async function syncConfigFromPython () {
+    try {
+        console.log(`Fetching config from Python (${PYTHON_API_URL})...`);
+        const response = await axios.get(`${PYTHON_API_URL}/flowmeter_config`, {timeout: 5000});
+        if (response.data && response.data.flowmeter_config) {
+            systemState.flowmeter_config = response.data.flowmeter_config; 
+            console.log(`Config synced: ${Object.keys(systemState.flowmeter_config).length} meters.`);
+        }
+    } catch (e) {
+        console.error('Failed to sync config from Python server', e.message);
+        setTimeout(syncConfigFromPython, 15000);
+    }
+}
+
+async function pollDataFromPython() {
+    try {
+        const response = await axios.get(`${PYTHON_API_URL}/flow_data`, {timeout: 5000});
+        if (response.data && response.data.flowmeter_states) {
+            systemState.flow_data = response.data.flowmeter_states; 
+            systemState.last_updated = new Date().toISOString(); 
+
+            broadcastToclients('flowmeter_states', {
+                current_time: systemState.last_updated,
+                flowmeter_states: systemState.flow_data
+            });   
+        }
+    } catch (e) {
+        console.error('Failed to poll data from Python server', e.message);
+    }
+}
+
+setInterval(pollDataFromPython, POLL_INTERVAL_MS); 
+
+const wsClients = new Set(); 
+
+function broadcastToclients(type, playload) {
+    if (wsClients.size === 0) return; 
+    const message = JSON.stringify({ type, playload });
+    wsClients.forEach((ws) => {
+        if (ws.readyState === ws.OPEN) {
+            ws.send(message);
+        }
+    });
+}
+
+if (router.ws) {
+    router.ws('/ws', (ws, req) => {
+        wsClients.add(ws);
+        console.log(`Client connected. Total: ${wsClients.size}`);
+        
+        ws.send(JSON.stringify({
+            type: 'flowmeter_update', 
+            playload: {
+                current_time: systemState.last_updated,
+                flowmeter_states: systemState.flow_data
+            }
+        }))
+        ws.on('close', () => wsClients.delete(ws));
+    }); 
+}
+ 
+
 router.use((req, res, next) => {
     if (req.method === 'GET') {
         const isApiRequest = req.path.startsWith('/api/');
@@ -24,4 +109,52 @@ router.get('/', authenticate, (req, res) => {
     }
 });
 
+router.get('/api/fm_location', async (req, res) => {
+    try {
+        const list = await getLocations();
+        res.json({ locations: list }); 
+    } catch (error) {
+        console.error('error details:', err); 
+        res.status(500).json({error: 'Failed to fetch Locations'});
+    }
+}); 
+
+router.get('/api/fm_devices', async (req, res) => {
+    try {
+        const location = req.query.location || null; 
+        const list = await getDevices(location);
+        res.json({ devices: list }); 
+    } catch (err) {
+        console.error('error details:', err); 
+        res.status(500).json({error: 'Failed to fetch Devices'});
+    }
+}); 
+
+router.get('/api/available_params', async(req, res) => {
+    try {
+        const params = await getAvailableParams();
+        res.json({ params}); 
+    } catch (err) {
+        console.error('error details:', err); 
+        res.status(500).json({error: 'Failed to fetch Available Parameters'});
+    }
+})
+
+router.get('/api/history', async (req, res) => {
+    try {
+        const { fm_location, fm_id, param, from, to } = req.query;
+        
+        if (!param || !from || !to) {
+            return res.status(400).json({ error: 'Missing required parameters' });
+        }
+        
+        const result = await getHistoryData(fm_location, fm_id, param, from, to);
+        res.json(result);
+    } catch (err) {
+        console.error('Error fetching history:', err);
+        res.status(500).json({ error: 'Failed to fetch history data' });
+    }
+});
+ 
+syncConfigFromPython(); 
 export default router;

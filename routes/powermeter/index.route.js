@@ -11,6 +11,12 @@ import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown,
 dotenv.config();
 
 const router = express.Router();
+
+router.use(cors({
+    origin: '*',
+    credentials: true
+}))
+
 expressWs(router); // Kích hoạt WebSocket
 
 // CẤU HÌNH LIÊN KẾT VỚI PYTHON SERVER
