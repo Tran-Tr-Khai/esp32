@@ -44,14 +44,16 @@
             <div id="pm-controls" class="diagram-chart-controls p-3 bg-white">
                 <div class="control-group">
                     <label class="fw-bold small text-muted mb-1">Location</label>
-                    <select id="pm-loc" class="form-select">
+                    <select id="fm-loc" class="form-select">
                         <option value="">-- Loading... --</option>
                     </select>
                 </div>
-                {{!-- <div class="control-group">
-                    <label class="fw-bold small text-muted mb-1">Name</label>
-                    <select id="pm-id" class="form-select" style="min-width:150px;"><option value="">-- Select --</option></select>
-                </div> --}}
+                <div class="control-group">
+                    <label class="fw-bold small text-muted mb-1">Device</label>
+                    <select id="fm-id" class="form-select" style="min-width:150px;">
+                        <option value="">Select location first</option>
+                    </select>
+                </div>
                 <div class="control-group">
                     <label class="fw-bold small text-muted mb-1">Param</label>
                     <div class="dropdown" style="min-width: 200px; position: relative;">
@@ -64,22 +66,25 @@
                 </div>
                 <div class="control-group">
                     <label class="fw-bold small text-muted mb-1">From Date</label>
-                    <input type="date" id="pm-from" value="" class="form-control">
+                    <input type="date" id="fm-from" value="" class="form-control">
                 </div>
                 <div class="control-group">
                     <label class="fw-bold small text-muted mb-1">To Date</label>
-                    <input type="date" id="pm-to" value="" class="form-control">
+                    <input type="date" id="fm-to" value="" class="form-control">
                 </div>
                 <div class="control-group">
                     <label class="fw-bold small text-muted mb-1">Except Date</label>
                     <div>
-                        <input type="date" id="pm-except" class="form-control" placeholder="Except Date" readonly>
+                        <input type="date" id="fm-except" class="form-control" placeholder="Except Date" readonly>
                     </div>
                 </div>
                 <div class="control-group">
                     <button id="btn-update" class="btn btn-primary px-4"><i class="align-middle"></i> View Chart</button>
                 </div> 
             </div>
+
+            <!-- Water Chart Wrapper -->
+            <div id="water-timeseries-chart-wrapper" class="chart-wrapper mt-4 px-3"></div>
         </div>
     </div>
     <!-- powermeter overlay removed per request -->
@@ -87,12 +92,75 @@
 
 
 <script src="/js/diagram-zoom.js"></script>
-<script src="/js/chart.js"></script>
+<script src="/js/chart_v3.js"></script>
 <script src="/js/flowmeter.js"></script>
 <script>
-// Instantiate UniversalMonitor for water meters
+// Instantiate UniversalDashboard for Water Parameters
 document.addEventListener('DOMContentLoaded', () => {
-    // Use fm_config IDs from sql/flow.md
+    // Initialize Water Dashboard with UniversalDashboard
+    if (document.getElementById('water-timeseries-chart-wrapper')) {
+        const waterDashboard = new UniversalDashboard({
+            chartId: 'water-timeseries-chart',
+            
+            // Water API Endpoints
+            api: {
+                locations: '/water/api/fm_location',
+                params: '/water/api/params',
+                history: '/water/api/history',
+                devices: '/water/api/devices'
+            },
+            
+            // Water DOM Selectors (reusing pm- prefixed IDs)
+            selectors: {
+                locationSelect: 'fm-loc',
+                deviceSelect: 'fm-id',
+                fromInput: 'fm-from',
+                toInput: 'fm-to',
+                exceptInput: 'fm-except',
+                // exceptList: 'pm-except-list',
+                paramsMenu: 'menuParams',
+                paramsToggle: 'btnParamsToggle',
+                updateBtn: 'btn-update'
+            },
+            
+            // Water Query Parameter Keys
+            queryParams: {
+                location: 'location',
+                id: 'id',
+                param: 'param',
+                from: 'from',
+                to: 'to',
+                granularity: 'granularity'
+            },
+            
+            // Water Defaults (customize these)
+            defaults: {
+                location: 'Workshop 2',                      // Default location
+                id: 'WT0002',                               // Default device
+                param: 'flow'                               // Default parameter
+            },
+            
+            // Water-specific Hooks
+            hooks: {
+                // Determine if device selection is required
+                isDeviceRequired: (loc) => {
+                    // Return false if location doesn't need device selection
+                    return loc && loc !== 'Total';
+                },
+                
+                // Determine granularity based on selected parameters
+                getGranularity: (params) => {
+                    // Use 'hourly' for total/accumulation, 'raw' for flow rate
+                    return params.includes('total') ? 'hourly' : 'raw';
+                }
+            }
+        });
+        
+        // Initialize the water dashboard
+        waterDashboard.init();
+    }
+
+    // Instantiate UniversalMonitor for water meters
     const waterMeters = {
         // 'Total': { position: [338, 37], serverId: 'WT0001' },
         'Workshop 2': { position: [58, 344], serverId: 'WT0002' },

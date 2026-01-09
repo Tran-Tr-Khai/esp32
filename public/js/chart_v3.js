@@ -1,27 +1,3 @@
-/**
- * UNIVERSAL DASHBOARD CONTROLLER - MODULAR & REUSABLE
- * Refactored from PowerMeter specific logic to a generic Class pattern.
- * 
- * @class UniversalDashboard
- * @description A configurable dashboard controller for time-series data visualization
- * 
- * @example
- * const dashboard = new UniversalDashboard({
- *   chartId: 'my-chart',
- *   api: {
- *     locations: '/api/locations',
- *     params: '/api/params',
- *     history: '/api/history',
- *     devices: '/api/devices'
- *   },
- *   adapters: {
- *     transformLocations: (data) => data.locations,
- *     transformHistory: (data) => data.series
- *   }
- * });
- * dashboard.init();
- */
-
 class UniversalDashboard {
     constructor(config) {
         // Deep merge configuration with defaults
@@ -812,7 +788,7 @@ class UniversalDashboard {
                 '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', 
                 '#9467bd', '#8c564b', '#7f7f7f', '#bcbd22', '#17becf'
             ],
-            stroke: { curve: 'smooth', width: 2 },
+            stroke: { curve: 'smooth', width: 1 },
             fill: { type: 'solid', opacity: 1 },
             xaxis: anyTimestamped ? 
                 { type: 'datetime' } : 
@@ -822,7 +798,10 @@ class UniversalDashboard {
                 },
             yaxis: {
                 min: 0,
-                labels: { formatter: val => val ? val.toFixed(2) : val }
+                labels: { formatter: val => val ? val.toFixed(2) : val }, 
+                title: { 
+                    text: this.paramMeta[paramKeys[0]]?.unit || '' 
+                }
             },
             grid: { 
                 borderColor: '#e3e6f0', 
@@ -903,72 +882,3 @@ class UniversalDashboard {
     }
 }
 
-/**
- * ========================================================================
- * BACKWARD COMPATIBILITY EXAMPLE: PowerMeter Dashboard
- * ========================================================================
- * 
- * This demonstrates how to instantiate the UniversalDashboard class
- * with the original PowerMeter configuration, ensuring it works exactly
- * as the legacy code did.
- */
-
-document.addEventListener('DOMContentLoaded', () => {
-    // Check if we are on the PowerMeter page
-    if (document.getElementById('power-timeseries-chart-wrapper')) {
-        
-        const pmDashboard = new UniversalDashboard({
-            chartId: 'power-timeseries-chart',
-            
-            // PowerMeter API Endpoints
-            api: {
-                locations: '/powermeter/api/pm_locations',
-                params: '/powermeter/api/pm_params',
-                history: '/powermeter/api/history',
-                devices: '/powermeter/api/pm_devices'
-            },
-            
-            // PowerMeter DOM Selectors
-            selectors: {
-                locationSelect: 'pm-loc',
-                deviceSelect: 'pm-id',
-                fromInput: 'pm-from',
-                toInput: 'pm-to',
-                exceptInput: 'pm-except',
-                exceptList: 'pm-except-list',
-                paramsMenu: 'menuParams',
-                paramsToggle: 'btnParamsToggle',
-                updateBtn: 'btn-update'
-            },
-            
-            // PowerMeter Query Parameter Keys
-            queryParams: {
-                location: 'location',
-                id: 'pm_id',
-                param: 'param',
-                from: 'from',
-                to: 'to',
-                granularity: 'granularity'
-            },
-            
-            // PowerMeter Defaults
-            defaults: {
-                location: 'Workshop 2',
-                id: 'PM0001',
-                param: 'power_total'
-            },
-            
-            // PowerMeter-specific Hooks
-            hooks: {
-                // EVN locations don't require device selection
-                isDeviceRequired: (loc) => loc && !loc.includes('EVN'),
-                
-                // Energy parameters use hourly granularity, others use raw
-                getGranularity: (params) => params.includes('energy_kWh') ? 'hourly' : 'raw'
-            }
-        });
-        
-        // Initialize the dashboard
-        pmDashboard.init();
-    }
-});

@@ -44,24 +44,46 @@ export async function getDevices(location = null) {
 }
 
 
-export async function getAvailableParams() {
+export async function getAvailableParams(location = null) {
+    // You can customize params based on location if needed
     return [
-        {key: 'flow', label: 'Flow [L/min]', unit: 'L/min'},
-        {key: 'total', label: 'Total [L]', unit: 'L'}
+        {key: 'flow', label: 'Flow [m3/h]', unit: 'm3/h'},
+        {key: 'total', label: 'Total [m3]', unit: 'm3'}
     ]
 }
 
-export async function getHistoryData(location, deviceId, param, fromDate, toDate) {
+export async function getHistoryData(location, deviceId, param, fromDate, toDate, granularity = 'hourly') {
     try {
         const pool = await getConnection2();
-        let query = `
-            SELECT 
-                DATEPART(HOUR, timestamp) as hour,
-                AVG(CAST([${param}] AS FLOAT)) as value
-            FROM ${HISTORY_TABLE}
-            WHERE timestamp >= @fromDate 
-                AND timestamp < DATEADD(DAY, 1, @toDate)
-        `;
+        let query;
+        
+        if (granularity === 'raw') {
+            // Return raw timestamped data
+            query = `
+                SELECT 
+                    timestamp,
+                    CAST([${param}] AS FLOAT) as value
+                FROM ${HISTORY_TABLE}
+                WHERE timestamp >= @fromDate 
+                    AND timestamp < DATEADD(DAY, 1, @toDate)
+            `;
+        } else {
+            // Return hourly aggregated data
+            // For 'total': use MAX - MIN (accumulation)
+            // For 'flow': use AVG (rate)
+            const aggregation = param === 'total' 
+                ? `(MAX(CAST([${param}] AS FLOAT)) - MIN(CAST([${param}] AS FLOAT)))`
+                : `AVG(CAST([${param}] AS FLOAT))`;
+            
+            query = `
+                SELECT 
+                    DATEPART(HOUR, timestamp) as hour,
+                    ${aggregation} as value
+                FROM ${HISTORY_TABLE}
+                WHERE timestamp >= @fromDate 
+                    AND timestamp < DATEADD(DAY, 1, @toDate)
+            `;
+        }
         
         if (location) {
             query += ` AND fm_location = @location`;
@@ -70,10 +92,14 @@ export async function getHistoryData(location, deviceId, param, fromDate, toDate
             query += ` AND fm_id = @deviceId`;
         }
         
-        query += `
-            GROUP BY DATEPART(HOUR, timestamp)
-            ORDER BY hour
-        `;
+        if (granularity === 'hourly') {
+            query += `
+                GROUP BY DATEPART(HOUR, timestamp)
+                ORDER BY hour
+            `;
+        } else {
+            query += ` ORDER BY timestamp`;
+        }
         
         const req = pool.request();
         req.input('fromDate', fromDate);
@@ -83,12 +109,21 @@ export async function getHistoryData(location, deviceId, param, fromDate, toDate
         
         const result = await req.query(query);
         
-        return {
-            series: result.recordset.map(row => ({
-                hour: row.hour,
-                value: row.value !== null ? parseFloat(row.value) : null
-            }))
-        };
+        if (granularity === 'raw') {
+            return {
+                series: result.recordset.map(row => ({
+                    timestamp: row.timestamp,
+                    value: row.value !== null ? parseFloat(row.value) : null
+                }))
+            };
+        } else {
+            return {
+                series: result.recordset.map(row => ({
+                    hour: row.hour,
+                    value: row.value !== null ? parseFloat(row.value) : null
+                }))
+            };
+        }
     } catch (error) {
         console.error('Error fetching history data:', error);
         return { series: [] };

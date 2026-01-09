@@ -119,7 +119,7 @@ router.get('/api/fm_location', async (req, res) => {
     }
 }); 
 
-router.get('/api/fm_devices', async (req, res) => {
+router.get('/api/devices', async (req, res) => {
     try {
         const location = req.query.location || null; 
         const list = await getDevices(location);
@@ -130,9 +130,10 @@ router.get('/api/fm_devices', async (req, res) => {
     }
 }); 
 
-router.get('/api/available_params', async(req, res) => {
+router.get('/api/params', async(req, res) => {
     try {
-        const params = await getAvailableParams();
+        const location = req.query.location || null;
+        const params = await getAvailableParams(location);
         res.json({ params}); 
     } catch (err) {
         console.error('error details:', err); 
@@ -142,13 +143,13 @@ router.get('/api/available_params', async(req, res) => {
 
 router.get('/api/history', async (req, res) => {
     try {
-        const { fm_location, fm_id, param, from, to } = req.query;
+        const { location, id, param, from, to, granularity } = req.query;
         
         if (!param || !from || !to) {
             return res.status(400).json({ error: 'Missing required parameters' });
         }
         
-        const result = await getHistoryData(fm_location, fm_id, param, from, to);
+        const result = await getHistoryData(location, id, param, from, to, granularity);
         res.json(result);
     } catch (err) {
         console.error('Error fetching history:', err);

@@ -82,7 +82,6 @@
                 <div>
                     <input type="text" id="pm-except" class="form-control" placeholder="Except Date" readonly>
                 </div>
-                <!-- badge list removed per request: selected dates visible in the input's alt view -->
             </div>
             <div class="control-group">
                  <button id="btn-update" class="btn btn-primary px-4"><i class="align-middle"></i> View Chart</button>
@@ -106,6 +105,64 @@
 <!-- <script src="/js/diagram-zoom.js"></script> -->
 <script src="/js/powermeter.js"></script>
 <script src="/js/chart_v3.js"></script>
+<script>
+// Prevent Chart.js v2 (from app.js) from interfering with ApexCharts
+if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.scale) {
+    console.warn('Chart.js detected - may cause conflicts with ApexCharts');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (document.getElementById('power-timeseries-chart-wrapper')) {
+        const powerDashboard = new UniversalDashboard({
+            chartId: 'power-timeseries-chart',
+
+            api: {
+                locations: '/powermeter/api/pm_locations', 
+                params: '/powermeter/api/pm_params',
+                history: '/powermeter/api/history',
+                devices: '/powermeter/api/pm_devices'
+            }, 
+
+            selectors: {
+                locationSelect: 'pm-loc',
+                deviceSelect: 'pm-id',
+                fromInput: 'pm-from',
+                toInput: 'pm-to',
+                exceptInput: 'pm-except',
+                exceptList: 'pm-except-list',
+                paramsMenu: 'menuParams',
+                paramsToggle: 'btnParamsToggle',
+                updateBtn: 'btn-update'
+            },
+
+            queryParams: {
+                location: 'location',
+                id: 'pm_id', 
+                param: 'param', 
+                from: 'from', 
+                to: 'to'
+            }, 
+
+            defaults: {
+                location: 'Workshop 2', 
+                id: 'PM0001', 
+                param: 'power_total'
+            }, 
+
+            hooks: {
+                // EVN locations don't require device selection
+                isDeviceRequired: (loc) => loc && !loc.includes('EVN'),
+                
+                // Energy parameters use hourly granularity, others use raw
+                // getGranularity: (params) => params.includes('energy_kWh') ? 'hourly' : 'raw'
+            }
+
+        }); 
+
+        powerDashboard.init(); 
+    }
+})
+</script> 
 <!-- Flatpickr for consistent date display on this page only -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
