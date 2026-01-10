@@ -135,3 +135,35 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed for user '
 [START] Job AutoCleanup bat dau luc: Fri 01/02/2026  1:00:01.45 
  
 [END] Job AutoCleanup ket thuc luc: Fri 01/02/2026  1:00:02.05 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 01/03/2026  1:00:01.48 
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 01/03/2026  1:00:02.07 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 01/04/2026  1:00:01.50 
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 01/04/2026  1:00:02.16 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 01/05/2026  1:00:01.56 
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 01/05/2026  1:00:02.41 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 01/06/2026  1:00:01.58 
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 01/06/2026  1:00:02.25 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 01/07/2026  1:00:01.58 
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 01/07/2026  1:00:02.36 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 01/08/2026  1:00:01.89 
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 01/08/2026  1:00:06.63 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 01/09/2026  1:00:01.97 
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 01/09/2026  1:00:02.73 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 01/10/2026  1:00:02.03 
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 01/10/2026  1:00:02.87 

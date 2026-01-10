@@ -323,7 +323,7 @@ class PowerMeterMonitor {
     init() {
         this.setupEventListeners(); // Cài đặt sự kiện Zoom/Resize
         this.fetchPowerData();      // Lấy dữ liệu lần đầu
-        this.startWebSocket();      // Kết nối WebSocket
+        //this.startWebSocket();      // Kết nối WebSocket
     }
 
     // Thiết lập các sự kiện để đảm bảo vị trí luôn đúng khi Zoom/Resize

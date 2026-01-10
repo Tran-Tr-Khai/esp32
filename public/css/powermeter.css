@@ -31,7 +31,7 @@
     padding: 12px 24px;
     border-radius: 8px;
     text-decoration: none;
-    color: #6c757d;
+    color: #3d4042;
     font-weight: 500;
     transition: all 0.3s;
     display: flex;
@@ -53,7 +53,7 @@
 }
 
 .operational-nav .nav-tab i {
-    font-size: 18px;
+    font-size: 24px;
 }
 
 .diagram-header {

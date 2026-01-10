@@ -23,7 +23,7 @@ class UniversalMonitor {
     init() {
         this.renderSVGPlaceholders(); // Tự động vẽ các dòng text ---
         this.setupEventListeners();   // Resize, Visibility...
-        this.startWebSocket();        // Kết nối WS
+        //this.startWebSocket();        // Kết nối WS
         this.startPolling();          // Fallback Polling
     }
 

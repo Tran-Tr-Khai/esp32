@@ -42,7 +42,7 @@ async function syncConfigFromPython () {
 
 async function pollDataFromPython() {
     try {
-        const response = await axios.get(`${PYTHON_API_URL}/flow_data`, {timeout: 5000});
+        const response = await axios.get(`${PYTHON_API_URL}/flowmeter_data`, {timeout: 5000});
         if (response.data && response.data.flowmeter_states) {
             systemState.flow_data = response.data.flowmeter_states; 
             systemState.last_updated = new Date().toISOString(); 
@@ -61,9 +61,9 @@ setInterval(pollDataFromPython, POLL_INTERVAL_MS);
 
 const wsClients = new Set(); 
 
-function broadcastToclients(type, playload) {
+function broadcastToclients(type, payload) {
     if (wsClients.size === 0) return; 
-    const message = JSON.stringify({ type, playload });
+    const message = JSON.stringify({ type, payload });
     wsClients.forEach((ws) => {
         if (ws.readyState === ws.OPEN) {
             ws.send(message);
@@ -78,7 +78,7 @@ if (router.ws) {
         
         ws.send(JSON.stringify({
             type: 'flowmeter_update', 
-            playload: {
+            payload: {
                 current_time: systemState.last_updated,
                 flowmeter_states: systemState.flow_data
             }
@@ -109,11 +109,24 @@ router.get('/', authenticate, (req, res) => {
     }
 });
 
+router.get('/flowmeter_config', authenticate, (req, res) => {
+    res.json({ flowmeter_config: systemState.flowmeter_config });
+}); 
+
+router.get('/flowmeter_data', authenticate, (req, res) => {
+    res.json({
+        current_time: systemState.last_updated,
+        flowmeter_states: systemState.flow_data
+    });
+});
+
+router.use('/api', authenticate);
+
 router.get('/api/fm_location', async (req, res) => {
     try {
         const list = await getLocations();
         res.json({ locations: list }); 
-    } catch (error) {
+    } catch (err) {
         console.error('error details:', err); 
         res.status(500).json({error: 'Failed to fetch Locations'});
     }

@@ -49,6 +49,7 @@ router.get('/workshop-report', authenticate, (req, res, next) => {
     }
 });
 
+router.use('/api', authenticate);
 router.get('/api/workshop-report', async (req, res, next) => {
     try {
         let { start_date, end_date, page } = req.query;
@@ -261,7 +262,7 @@ router.get("/api/workshop2-month", async (req, res) => {
     }
 });
 
-router.get('/workshop-dashboard', async (req, res, next) => {
+router.get('/workshop-dashboard',authenticate, async (req, res, next) => {
     try {
         res.render('machine/workshop_dashboard.hbs');
     }
@@ -281,7 +282,7 @@ router.get('/workshop-heatmap', authenticate, async (req, res, next) => {
     }
 });
 
-router.get('/api/workshop-heatmap', async (req, res, next) => {
+router.get('/api/workshop-heatmap', authenticate, async (req, res, next) => {
     try {
         let { start_date, end_date } = req.query;
 

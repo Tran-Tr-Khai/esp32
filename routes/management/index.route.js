@@ -8,11 +8,13 @@ router.use(authenticate);
 router.use(requireSecondaryAuth);
 
 // Render the embedded Google Sheet page with tabs
-router.get('/', (req, res) => {
+router.get('/', authenticate, (req, res) => {
     res.redirect('/management/energy-kpi');
 });
 
-router.get('/energy-kpi', (req, res) => {
+// Removed accidental self-redirect for /maintenance-plan (handled below)
+
+router.get('/energy-kpi', authenticate, (req, res) => {
     const sheetId = process.env.GOOGLE_SHEET_ID2 || '';
     // Allow specifying a sheet tab by gid via query string or env var
     // e.g. /cms?gid=123456789
@@ -24,4 +26,11 @@ router.get('/energy-kpi', (req, res) => {
     res.render('management/index', { sheetId, gid, range, mode, title: 'Energy KPI' });
 });
 
+router.get('/maintenance-plan', authenticate, (req, res) => {
+    const sheetId = process.env.GOOGLE_SHEET_ID3 || '';
+    const gid = req.query.gid || process.env.GOOGLE_SHEET_GID || '';
+    const range = req.query.range || '';
+    const mode = req.query.mode || 'editor';
+    res.render('management/index', { sheetId, gid, range, mode, title: 'Maintenance Plan' });
+});
 export default router;

@@ -7,6 +7,7 @@ import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, ge
 import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 import { getEVNParams, queryEVNHourly, queryEVNRaw } from '../../models/evn.model.js';
 import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
+import { authenticate } from '../../middlewares/middleware.js';
 
 dotenv.config();
 
@@ -19,20 +20,18 @@ router.use(cors({
 
 expressWs(router); // Kích hoạt WebSocket
 
-// CẤU HÌNH LIÊN KẾT VỚI PYTHON SERVER
 const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://localhost:5001';
 const POLL_INTERVAL_MS = parseInt(process.env.POLL_INTERVAL_MS || '2000', 10);
 
-// BỘ NHỚ CACHE (In-memory store)
-// Node.js chỉ giữ bản sao dữ liệu mới nhất để phục vụ hiển thị
+// Giữ bản sao dữ liệu mới nhất để phục vụ hiển thị
 let systemState = {
-    powermeter_config: {}, // Cấu hình tĩnh (Tên máy, vị trí...)
-    powermeter_data: {},   // Dữ liệu động (V, A, W...)
+    powermeter_config: {}, 
+    powermeter_data: {},   
     last_updated: null
 };
 
 /**
- * 1. Khởi tạo hệ thống: Lấy cấu hình máy từ Python
+ * Khởi tạo hệ thống: Lấy cấu hình máy từ Python
  * Node.js không cần chọc DB, nó hỏi Python: "Có bao nhiêu máy?"
  */
 async function syncConfigFromPython() {
@@ -51,7 +50,7 @@ async function syncConfigFromPython() {
 }
 
 /**
- * 2. Vòng lặp Polling: Lấy dữ liệu realtime từ Python
+ * Vòng lặp Polling: Lấy dữ liệu realtime từ Python
  */
 async function pollDataFromPython() {
     try {
@@ -117,32 +116,33 @@ router.use((req, res, next) => {
 });
 
 // Trang chủ
-router.get('/', (req, res) => {
+router.get('/', authenticate, (req, res) => {
     res.render('powermeter/index'); // Giả sử bạn dùng view engine
 });
 
 // Trang KPI & Cost
-router.get('/kpi', (req, res) => {
+router.get('/kpi', authenticate, (req, res) => {
     res.render('powermeter/kpi_cost');
 });
 
 // Trang Report & Data
-router.get('/report', (req, res) => {
+router.get('/report', authenticate, (req, res) => {
     res.render('powermeter/report');
 });
 
 // API lấy dữ liệu realtime (cho Frontend polling nếu không dùng WS)
-router.get('/powermeter_data', (req, res) => {
+router.get('/powermeter_data', authenticate, (req, res) => {
     res.json({
         current_time: systemState.last_updated,
         powermeter_states: systemState.powermeter_data
     });
 });
 
-// API lấy config (Proxy từ RAM nodejs, không cần gọi lại Python)
-router.get('/powermeter_config', (req, res) => {
+router.get('/powermeter_config', authenticate, (req, res) => {
     res.json({ powermeter_config: systemState.powermeter_config });
 });
+
+router.use('/api', authenticate);
 
 // API: list pm locations
 router.get('/api/pm_locations', async (req, res) => {
