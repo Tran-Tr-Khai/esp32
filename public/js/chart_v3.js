@@ -735,20 +735,74 @@ class UniversalDashboard {
         // Build series for each parameter
         paramKeys.forEach(p => {
             const data = dataMap[p] || [];
+            const isFlow = (p === 'flow');
             
             if (data.length > 0 && data[0].timestamp) {
                 // Timestamped data (raw)
                 anyTimestamped = true;
-                series.push({
-                    name: this.paramMeta[p]?.label || p,
-                    data: data.map(item => ({ 
-                        x: item.timestamp, 
-                        y: item.value === null ? null : parseFloat(item.value) 
-                    }))
-                });
+                const mainData = data.map(item => ({ 
+                    x: item.timestamp, 
+                    y: item.value === null ? null : parseFloat(item.value) 
+                }));
+                
+                if (isFlow) {
+                    // Create separate series for positive and negative values with smooth transitions
+                    const positiveData = [];
+                    const negativeData = [];
+                    
+                    for (let i = 0; i < mainData.length; i++) {
+                        const curr = mainData[i];
+                        const next = i < mainData.length - 1 ? mainData[i + 1] : null;
+                        
+                        if (curr.y !== null) {
+                            if (curr.y >= 0) {
+                                positiveData.push(curr);
+                                // Check for transition to negative
+                                if (next && next.y !== null && next.y < 0) {
+                                    // Interpolate zero crossing point
+                                    const ratio = curr.y / (curr.y - next.y);
+                                    const currTime = new Date(curr.x).getTime();
+                                    const nextTime = new Date(next.x).getTime();
+                                    const zeroTime = currTime + (nextTime - currTime) * ratio;
+                                    const zeroPoint = { x: zeroTime, y: 0 };
+                                    positiveData.push(zeroPoint);
+                                    negativeData.push(zeroPoint);
+                                }
+                            } else {
+                                negativeData.push(curr);
+                                // Check for transition to positive
+                                if (next && next.y !== null && next.y >= 0) {
+                                    // Interpolate zero crossing point
+                                    const ratio = -curr.y / (next.y - curr.y);
+                                    const currTime = new Date(curr.x).getTime();
+                                    const nextTime = new Date(next.x).getTime();
+                                    const zeroTime = currTime + (nextTime - currTime) * ratio;
+                                    const zeroPoint = { x: zeroTime, y: 0 };
+                                    negativeData.push(zeroPoint);
+                                    positiveData.push(zeroPoint);
+                                }
+                            }
+                        }
+                    }
+                    
+                    series.push({
+                        name: this.paramMeta[p]?.label || p,
+                        data: positiveData
+                    });
+                    series.push({
+                        name: `${this.paramMeta[p]?.label || p} (Minus)`,
+                        data: negativeData,
+                        color: '#dc3545'  // Red color for negative flow
+                    });
+                } else {
+                    series.push({
+                        name: this.paramMeta[p]?.label || p,
+                        data: mainData
+                    });
+                }
             } else {
-                // Hourly aggregated data
-                let hourlyData = Array.from({ length: hourCount }, () => 0);
+                // Hourly aggregated data — use null for missing hours so they aren't plotted
+                let hourlyData = Array.from({ length: hourCount }, () => null);
                 if (Array.isArray(data)) {
                     data.forEach(row => {
                         const h = Number(row.hour);
@@ -757,12 +811,57 @@ class UniversalDashboard {
                         }
                     });
                 }
-                series.push({
-                    name: this.paramMeta[p]?.label || p,
-                    data: hourlyData
-                });
+                
+                if (isFlow) {
+                    // Create separate series for positive and negative values with smooth transitions
+                    const positiveData = [];
+                    const negativeData = [];
+                    
+                    for (let i = 0; i < hourlyData.length; i++) {
+                        const curr = hourlyData[i];
+                        const next = i < hourlyData.length - 1 ? hourlyData[i + 1] : null;
+                        
+                        if (curr !== null) {
+                            if (curr >= 0) {
+                                positiveData[i] = curr;
+                                // Check for transition to negative
+                                if (next !== null && next < 0) {
+                                    positiveData[i] = curr;
+                                    negativeData[i] = null;
+                                } else {
+                                    positiveData[i] = curr;
+                                    negativeData[i] = null;
+                                }
+                            } else {
+                                negativeData[i] = curr;
+                                positiveData[i] = null;
+                            }
+                        } else {
+                            positiveData[i] = null;
+                            negativeData[i] = null;
+                        }
+                    }
+                    
+                    series.push({
+                        name: this.paramMeta[p]?.label || p,
+                        data: positiveData
+                    });
+                    series.push({
+                        name: `${this.paramMeta[p]?.label || p} (Minus)`,
+                        data: negativeData,
+                        color: '#dc3545'  // Red color for negative flow
+                    });
+                } else {
+                    series.push({
+                        name: this.paramMeta[p]?.label || p,
+                        data: hourlyData
+                    });
+                }
             }
         });
+
+        // Check if 'flow' parameter is included
+        const hasFlow = paramKeys.some(p => p === 'flow');
 
         // Build chart options
         let options = {
@@ -797,8 +896,8 @@ class UniversalDashboard {
                     tooltip: { enabled: false } 
                 },
             yaxis: {
-                min: 0,
-                labels: { formatter: val => val ? val.toFixed(2) : val }, 
+                min: hasFlow ? undefined : 0,  // Allow negative values for flow parameter
+                labels: { formatter: val => (val === null || val === undefined) ? '' : Number(val).toFixed(2) }, 
                 title: { 
                     text: this.paramMeta[paramKeys[0]]?.unit || '' 
                 }
@@ -809,16 +908,32 @@ class UniversalDashboard {
             },
             markers: { 
                 size: 0, 
-                hover: { size: 6 } 
+                hover: { size: 6 }
             },
             tooltip: {
                 theme: 'light',
-                y: { formatter: val => val ? val.toFixed(2) : 'N/A' }
+                y: { formatter: val => (val === null || val === undefined) ? 'N/A' : Number(val).toFixed(2) }
             },
             legend: { 
                 position: 'bottom', 
                 horizontalAlign: 'left' 
-            }
+            },
+            annotations: hasFlow ? {
+                yaxis: [{
+                    y: 0,
+                    strokeDashArray: 2,
+                    borderColor: '#999',
+                    label: {
+                        borderColor: '#999',
+                        style: {
+                            color: '#fff',
+                            background: '#999',
+                            fontSize: '10px'
+                        },
+                        text: 'Zero line'
+                    }
+                }]
+            } : undefined
         };
 
         // Apply custom chart modifications hook

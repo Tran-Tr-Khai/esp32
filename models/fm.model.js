@@ -1,6 +1,7 @@
 import { getConnection2 } from "../db.js";
 
 const HISTORY_TABLE = 'fm_status_history_test'; 
+const REALTIME_TABLE = 'fm_status_realtime_test';
 const CONFIG_TABLE = 'fm_config';
 
 export async function getLocations() {
@@ -70,10 +71,14 @@ export async function getHistoryData(location, deviceIdOrList, param, fromDate, 
         // Helper to safely quote identifiers for IN-list (simple sanitization)
         const quote = (s) => s.replace(/'/g, "''");
 
+        // Use realtime table for 'flow' parameter (5-second interval data)
+        // Use standard history table for other parameters (15-minute interval data)
+        const dataTable = (param === 'flow') ? REALTIME_TABLE : HISTORY_TABLE;
+
         // Prepare FROM clause: join config table only when filtering by location
         const fromClause = location
-            ? `FROM ${HISTORY_TABLE} h INNER JOIN ${CONFIG_TABLE} c ON c.fm_id = h.fm_id`
-            : `FROM ${HISTORY_TABLE} h`;
+            ? `FROM ${dataTable} h INNER JOIN ${CONFIG_TABLE} c ON c.fm_id = h.fm_id`
+            : `FROM ${dataTable} h`;
 
         if (granularity === 'raw') {
             // Return raw timestamped data
@@ -102,7 +107,7 @@ export async function getHistoryData(location, deviceIdOrList, param, fromDate, 
                         SELECT hour, SUM(delta) as value FROM (
                             SELECT DATEPART(HOUR, h.timestamp) as hour,
                                    (MAX(CAST(h.[${param}] AS FLOAT)) - MIN(CAST(h.[${param}] AS FLOAT))) as delta
-                            FROM ${HISTORY_TABLE} h
+                            FROM ${dataTable} h
                             WHERE h.timestamp >= @fromDate
                               AND h.timestamp < DATEADD(DAY, 1, @toDate)
                               AND h.fm_id IN (${inList})
