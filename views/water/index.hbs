@@ -48,12 +48,7 @@
                         <option value="">-- Loading... --</option>
                     </select>
                 </div>
-                <div class="control-group">
-                    <label class="fw-bold small text-muted mb-1">Device</label>
-                    <select id="fm-id" class="form-select" style="min-width:150px;">
-                        <option value="">Select location first</option>
-                    </select>
-                </div>
+                <!-- Device selector removed: water uses location as identifier -->
                 <div class="control-group">
                     <label class="fw-bold small text-muted mb-1">Param</label>
                     <div class="dropdown" style="min-width: 200px; position: relative;">
@@ -106,14 +101,13 @@ document.addEventListener('DOMContentLoaded', () => {
             api: {
                 locations: '/water/api/fm_location',
                 params: '/water/api/params',
-                history: '/water/api/history',
-                devices: '/water/api/devices'
+                history: '/water/api/history'
             },
             
             // Water DOM Selectors (reusing pm- prefixed IDs)
             selectors: {
                 locationSelect: 'fm-loc',
-                deviceSelect: 'fm-id',
+                // deviceSelect: 'fm-id',
                 fromInput: 'fm-from',
                 toInput: 'fm-to',
                 exceptInput: 'fm-except',
@@ -126,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Water Query Parameter Keys
             queryParams: {
                 location: 'location',
-                id: 'id',
+                // id: 'id',
                 param: 'param',
                 from: 'from',
                 to: 'to',
@@ -136,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Water Defaults (customize these)
             defaults: {
                 location: 'Workshop 2',                      // Default location
-                id: 'WT0002',                               // Default device
+                //id: 'WT0002',                               // Default device
                 param: 'flow'                               // Default parameter
             },
             
@@ -144,8 +138,8 @@ document.addEventListener('DOMContentLoaded', () => {
             hooks: {
                 // Determine if device selection is required
                 isDeviceRequired: (loc) => {
-                    // Return false if location doesn't need device selection
-                    return loc && loc !== 'Total';
+                    // Water charts operate on location only — no device selection required
+                    return false;
                 },
                 
                 // Determine granularity based on selected parameters

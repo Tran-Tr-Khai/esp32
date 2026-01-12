@@ -52,63 +52,117 @@ export async function getAvailableParams(location = null) {
     ]
 }
 
-export async function getHistoryData(location, deviceId, param, fromDate, toDate, granularity = 'hourly') {
+export async function getHistoryData(location, deviceIdOrList, param, fromDate, toDate, granularity = 'hourly') {
     try {
         const pool = await getConnection2();
         let query;
-        
+
+        // Normalize deviceIdOrList to array of ids (if provided)
+        let deviceIds = null;
+        if (deviceIdOrList) {
+            if (Array.isArray(deviceIdOrList)) deviceIds = deviceIdOrList;
+            else if (typeof deviceIdOrList === 'string') {
+                // Accept comma-separated list
+                deviceIds = deviceIdOrList.split(',').map(s => s.trim()).filter(Boolean);
+            }
+        }
+
+        // Helper to safely quote identifiers for IN-list (simple sanitization)
+        const quote = (s) => s.replace(/'/g, "''");
+
+        // Prepare FROM clause: join config table only when filtering by location
+        const fromClause = location
+            ? `FROM ${HISTORY_TABLE} h INNER JOIN ${CONFIG_TABLE} c ON c.fm_id = h.fm_id`
+            : `FROM ${HISTORY_TABLE} h`;
+
         if (granularity === 'raw') {
             // Return raw timestamped data
             query = `
                 SELECT 
-                    timestamp,
-                    CAST([${param}] AS FLOAT) as value
-                FROM ${HISTORY_TABLE}
-                WHERE timestamp >= @fromDate 
-                    AND timestamp < DATEADD(DAY, 1, @toDate)
+                    h.timestamp,
+                    CAST(h.[${param}] AS FLOAT) as value
+                ${fromClause}
+                WHERE h.timestamp >= @fromDate 
+                    AND h.timestamp < DATEADD(DAY, 1, @toDate)
             `;
+
+            if (location) query += ` AND c.fm_location = @location`;
+            if (deviceIds && deviceIds.length > 0) {
+                const inList = deviceIds.map(d => `'${quote(d)}'`).join(',');
+                query += ` AND h.fm_id IN (${inList})`;
+            }
+            query += ` ORDER BY h.timestamp`;
         } else {
             // Return hourly aggregated data
-            // For 'total': use MAX - MIN (accumulation)
-            // For 'flow': use AVG (rate)
-            const aggregation = param === 'total' 
-                ? `(MAX(CAST([${param}] AS FLOAT)) - MIN(CAST([${param}] AS FLOAT)))`
-                : `AVG(CAST([${param}] AS FLOAT))`;
-            
-            query = `
-                SELECT 
-                    DATEPART(HOUR, timestamp) as hour,
-                    ${aggregation} as value
-                FROM ${HISTORY_TABLE}
-                WHERE timestamp >= @fromDate 
-                    AND timestamp < DATEADD(DAY, 1, @toDate)
-            `;
+            if (param === 'total') {
+                if (deviceIds && deviceIds.length > 1) {
+                    // Compute per-device hourly delta then sum across devices
+                    const inList = deviceIds.map(d => `'${quote(d)}'`).join(',');
+                    query = `
+                        SELECT hour, SUM(delta) as value FROM (
+                            SELECT DATEPART(HOUR, h.timestamp) as hour,
+                                   (MAX(CAST(h.[${param}] AS FLOAT)) - MIN(CAST(h.[${param}] AS FLOAT))) as delta
+                            FROM ${HISTORY_TABLE} h
+                            WHERE h.timestamp >= @fromDate
+                              AND h.timestamp < DATEADD(DAY, 1, @toDate)
+                              AND h.fm_id IN (${inList})
+                            GROUP BY DATEPART(HOUR, h.timestamp), h.fm_id
+                        ) X
+                        GROUP BY hour
+                        ORDER BY hour
+                    `;
+                } else if (deviceIds && deviceIds.length === 1) {
+                    query = `
+                        SELECT DATEPART(HOUR, h.timestamp) as hour,
+                               (MAX(CAST(h.[${param}] AS FLOAT)) - MIN(CAST(h.[${param}] AS FLOAT))) as value
+                        FROM ${HISTORY_TABLE} h
+                        WHERE h.timestamp >= @fromDate
+                          AND h.timestamp < DATEADD(DAY, 1, @toDate)
+                          AND h.fm_id = @deviceId
+                        GROUP BY DATEPART(HOUR, h.timestamp)
+                        ORDER BY hour
+                    `;
+                } else {
+                    // Aggregate across location (or all devices if location not provided)
+                    query = `
+                        SELECT DATEPART(HOUR, h.timestamp) as hour,
+                               (MAX(CAST(h.[${param}] AS FLOAT)) - MIN(CAST(h.[${param}] AS FLOAT))) as value
+                        ${fromClause}
+                        WHERE h.timestamp >= @fromDate
+                          AND h.timestamp < DATEADD(DAY, 1, @toDate)
+                    `;
+                    if (location) query += ` AND c.fm_location = @location`;
+                    query += ` GROUP BY DATEPART(HOUR, h.timestamp) ORDER BY hour`;
+                }
+            } else {
+                // flow and other params: average across matching rows
+                query = `
+                    SELECT DATEPART(HOUR, h.timestamp) as hour,
+                           AVG(CAST(h.[${param}] AS FLOAT)) as value
+                    ${fromClause}
+                    WHERE h.timestamp >= @fromDate
+                      AND h.timestamp < DATEADD(DAY, 1, @toDate)
+                `;
+
+                if (deviceIds && deviceIds.length > 0) {
+                    const inList = deviceIds.map(d => `'${quote(d)}'`).join(',');
+                    query += ` AND h.fm_id IN (${inList})`;
+                } else if (location) {
+                    query += ` AND c.fm_location = @location`;
+                }
+
+                query += ` GROUP BY DATEPART(HOUR, h.timestamp) ORDER BY hour`;
+            }
         }
-        
-        if (location) {
-            query += ` AND fm_location = @location`;
-        }
-        if (deviceId) {
-            query += ` AND fm_id = @deviceId`;
-        }
-        
-        if (granularity === 'hourly') {
-            query += `
-                GROUP BY DATEPART(HOUR, timestamp)
-                ORDER BY hour
-            `;
-        } else {
-            query += ` ORDER BY timestamp`;
-        }
-        
+
         const req = pool.request();
         req.input('fromDate', fromDate);
         req.input('toDate', toDate);
         if (location) req.input('location', location);
-        if (deviceId) req.input('deviceId', deviceId);
-        
+        if (deviceIds && deviceIds.length === 1) req.input('deviceId', deviceIds[0]);
+
         const result = await req.query(query);
-        
+
         if (granularity === 'raw') {
             return {
                 series: result.recordset.map(row => ({

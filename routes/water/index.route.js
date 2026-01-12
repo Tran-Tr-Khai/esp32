@@ -132,16 +132,7 @@ router.get('/api/fm_location', async (req, res) => {
     }
 }); 
 
-router.get('/api/devices', async (req, res) => {
-    try {
-        const location = req.query.location || null; 
-        const list = await getDevices(location);
-        res.json({ devices: list }); 
-    } catch (err) {
-        console.error('error details:', err); 
-        res.status(500).json({error: 'Failed to fetch Devices'});
-    }
-}); 
+
 
 router.get('/api/params', async(req, res) => {
     try {
@@ -156,13 +147,33 @@ router.get('/api/params', async(req, res) => {
 
 router.get('/api/history', async (req, res) => {
     try {
-        const { location, id, param, from, to, granularity } = req.query;
-        
+        const { location, id, devices, device, param, from, to, granularity } = req.query;
+
         if (!param || !from || !to) {
             return res.status(400).json({ error: 'Missing required parameters' });
         }
-        
-        const result = await getHistoryData(location, id, param, from, to, granularity);
+
+        // Accept device selection via `devices` (CSV or array), `id`, or `device`.
+        let deviceSelector = devices || id || device || null;
+
+        // If no device selector provided, prefer devices whose id starts with 'WT' for water pages
+        if (!deviceSelector && location) {
+            try {
+                const list = await getDevices(location);
+                const wtList = (list || []).filter(d => typeof d === 'string' ? d.toUpperCase().startsWith('WT') : (d.id || '').toUpperCase().startsWith('WT'));
+                if (wtList.length > 0) {
+                    // pass as CSV
+                    deviceSelector = wtList.join(',');
+                } else if (list && list.length > 0) {
+                    // fallback to all devices for location
+                    deviceSelector = (list.map(d => typeof d === 'string' ? d : (d.id || d))).join(',');
+                }
+            } catch (e) {
+                console.error('Failed to auto-select WT devices:', e);
+            }
+        }
+
+        const result = await getHistoryData(location, deviceSelector, param, from, to, granularity);
         res.json(result);
     } catch (err) {
         console.error('Error fetching history:', err);
