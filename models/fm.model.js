@@ -1,7 +1,7 @@
 import { getConnection2 } from "../db.js";
 
-const HISTORY_TABLE = 'fm_status_history_test'; 
-const REALTIME_TABLE = 'fm_status_realtime_test';
+const HISTORY_TABLE = 'fm_status_history'; 
+const REALTIME_TABLE = 'fm_status_realtime';
 const CONFIG_TABLE = 'fm_config';
 
 export async function getLocations() {

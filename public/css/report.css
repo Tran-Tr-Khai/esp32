@@ -422,6 +422,125 @@
     margin: 20px 0;
 }
 
+/* Overview Header */
+.overview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 18px 0;
+}
+
+/* Charts Section */
+.charts-section {
+    margin-top: 30px;
+}
+
+.chart-section {
+    margin-bottom: 20px;
+}
+
+.chart-controls {
+    background: white;
+    padding: 12px 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 12px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-end; /* align buttons with select */
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    max-width: 490px; /* keep controls compact instead of stretching full width */
+    margin-left: auto;
+}
+
+.chart-header {
+    margin-bottom: 20px;
+    display: block;
+}
+
+.chart-header .controls-inline {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+/* Compact styles for controls inside the shared controls row */
+.chart-controls .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-right: 8px;
+}
+
+.chart-controls .filter-group label {
+    font-size: 11px;
+    color: #8b949e;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+
+.chart-controls .filter-group select {
+    min-width: 180px;
+    padding: 6px 10px;
+}
+
+.chart-controls .button-group .btn {
+    padding: 7px 12px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.chart-header h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0 0 8px 0;
+}
+
+.chart-subtitle {
+    font-size: 14px;
+    color: #7f8c8d;
+    margin: 0;
+}
+
+/* Button Group */
+.button-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.button-group .btn-primary {
+    background: #ecf0f1;
+    color: #2c3e50;
+}
+
+.button-group .btn-primary:hover {
+    background: #bdc3c7;
+}
+
+.button-group .btn-primary.active {
+    background: #3498db;
+    color: white;
+}
+
+/* Ensure monthly button background shows when active as well */
+.btn-primary.active {
+    background: #3498db !important;
+    color: white !important;
+}
+
+/* Form Control */
+.form-control {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    min-width: 150px;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .location-cards-grid {
@@ -441,5 +560,16 @@
     .filter-group input,
     .filter-group select {
         width: 100%;
+    }
+
+    .chart-controls > div {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .overview-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
     }
 }

@@ -1,0 +1,98 @@
+<link rel="stylesheet" href="/css/report.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="report-dashboard">
+    <!-- Header with Navigation -->
+    <div class="report-header">
+        <div class="nav-tabs">
+            <a href="/water" class="nav-tab">
+                <i class="fas fa-tachometer-alt"></i> Operational Monitoring
+            </a>
+            <a href="/water/report" class="nav-tab active">
+                <i class="fas fa-file-alt"></i> Report & Analytics
+            </a>
+        </div>
+    </div>
+
+    <!-- Overview Header -->
+    <div class="overview-header">
+        <div>
+            <h2 class="section-title">Monthly Water Consumption by Location</h2>
+        </div>
+        <div>
+            <button id="refresh-all-cards" class="btn-refresh-all">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Location Cards Section -->
+    <div class="overview-section">
+        <div id="location-cards-grid" class="location-cards-grid">
+            <div class="loading-spinner">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>Loading location data...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section">
+        <!-- Shared controls (filter + view buttons) so Monthly and Daily use same filter -->
+        <div class="chart-controls shared-controls">
+            <div class="filter-group">
+                <label for="filter-location">Location Filter:</label>
+                <select id="filter-location" class="form-control">
+                    <option value="all">All Locations</option>
+                </select>
+            </div>
+            <div class="button-group">
+                <button id="btn-daily-view" class="btn btn-primary active">
+                    <i class="fas fa-calendar-day"></i> Daily View
+                </button>
+                <button id="btn-monthly-view" class="btn btn-primary">
+                    <i class="fas fa-calendar-alt"></i> Monthly View
+                </button>
+            </div>
+        </div>
+
+        <!-- Daily Chart -->
+        <div id="daily-chart-section" class="chart-section">
+            <div class="kpi-chart-card card">
+                <div class="chart-header">
+                    <h3>Daily Water Volume</h3>
+                    <p class="chart-subtitle">Current month volume breakdown by location</p>
+                </div>
+                <div class="chart-body">
+                    <div id="daily-volume-chart" class="chart-container">
+                        <div class="loading-spinner">
+                            <i class="fas fa-spinner fa-spin fa-2x"></i>
+                            <p>Loading chart...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Chart -->
+        <div id="monthly-chart-section" class="chart-section" style="display: none;">
+            <div class="kpi-chart-card card">
+                <div class="chart-header">
+                    <h3>Monthly Water Volume</h3>
+                    <p class="chart-subtitle">Current year volume breakdown by location</p>
+                </div>
+                <div class="chart-body">
+                    <div id="monthly-volume-chart" class="chart-container">
+                        <div class="loading-spinner">
+                            <i class="fas fa-spinner fa-spin fa-2x"></i>
+                            <p>Loading chart...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-2.18.0.min.js"></script>
+<script src="/js/fm_report.js"></script>

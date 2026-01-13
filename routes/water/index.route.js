@@ -4,6 +4,12 @@ import axios from 'axios';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { getLocations, getDevices, getAvailableParams, getHistoryData } from '../../models/fm.model.js';
+import { 
+    getAllLocationsSummary, 
+    getDailyVolumeByLocation, 
+    getMonthlyVolumeByLocation,
+    getLocations as getReportLocations
+} from '../../models/fm_report.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 
 dotenv.config();
@@ -101,7 +107,12 @@ router.use((req, res, next) => {
 });
 
 router.get('/', authenticate, (req, res) => {
-    try {
+   
+
+// Water Report & Data page
+router.get('/report', authenticate, (req, res) => {
+    res.render('water/fm_report');
+}); try {
         res.render('water/index.hbs');
     } catch (e) {
         console.error('Render water view error', e);
@@ -175,6 +186,61 @@ router.get('/api/history', async (req, res) => {
 
         const result = await getHistoryData(location, deviceSelector, param, from, to, granularity);
         res.json(result);
+
+// API: Report - Get all locations summary
+router.get('/api/report/all_locations_summary', async (req, res) => {
+    try {
+        const summary = await getAllLocationsSummary();
+        res.json({ locations: summary });
+    } catch (err) {
+        console.error('[Report] all_locations_summary error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: Report - Get locations list for filter
+router.get('/api/report/locations', async (req, res) => {
+    try {
+        const locations = await getReportLocations();
+        res.json({ locations });
+    } catch (err) {
+        console.error('[Report] locations error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: Report - Get daily volume by location
+router.get('/api/report/daily_volume', async (req, res) => {
+    try {
+        const locations = req.query.locations ? req.query.locations.split(',') : [];
+        const fromDate = req.query.from;
+        const toDate = req.query.to;
+        
+        if (!fromDate || !toDate) {
+            return res.status(400).json({ error: 'from and to dates are required' });
+        }
+
+        const data = await getDailyVolumeByLocation(locations, fromDate, toDate);
+        res.json({ data });
+    } catch (err) {
+        console.error('[Report] daily_volume error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// API: Report - Get monthly volume by location
+router.get('/api/report/monthly_volume', async (req, res) => {
+    try {
+        const locations = req.query.locations ? req.query.locations.split(',') : [];
+        const year = parseInt(req.query.year) || new Date().getFullYear();
+
+        const data = await getMonthlyVolumeByLocation(locations, year);
+        res.json({ data });
+    } catch (err) {
+        console.error('[Report] monthly_volume error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
     } catch (err) {
         console.error('Error fetching history:', err);
         res.status(500).json({ error: 'Failed to fetch history data' });
