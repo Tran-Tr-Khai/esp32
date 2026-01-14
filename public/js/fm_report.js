@@ -1,130 +1,329 @@
-// Water Report & Data - Frontend Controller
+/**
+ * Water Report & Data - Frontend Controller (Refactored)
+ * Performance optimized with parallel API calls and ApexCharts
+ */
 (function() {
     'use strict';
 
-    // State
-    let currentLocations = [];
-    let allLocations = [];
-    let dailyChart = null;
-    let monthlyChart = null;
-    let colorMapGlobal = null; // shared color map to keep card/chart colors consistent
+    // ==================== CONFIGURATION ====================
+    const CONFIG = {
+        api: {
+            locationsSummary: '/water/api/report/all_locations_summary',
+            locations: '/water/api/report/locations',
+            dailyVolume: '/water/api/report/daily_volume',
+            monthlyVolume: '/water/api/report/monthly_volume'
+        },
+        colors: {
+            palette: [
+                '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
+                '#1abc9c', '#34495e', '#e67e22', '#16a085', '#c0392b'
+            ]
+        },
+        chart: {
+            height: 380,
+            fontFamily: 'Nunito, sans-serif'
+        }
+    };
 
-    // Initialize on page load
+    // ==================== STATE MANAGEMENT ====================
+    const state = {
+        filters: {
+            locations: ['all'],
+            viewMode: 'daily' // 'daily' or 'monthly'
+        },
+        data: {
+            allLocations: [],
+            colorMap: null
+        },
+        charts: {
+            daily: null,
+            monthly: null
+        },
+        loading: {
+            cards: false,
+            charts: false
+        }
+    };
+
+    // ==================== INITIALIZATION ====================
     document.addEventListener('DOMContentLoaded', async function() {
-        await loadLocationCards();
-        await loadLocationFilter();
+        console.log('[Water Report] Initializing dashboard...');
+        
         setupEventListeners();
         
-        // Load initial charts with current month
-        const today = new Date();
-        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-        loadDailyChart(formatDate(firstDay), formatDate(today));
-        loadMonthlyChart(today.getFullYear());
+        // Load all initial data in parallel
+        await Promise.all([
+            loadLocationCards(),
+            loadLocationFilter()
+        ]);
+        
+        // Load initial charts
+        await loadCharts();
+        
+        console.log('[Water Report] Dashboard ready');
     });
 
-    /**
-     * Setup event listeners
-     */
+    // ==================== EVENT LISTENERS ====================
     function setupEventListeners() {
         // Refresh cards button
         const refreshBtn = document.getElementById('refresh-all-cards');
         if (refreshBtn) {
-            refreshBtn.addEventListener('click', () => {
-                loadLocationCards();
-            });
+            refreshBtn.addEventListener('click', handleRefreshCards);
         }
 
-        // Location filter change
+        // Location filter change - handle both daily and monthly selects
         const locationFilter = document.getElementById('filter-location');
+        const locationFilterMonthly = document.getElementById('filter-location-monthly');
+        
         if (locationFilter) {
-            locationFilter.addEventListener('change', (e) => {
-                const selectedValue = e.target.value;
-                if (selectedValue === 'all') {
-                    currentLocations = ['all'];
-                } else if (selectedValue) {
-                    // For single selection, create array with that location
-                    currentLocations = [selectedValue];
-                } else {
-                    currentLocations = [];
-                }
-                updateCharts();
-            });
+            locationFilter.addEventListener('change', handleLocationChange);
+        }
+        if (locationFilterMonthly) {
+            locationFilterMonthly.addEventListener('change', handleLocationChange);
         }
 
-        // Time period buttons
+        // Time period buttons - daily section
         const dailyBtn = document.getElementById('btn-daily-view');
         const monthlyBtn = document.getElementById('btn-monthly-view');
         
         if (dailyBtn) {
-            dailyBtn.addEventListener('click', () => {
-                document.getElementById('daily-chart-section').style.display = 'block';
-                document.getElementById('monthly-chart-section').style.display = 'none';
-                dailyBtn.classList.add('active');
-                monthlyBtn.classList.remove('active');
-                updateCharts();
-            });
+            dailyBtn.addEventListener('click', () => handleViewModeChange('daily'));
         }
-
         if (monthlyBtn) {
-            monthlyBtn.addEventListener('click', () => {
-                document.getElementById('daily-chart-section').style.display = 'none';
-                document.getElementById('monthly-chart-section').style.display = 'block';
-                monthlyBtn.classList.add('active');
-                dailyBtn.classList.remove('active');
-                updateCharts();
-            });
+            monthlyBtn.addEventListener('click', () => handleViewModeChange('monthly'));
+        }
+
+        // Time period buttons - monthly section
+        const dailyBtnMonthly = document.getElementById('btn-daily-view-monthly');
+        const monthlyBtnMonthly = document.getElementById('btn-monthly-view-monthly');
+        
+        if (dailyBtnMonthly) {
+            dailyBtnMonthly.addEventListener('click', () => handleViewModeChange('daily'));
+        }
+        if (monthlyBtnMonthly) {
+            monthlyBtnMonthly.addEventListener('click', () => handleViewModeChange('monthly'));
         }
     }
 
-    /**
-     * Update both charts based on current filter
-     */
-    function updateCharts() {
-        const today = new Date();
-        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-        loadDailyChart(formatDate(firstDay), formatDate(today));
-        loadMonthlyChart(today.getFullYear());
+    // ==================== EVENT HANDLERS ====================
+    async function handleRefreshCards() {
+        await loadLocationCards();
     }
 
+    async function handleLocationChange(e) {
+        const selectedValue = e.target.value;
+        
+        if (selectedValue === 'all') {
+            state.filters.locations = ['all'];
+        } else if (selectedValue) {
+            state.filters.locations = [selectedValue];
+        } else {
+            state.filters.locations = [];
+        }
+        
+        // Sync both dropdowns
+        const selectDaily = document.getElementById('filter-location');
+        const selectMonthly = document.getElementById('filter-location-monthly');
+        
+        if (selectDaily && selectDaily.value !== selectedValue) {
+            selectDaily.value = selectedValue;
+        }
+        if (selectMonthly && selectMonthly.value !== selectedValue) {
+            selectMonthly.value = selectedValue;
+        }
+        
+        await loadCharts();
+    }
+
+    async function handleViewModeChange(mode) {
+        state.filters.viewMode = mode;
+        
+        // Toggle UI
+        const dailySection = document.getElementById('daily-chart-section');
+        const monthlySection = document.getElementById('monthly-chart-section');
+        
+        // Update buttons in both sections
+        const dailyBtn = document.getElementById('btn-daily-view');
+        const monthlyBtn = document.getElementById('btn-monthly-view');
+        const dailyBtnMonthly = document.getElementById('btn-daily-view-monthly');
+        const monthlyBtnMonthly = document.getElementById('btn-monthly-view-monthly');
+        
+        if (mode === 'daily') {
+            dailySection.style.display = 'block';
+            monthlySection.style.display = 'none';
+            
+            if (dailyBtn) dailyBtn.classList.add('active');
+            if (monthlyBtn) monthlyBtn.classList.remove('active');
+            if (dailyBtnMonthly) dailyBtnMonthly.classList.add('active');
+            if (monthlyBtnMonthly) monthlyBtnMonthly.classList.remove('active');
+        } else {
+            dailySection.style.display = 'none';
+            monthlySection.style.display = 'block';
+            
+            if (monthlyBtn) monthlyBtn.classList.add('active');
+            if (dailyBtn) dailyBtn.classList.remove('active');
+            if (monthlyBtnMonthly) monthlyBtnMonthly.classList.add('active');
+            if (dailyBtnMonthly) dailyBtnMonthly.classList.remove('active');
+        }
+        
+        await loadCharts();
+    }
+
+    // ==================== DATA FETCHING ====================
     /**
      * Load location cards with monthly summary
      */
     async function loadLocationCards() {
         const container = document.getElementById('location-cards-grid');
+        if (!container) return;
         
         try {
-            container.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Loading...</p></div>';
+            state.loading.cards = true;
+            showLoadingState(container, 'Loading location data...');
             
             console.log('[Water Report] Fetching location summary...');
-            const response = await fetch('/water/api/report/all_locations_summary');
+            const response = await fetch(CONFIG.api.locationsSummary);
             
             if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
             
             const data = await response.json();
             console.log('[Water Report] Location summary received:', data);
 
             if (data.locations && data.locations.length > 0) {
-                console.log('[Water Report] Rendering', data.locations.length, 'location cards');
-                // Generate color map for all locations
-                const colorMap = generateLocationColorMap(data.locations);
-                colorMapGlobal = colorMap;
-
-                container.innerHTML = '';
-                data.locations.forEach(loc => {
-                    const color = colorMap[loc.location] || '#3498db';
-                    const card = createLocationCard(loc, color);
-                    container.appendChild(card);
-                });
+                // Generate color map for consistency
+                state.data.colorMap = generateLocationColorMap(data.locations);
+                
+                // Render cards
+                renderLocationCards(container, data.locations);
+                
+                console.log('[Water Report] Rendered', data.locations.length, 'location cards');
             } else {
-                console.warn('[Water Report] No location data in response');
-                container.innerHTML = '<div class="no-data">No location data available</div>';
+                showNoDataState(container, 'No location data available');
             }
         } catch (err) {
             console.error('[Water Report] Error loading location cards:', err);
-            container.innerHTML = '<div class="error-message">Failed to load location data: ' + err.message + '</div>';
+            showErrorState(container, 'Failed to load location data: ' + err.message);
+        } finally {
+            state.loading.cards = false;
         }
+    }
+
+    /**
+     * Load location filter dropdown
+     */
+    async function loadLocationFilter() {
+        try {
+            console.log('[Water Report] Fetching locations for filter...');
+            const response = await fetch(CONFIG.api.locations);
+            const data = await response.json();
+            console.log('[Water Report] Locations received:', data);
+            
+            // Update both daily and monthly selects
+            const selectDaily = document.getElementById('filter-location');
+            const selectMonthly = document.getElementById('filter-location-monthly');
+            
+            if (data.locations) {
+                state.data.allLocations = data.locations;
+                
+                // Render options for both selects
+                if (selectDaily) {
+                    renderLocationFilter(selectDaily, data.locations);
+                }
+                if (selectMonthly) {
+                    renderLocationFilter(selectMonthly, data.locations);
+                }
+                
+                console.log('[Water Report] Filter initialized with', data.locations.length, 'locations');
+            }
+        } catch (err) {
+            console.error('[Water Report] Error loading location filter:', err);
+        }
+    }
+
+    /**
+     * Load both charts in parallel
+     */
+    async function loadCharts() {
+        const today = new Date();
+        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        const year = today.getFullYear();
+        
+        state.loading.charts = true;
+        
+        // Load ApexCharts library if needed
+        if (typeof ApexCharts === 'undefined') {
+            await loadScript('https://cdn.jsdelivr.net/npm/apexcharts');
+        }
+        
+        try {
+            // Fetch both datasets in parallel
+            const [dailyData, monthlyData] = await Promise.all([
+                fetchDailyVolume(formatDate(firstDay), formatDate(today)),
+                fetchMonthlyVolume(year)
+            ]);
+            
+            // Render charts (only update the visible one)
+            if (state.filters.viewMode === 'daily') {
+                renderDailyChart(dailyData);
+            } else {
+                renderMonthlyChart(monthlyData);
+            }
+            
+        } catch (err) {
+            console.error('[Water Report] Error loading charts:', err);
+        } finally {
+            state.loading.charts = false;
+        }
+    }
+
+    /**
+     * Fetch daily volume data
+     */
+    async function fetchDailyVolume(fromDate, toDate) {
+        const locationsParam = state.filters.locations.includes('all') || state.filters.locations.length === 0 
+            ? 'all' 
+            : state.filters.locations.join(',');
+        
+        console.log('[Water Report] Fetching daily volume:', { fromDate, toDate, locationsParam });
+        
+        const response = await fetch(
+            `${CONFIG.api.dailyVolume}?from=${fromDate}&to=${toDate}&locations=${locationsParam}`
+        );
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('[Water Report] Daily volume data received:', result);
+        
+        return result.data || [];
+    }
+
+    /**
+     * Fetch monthly volume data
+     */
+    async function fetchMonthlyVolume(year) {
+        const locationsParam = state.filters.locations.includes('all') || state.filters.locations.length === 0 
+            ? 'all' 
+            : state.filters.locations.join(',');
+        
+        console.log('[Water Report] Fetching monthly volume:', { year, locationsParam });
+        
+        const response = await fetch(
+            `${CONFIG.api.monthlyVolume}?year=${year}&locations=${locationsParam}`
+        );
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('[Water Report] Monthly volume data received:', result);
+        
+        return result.data || [];
     }
 
     /**
@@ -161,264 +360,345 @@
         return card;
     }
 
+    // ==================== RENDERING ====================
     /**
-     * Load location filter dropdown
+     * Render location cards efficiently
      */
-    async function loadLocationFilter() {
-        try {
-            console.log('[Water Report] Fetching locations for filter...');
-            const response = await fetch('/water/api/report/locations');
-            const data = await response.json();
-            console.log('[Water Report] Locations received:', data);
-            
-            const select = document.getElementById('filter-location');
-            if (select && data.locations) {
-                allLocations = data.locations;
-                
-                // Clear and add options
-                select.innerHTML = '<option value="all">All Locations</option>';
-                data.locations.forEach(loc => {
-                    const option = document.createElement('option');
-                    option.value = loc;
-                    option.textContent = loc;
-                    select.appendChild(option);
-                });
-
-                // Set default to "all"
-                currentLocations = ['all'];
-                console.log('[Water Report] Filter initialized with', data.locations.length, 'locations');
-            }
-        } catch (err) {
-            console.error('[Water Report] Error loading location filter:', err);
-        }
+    function renderLocationCards(container, locations) {
+        const fragment = document.createDocumentFragment();
+        
+        locations.forEach(loc => {
+            const color = state.data.colorMap[loc.location] || '#3498db';
+            const card = createLocationCard(loc, color);
+            fragment.appendChild(card);
+        });
+        
+        container.innerHTML = '';
+        container.appendChild(fragment);
     }
 
     /**
-     * Load daily volume chart
+     * Render location filter options
      */
-    async function loadDailyChart(fromDate, toDate) {
-        try {
-            const locationsParam = currentLocations.includes('all') || currentLocations.length === 0 
-                ? 'all' 
-                : currentLocations.join(',');
-            
-            console.log('[Water Report] Loading daily chart:', { fromDate, toDate, locationsParam });
-            const response = await fetch(`/water/api/report/daily_volume?from=${fromDate}&to=${toDate}&locations=${locationsParam}`);
-            const result = await response.json();
-            console.log('[Water Report] Daily volume data received:', result);
-
-            if (result.data && result.data.length > 0) {
-                renderDailyChart(result.data);
-            } else {
-                console.warn('[Water Report] No daily data for period');
-                const chartDiv = document.getElementById('daily-volume-chart');
-                if (chartDiv) {
-                    chartDiv.innerHTML = '<div class="no-data">No data available for selected period</div>';
-                }
-            }
-        } catch (err) {
-            console.error('[Water Report] Error loading daily chart:', err);
-            const chartDiv = document.getElementById('daily-volume-chart');
-            if (chartDiv) {
-                chartDiv.innerHTML = '<div class="error-message">Failed to load chart: ' + err.message + '</div>';
-            }
-        }
+    function renderLocationFilter(select, locations) {
+        const fragment = document.createDocumentFragment();
+        
+        // Add "All" option
+        const allOption = document.createElement('option');
+        allOption.value = 'all';
+        allOption.textContent = 'All Locations';
+        fragment.appendChild(allOption);
+        
+        // Add location options
+        locations.forEach(loc => {
+            const option = document.createElement('option');
+            option.value = loc;
+            option.textContent = loc;
+            fragment.appendChild(option);
+        });
+        
+        select.innerHTML = '';
+        select.appendChild(fragment);
     }
 
     /**
-     * Load monthly volume chart
-     */
-    async function loadMonthlyChart(year) {
-        try {
-            const locationsParam = currentLocations.includes('all') || currentLocations.length === 0 
-                ? 'all' 
-                : currentLocations.join(',');
-            
-            console.log('[Water Report] Loading monthly chart:', { year, locationsParam });
-            const response = await fetch(`/water/api/report/monthly_volume?year=${year}&locations=${locationsParam}`);
-            const result = await response.json();
-            console.log('[Water Report] Monthly volume data received:', result);
-
-            if (result.data && result.data.length > 0) {
-                renderMonthlyChart(result.data);
-            } else {
-                console.warn('[Water Report] No monthly data for year');
-                const chartDiv = document.getElementById('monthly-volume-chart');
-                if (chartDiv) {
-                    chartDiv.innerHTML = '<div class="no-data">No data available for selected year</div>';
-                }
-            }
-        } catch (err) {
-            console.error('[Water Report] Error loading monthly chart:', err);
-            const chartDiv = document.getElementById('monthly-volume-chart');
-            if (chartDiv) {
-                chartDiv.innerHTML = '<div class="error-message">Failed to load chart: ' + err.message + '</div>';
-            }
-        }
-    }
-
-    /**
-     * Render daily volume bar chart
-     * When "all" is selected, show all locations as separate bars
+     * Render daily volume chart using ApexCharts
      */
     function renderDailyChart(data) {
         const chartDiv = document.getElementById('daily-volume-chart');
         if (!chartDiv) {
-            console.error('[Water Report] Chart div not found');
-            return;
-        }
-        
-        if (!window.Plotly) {
-            console.error('[Water Report] Plotly not loaded');
-            chartDiv.innerHTML = '<div class="error-message">Chart library not loaded</div>';
+            console.error('[Water Report] Daily chart div not found');
             return;
         }
         
         console.log('[Water Report] Rendering daily chart with', data.length, 'records');
 
-        // Clear any loading spinner / previous content and purge previous Plotly plot
-        try {
-            if (window.Plotly && chartDiv.data) {
-                Plotly.purge(chartDiv);
-            }
-        } catch (e) {
-            console.warn('[Water Report] Error purging previous plot (continuing)', e);
+        if (!data || data.length === 0) {
+            showNoDataState(chartDiv, 'No data available for selected period');
+            return;
         }
-        chartDiv.innerHTML = '';
 
-        // Group data by location
+        // Group data by location and collect all unique dates
         const locationMap = {};
+        const allDatesSet = new Set();
+        
         data.forEach(row => {
             if (!locationMap[row.location]) {
                 locationMap[row.location] = { dates: [], volumes: [] };
             }
             locationMap[row.location].dates.push(row.date);
-            // use consume_m3 (delta) returned by backend; keep fallback for older alias
             locationMap[row.location].volumes.push(row.consume_m3 ?? row.total_volume_m3 ?? 0);
+            allDatesSet.add(row.date);
         });
 
-        // Create traces for each location
-        const traces = [];
-        const colorMap = colorMapGlobal || generateLocationColorMap(allLocations.map(loc => ({ location: loc })));
-        
-        Object.keys(locationMap).forEach(location => {
-            traces.push({
-                name: location,
-                x: locationMap[location].dates,
-                y: locationMap[location].volumes,
-                type: 'bar',
-                marker: {
-                    color: colorMap[location] || '#3498db'
-                }
+        // Sort dates chronologically
+        const allDates = Array.from(allDatesSet).sort();
+
+        // Create series for each location aligned with all dates
+        const series = Object.keys(locationMap).map(location => {
+            const locationData = locationMap[location];
+            const dataArray = allDates.map(date => {
+                const idx = locationData.dates.indexOf(date);
+                return idx >= 0 ? locationData.volumes[idx] : 0;
             });
+            
+            return {
+                name: location,
+                data: dataArray
+            };
         });
 
-        const layout = {
-            title: 'Daily Water Volume by Location',
-            xaxis: { title: 'Date', type: 'date', tickformat: '%b %d' }, // show 'Jan 12' (no year)
-            yaxis: { title: 'Volume (m³)' },
-            barmode: currentLocations.includes('all') ? 'group' : 'stack',
-            showlegend: true,
-            legend: { orientation: 'h', y: -0.2 }
+        const options = {
+            series: series,
+            chart: {
+                type: 'bar',
+                height: CONFIG.chart.height,
+                fontFamily: CONFIG.chart.fontFamily,
+                toolbar: {
+                    show: true,
+                    tools: {
+                        download: true,
+                        selection: false,
+                        zoom: false,
+                        zoomin: true,
+                        zoomout: true,
+                        pan: false,
+                        reset: true
+                    }
+                }
+            },
+            plotOptions: {
+                bar: {
+                    horizontal: false,
+                    columnWidth: state.filters.locations.includes('all') ? '70%' : '85%',
+                    borderRadius: 4
+                }
+            },
+            dataLabels: {
+                enabled: false
+            },
+            colors: Object.keys(locationMap).map(loc => 
+                state.data.colorMap?.[loc] || CONFIG.colors.palette[0]
+            ),
+            xaxis: {
+                categories: allDates.map(d => {
+                    const date = new Date(d);
+                    const month = date.toLocaleString('en-US', { month: 'short' });
+                    const day = String(date.getDate()).padStart(2, '0');
+                    return `${month} ${day}`;
+                }),
+                title: {
+                    text: 'Date'
+                },
+                labels: {
+                    rotate: 0,
+                    rotateAlways: false
+                }
+            },
+            yaxis: {
+                title: {
+                    text: 'Volume (m³)'
+                },
+                labels: {
+                    formatter: function(val) {
+                        return formatNumber(val, 2);
+                    }
+                }
+            },
+            tooltip: {
+                shared: true,
+                intersect: false,
+                x: {
+                    format: 'dd MMM yyyy'
+                },
+                y: {
+                    formatter: function(val) {
+                        return formatNumber(val, 2) + ' m³';
+                    }
+                }
+            },
+            legend: {
+                position: 'top',
+                horizontalAlign: 'left'
+            }
         };
 
-        Plotly.newPlot(chartDiv, traces, layout, {
-            responsive: true,
-            displaylogo: false,
-            modeBarButtons: [[ 'zoomIn2d', 'zoomOut2d', 'toImage' ]]
-        });
-        dailyChart = chartDiv;
+        // Update or create chart
+        if (state.charts.daily) {
+            state.charts.daily.updateOptions(options, true);
+        } else {
+            chartDiv.innerHTML = '';
+            state.charts.daily = new ApexCharts(chartDiv, options);
+            state.charts.daily.render();
+        }
     }
 
     /**
-     * Render monthly volume bar chart
-     * When "all" is selected, show all locations as separate bars
+     * Render monthly volume chart using ApexCharts
      */
     function renderMonthlyChart(data) {
         const chartDiv = document.getElementById('monthly-volume-chart');
         if (!chartDiv) {
-            console.error('[Water Report] Chart div not found');
-            return;
-        }
-        
-        if (!window.Plotly) {
-            console.error('[Water Report] Plotly not loaded');
-            chartDiv.innerHTML = '<div class="error-message">Chart library not loaded</div>';
+            console.error('[Water Report] Monthly chart div not found');
             return;
         }
         
         console.log('[Water Report] Rendering monthly chart with', data.length, 'records');
 
-        // Clear any loading spinner / previous content and purge previous Plotly plot
-        try {
-            if (window.Plotly && chartDiv.data) {
-                Plotly.purge(chartDiv);
-            }
-        } catch (e) {
-            console.warn('[Water Report] Error purging previous plot (continuing)', e);
+        if (!data || data.length === 0) {
+            showNoDataState(chartDiv, 'No data available for selected year');
+            return;
         }
-        chartDiv.innerHTML = '';
 
-        // Group data by location
+        // Group data by location and collect all unique months
         const locationMap = {};
+        const allMonthsSet = new Set();
+        
         data.forEach(row => {
             if (!locationMap[row.location]) {
                 locationMap[row.location] = { months: [], volumes: [] };
             }
-            // use first day of month so Plotly treats value as a date (avoid showing time)
-            locationMap[row.location].months.push(`${row.year}-${String(row.month).padStart(2, '0')}-01`);
-            // use consume_m3 (delta) returned by backend; keep fallback for older alias
+            const monthStr = `${row.year}-${String(row.month).padStart(2, '0')}`;
+            locationMap[row.location].months.push(monthStr);
             locationMap[row.location].volumes.push(row.consume_m3 ?? row.total_volume_m3 ?? 0);
+            allMonthsSet.add(monthStr);
         });
 
-        // Create traces for each location
-        const traces = [];
-        const colorMap = colorMapGlobal || generateLocationColorMap(allLocations.map(loc => ({ location: loc })));
-        
-        Object.keys(locationMap).forEach(location => {
-            traces.push({
-                name: location,
-                x: locationMap[location].months,
-                y: locationMap[location].volumes,
-                type: 'bar',
-                marker: {
-                    color: colorMap[location] || '#3498db'
-                }
+        // Sort months chronologically
+        const allMonths = Array.from(allMonthsSet).sort();
+
+        // Create series for each location aligned with all months
+        const series = Object.keys(locationMap).map(location => {
+            const locationData = locationMap[location];
+            const dataArray = allMonths.map(month => {
+                const idx = locationData.months.indexOf(month);
+                return idx >= 0 ? locationData.volumes[idx] : 0;
             });
+            
+            return {
+                name: location,
+                data: dataArray
+            };
         });
 
-        const layout = {
-            title: 'Monthly Water Volume by Location',
-            xaxis: { title: 'Month', type: 'date', tickformat: '%b %Y' }, // show 'Jan 2026', no time
-            yaxis: { title: 'Volume (m³)' },
-            barmode: currentLocations.includes('all') ? 'group' : 'stack',
-            showlegend: true,
-            legend: { orientation: 'h', y: -0.2 }
+        const options = {
+            series: series,
+            chart: {
+                type: 'bar',
+                height: CONFIG.chart.height,
+                fontFamily: CONFIG.chart.fontFamily,
+                toolbar: {
+                    show: true,
+                    tools: {
+                        download: true,
+                        selection: false,
+                        zoom: false,
+                        zoomin: true,
+                        zoomout: true,
+                        pan: false,
+                        reset: true
+                    }
+                }
+            },
+            plotOptions: {
+                bar: {
+                    horizontal: false,
+                    columnWidth: state.filters.locations.includes('all') ? '70%' : '85%',
+                    borderRadius: 4
+                }
+            },
+            dataLabels: {
+                enabled: false
+            },
+            colors: Object.keys(locationMap).map(loc => 
+                state.data.colorMap?.[loc] || CONFIG.colors.palette[0]
+            ),
+            xaxis: {
+                categories: allMonths.map(m => {
+                    const [year, month] = m.split('-');
+                    const date = new Date(year, parseInt(month) - 1);
+                    const monthName = date.toLocaleString('en-US', { month: 'short' });
+                    return `${monthName} ${year}`;
+                }),
+                title: {
+                    text: 'Month'
+                }
+            },
+            yaxis: {
+                title: {
+                    text: 'Volume (m³)'
+                },
+                labels: {
+                    formatter: function(val) {
+                        return formatNumber(val, 2);
+                    }
+                }
+            },
+            tooltip: {
+                shared: true,
+                intersect: false,
+                x: {
+                    format: 'MMM yyyy'
+                },
+                y: {
+                    formatter: function(val) {
+                        return formatNumber(val, 2) + ' m³';
+                    }
+                }
+            },
+            legend: {
+                position: 'top',
+                horizontalAlign: 'left'
+            }
         };
 
-        Plotly.newPlot(chartDiv, traces, layout, {
-            responsive: true,
-            displaylogo: false,
-            modeBarButtons: [[ 'zoomIn2d', 'zoomOut2d', 'toImage' ]]
-        });
-        monthlyChart = chartDiv;
+        // Update or create chart
+        if (state.charts.monthly) {
+            state.charts.monthly.updateOptions(options, true);
+        } else {
+            chartDiv.innerHTML = '';
+            state.charts.monthly = new ApexCharts(chartDiv, options);
+            state.charts.monthly.render();
+        }
     }
 
+    // ==================== UI STATE HELPERS ====================
+    /**
+     * Show loading state
+     */
+    function showLoadingState(container, message = 'Loading...') {
+        container.innerHTML = `
+            <div class="loading-spinner">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>${message}</p>
+            </div>
+        `;
+    }
+
+    /**
+     * Show no data state
+     */
+    function showNoDataState(container, message = 'No data available') {
+        container.innerHTML = `<div class="no-data">${escapeHtml(message)}</div>`;
+    }
+
+    /**
+     * Show error state
+     */
+    function showErrorState(container, message) {
+        container.innerHTML = `<div class="error-message">${escapeHtml(message)}</div>`;
+    }
+
+    // ==================== UTILITIES ====================
     /**
      * Generate consistent color map for locations
      */
     function generateLocationColorMap(locations) {
-        const colors = [
-            '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
-            '#1abc9c', '#34495e', '#e67e22', '#16a085', '#c0392b'
-        ];
-        
         const colorMap = {};
         locations.forEach((loc, index) => {
             const locationName = typeof loc === 'string' ? loc : loc.location;
-            colorMap[locationName] = colors[index % colors.length];
+            colorMap[locationName] = CONFIG.colors.palette[index % CONFIG.colors.palette.length];
         });
-        
         return colorMap;
     }
 
@@ -450,6 +730,19 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    /**
+     * Load external script dynamically
+     */
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        });
     }
 
 })();

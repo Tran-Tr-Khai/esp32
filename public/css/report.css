@@ -454,6 +454,27 @@
     margin-left: auto;
 }
 
+/* Chart Toolbar Overlay - positioned absolutely at top-right */
+.chart-toolbar-overlay {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 10px 14px;
+    border-radius: 8px;
+    /* box-shadow: 0 2px 12px rgba(0,0,0,0.1); */
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    /* border: 1px solid rgba(0,0,0,0.06); */
+}
+
+.kpi-chart-card {
+    position: relative; /* establish positioning context for absolute toolbar */
+}
+
 .chart-header {
     margin-bottom: 20px;
     display: block;
@@ -490,6 +511,52 @@
     height: 36px;
     display: inline-flex;
     align-items: center;
+}
+
+/* Overlay toolbar filter styles */
+.chart-toolbar-overlay .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.chart-toolbar-overlay .filter-group label {
+    font-size: 10px;
+    color: #64748b;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 0;
+}
+
+.chart-toolbar-overlay .filter-group select {
+    min-width: 150px;
+    padding: 6px 10px;
+    font-size: 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: white;
+    color: #334155;
+}
+
+.chart-toolbar-overlay .button-group {
+    display: flex;
+    gap: 6px;
+}
+
+.chart-toolbar-overlay .button-group .btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    height: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.chart-toolbar-overlay .button-group .btn i {
+    font-size: 12px;
 }
 
 .chart-header h3 {
@@ -571,5 +638,32 @@
         flex-direction: column;
         align-items: stretch;
         gap: 15px;
+    }
+
+    /* Responsive toolbar overlay */
+    .chart-toolbar-overlay {
+        position: static;
+        width: 100%;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .chart-toolbar-overlay .filter-group,
+    .chart-toolbar-overlay .button-group {
+        width: 100%;
+    }
+
+    .chart-toolbar-overlay .filter-group select {
+        min-width: 100%;
+    }
+
+    .chart-toolbar-overlay .button-group {
+        justify-content: stretch;
+    }
+
+    .chart-toolbar-overlay .button-group .btn {
+        flex: 1;
+        justify-content: center;
     }
 }

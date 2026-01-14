@@ -38,27 +38,27 @@
 
     <!-- Charts Section -->
     <div class="charts-section">
-        <!-- Shared controls (filter + view buttons) so Monthly and Daily use same filter -->
-        <div class="chart-controls shared-controls">
-            <div class="filter-group">
-                <label for="filter-location">Location Filter:</label>
-                <select id="filter-location" class="form-control">
-                    <option value="all">All Locations</option>
-                </select>
-            </div>
-            <div class="button-group">
-                <button id="btn-daily-view" class="btn btn-primary active">
-                    <i class="fas fa-calendar-day"></i> Daily View
-                </button>
-                <button id="btn-monthly-view" class="btn btn-primary">
-                    <i class="fas fa-calendar-alt"></i> Monthly View
-                </button>
-            </div>
-        </div>
-
         <!-- Daily Chart -->
         <div id="daily-chart-section" class="chart-section">
             <div class="kpi-chart-card card">
+                <!-- Custom Toolbar Overlay -->
+                <div class="chart-toolbar-overlay">
+                    <div class="filter-group">
+                        <label for="filter-location">Location</label>
+                        <select id="filter-location" class="form-control">
+                            <option value="all">All Locations</option>
+                        </select>
+                    </div>
+                    <div class="button-group">
+                        <button id="btn-daily-view" class="btn btn-primary active">
+                            <i class="fas fa-calendar-day"></i> Daily
+                        </button>
+                        <button id="btn-monthly-view" class="btn btn-primary">
+                            <i class="fas fa-calendar-alt"></i> Monthly
+                        </button>
+                    </div>
+                </div>
+                
                 <div class="chart-header">
                     <h3>Daily Water Volume</h3>
                     <p class="chart-subtitle">Current month volume breakdown by location</p>
@@ -77,6 +77,24 @@
         <!-- Monthly Chart -->
         <div id="monthly-chart-section" class="chart-section" style="display: none;">
             <div class="kpi-chart-card card">
+                <!-- Custom Toolbar Overlay -->
+                <div class="chart-toolbar-overlay">
+                    <div class="filter-group">
+                        <label for="filter-location-monthly">Location</label>
+                        <select id="filter-location-monthly" class="form-control">
+                            <option value="all">All Locations</option>
+                        </select>
+                    </div>
+                    <div class="button-group">
+                        <button id="btn-daily-view-monthly" class="btn btn-primary">
+                            <i class="fas fa-calendar-day"></i> Daily
+                        </button>
+                        <button id="btn-monthly-view-monthly" class="btn btn-primary active">
+                            <i class="fas fa-calendar-alt"></i> Monthly
+                        </button>
+                    </div>
+                </div>
+                
                 <div class="chart-header">
                     <h3>Monthly Water Volume</h3>
                     <p class="chart-subtitle">Current year volume breakdown by location</p>
