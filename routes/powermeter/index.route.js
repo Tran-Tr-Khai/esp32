@@ -5,7 +5,7 @@ import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend g
 import dotenv from 'dotenv';
 import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getAllLocationsSummary, getDetailedHistory } from '../../models/pm.model.js';
 import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
-import { getEVNParams, queryEVNHourly, queryEVNRaw } from '../../models/evn.model.js';
+import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy } from '../../models/evn.model.js';
 import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 
@@ -128,6 +128,24 @@ router.get('/kpi', authenticate, (req, res) => {
 // Trang Report & Data
 router.get('/report', authenticate, (req, res) => {
     res.render('powermeter/report');
+});
+
+// API lấy dữ liệu realtime (cho Frontend polling nếu không dùng WS)
+router.get('/powermeter_data', authenticate, async (req, res) => {
+    try {
+        const evnEnergy = await getLatestEVNEnergy();
+        res.json({
+            current_time: systemState.last_updated,
+            powermeter_states: systemState.powermeter_data,
+            evn_energy: evnEnergy
+        });
+    } catch (error) {
+        console.error('Error fetching EVN energy:', error);
+        res.json({
+            current_time: systemState.last_updated,
+            powermeter_states: systemState.powermeter_data
+        });
+    }
 });
 
 // API lấy dữ liệu realtime (cho Frontend polling nếu không dùng WS)

@@ -44,7 +44,7 @@ class UniversalMonitor {
             g.setAttribute('transform', `translate(${data.position[1]}, ${data.position[0]})`);
 
             // Tạo các dòng text dựa trên mảng 'fields'
-            const fontSize = 16.0;
+            const fontSize = 18.0;
             const rowSpacing = 37;
             const centerOffset = (this.fields.length - 1) / 2;
 
@@ -127,9 +127,9 @@ class UniversalMonitor {
         if (el.textContent !== text) {
             el.textContent = text;
             // Animation flash
-            el.classList.remove('updated');
+            el.classList.remove('fm_updated');
             void el.offsetWidth; // Force reflow
-            el.classList.add('updated');
+            el.classList.add('fm_updated');
         }
     }
 

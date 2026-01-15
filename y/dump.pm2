@@ -9,9 +9,9 @@
     "axm_options": {},
     "axm_monitor": {},
     "axm_actions": [],
-    "pm_uptime": 1767767815504,
+    "pm_uptime": 1770019989993,
     "status": "errored",
-    "unique_id": "654dc1e4-19d9-4ba0-8193-ee2ccdc97f89",
+    "unique_id": "c171250a-82e1-40a0-b388-e598bb887b19",
     "ALLUSERSPROFILE": "C:\\ProgramData",
     "APPDATA": "C:\\Windows\\system32\\config\\systemprofile\\AppData\\Roaming",
     "BASE": "C:\\Users\\Administrator\\AppData\\Roaming\\npm\\node_modules\\pm2-windows-service\\src\\daemon\\pm2.exe",
@@ -69,7 +69,7 @@
     "name": "y",
     "namespace": "default",
     "env": {
-      "unique_id": "654dc1e4-19d9-4ba0-8193-ee2ccdc97f89",
+      "unique_id": "c171250a-82e1-40a0-b388-e598bb887b19",
       "y": {},
       "ALLUSERSPROFILE": "C:\\ProgramData",
       "APPDATA": "C:\\Windows\\system32\\config\\systemprofile\\AppData\\Roaming",
@@ -186,7 +186,7 @@
       "windir": "C:\\Windows",
       "ZES_ENABLE_SYSMAN": "1",
       "esp32": {},
-      "unique_id": "502e3acb-786b-4be0-bd35-36dfb594c028"
+      "unique_id": "7c15579e-10f7-4814-8ba8-c82e20ee2df4"
     },
     "namespace": "default",
     "filter_env": [],
@@ -198,7 +198,7 @@
     "exec_mode": "fork_mode",
     "pm_out_log_path": "C:\\www\\ESP32\\esp32\\y\\logs\\esp32-out.log",
     "pm_err_log_path": "C:\\www\\ESP32\\esp32\\y\\logs\\esp32-error.log",
-    "pm_pid_path": "C:\\www\\ESP32\\esp32\\y\\pids\\esp32-18.pid",
+    "pm_pid_path": "C:\\www\\ESP32\\esp32\\y\\pids\\esp32-3.pid",
     "km_link": false,
     "vizion_running": false,
     "NODE_APP_INSTANCE": 0,
@@ -246,9 +246,9 @@
     "USERPROFILE": "C:\\Users\\Administrator",
     "windir": "C:\\Windows",
     "ZES_ENABLE_SYSMAN": "1",
-    "unique_id": "502e3acb-786b-4be0-bd35-36dfb594c028",
+    "unique_id": "7c15579e-10f7-4814-8ba8-c82e20ee2df4",
     "status": "online",
-    "pm_uptime": 1768017804378,
+    "pm_uptime": 1770021626284,
     "axm_actions": [
       {
         "action_name": "km:heapdump",
@@ -303,7 +303,7 @@
       "module_version": "6.0.13"
     },
     "axm_dynamic": {},
-    "created_at": 1768017804378,
+    "created_at": 1770021626284,
     "restart_time": 0,
     "unstable_restarts": 0,
     "version": "1.0.0",

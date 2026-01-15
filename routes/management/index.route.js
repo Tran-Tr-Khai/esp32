@@ -33,4 +33,12 @@ router.get('/maintenance-plan', authenticate, (req, res) => {
     const mode = req.query.mode || 'editor';
     res.render('management/index', { sheetId, gid, range, mode, title: 'Maintenance Plan' });
 });
+
+router.get('/machine-repair', authenticate, (req, res) => {
+    const sheetId = process.env.GOOGLE_SHEET_ID4 || '';
+    const gid = req.query.gid || process.env.GOOGLE_SHEET_GID || '';
+    const range = req.query.range || '';
+    const mode = req.query.mode || 'editor';
+    res.render('management/index', { sheetId, gid, range, mode, title: 'Machine Repair' });
+});
 export default router;

@@ -183,3 +183,54 @@ export async function queryEVNEnergyHourly(energyParam, fromDate, toDate) {
         return [];
     }
 }
+
+
+/**
+ * Get latest EVN energy readings (meter display values)
+ * @returns {Promise<Object>} Object with { energy_total, energy_normal, energy_rush, energy_off, timestamp }
+ */
+export async function getLatestEVNEnergy() {
+    try {
+        const pool = await getConnection2();
+        const query = `
+            SELECT TOP 1
+                timestamp,
+                energy_kWh AS energy_total,
+                energy_bt AS energy_normal, 
+                energy_cd AS energy_rush,
+                energy_td AS energy_off
+            FROM ${EVN_TABLE}
+            WHERE Is_Interpolated = 0
+            ORDER BY timestamp DESC
+        `;
+
+        const result = await pool.request().query(query);
+        
+        if (result.recordset.length > 0) {
+            const row = result.recordset[0];
+            return {
+                energy_total: Number(row.energy_total) || 0,
+                energy_normal: Number(row.energy_normal) || 0,
+                energy_rush: Number(row.energy_rush) || 0,
+                energy_off: Number(row.energy_off) || 0,
+                timestamp: row.timestamp
+            };
+        }
+        return {
+            energy_total: 0,
+            energy_normal: 0,
+            energy_rush: 0,
+            energy_off: 0,
+            timestamp: null
+        };
+    } catch (err) {
+        console.error('getLatestEVNEnergy error', err);
+        return {
+            energy_total: 0,
+            energy_normal: 0,
+            energy_rush: 0,
+            energy_off: 0,
+            timestamp: null
+        };
+    }
+}

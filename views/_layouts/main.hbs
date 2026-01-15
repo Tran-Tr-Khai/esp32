@@ -44,14 +44,14 @@
 		<nav id="sidebar" class="sidebar js-sidebar">
 			<div class="sidebar-content js-simplebar">
 				{{#if user}}
-					{{#ifRole "ADMIN"}}
+					{{#ifRole "ADMIN, SYSADMIN"}}
 						<a class="sidebar-brand" href="/">
 							<span class="align-middle">PNS CHUN MRO</span>
 						</a>
 					{{/ifRole}}
 
 					<ul class="sidebar-nav">
-						{{#ifRole "ADMIN"}}
+						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
 								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="esp32-submenu" aria-expanded="false">
 									<i class="align-middle" data-feather="sliders"></i> 
@@ -83,7 +83,7 @@
 							</li>
 						{{/ifRole}}
 
-						{{#ifRole "ADMIN, USER2"}}
+						{{#ifRole "ADMIN, USER2, SYSADMIN"}}
 							<li class="sidebar-item">
 								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="machine-submenu" aria-expanded="false">
 									<i class="align-middle" data-feather="server"></i> 
@@ -134,7 +134,7 @@
 							</li>
 						{{/ifRole}}
 
-						{{#ifRole "ADMIN"}}
+						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/mes" target="_blank">
 									<i class="align-middle" data-feather="grid"></i> 
@@ -143,7 +143,7 @@
 							</li>
 						{{/ifRole}}
 
-						{{#ifRole "ADMIN"}}
+						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/powermeter">
 									<i class="align-middle" data-feather="zap"></i> 
@@ -152,7 +152,7 @@
 							</li>
 						{{/ifRole}}
 
-						{{#ifRole "ADMIN"}}
+						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/water">
 									<i class="align-middle" data-feather="droplet"></i> 
@@ -161,7 +161,7 @@
 							</li>
 						{{/ifRole}}
 		
-						{{#ifRole "ADMIN"}}
+						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/boiler">
 									<i class="align-middle" data-feather="thermometer"></i> 
@@ -244,6 +244,11 @@
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/management/maintenance-plan">
 											<span class="align-middle">Maintenance Plan</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/management/machine-repair">
+											<span class="align-middle">Machine Repair</span>
 										</a>
 									</li>
 								</ul>

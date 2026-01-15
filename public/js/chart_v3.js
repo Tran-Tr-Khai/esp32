@@ -407,6 +407,8 @@ class UniversalDashboard {
      * Handle location selection change
      */
     async handleLocationChange(location) {
+        const currentCheckedParams = Array.from(document.querySelectorAll('.param-checkbox:checked'))
+                                          .map(cb => cb.value);                  
         const isReq = this.config.hooks.isDeviceRequired(location);
         const deviceSelect = this.getEl('deviceSelect');
 
@@ -424,6 +426,21 @@ class UniversalDashboard {
 
         // Reload parameters for specific location
         await this.reloadParams(location);
+        if (currentCheckedParams.length > 0) {
+            let restoreCounts = 0; 
+            currentCheckedParams.forEach(val => {
+                const chk = document.querySelector(`input.param-checkbox[value="${val}"]`);
+                if (chk) { 
+                    chk.checked = true;
+                    restoreCounts++;
+                }
+            });
+
+            if (restoreCounts > 0) {
+                this.handleParamChangeEvent();
+                this.updateDropdownLabel();
+            }
+        }
         
         // Call custom hook
         if (this.config.hooks.onLocationChange) {
@@ -884,7 +901,7 @@ class UniversalDashboard {
                 animations: { enabled: true }
             },
             colors: [
-                '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', 
+                '#1f77b4', '#ff7f0e', '#27AE60', '#d62728', 
                 '#9467bd', '#8c564b', '#7f7f7f', '#bcbd22', '#17becf'
             ],
             stroke: { curve: 'smooth', width: 1 },

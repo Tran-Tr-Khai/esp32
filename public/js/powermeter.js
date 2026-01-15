@@ -89,6 +89,47 @@ function createEvnButton() {
     g.appendChild(rect);
     g.appendChild(text);
 
+    // Add energy readings below button
+    const fontSize = 5.5;
+    const rowSpacing = 7;
+    const startY = top + h / 2 + 8; // Start below the button
+
+    const energyLabels = [
+        { id: 'evn-energy-total', label: 'Total:' },
+        { id: 'evn-energy-normal', label: 'Normal:' },
+        { id: 'evn-energy-rush', label: 'Rush:' },
+        { id: 'evn-energy-off', label: 'Off:' }
+    ];
+
+    energyLabels.forEach((item, i) => {
+        const y = startY + (i * rowSpacing);
+        
+        // Label text (left-aligned)
+        const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        labelText.setAttribute('x', String(left - w / 2 + 2));
+        labelText.setAttribute('y', String(y));
+        labelText.setAttribute('text-anchor', 'start');
+        labelText.setAttribute('font-size', String(fontSize));
+        labelText.setAttribute('fill', '#333');
+        labelText.setAttribute('class', 'evn-energy-label');
+        labelText.textContent = item.label;
+        
+        // Value text (right-aligned)
+        const valueText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        valueText.setAttribute('id', item.id);
+        valueText.setAttribute('x', String(left + w / 2 - 2));
+        valueText.setAttribute('y', String(y));
+        valueText.setAttribute('text-anchor', 'end');
+        valueText.setAttribute('font-size', String(fontSize));
+        valueText.setAttribute('fill', '#2e7d32');
+        valueText.setAttribute('font-weight', 'bold');
+        valueText.setAttribute('class', 'evn-energy-value');
+        valueText.textContent = '---';
+        
+        g.appendChild(labelText);
+        g.appendChild(valueText);
+    });
+
     g.addEventListener('click', (e) => {
         e.stopPropagation();
         if (evnButtonConfig.url) {
@@ -445,7 +486,15 @@ class PowerMeterMonitor {
                 this.updateText(`val-${uiKey}-kwh`, raw.energy_kWh, '', 0);
             }
         }
-        
+
+        // Update EVN energy readings
+        if (payload.evn_energy) {
+            this.updateText('evn-energy-total', payload.evn_energy.energy_total, '', 0, true);
+            this.updateText('evn-energy-normal', payload.evn_energy.energy_normal, '', 0, true);
+            this.updateText('evn-energy-rush', payload.evn_energy.energy_rush, '', 0, true);
+            this.updateText('evn-energy-off', payload.evn_energy.energy_off, '', 0, true);
+        }
+
         // Update thời gian
         if (payload.current_time) {
             const el = document.getElementById('current-datetime');
@@ -453,7 +502,7 @@ class PowerMeterMonitor {
         }
     }
 
-    updateText(id, value, unit = '', decimals = 1) {
+    updateText(id, value, unit = '', decimals = 1, noShortFormat = false) {
         // Works for both HTML elements and SVG <text> elements
         const el = document.getElementById(id);
         if (!el || value === undefined) return;
@@ -462,13 +511,24 @@ class PowerMeterMonitor {
             const n = Number(v);
             if (isNaN(n)) return String(v);
             const mag = Math.abs(n);
-            if (mag >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+            // if (mag >= 1e6) return (n / 1e6).toFixed(1) + 'M';
             if (mag >= 1e3) return (n / 1e3).toFixed(2);
             return n.toLocaleString(undefined, { maximumFractionDigits: d });
         };
 
+        const formatFull = (v, d) => {
+            const n = Number(v);
+            if (isNaN(n)) return String(v);
+            return n.toLocaleString('en-US', { 
+                minimumFractionDigits: d,
+                maximumFractionDigits: d 
+            });
+        };
+
         const isNumberLike = !isNaN(parseFloat(value)) && isFinite(value);
-        const text = isNumberLike ? formatShort(value, decimals) + unit : String(value);
+        const text = isNumberLike 
+            ? (noShortFormat ? formatFull(value, decimals) : formatShort(value, decimals)) + unit 
+            : String(value);
 
         // Update SVG textContent or HTML innerText
         const prev = el.textContent || el.innerText || '';

@@ -477,8 +477,8 @@
             dataLabels: {
                 enabled: false
             },
-            colors: Object.keys(locationMap).map(loc => 
-                state.data.colorMap?.[loc] || CONFIG.colors.palette[0]
+            colors: Object.keys(locationMap).map((loc, index) => 
+                state.data.colorMap?.[loc] || CONFIG.colors.palette[index % CONFIG.colors.palette.length]
             ),
             xaxis: {
                 categories: allDates.map(d => {
@@ -610,8 +610,8 @@
             dataLabels: {
                 enabled: false
             },
-            colors: Object.keys(locationMap).map(loc => 
-                state.data.colorMap?.[loc] || CONFIG.colors.palette[0]
+            colors: Object.keys(locationMap).map((loc, index) => 
+                state.data.colorMap?.[loc] || CONFIG.colors.palette[index % CONFIG.colors.palette.length]
             ),
             xaxis: {
                 categories: allMonths.map(m => {

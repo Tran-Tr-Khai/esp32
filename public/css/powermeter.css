@@ -138,21 +138,35 @@
    3. STYLE CHO CÁC PHẦN TỬ TRONG SVG
    ========================================= */
 
-/* Chữ hiển thị số liệu */
-.sensor-text {
-    font-family: 'Arial', sans-serif;
-    font-weight: 600;
-    fill: #0b61a4;
+   .sensor-text {
+    font-family: 'Times New Roman', Times, serif; 
+    font-weight: 900; 
+    fill: #2ba73b; 
+    stroke: #ffffff;  
+    stroke-width: 0.1px; 
+    paint-order: stroke fill; 
+    filter: drop-shadow(0.1px 0.1px 0.1px rgba(172, 169, 169, 0.6));
     text-anchor: middle;
     dominant-baseline: central;
-    pointer-events: none; /* Để không chặn click vào vùng HitBox */
+    pointer-events: none;
 }
 
-/* Hiệu ứng khi số liệu cập nhật */
 .sensor-text.updated {
-    fill: #e74c3c; /* Đổi màu đỏ nhẹ khi có dữ liệu mới */
+    fill: #8f1e1e; /* Đổi màu đỏ nhẹ khi có dữ liệu mới */
     transition: fill 0.5s ease;
 }
+
+.sensor-text.fm_updated {
+    fill: #353333; 
+    transition: fill 0.5s ease;
+}
+
+/* Hiệu ứng khi số liệu cập nhật
+.sensor-text.updated {
+    fill: #e74c3c; 
+    transition: fill 0.5s ease;
+} 
+*/
 
 /* Nút bấm EVN */
 .evn-frame-group { 
