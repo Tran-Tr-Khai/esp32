@@ -29,7 +29,9 @@
     const state = {
         filters: {
             locations: ['all'],
-            viewMode: 'daily' // 'daily' or 'monthly'
+            viewMode: 'daily', // 'daily' or 'monthly'
+            month: new Date().getMonth() + 1, // 1-12
+            year: new Date().getFullYear()
         },
         data: {
             allLocations: [],
@@ -49,6 +51,7 @@
     document.addEventListener('DOMContentLoaded', async function() {
         console.log('[Water Report] Initializing dashboard...');
         
+        initializeDateFilters();
         setupEventListeners();
         
         // Load all initial data in parallel
@@ -62,6 +65,37 @@
         
         console.log('[Water Report] Dashboard ready');
     });
+
+    // ==================== DATE FILTERS INITIALIZATION ====================
+    function initializeDateFilters() {
+        const currentMonth = new Date().getMonth() + 1;
+        const currentYear = new Date().getFullYear();
+        
+        // Set current month
+        const monthFilter = document.getElementById('filter-month');
+        if (monthFilter) {
+            monthFilter.value = currentMonth;
+        }
+        
+        // Populate year dropdowns (last 5 years + current year + next year)
+        const yearFilter = document.getElementById('filter-year');
+        const yearFilterMonthly = document.getElementById('filter-year-monthly');
+        
+        const startYear = currentYear - 5;
+        const endYear = currentYear + 1;
+        
+        const yearOptions = [];
+        for (let year = endYear; year >= startYear; year--) {
+            yearOptions.push(`<option value="${year}"${year === currentYear ? ' selected' : ''}>${year}</option>`);
+        }
+        
+        if (yearFilter) {
+            yearFilter.innerHTML = yearOptions.join('');
+        }
+        if (yearFilterMonthly) {
+            yearFilterMonthly.innerHTML = yearOptions.join('');
+        }
+    }
 
     // ==================== EVENT LISTENERS ====================
     function setupEventListeners() {
@@ -102,6 +136,21 @@
         }
         if (monthlyBtnMonthly) {
             monthlyBtnMonthly.addEventListener('click', () => handleViewModeChange('monthly'));
+        }
+
+        // Month and year filters
+        const monthFilter = document.getElementById('filter-month');
+        const yearFilter = document.getElementById('filter-year');
+        const yearFilterMonthly = document.getElementById('filter-year-monthly');
+        
+        if (monthFilter) {
+            monthFilter.addEventListener('change', handleMonthYearChange);
+        }
+        if (yearFilter) {
+            yearFilter.addEventListener('change', handleMonthYearChange);
+        }
+        if (yearFilterMonthly) {
+            yearFilterMonthly.addEventListener('change', handleYearChangeMonthly);
         }
     }
 
@@ -169,6 +218,44 @@
         await loadCharts();
     }
 
+    async function handleMonthYearChange() {
+        const monthFilter = document.getElementById('filter-month');
+        const yearFilter = document.getElementById('filter-year');
+        
+        if (monthFilter && yearFilter) {
+            state.filters.month = parseInt(monthFilter.value);
+            state.filters.year = parseInt(yearFilter.value);
+            
+            console.log('[Water Report] Month/Year changed:', state.filters.month, state.filters.year);
+            
+            // Reload both cards and charts
+            await Promise.all([
+                loadLocationCards(),
+                loadCharts()
+            ]);
+        }
+    }
+
+    async function handleYearChangeMonthly() {
+        const yearFilterMonthly = document.getElementById('filter-year-monthly');
+        
+        if (yearFilterMonthly) {
+            state.filters.year = parseInt(yearFilterMonthly.value);
+            
+            console.log('[Water Report] Year changed:', state.filters.year);
+            
+            // Also sync with daily year filter
+            const yearFilter = document.getElementById('filter-year');
+            if (yearFilter && yearFilter.value !== yearFilterMonthly.value) {
+                yearFilter.value = yearFilterMonthly.value;
+            }
+            
+            if (state.filters.viewMode === 'monthly') {
+                await loadCharts();
+            }
+        }
+    }
+
     // ==================== DATA FETCHING ====================
     /**
      * Load location cards with monthly summary
@@ -181,8 +268,11 @@
             state.loading.cards = true;
             showLoadingState(container, 'Loading location data...');
             
-            console.log('[Water Report] Fetching location summary...');
-            const response = await fetch(CONFIG.api.locationsSummary);
+            // Fetch with month and year filters
+            const month = state.filters.month;
+            const year = state.filters.year;
+            console.log('[Water Report] Fetching location summary for:', month, '/', year);
+            const response = await fetch(`${CONFIG.api.locationsSummary}?month=${month}&year=${year}`);
             
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -246,10 +336,6 @@
      * Load both charts in parallel
      */
     async function loadCharts() {
-        const today = new Date();
-        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-        const year = today.getFullYear();
-        
         state.loading.charts = true;
         
         // Load ApexCharts library if needed
@@ -260,8 +346,8 @@
         try {
             // Fetch both datasets in parallel
             const [dailyData, monthlyData] = await Promise.all([
-                fetchDailyVolume(formatDate(firstDay), formatDate(today)),
-                fetchMonthlyVolume(year)
+                fetchDailyVolume(state.filters.month, state.filters.year),
+                fetchMonthlyVolume(state.filters.year)
             ]);
             
             // Render charts (only update the visible one)
@@ -281,15 +367,15 @@
     /**
      * Fetch daily volume data
      */
-    async function fetchDailyVolume(fromDate, toDate) {
+    async function fetchDailyVolume(month, year) {
         const locationsParam = state.filters.locations.includes('all') || state.filters.locations.length === 0 
             ? 'all' 
             : state.filters.locations.join(',');
         
-        console.log('[Water Report] Fetching daily volume:', { fromDate, toDate, locationsParam });
+        console.log('[Water Report] Fetching daily volume:', { month, year, locationsParam });
         
         const response = await fetch(
-            `${CONFIG.api.dailyVolume}?from=${fromDate}&to=${toDate}&locations=${locationsParam}`
+            `${CONFIG.api.dailyVolume}?month=${month}&year=${year}&locations=${locationsParam}`
         );
         
         if (!response.ok) {

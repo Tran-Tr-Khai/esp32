@@ -190,7 +190,19 @@ router.get('/api/history', async (req, res) => {
 // API: Report - Get all locations summary
 router.get('/api/report/all_locations_summary', async (req, res) => {
     try {
-        const summary = await getAllLocationsSummary();
+        // Get month and year from query params, default to current month
+        let month = parseInt(req.query.month);
+        let year = parseInt(req.query.year);
+        
+        const today = new Date();
+        if (!month || isNaN(month) || month < 1 || month > 12) {
+            month = today.getMonth() + 1;
+        }
+        if (!year || isNaN(year)) {
+            year = today.getFullYear();
+        }
+        
+        const summary = await getAllLocationsSummary(month, year);
         res.json({ locations: summary });
     } catch (err) {
         console.error('[Report] all_locations_summary error:', err);
@@ -213,14 +225,27 @@ router.get('/api/report/locations', async (req, res) => {
 router.get('/api/report/daily_volume', async (req, res) => {
     try {
         const locations = req.query.locations ? req.query.locations.split(',') : [];
-        const fromDate = req.query.from;
-        const toDate = req.query.to;
         
-        if (!fromDate || !toDate) {
-            return res.status(400).json({ error: 'from and to dates are required' });
+        // Get month and year from query params, default to current month
+        let month = parseInt(req.query.month);
+        let year = parseInt(req.query.year);
+        
+        const today = new Date();
+        if (!month || isNaN(month) || month < 1 || month > 12) {
+            month = today.getMonth() + 1; // getMonth() is 0-indexed
         }
+        if (!year || isNaN(year)) {
+            year = today.getFullYear();
+        }
+        
+        // Calculate startDate (first day of month)
+        const startDate = `${year}-${month.toString().padStart(2, '0')}-01`;
+        
+        // Calculate endDate (last day of month)
+        const lastDay = new Date(year, month, 0).getDate(); // Day 0 of next month = last day of current month
+        const endDate = `${year}-${month.toString().padStart(2, '0')}-${lastDay.toString().padStart(2, '0')}`;
 
-        const data = await getDailyVolumeByLocation(locations, fromDate, toDate);
+        const data = await getDailyVolumeByLocation(locations, startDate, endDate);
         res.json({ data });
     } catch (err) {
         console.error('[Report] daily_volume error:', err);

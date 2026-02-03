@@ -5,17 +5,23 @@ const CONFIG_TABLE = 'fm_config';
 
 /**
  * Get monthly summary for all locations
- * Returns total volume and count for each location in current month
+ * Returns total volume and count for each location in specified month
+ * @param {number} month - Month (1-12), defaults to current month
+ * @param {number} year - Year, defaults to current year
  */
-export async function getAllLocationsSummary() {
+export async function getAllLocationsSummary(month = null, year = null) {
     try {
         const pool = await getConnection2();
         const today = new Date();
-        const year = today.getFullYear();
-        const month = (today.getMonth() + 1).toString().padStart(2, '0');
-        const fromDate = `${year}-${month}-01`;
-        const lastDay = new Date(year, today.getMonth() + 1, 0).getDate();
-        const toDate = `${year}-${month}-${lastDay.toString().padStart(2, '0')} 23:59:59`;
+        
+        // Use provided month/year or default to current
+        if (!year) year = today.getFullYear();
+        if (!month || month < 1 || month > 12) month = today.getMonth() + 1;
+        
+        const monthStr = month.toString().padStart(2, '0');
+        const fromDate = `${year}-${monthStr}-01`;
+        const lastDay = new Date(year, month, 0).getDate();
+        const toDate = `${year}-${monthStr}-${lastDay.toString().padStart(2, '0')} 23:59:59`;
 
         const query = `
             SELECT 
