@@ -357,6 +357,50 @@ export async function getAvailableParams() {
     ];
 }
 
+/**
+ * Get online/offline status of all powermeters
+ * A device is considered online if it has sent data within the last 30 minutes
+ * @returns {Object} { pm_id: { is_online: boolean, last_seen: Date } }
+ */
+export async function getPowerMeterStatuses() {
+    try {
+        const pool = await getConnection2();
+        const query = `
+            WITH LatestData AS (
+                SELECT 
+                    pm_id,
+                    MAX(timestamp) as last_seen
+                FROM ${HISTORY_TABLE}
+                GROUP BY pm_id
+            )
+            SELECT 
+                ld.pm_id,
+                ld.last_seen,
+                CASE 
+                    WHEN DATEDIFF(MINUTE, ld.last_seen, GETDATE()) <= 30 THEN 1
+                    ELSE 0
+                END as is_online
+            FROM LatestData ld
+        `;
+        
+        const result = await pool.request().query(query);
+        
+        // Convert to object map for easier lookup
+        const statusMap = {};
+        result.recordset.forEach(row => {
+            statusMap[row.pm_id] = {
+                is_online: row.is_online === 1,
+                last_seen: row.last_seen
+            };
+        });
+        
+        return statusMap;
+    } catch (err) {
+        console.error('getPowerMeterStatuses error', err);
+        return {};
+    }
+}
+
 
 /**
  * Query raw timestamped values (no aggregation).

@@ -3,7 +3,7 @@ import expressWs from 'express-ws';
 import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
-import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getAllLocationsSummary, getDetailedHistory } from '../../models/pm.model.js';
+import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getAllLocationsSummary, getDetailedHistory, getPowerMeterStatuses } from '../../models/pm.model.js';
 import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy } from '../../models/evn.model.js';
 import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
@@ -59,10 +59,14 @@ async function pollDataFromPython() {
             systemState.powermeter_data = resp.data.powermeter_states;
             systemState.last_updated = new Date().toISOString();
             
+            // Get device online/offline statuses
+            const deviceStatuses = await getPowerMeterStatuses();
+            
             // Broadcast ngay lập tức cho các client đang xem
             broadcastToClients('powermeter_update', {
                 current_time: systemState.last_updated,
-                powermeter_states: systemState.powermeter_data
+                powermeter_states: systemState.powermeter_data,
+                device_statuses: deviceStatuses
             });
         }
     } catch (e) {
@@ -90,18 +94,31 @@ function broadcastToClients(type, payload) {
 }
 
 if (router.ws) {
-    router.ws('/ws', (ws, req) => {
+    router.ws('/ws', async (ws, req) => {
         wsClients.add(ws);
         console.log(`Client connected. Total: ${wsClients.size}`);
         
         // Khi mới connect, gửi ngay dữ liệu hiện có (để giao diện không bị trắng chờ 2s)
-        ws.send(JSON.stringify({
-            type: 'powermeter_update',
-            payload: {
-                current_time: systemState.last_updated,
-                powermeter_states: systemState.powermeter_data
-            }
-        }));
+        try {
+            const deviceStatuses = await getPowerMeterStatuses();
+            ws.send(JSON.stringify({
+                type: 'powermeter_update',
+                payload: {
+                    current_time: systemState.last_updated,
+                    powermeter_states: systemState.powermeter_data,
+                    device_statuses: deviceStatuses
+                }
+            }));
+        } catch (err) {
+            // Fallback without statuses if error occurs
+            ws.send(JSON.stringify({
+                type: 'powermeter_update',
+                payload: {
+                    current_time: systemState.last_updated,
+                    powermeter_states: systemState.powermeter_data
+                }
+            }));
+        }
 
         ws.on('close', () => wsClients.delete(ws));
     });
@@ -134,26 +151,20 @@ router.get('/report', authenticate, (req, res) => {
 router.get('/powermeter_data', authenticate, async (req, res) => {
     try {
         const evnEnergy = await getLatestEVNEnergy();
+        const deviceStatuses = await getPowerMeterStatuses();
         res.json({
             current_time: systemState.last_updated,
             powermeter_states: systemState.powermeter_data,
-            evn_energy: evnEnergy
+            evn_energy: evnEnergy,
+            device_statuses: deviceStatuses
         });
     } catch (error) {
-        console.error('Error fetching EVN energy:', error);
+        console.error('Error fetching data:', error);
         res.json({
             current_time: systemState.last_updated,
             powermeter_states: systemState.powermeter_data
         });
     }
-});
-
-// API lấy dữ liệu realtime (cho Frontend polling nếu không dùng WS)
-router.get('/powermeter_data', authenticate, (req, res) => {
-    res.json({
-        current_time: systemState.last_updated,
-        powermeter_states: systemState.powermeter_data
-    });
 });
 
 router.get('/powermeter_config', authenticate, (req, res) => {

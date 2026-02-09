@@ -1,698 +1,1016 @@
-/**
- * POWERMETER DASHBOARD CHART CONTROLLER - MODERN UI (FINAL)
- */
-
-const CONFIG = {
-    chartId: 'power-timeseries-chart',
-    wrapperClass: '.diagram-wrapper',
-    api: {
-        locations: '/powermeter/api/pm_locations',
-        params: '/powermeter/api/pm_params',
-        history: '/powermeter/api/history',
-        devices: '/powermeter/api/pm_devices'
-    },
-    defaults: {
-        location: 'Workshop 2',
-        pmId: 'PM0001',
-        param: 'power_total' 
-    }
-};
-
-// --- UTILS ---
-function getLocalDateStr(dateObj = new Date()) {
-    const offset = dateObj.getTimezoneOffset();
-    const localDate = new Date(dateObj.getTime() - (offset * 60 * 1000));
-    return localDate.toISOString().split('T')[0];
-}
-
-function datesBetween(from, to) {
-    const res = [];
-    const cur = new Date(from);
-    const end = new Date(to);
-    while (cur <= end) {
-        res.push(getLocalDateStr(cur));
-        cur.setDate(cur.getDate() + 1);
-    }
-    return res;
-}
-
-async function fetchJson(url) {
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`API Error: ${resp.statusText}`);
-    return resp.json();
-}
-
-let apexCharts = {};
-// Map of param key -> metadata (label, unit)
-const PARAM_META = {};
-
-function getParamUnit(key) {
-    return PARAM_META[key] ? PARAM_META[key].unit : undefined;
-}
-
-function enableAllParamsUI() {
-    document.querySelectorAll('.param-checkbox').forEach(chk => {
-        chk.disabled = false;
-        const wrapper = chk.closest('.form-check');
-        if (wrapper) {
-            wrapper.classList.remove('text-muted', 'opacity-50', 'disabled');
-            wrapper.style.opacity = '';
-        }
-        const lbl = chk.nextElementSibling;
-        if (lbl) lbl.classList.remove('text-muted');
-        chk.title = '';
-    });
-}
-
-function handleParamChangeEvent(e) {
-    // called when any param checkbox changes
-    const checked = Array.from(document.querySelectorAll('.param-checkbox:checked'));
-    if (checked.length === 0) {
-        enableAllParamsUI();
-        return;
-    }
-    // Use unit of first selected as required unit
-    const firstKey = checked[0].value;
-    const requiredUnit = getParamUnit(firstKey);
-
-    document.querySelectorAll('.param-checkbox').forEach(chk => {
-        const wrapper = chk.closest('.form-check');
-        if (chk.checked) {
-            // keep checked ones enabled
-            chk.disabled = false;
-            if (wrapper) {
-                wrapper.classList.remove('text-muted', 'opacity-50', 'disabled');
-                wrapper.style.opacity = '';
+class UniversalDashboard {
+    constructor(config) {
+        // Deep merge configuration with defaults
+        this.config = this._deepMerge({
+            chartId: 'universal-dashboard',
+            
+            // API Endpoints Configuration
+            api: {
+                locations: '',
+                params: '',
+                history: '',
+                devices: ''
+            },
+            
+            // DOM Selector IDs (without #)
+            selectors: {
+                locationSelect: 'dashboard-loc',
+                deviceSelect: 'dashboard-id',
+                fromInput: 'dashboard-from',
+                toInput: 'dashboard-to',
+                exceptInput: 'dashboard-except',
+                exceptList: 'dashboard-except-list',
+                paramsMenu: 'menuParams',
+                paramsToggle: 'btnParamsToggle',
+                updateBtn: 'btn-update'
+            },
+            
+            // Query Parameter Keys for API requests
+            queryParams: {
+                location: 'location',
+                id: 'id',
+                param: 'param',
+                from: 'from',
+                to: 'to',
+                granularity: 'granularity'
+            },
+            
+            // Default Values
+            defaults: {
+                location: null,
+                id: null,
+                param: null
+            },
+            
+            // Adapter Functions - Transform API responses to standard format
+            adapters: {
+                // Transform locations API response to array
+                transformLocations: (data) => data.locations || data,
+                
+                // Transform params API response to array of {key, label, unit}
+                transformParams: (data) => data.params || data,
+                
+                // Transform devices API response to array
+                transformDevices: (data) => data.devices || data,
+                
+                // Transform history API response to series array
+                transformHistory: (data) => data.series || []
+            },
+            
+            // Hook Functions - Custom behavior injection points
+            hooks: {
+                // Determine if device selection is required for a location
+                isDeviceRequired: (location) => true,
+                
+                // Extract unit from parameter object
+                extractUnit: (p) => {
+                    let unit = p.unit || p.uom || p.unit_name || null;
+                    if (!unit && p.label) {
+                        const m = p.label.match(/\[([^\]]+)\]/);
+                        if (m) unit = m[1].trim();
+                    }
+                    return unit;
+                },
+                
+                // Called before fetching data (can modify request params)
+                onBeforeFetch: null,
+                
+                // Called when location changes
+                onLocationChange: null,
+                
+                // Determine granularity based on selected parameters
+                getGranularity: (selectedParams) => 'raw',
+                
+                // Validate date range (return false to cancel request)
+                validateDateRange: (dates) => {
+                    if (dates.length > 7) {
+                        return confirm(`Warning: ${dates.length} days selected. This may be slow. Continue?`);
+                    }
+                    return true;
+                },
+                
+                // Custom chart options modifier
+                modifyChartOptions: (options, date, params) => options
             }
-            const lbl = chk.nextElementSibling;
-            if (lbl) lbl.classList.remove('text-muted');
-            chk.title = '';
+        }, config);
+
+        // Internal State
+        this.apexCharts = {};
+        this.paramMeta = {};
+        this.exceptDates = new Set();
+        this._fpFrom = null;
+        this._fpTo = null;
+        this._fpExcept = null;
+    }
+
+    /**
+     * Deep merge utility for configuration objects
+     * @private
+     */
+    _deepMerge(target, source) {
+        const output = Object.assign({}, target);
+        if (this._isObject(target) && this._isObject(source)) {
+            Object.keys(source).forEach(key => {
+                if (this._isObject(source[key])) {
+                    if (!(key in target)) {
+                        Object.assign(output, { [key]: source[key] });
+                    } else {
+                        output[key] = this._deepMerge(target[key], source[key]);
+                    }
+                } else {
+                    Object.assign(output, { [key]: source[key] });
+                }
+            });
+        }
+        return output;
+    }
+
+    _isObject(item) {
+        return item && typeof item === 'object' && !Array.isArray(item);
+    }
+
+    // --- UTILITY METHODS ---
+    
+    /**
+     * Get local date string in YYYY-MM-DD format
+     */
+    getLocalDateStr(dateObj = new Date()) {
+        const offset = dateObj.getTimezoneOffset();
+        const localDate = new Date(dateObj.getTime() - (offset * 60 * 1000));
+        return localDate.toISOString().split('T')[0];
+    }
+
+    /**
+     * Generate array of date strings between from and to (inclusive)
+     */
+    datesBetween(from, to) {
+        const res = [];
+        const cur = new Date(from);
+        const end = new Date(to);
+        while (cur <= end) {
+            res.push(this.getLocalDateStr(cur));
+            cur.setDate(cur.getDate() + 1);
+        }
+        return res;
+    }
+
+    /**
+     * Fetch JSON from API endpoint
+     */
+    async fetchJson(url) {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`API Error: ${resp.statusText}`);
+        return resp.json();
+    }
+
+    /**
+     * Get DOM element by selector key
+     */
+    getEl(key) {
+        return document.getElementById(this.config.selectors[key]);
+    }
+
+    // --- INITIALIZATION ---
+    
+    /**
+     * Initialize the dashboard - load data, setup UI, attach events
+     */
+    async init() {
+        try {
+            // Load ApexCharts if not available
+            if (typeof ApexCharts === 'undefined') {
+                await this.loadScript('https://cdn.jsdelivr.net/npm/apexcharts');
+            }
+
+            // Fetch initial data
+            const [locResp, paramsResp] = await Promise.all([
+                this.fetchJson(this.config.api.locations),
+                this.fetchJson(this.config.api.params)
+            ]);
+
+            const locations = this.config.adapters.transformLocations(locResp);
+            const params = this.config.adapters.transformParams(paramsResp);
+
+            // Setup UI controls
+            this.setupControls(locations, params);
+            this.setupEventHandlers();
+
+            // Apply defaults and initial load
+            await this.applyDefaults();
+            this.updateChart();
+
+        } catch (e) {
+            console.error('UniversalDashboard init failed:', e);
+        }
+    }
+
+    /**
+     * Setup UI controls with initial data
+     */
+    setupControls(locations, params) {
+        const locSelect = this.getEl('locationSelect');
+        const menuParams = this.getEl('paramsMenu');
+        const fromInput = this.getEl('fromInput');
+        const toInput = this.getEl('toInput');
+        const deviceSelect = this.getEl('deviceSelect');
+
+        // Populate location dropdown
+        if (locSelect) {
+            if (Array.isArray(locations)) {
+                locSelect.innerHTML = locations.map(l => {
+                    const val = typeof l === 'string' ? l : (l.id || l.value);
+                    const label = typeof l === 'string' ? l : (l.name || l.label);
+                    return `<option value="${val}">${label}</option>`;
+                }).join('');
+            }
+        }
+
+        // Initialize device dropdown to be location-dependent
+        if (deviceSelect) {
+            deviceSelect.innerHTML = '<option value="">Select location first</option>';
+            deviceSelect.disabled = true;
+            deviceSelect.style.opacity = '0.5';
+        }
+
+        // Render parameter checkboxes
+        if (menuParams) {
+            this.renderParamCheckboxes(params);
+        }
+
+        // Initialize date inputs with today
+        const today = this.getLocalDateStr();
+        if (fromInput && !fromInput.value) fromInput.value = today;
+        if (toInput && !toInput.value) toInput.value = today;
+
+        // Initialize date pickers
+        this.initFlatpickr();
+        this.updateDropdownLabel();
+    }
+
+    /**
+     * Render parameter checkboxes
+     */
+    renderParamCheckboxes(params) {
+        const menuParams = this.getEl('paramsMenu');
+        if (!menuParams) return;
+
+        menuParams.innerHTML = params.map(p => {
+            const unit = this.config.hooks.extractUnit(p);
+            this.paramMeta[p.key] = { label: p.label, unit };
+            return `
+                <div class="form-check mb-1">
+                    <input class="form-check-input param-checkbox" type="checkbox" 
+                           value="${p.key}" id="chk-${p.key}" style="cursor: pointer;">
+                    <label class="form-check-label w-100" style="cursor: pointer; user-select: none;" 
+                           for="chk-${p.key}">${p.label}</label>
+                </div>
+            `;
+        }).join('');
+    }
+
+    /**
+     * Initialize Flatpickr date pickers
+     */
+    initFlatpickr() {
+        if (!window.flatpickr) return;
+        
+        const fromInput = this.getEl('fromInput');
+        const toInput = this.getEl('toInput');
+        const exceptInput = this.getEl('exceptInput');
+        const todayIso = this.getLocalDateStr();
+
+        if (fromInput) {
+            this._fpFrom = flatpickr(fromInput, {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'Y/m/d',
+                defaultDate: fromInput.value || null,
+                maxDate: todayIso,
+                onChange: (selectedDates, dateStr) => {
+                    if (this._fpTo) this._fpTo.set('minDate', dateStr);
+                    this.syncExceptDates();
+                }
+            });
+        }
+
+        if (toInput) {
+            this._fpTo = flatpickr(toInput, {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'Y/m/d',
+                defaultDate: toInput.value || null,
+                maxDate: todayIso,
+                onChange: (selectedDates, dateStr) => {
+                    if (this._fpFrom) this._fpFrom.set('maxDate', dateStr);
+                    this.syncExceptDates();
+                }
+            });
+        }
+
+        if (exceptInput) {
+            this._fpExcept = flatpickr(exceptInput, {
+                mode: 'multiple',
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'Y/m/d',
+                allowInput: false,
+                maxDate: todayIso,
+                onChange: (selectedDates, dateStr) => {
+                    this.exceptDates = new Set(selectedDates.map(d => this.getLocalDateStr(d)));
+                    this.renderExceptList();
+                }
+            });
+        }
+    }
+
+    /**
+     * Apply default values from configuration
+     */
+    async applyDefaults() {
+        const locSelect = this.getEl('locationSelect');
+        
+        // Apply default location
+        if (locSelect && this.config.defaults.location) {
+            const optionExists = [...locSelect.options].some(o => o.value === this.config.defaults.location);
+            if (optionExists) {
+                locSelect.value = this.config.defaults.location;
+                await this.handleLocationChange(this.config.defaults.location);
+                
+                // Apply default device
+                const deviceSelect = this.getEl('deviceSelect');
+                if (deviceSelect && this.config.defaults.id) {
+                    deviceSelect.value = this.config.defaults.id;
+                }
+            }
+        }
+
+        // Apply default parameter
+        if (this.config.defaults.param) {
+            const chk = document.querySelector(`input.param-checkbox[value="${this.config.defaults.param}"]`);
+            if (chk) {
+                chk.checked = true;
+                this.updateDropdownLabel();
+                this.handleParamChangeEvent();
+            }
+        }
+    }
+
+    /**
+     * Setup event handlers for UI interactions
+     */
+    setupEventHandlers() {
+        const locSelect = this.getEl('locationSelect');
+        const updateBtn = this.getEl('updateBtn');
+        const paramsToggle = this.getEl('paramsToggle');
+        const paramsMenu = this.getEl('paramsMenu');
+
+        // Location change handler
+        if (locSelect) {
+            locSelect.addEventListener('change', (e) => this.handleLocationChange(e.target.value));
+        }
+
+        // Update button handler
+        if (updateBtn) {
+            updateBtn.addEventListener('click', () => this.updateChart());
+        }
+
+        // Parameters dropdown toggle
+        if (paramsToggle && paramsMenu) {
+            paramsToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isVisible = paramsMenu.style.display === 'block';
+                paramsMenu.style.display = isVisible ? 'none' : 'block';
+                if (!isVisible) paramsMenu.classList.add('show');
+                else paramsMenu.classList.remove('show');
+            });
+            
+            paramsMenu.addEventListener('click', (e) => e.stopPropagation());
+            
+            document.addEventListener('click', () => {
+                paramsMenu.style.display = 'none';
+                paramsMenu.classList.remove('show');
+            });
+        }
+
+        // Delegate param checkbox changes
+        if (paramsMenu) {
+            paramsMenu.addEventListener('change', (e) => {
+                if (e.target.classList.contains('param-checkbox')) {
+                    this.handleParamChangeEvent();
+                    this.updateDropdownLabel();
+                }
+            });
+        }
+    }
+
+    /**
+     * Handle location selection change
+     */
+    async handleLocationChange(location) {
+        const currentCheckedParams = Array.from(document.querySelectorAll('.param-checkbox:checked'))
+                                          .map(cb => cb.value);                  
+        const isReq = this.config.hooks.isDeviceRequired(location);
+        const deviceSelect = this.getEl('deviceSelect');
+
+        if (deviceSelect) {
+            if (!isReq) {
+                deviceSelect.disabled = true;
+                deviceSelect.innerHTML = '<option value="">N/A</option>';
+                deviceSelect.style.opacity = '0.5';
+            } else {
+                deviceSelect.disabled = false;
+                deviceSelect.style.opacity = '1';
+                await this.populateDevices(location);
+            }
+        }
+
+        // Reload parameters for specific location
+        await this.reloadParams(location);
+        if (currentCheckedParams.length > 0) {
+            let restoreCounts = 0; 
+            currentCheckedParams.forEach(val => {
+                const chk = document.querySelector(`input.param-checkbox[value="${val}"]`);
+                if (chk) { 
+                    chk.checked = true;
+                    restoreCounts++;
+                }
+            });
+
+            if (restoreCounts > 0) {
+                this.handleParamChangeEvent();
+                this.updateDropdownLabel();
+            }
+        }
+        
+        // Call custom hook
+        if (this.config.hooks.onLocationChange) {
+            this.config.hooks.onLocationChange(location);
+        }
+    }
+
+    /**
+     * Populate devices dropdown for selected location
+     */
+    async populateDevices(location) {
+        const sel = this.getEl('deviceSelect');
+        if (!sel) return;
+        // If no location provided, don't fetch global device list — require user to select location first
+        if (!location) {
+            sel.innerHTML = '<option value="">Select location first</option>';
+            sel.disabled = true;
+            sel.style.opacity = '0.5';
             return;
         }
-        const unit = getParamUnit(chk.value);
-        if (requiredUnit === undefined || unit === requiredUnit) {
-            // same unit — keep selectable
-            chk.disabled = false;
-            if (wrapper) {
-                wrapper.classList.remove('text-muted', 'opacity-50', 'disabled');
-                wrapper.style.opacity = '';
-            }
-            const lbl = chk.nextElementSibling;
-            if (lbl) lbl.classList.remove('text-muted');
-            chk.title = '';
-        } else {
-            // different unit — disable and visually mute
-            chk.disabled = true;
-            if (wrapper) {
-                wrapper.classList.add('disabled');
-                wrapper.style.opacity = '0.45';
-            }
-            const lbl = chk.nextElementSibling;
-            if (lbl) lbl.classList.add('text-muted');
-            chk.title = `Disabled: unit mismatch (${unit || 'no unit'})`;
-        }
-    });
-}
 
-// --- MAIN LOGIC ---
+        sel.innerHTML = '<option value="">Loading...</option>';
+        sel.disabled = true;
+        sel.style.opacity = '1';
 
-async function initChartWidget() {
-    try {
-        if (typeof ApexCharts === 'undefined') {
-            await loadScript('https://cdn.jsdelivr.net/npm/apexcharts');
-        }
-
-        const [locResp, paramsResp] = await Promise.all([
-            fetchJson(CONFIG.api.locations),
-            fetchJson(CONFIG.api.params)
-        ]);
-
-        createControls(locResp.locations, paramsResp.params);
-        createChartsWrapper();
-
-        // --- XỬ LÝ MẶC ĐỊNH ---
-        const locSelect = document.getElementById('pm-loc');
-        if (locSelect && CONFIG.defaults.location) {
-            const optionExists = [...locSelect.options].some(o => o.value === CONFIG.defaults.location);
-            if (optionExists) {
-                locSelect.value = CONFIG.defaults.location;
-                await populateDevices(CONFIG.defaults.location); // Đợi tải xong devices
-                
-                const deviceSelect = document.getElementById('pm-id');
-                if (deviceSelect && CONFIG.defaults.pmId) {
-                    deviceSelect.value = CONFIG.defaults.pmId;
-                }
-            }
-        }
-
-        if (CONFIG.defaults.param) {
-            const chk = document.querySelector(`input.param-checkbox[value="${CONFIG.defaults.param}"]`);
-            if (chk) {
-                chk.checked = true;
-                updateDropdownLabel(); // Cập nhật text hiển thị ngay
-                // enforce unit-matching UI right away when a default param is preselected
-                try { handleParamChangeEvent(); } catch (e) { /* ignore */ }
-            }
-        }
-
-        updateChart(); // Tải biểu đồ ngay lập tức
-
-    } catch (e) {
-        console.error('Init failed:', e);
-    }
-}
-
-function createControls(locations, params) {
-    // Populate existing template controls instead of creating new DOM
-    const locSelect = document.getElementById('pm-loc');
-    const menuParams = document.getElementById('menuParams');
-    const fromInput = document.getElementById('pm-from');
-    const toInput = document.getElementById('pm-to');
-    const EXCEPT_DATES = new Set();
-    
-    // Populate location dropdown
-    if (locSelect) {
-        locSelect.innerHTML = locations.map(l => `<option value="${l}">${l}</option>`).join('');
-    }
-    
-    // Populate params checkboxes
-    if (menuParams) {
-        // store meta and render checkboxes (try to extract unit from known fields or label like 'Energy [kWh]')
-        menuParams.innerHTML = params.map(p => {
-            let unit = p.unit || p.uom || p.unit_name || null;
-            if (!unit && p.label) {
-                const m = p.label.match(/\[([^\]]+)\]/);
-                if (m) unit = m[1].trim();
-            }
-            PARAM_META[p.key] = { label: p.label, unit };
-            return `
-            <div class="form-check mb-1">
-                <input class="form-check-input param-checkbox" type="checkbox" value="${p.key}" id="chk-${p.key}" style="cursor: pointer;">
-                <label class="form-check-label w-100" style="cursor: pointer; user-select: none;" for="chk-${p.key}">${p.label}</label>
-            </div>
-        `;
-        }).join('');
-    }
-    
-    // Initialize date inputs
-    const today = getLocalDateStr();
-    if (fromInput && !fromInput.value) fromInput.value = today;
-    if (toInput && !toInput.value) toInput.value = today;
-
-    // Initialize flatpickr on these inputs if available to show yyyy/mm/dd to users
-    const initFlatpickr = () => {
         try {
-            if (window.flatpickr) {
-                const todayIso = getLocalDateStr();
-                // create instances so we can update min/max dynamically
-                if (fromInput) {
-                    window._fpFrom = flatpickr(fromInput, {
-                        dateFormat: 'Y-m-d',      // underlying value (ISO)
-                        altInput: true,
-                        altFormat: 'Y/m/d',      // visible format yyyy/mm/dd
-                        defaultDate: fromInput.value || null,
-                        maxDate: todayIso,
-                        onChange: function(selectedDates, dateStr) {
-                            // ensure from <= to
-                            if (window._fpTo) {
-                                const toVal = window._fpTo.input.value;
-                                if (toVal && dateStr > toVal) {
-                                    window._fpTo.setDate(dateStr, true);
-                                }
-                                // update except picker's min
-                                window._fpExcept?.set('minDate', dateStr);
-                            }
-                        }
-                    });
-                }
-                if (toInput) {
-                    window._fpTo = flatpickr(toInput, {
-                        dateFormat: 'Y-m-d',
-                        altInput: true,
-                        altFormat: 'Y/m/d',
-                        defaultDate: toInput.value || null,
-                        maxDate: todayIso,
-                        onChange: function(selectedDates, dateStr) {
-                            // ensure to >= from
-                            if (window._fpFrom) {
-                                const fromVal = window._fpFrom.input.value;
-                                if (fromVal && dateStr < fromVal) {
-                                    window._fpFrom.setDate(dateStr, true);
-                                }
-                                // update except picker's max
-                                window._fpExcept?.set('maxDate', dateStr);
-                            }
-                        }
-                    });
-                }
-                // except date picker (text input) — use Flatpickr multiple-mode so users click calendar to pick many dates
-                const exceptInput = document.getElementById('pm-except');
-                if (exceptInput) {
-                    window._fpExcept = flatpickr(exceptInput, {
-                        mode: 'multiple',
-                        dateFormat: 'Y-m-d',
-                        altInput: true,
-                        altFormat: 'Y/m/d',
-                        allowInput: false,
-                        maxDate: todayIso,
-                        onChange: function(selectedDates, dateStr, instance) {
-                            // selectedDates is an array of Date objects; normalize to ISO YYYY-MM-DD
-                            EXCEPT_DATES.clear();
-                            selectedDates.forEach(d => {
-                                const iso = getLocalDateStr(d);
-                                EXCEPT_DATES.add(iso);
-                            });
-                            renderExceptList();
-                        }
-                    });
-                }
-            }
+            const resp = await this.fetchJson(
+                `${this.config.api.devices}?${this.config.queryParams.location}=${encodeURIComponent(location)}`
+            );
+            const list = this.config.adapters.transformDevices(resp);
+
+            sel.innerHTML = `<option value="">-- Select Device --</option>` + 
+                (Array.isArray(list) ? list.map(d => {
+                    const id = d.id || d.pm_id || d;
+                    const name = d.name || d.pm_name || id;
+                    return `<option value="${id}">${name}</option>`;
+                }).join('') : '');
+        } catch (err) {
+            sel.innerHTML = '<option value="">Error loading</option>';
+            console.error('populateDevices failed:', err);
+        } finally {
+            sel.disabled = false;
+            sel.style.opacity = '1';
+        }
+    }
+
+    /**
+     * Reload parameters for selected location
+     */
+    async reloadParams(location) {
+        try {
+            const url = `${this.config.api.params}?${this.config.queryParams.location}=${encodeURIComponent(location)}`;
+            const resp = await this.fetchJson(url);
+            const params = this.config.adapters.transformParams(resp);
+            this.renderParamCheckboxes(params);
         } catch (e) {
-            // ignore if flatpickr not available
-            console.warn('flatpickr init failed', e);
+            console.error('reloadParams failed:', e);
         }
-    };
+    }
 
-    // If flatpickr already loaded, init; otherwise it will be loaded by the page script include
-    if (window.flatpickr) initFlatpickr();
-    else {
-        // if script still loading, poll briefly
-        const fpInterval = setInterval(() => { if (window.flatpickr) { clearInterval(fpInterval); initFlatpickr(); } }, 200);
-        // stop polling after 5s
-        setTimeout(() => clearInterval(fpInterval), 5000);
-    }
-    
-    // Wire up event listeners
-    const btnToggle = document.getElementById('btnParamsToggle');
-    const menu = document.getElementById('menuParams');
-    
-    if (btnToggle && menu) {
-        // Toggle Menu
-        btnToggle.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const isVisible = menu.style.display === 'block';
-            menu.style.display = isVisible ? 'none' : 'block';
-            if (!isVisible) menu.classList.add('show');
-            else menu.classList.remove('show');
-        });
+    /**
+     * Handle parameter checkbox changes - enforce unit matching
+     */
+    handleParamChangeEvent() {
+        const checkboxes = Array.from(document.querySelectorAll('.param-checkbox'));
+        const checked = checkboxes.filter(chk => chk.checked);
         
-        // Keep menu open when clicking inside
-        menu.addEventListener('click', (e) => e.stopPropagation());
-        
-        // Close menu when clicking outside
-        document.addEventListener('click', () => {
-            menu.style.display = 'none';
-            menu.classList.remove('show');
-        });
-    }
-    
-    // Wire up form controls
-    const btnUpdate = document.getElementById('btn-update');
-    if (btnUpdate) btnUpdate.addEventListener('click', updateChart);
-    
-    if (locSelect) {
-        locSelect.addEventListener('change', async (e) => {
-            const location = e.target.value;
-            // Check if EVN location selected
-            if (location && location.includes('EVN')) {
-                // Disable and hide device dropdown for EVN
-                const deviceSelect = document.getElementById('pm-id');
-                if (deviceSelect) {
-                    deviceSelect.disabled = true;
-                    deviceSelect.innerHTML = '<option value="">N/A (EVN data)</option>';
-                    deviceSelect.style.opacity = '0.5';
-                }
-                // Reload parameters for EVN
-                await reloadParams(location);
-            } else {
-                // Re-enable device dropdown for regular locations
-                const deviceSelect = document.getElementById('pm-id');
-                if (deviceSelect) {
-                    deviceSelect.style.opacity = '1';
-                }
-                await populateDevices(location);
-                // Reload parameters for regular location
-                await reloadParams(location);
-            }
-        });
-    }
-    
-    document.querySelectorAll('.param-checkbox').forEach(chk => {
-        chk.addEventListener('change', (e) => { handleParamChangeEvent(e); updateDropdownLabel(); });
-    });
-    // Except date list management
-    const exceptListEl = document.getElementById('pm-except-list');
-    const exceptInputEl = document.getElementById('pm-except');
-
-    function renderExceptList() {
-        if (!exceptListEl) return;
-        exceptListEl.innerHTML = '';
-        Array.from(EXCEPT_DATES).sort().forEach(d => {
-            const chip = document.createElement('span');
-            chip.className = 'badge bg-secondary me-1';
-            chip.style.cursor = 'pointer';
-            chip.textContent = d;
-            chip.title = 'Click to remove';
-            chip.addEventListener('click', () => { 
-                EXCEPT_DATES.delete(d); 
-                // sync picker selection if available
-                if (window._fpExcept) {
-                    try {
-                        const arr = Array.from(EXCEPT_DATES).sort();
-                        window._fpExcept.setDate(arr, true);
-                    } catch (e) { /* ignore */ }
-                }
-                renderExceptList(); 
+        // If nothing checked, enable all
+        if (checked.length === 0) {
+            checkboxes.forEach(chk => {
+                chk.disabled = false;
+                const wrapper = chk.closest('.form-check');
+                if (wrapper) wrapper.style.opacity = '';
             });
-            exceptListEl.appendChild(chip);
+            return;
+        }
+
+        // Get unit of first checked parameter
+        const firstKey = checked[0].value;
+        const requiredUnit = this.paramMeta[firstKey]?.unit;
+
+        // Enable/disable others based on unit match
+        checkboxes.forEach(chk => {
+            if (chk.checked) return; // Keep checked ones enabled
+            
+            const unit = this.paramMeta[chk.value]?.unit;
+            const wrapper = chk.closest('.form-check');
+            
+            if (requiredUnit === undefined || unit === requiredUnit) {
+                chk.disabled = false;
+                if (wrapper) wrapper.style.opacity = '';
+            } else {
+                chk.disabled = true;
+                if (wrapper) wrapper.style.opacity = '0.45';
+            }
         });
     }
-    // No Add button anymore — selection is done via the calendar (flatpickr multiple mode)
 
-    // When from/to change externally, ensure except list remains valid
-    const ensureExceptsInRange = () => {
-        if (!window._fpFrom || !window._fpTo) return;
-        const fromVal = window._fpFrom.input.value;
-        const toVal = window._fpTo.input.value;
-        if (!fromVal || !toVal) return;
-        for (const d of Array.from(EXCEPT_DATES)) {
-            if (d < fromVal || d > toVal) EXCEPT_DATES.delete(d);
+    /**
+     * Update dropdown label based on selected parameters
+     */
+    updateDropdownLabel() {
+        const btn = this.getEl('paramsToggle');
+        if (!btn) return;
+        
+        const checked = document.querySelectorAll('.param-checkbox:checked');
+        
+        if (checked.length === 0) {
+            btn.textContent = 'Select parameters';
+        } else if (checked.length === 1) {
+            btn.textContent = checked[0].nextElementSibling.textContent;
+        } else {
+            btn.textContent = `${checked.length} params selected`;
         }
-        // update both the badge list and the flatpickr selection
-        if (window._fpExcept) {
-            try { window._fpExcept.setDate(Array.from(EXCEPT_DATES).sort(), true); } catch(e){}
-        }
-        renderExceptList();
-    };
+    }
 
-    // attach watchers to update ranges
-    const fromWatcher = () => { if (window._fpFrom) { const v = window._fpFrom.input.value; window._fpExcept?.set('minDate', v); ensureExceptsInRange(); } };
-    const toWatcher = () => { if (window._fpTo) { const v = window._fpTo.input.value; window._fpExcept?.set('maxDate', v); ensureExceptsInRange(); } };
-    // also call once to apply initial min/max
-    setTimeout(() => { fromWatcher(); toWatcher(); }, 500);
+    /**
+     * Render exception dates list as badges
+     */
+    renderExceptList() {
+        const el = this.getEl('exceptList');
+        if (!el) return;
+        
+        el.innerHTML = '';
+        Array.from(this.exceptDates).sort().forEach(d => {
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-secondary me-1';
+            badge.style.cursor = 'pointer';
+            badge.textContent = d;
+            badge.addEventListener('click', () => {
+                this.exceptDates.delete(d);
+                if (this._fpExcept) {
+                    this._fpExcept.setDate(Array.from(this.exceptDates).sort(), true);
+                }
+                this.renderExceptList();
+            });
+            el.appendChild(badge);
+        });
+    }
+
+    /**
+     * Sync exception dates with from/to range
+     */
+    syncExceptDates() {
+        if (!this._fpFrom || !this._fpTo) return;
+        
+        const f = this._fpFrom.input.value;
+        const t = this._fpTo.input.value;
+        if (!f || !t) return;
+        
+        // Remove dates outside range
+        for (const d of Array.from(this.exceptDates)) {
+            if (d < f || d > t) this.exceptDates.delete(d);
+        }
+        
+        // Update exception picker constraints
+        if (this._fpExcept) {
+            this._fpExcept.set('minDate', f);
+            this._fpExcept.set('maxDate', t);
+            this._fpExcept.setDate(Array.from(this.exceptDates).sort(), true);
+        }
+        
+        this.renderExceptList();
+    }
+
+    // --- CHART RENDERING LOGIC ---
     
-    updateDropdownLabel();
-}
+    /**
+     * Update chart - fetch data and render
+     */
+    async updateChart() {
+        const loc = this.getEl('locationSelect')?.value;
+        const id = this.getEl('deviceSelect')?.value;
+        const from = this.getEl('fromInput')?.value;
+        const to = this.getEl('toInput')?.value;
+        const selectedParams = Array.from(document.querySelectorAll('.param-checkbox:checked'))
+            .map(c => c.value);
 
-function updateDropdownLabel() {
-    const checked = document.querySelectorAll('.param-checkbox:checked');
-    const btn = document.getElementById('btnParamsToggle'); // Sửa lại ID selector cho đúng với nút tạo ở trên
-    if (!btn) return;
+        // Validate inputs
+        const isReq = this.config.hooks.isDeviceRequired(loc);
+        if ((isReq && !id) || !from || !to) {
+            console.warn('Missing required inputs');
+            return;
+        }
+        if (selectedParams.length === 0) {
+            console.warn('No parameters selected');
+            return;
+        }
 
-    if (checked.length === 0) btn.textContent = 'select params';
-    else if (checked.length === 1) btn.textContent = checked[0].nextElementSibling.textContent;
-    else btn.textContent = `${checked.length} params selected`;
-}
+        // Show loading state
+        const btn = this.getEl('updateBtn');
+        const originalHtml = btn?.innerHTML;
+        if (btn) {
+            btn.innerHTML = 'Loading...';
+            btn.disabled = true;
+        }
 
-async function reloadParams(location) {
-    try {
-        const url = location ? `${CONFIG.api.params}?location=${encodeURIComponent(location)}` : CONFIG.api.params;
-        const paramsResp = await fetchJson(url);
-        const params = paramsResp.params || [];
-        
-        const menuParams = document.getElementById('menuParams');
-        if (!menuParams) return;
-        
-        // Clear and rebuild param checkboxes
-        menuParams.innerHTML = params.map(p => {
-            let unit = p.unit || p.uom || p.unit_name || null;
-            if (!unit && p.label) {
-                const m = p.label.match(/\[([^\]]+)\]/);
-                if (m) unit = m[1];
+        try {
+            const dates = this.datesBetween(from, to)
+                .filter(d => !this.exceptDates.has(d));
+            
+            // Validate date range
+            if (this.config.hooks.validateDateRange && 
+                !this.config.hooks.validateDateRange(dates)) {
+                return;
             }
-            PARAM_META[p.key] = { label: p.label, unit };
-            return `
-            <div class="form-check mb-1">
-                <input class="form-check-input param-checkbox" type="checkbox" value="${p.key}" id="chk-${p.key}" style="cursor: pointer;">
-                <label class="form-check-label w-100" style="cursor: pointer; user-select: none;" for="chk-${p.key}">${p.label}</label>
+
+            // Build parallel requests
+            const requests = [];
+            const useRaw = this.config.hooks.getGranularity ? 
+                this.config.hooks.getGranularity(selectedParams) === 'raw' : true;
+            
+            for (const d of dates) {
+                for (const p of selectedParams) {
+                    let url = `${this.config.api.history}?${this.config.queryParams.param}=${encodeURIComponent(p)}&${this.config.queryParams.from}=${d}&${this.config.queryParams.to}=${d}`;
+                    
+                    if (isReq) {
+                        url += `&${this.config.queryParams.id}=${encodeURIComponent(id)}`;
+                    } else {
+                        url += `&${this.config.queryParams.location}=${encodeURIComponent(loc)}`;
+                    }
+                    
+                    if (useRaw) {
+                        url += `&${this.config.queryParams.granularity}=raw`;
+                    }
+                    
+                    requests.push({ 
+                        date: d, 
+                        param: p, 
+                        promise: this.fetchJson(url) 
+                    });
+                }
+            }
+
+            // Execute all requests in parallel
+            const results = await Promise.all(
+                requests.map(r => r.promise.catch(e => ({ error: e })))
+            );
+
+            // Organize results by date
+            const dataMapByDate = {};
+            results.forEach((res, i) => {
+                const req = requests[i];
+                if (!dataMapByDate[req.date]) dataMapByDate[req.date] = {};
+                dataMapByDate[req.date][req.param] = this.config.adapters.transformHistory(res);
+            });
+
+            // Clear existing charts
+            const wrapper = document.getElementById(`${this.config.chartId}-wrapper`);
+            if (wrapper) {
+                Object.values(this.apexCharts).forEach(ch => { 
+                    try { ch.destroy(); } catch(e){} 
+                });
+                this.apexCharts = {};
+                wrapper.innerHTML = '';
+            }
+
+            // Render charts for each date
+            for (const d of dates) {
+                this.renderBeautifulChart(d, selectedParams, dataMapByDate[d]);
+            }
+
+        } catch (err) {
+            console.error('updateChart failed:', err);
+        } finally {
+            if (btn) {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        }
+    }
+
+    /**
+     * Render beautiful ApexChart for a specific date
+     */
+    renderBeautifulChart(date, paramKeys, dataMap) {
+        const container = document.getElementById(`${this.config.chartId}-wrapper`);
+        if (!container) return;
+
+        // Create card container
+        const card = document.createElement('div');
+        card.className = 'card mb-4 shadow-sm border-0';
+        card.innerHTML = `
+            <div class="card-header bg-white border-0 py-3">
+                <div class="d-flex align-items-center">
+                    <h6 class="m-0 ms-2 font-weight-bold text-primary">Date: ${date}</h6>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="chart-container-${date}"></div>
             </div>
         `;
-        }).join('');
+        container.appendChild(card);
         
-        // Re-attach event listeners
-        document.querySelectorAll('.param-checkbox').forEach(chk => {
-            chk.addEventListener('change', (e) => { handleParamChangeEvent(e); updateDropdownLabel(); });
-        });
+        // No feather icons here — skip replacing to avoid injecting SVGs
+
+        // Prepare series data
+        const series = [];
+        let anyTimestamped = false;
         
-        // Reselect default param if exists
-        if (CONFIG.defaults.param) {
-            const chk = document.querySelector(`input.param-checkbox[value="${CONFIG.defaults.param}"]`);
-            if (chk) {
-                chk.checked = true;
-                updateDropdownLabel();
-                try { handleParamChangeEvent({ target: chk }); } catch (e) {}
-            }
-        }
-    } catch (e) {
-        console.error('reloadParams failed:', e);
-    }
-}
-
-async function populateDevices(location) {
-    const sel = document.getElementById('pm-id');
-    if (!sel) return;
-    sel.innerHTML = '<option value="">Đang tải...</option>';
-    sel.disabled = true;
-    try {
-        const resp = await fetchJson(`${CONFIG.api.devices}?location=${encodeURIComponent(location)}`);
-        const list = resp.devices || resp;
-        // support both legacy array of strings and new array of objects { id, name }
-        sel.innerHTML = `<option value="">-- Select Device --</option>` + (Array.isArray(list) ? list.map(d => {
-            if (typeof d === 'string') return `<option value="${d}">${d}</option>`;
-            const id = d.id || d.pm_id || '';
-            const name = d.name || d.pm_name || '';
-            // Display only the friendly name (fallback to id if name missing)
-            return `<option value="${id}">${name || id}</option>`;
-        }).join('') : '');
-    } catch (err) {
-        sel.innerHTML = '<option value="">Lỗi tải</option>';
-    } finally {
-        sel.disabled = false;
-    }
-}
-
-function createChartsWrapper() {
-    let wrapper = document.getElementById(`${CONFIG.chartId}-wrapper`);
-    if (wrapper) {
-        // Clear existing charts
-        Object.values(apexCharts).forEach(ch => { try { ch.destroy(); } catch(e){} });
-        apexCharts = {};
-        wrapper.innerHTML = ''; // Clear content but keep the wrapper element
-    }
-}
-
-async function updateChart() {
-    const loc = document.getElementById('pm-loc')?.value;
-    const pmId = document.getElementById('pm-id')?.value;
-    const from = document.getElementById('pm-from')?.value;
-    const to = document.getElementById('pm-to')?.value;
-    const selectedParams = Array.from(document.querySelectorAll('.param-checkbox:checked')).map(c => c.value);
-
-    // For EVN location, pmId is not required
-    const isEVN = loc && loc.includes('EVN');
-    if ((!loc && !pmId) || !from || !to) return alert('Vui lòng kiểm tra lại thông tin nhập!');
-    if (selectedParams.length === 0) return alert('Vui lòng chọn ít nhất một thông số');
-
-    const btn = document.getElementById('btn-update');
-    const originalHtml = btn.innerHTML;
-    btn.innerHTML = 'Đang tải...';
-    btn.disabled = true;
-
-    try {
-        const dates = datesBetween(from, to);
-        if (dates.length > 7 && !confirm('Khoảng thời gian > 7 ngày có thể gây chậm. Tiếp tục?')) return;
-
-        const requests = [];
-        // request raw timestamped points except when energy_kWh selected
-        const useRaw = !selectedParams.includes('energy_kWh');
-        for (const d of dates) {
-            for (const p of selectedParams) {
-                // For EVN, always use location parameter (no device)
-                const qs = (isEVN || !pmId) ? `pm_location=${encodeURIComponent(loc)}` : `pm_id=${encodeURIComponent(pmId)}`;
-                const gran = useRaw ? '&granularity=raw' : '';
-                requests.push({ date: d, param: p, promise: fetchJson(`${CONFIG.api.history}?${qs}&param=${encodeURIComponent(p)}&from=${d}&to=${d}${gran}`) });
-            }
-        }
-
-        const resolved = await Promise.all(requests.map(r => r.promise.catch(e => ({ error: e }))));
-        const byDate = {};
-        resolved.forEach((res, i) => {
-            const req = requests[i];
-            if (!byDate[req.date]) byDate[req.date] = {};
-            byDate[req.date][req.param] = res;
-        });
-
-        createChartsWrapper();
-        const paramsResp = await fetchJson(CONFIG.api.params);
-        const paramMap = (paramsResp.params || []).reduce((acc, p) => { acc[p.key] = p.label; return acc; }, {});
-
-        for (const d of dates) {
-            renderBeautifulChart(d, selectedParams, byDate[d], paramMap);
-        }
-
-    } catch (err) {
-        console.error(err);
-        alert('Có lỗi xảy ra khi tải dữ liệu.');
-    } finally {
-        btn.innerHTML = originalHtml;
-        btn.disabled = false;
-    }
-}
-
-function renderBeautifulChart(date, paramKeys, dataMap, labelMap) {
-    const container = document.getElementById(`${CONFIG.chartId}-wrapper`);
-    const card = document.createElement('div');
-    card.className = 'card mb-4 shadow-sm border-0';
-    card.innerHTML = `
-        <div class="card-header bg-white border-0 py-3">
-            <div class="d-flex align-items-center">
-                <i class="align-middle" data-feather="calendar"></i>
-                <h6 class="m-0 ms-2 font-weight-bold text-primary">Date: ${date}</h6>
-            </div>
-        </div>
-        <div class="card-body">
-            <div id="chart-${date}"></div>
-        </div>
-    `;
-    container.appendChild(card);
-
-    const series = [];
-    // detect whether API returned raw timestamped rows
-    const anyRaw = paramKeys.some(p => {
-        const r = dataMap && dataMap[p];
-        return Array.isArray(r && r.series) && r.series.length > 0 && r.series[0].timestamp;
-    });
-
-    // determine category length for non-raw hourly charts
-    let hourCount = 24;
-    if (!anyRaw) {
-        const todayStr = getLocalDateStr();
+        // Determine hourCount for hourly charts
+        let hourCount = 24;
+        const todayStr = this.getLocalDateStr();
         if (date === todayStr) {
-            hourCount = new Date().getHours() + 1; // include current hour
+            hourCount = new Date().getHours() + 1;
             if (hourCount < 1) hourCount = 1;
         }
-    }
 
-    paramKeys.forEach(p => {
-        const apiRes = dataMap[p];
-        if (anyRaw) {
-            const data = (apiRes && apiRes.series) ? apiRes.series.map(item => ({ x: item.timestamp, y: item.value === null ? null : parseFloat(item.value) })) : [];
-            series.push({ name: labelMap[p] || p, data: data });
-        } else {
-            let data = Array.from({length: 24}, () => 0);
-            if (apiRes && apiRes.series) {
-                    data = Array.from({length: hourCount}, () => 0);
-                    apiRes.series.forEach(row => {
-                        const h = Number(row.hour);
-                        if (!Number.isFinite(h)) return;
-                        if (h >= 0 && h < hourCount) data[h] = row.value === null ? null : Number(row.value);
+        // Build series for each parameter
+        paramKeys.forEach(p => {
+            const data = dataMap[p] || [];
+            const isFlow = (p === 'flow');
+            
+            if (data.length > 0 && data[0].timestamp) {
+                // Timestamped data (raw)
+                anyTimestamped = true;
+                const mainData = data.map(item => ({ 
+                    x: item.timestamp, 
+                    y: item.value === null ? null : parseFloat(item.value) 
+                }));
+                
+                if (isFlow) {
+                    // Create separate series for positive and negative values with smooth transitions
+                    const positiveData = [];
+                    const negativeData = [];
+                    
+                    for (let i = 0; i < mainData.length; i++) {
+                        const curr = mainData[i];
+                        const next = i < mainData.length - 1 ? mainData[i + 1] : null;
+                        
+                        if (curr.y !== null) {
+                            if (curr.y >= 0) {
+                                positiveData.push(curr);
+                                // Check for transition to negative
+                                if (next && next.y !== null && next.y < 0) {
+                                    // Interpolate zero crossing point
+                                    const ratio = curr.y / (curr.y - next.y);
+                                    const currTime = new Date(curr.x).getTime();
+                                    const nextTime = new Date(next.x).getTime();
+                                    const zeroTime = currTime + (nextTime - currTime) * ratio;
+                                    const zeroPoint = { x: zeroTime, y: 0 };
+                                    positiveData.push(zeroPoint);
+                                    negativeData.push(zeroPoint);
+                                }
+                            } else {
+                                negativeData.push(curr);
+                                // Check for transition to positive
+                                if (next && next.y !== null && next.y >= 0) {
+                                    // Interpolate zero crossing point
+                                    const ratio = -curr.y / (next.y - curr.y);
+                                    const currTime = new Date(curr.x).getTime();
+                                    const nextTime = new Date(next.x).getTime();
+                                    const zeroTime = currTime + (nextTime - currTime) * ratio;
+                                    const zeroPoint = { x: zeroTime, y: 0 };
+                                    negativeData.push(zeroPoint);
+                                    positiveData.push(zeroPoint);
+                                }
+                            }
+                        }
+                    }
+                    
+                    series.push({
+                        name: this.paramMeta[p]?.label || p,
+                        data: positiveData
                     });
+                    series.push({
+                        name: `${this.paramMeta[p]?.label || p} (Minus)`,
+                        data: negativeData,
+                        color: '#dc3545'  // Red color for negative flow
+                    });
+                } else {
+                    series.push({
+                        name: this.paramMeta[p]?.label || p,
+                        data: mainData
+                    });
+                }
+            } else {
+                // Hourly aggregated data — use null for missing hours so they aren't plotted
+                let hourlyData = Array.from({ length: hourCount }, () => null);
+                if (Array.isArray(data)) {
+                    data.forEach(row => {
+                        const h = Number(row.hour);
+                        if (Number.isFinite(h) && h >= 0 && h < hourCount) {
+                            hourlyData[h] = row.value === null ? null : parseFloat(row.value);
+                        }
+                    });
+                }
+                
+                if (isFlow) {
+                    // Create separate series for positive and negative values with smooth transitions
+                    const positiveData = [];
+                    const negativeData = [];
+                    
+                    for (let i = 0; i < hourlyData.length; i++) {
+                        const curr = hourlyData[i];
+                        const next = i < hourlyData.length - 1 ? hourlyData[i + 1] : null;
+                        
+                        if (curr !== null) {
+                            if (curr >= 0) {
+                                positiveData[i] = curr;
+                                // Check for transition to negative
+                                if (next !== null && next < 0) {
+                                    positiveData[i] = curr;
+                                    negativeData[i] = null;
+                                } else {
+                                    positiveData[i] = curr;
+                                    negativeData[i] = null;
+                                }
+                            } else {
+                                negativeData[i] = curr;
+                                positiveData[i] = null;
+                            }
+                        } else {
+                            positiveData[i] = null;
+                            negativeData[i] = null;
+                        }
+                    }
+                    
+                    series.push({
+                        name: this.paramMeta[p]?.label || p,
+                        data: positiveData
+                    });
+                    series.push({
+                        name: `${this.paramMeta[p]?.label || p} (Minus)`,
+                        data: negativeData,
+                        color: '#dc3545'  // Red color for negative flow
+                    });
+                } else {
+                    series.push({
+                        name: this.paramMeta[p]?.label || p,
+                        data: hourlyData
+                    });
+                }
             }
-            series.push({ name: labelMap[p] || p, data: data });
-        }
-    });
+        });
 
-    const options = {
-        series: series,
-        chart: {
-            type: 'line', // QUAN TRỌNG: Để 'line' để chỉ hiện đường kẻ (giống ảnh mẫu)
-            height: 350,
-            fontFamily: 'Nunito, sans-serif',
-            toolbar: { 
-                show: true,
-                tools: {
-                    selection: false,
-                    zoom: false,
-                    zoomin: true,
-                    zoomout: true,
-                    pan: false,
-                    reset: true
+        // Check if 'flow' parameter is included
+        const hasFlow = paramKeys.some(p => p === 'flow');
+
+        // Build chart options
+        let options = {
+            series: series,
+            chart: {
+                type: 'line',
+                height: 350,
+                fontFamily: 'Nunito, sans-serif',
+                toolbar: { 
+                    show: true,
+                    tools: {
+                        selection: false, 
+                        zoom: false, 
+                        zoomin: true, 
+                        zoomout: true, 
+                        pan: false, 
+                        reset: true
+                    }
+                },
+                animations: { enabled: true }
+            },
+            colors: [
+                '#1f77b4', '#ff7f0e', '#27AE60', '#d62728', 
+                '#9467bd', '#8c564b', '#7f7f7f', '#bcbd22', '#17becf'
+            ],
+            stroke: { curve: 'smooth', width: 1 },
+            fill: { type: 'solid', opacity: 1 },
+            xaxis: anyTimestamped ? 
+                { type: 'datetime' } : 
+                { 
+                    categories: Array.from({length: hourCount}, (_, i) => `${i}:00`), 
+                    tooltip: { enabled: false } 
+                },
+            yaxis: {
+                min: hasFlow ? undefined : 0,  // Allow negative values for flow parameter
+                labels: { formatter: val => (val === null || val === undefined) ? '' : Number(val).toFixed(2) }, 
+                title: { 
+                    text: this.paramMeta[paramKeys[0]]?.unit || '' 
                 }
             },
-            animations: { enabled: true }
-        },
-        // --- BỘ MÀU CƠ BẢN (GIỐNG ẢNH MẪU) ---
-        colors: [
-            '#1f77b4', // Xanh dương đậm (Austria/UK)
-            '#ff7f0e', // Cam đậm (Netherlands)
-            '#2ca02c', // Xanh lá cây (Italy)
-            '#d62728', // Đỏ tươi (Belgium)
-            '#9467bd', // Tím (France)
-            '#8c564b', // Nâu
-            '#7f7f7f', // Xám đậm (Germany)
-            '#bcbd22', // Vàng oliu
-            '#17becf'  // Xanh lơ
-        ],
-        dataLabels: { enabled: false },
-        stroke: { 
-            curve: 'smooth', // Hoặc để 'straight' nếu muốn đường gấp khúc thẳng tuột
-            width: 1        // Tăng độ dày lên 3 để đường nét rõ hơn giống ảnh
-        },
-        // --- TẮT MÀU NỀN GRADIENT ---
-        fill: {
-            type: 'solid',
-            opacity: 1 // Để 1 để đường kẻ đậm đặc, không bị mờ
-        },
-            xaxis: anyRaw ? { type: 'datetime' } : { categories: Array.from({length: hourCount}, (_, i) => `${i}:00`), tooltip: { enabled: false }, axisBorder: { show: true }, axisTicks: { show: true } },
-        yaxis: {
-            min: 0, 
-            labels: { formatter: val => val ? val.toFixed(2) : val },
-            title: { text: 'Value' }
-        },
-        grid: {
-            borderColor: '#e3e6f0',
-            strokeDashArray: 4,
-            xaxis: { lines: { show: false } }
-        },
-        markers: { 
-            size: 0, 
-            hover: { size: 6 } 
-        },
-        tooltip: {
-            theme: 'light',
-            y: { formatter: val => val ? val.toFixed(2) : 'N/A' }
-        },
-        legend: {
-            position: 'bottom',
-            horizontalAlign: 'left'
-        }
-    };
+            grid: { 
+                borderColor: '#e3e6f0', 
+                strokeDashArray: 4 
+            },
+            markers: { 
+                size: 0, 
+                hover: { size: 6 }
+            },
+            tooltip: {
+                theme: 'light',
+                y: { formatter: val => (val === null || val === undefined) ? 'N/A' : Number(val).toFixed(2) }
+            },
+            legend: { 
+                position: 'bottom', 
+                horizontalAlign: 'left' 
+            },
+            annotations: hasFlow ? {
+                yaxis: [{
+                    y: 0,
+                    strokeDashArray: 2,
+                    borderColor: '#999',
+                    label: {
+                        borderColor: '#999',
+                        style: {
+                            color: '#fff',
+                            background: '#999',
+                            fontSize: '10px'
+                        },
+                        text: 'Zero line'
+                    }
+                }]
+            } : undefined
+        };
 
-    const chart = new ApexCharts(document.querySelector(`#chart-${date}`), options);
-    chart.render().then(() => {
-        // After rendering, disable mouse wheel on the chart container and SVG using capture
+        // Apply custom chart modifications hook
+        if (this.config.hooks.modifyChartOptions) {
+            options = this.config.hooks.modifyChartOptions(options, date, paramKeys);
+        }
+
+        // Render chart
+        const chart = new ApexCharts(
+            document.querySelector(`#chart-container-${date}`), 
+            options
+        );
+        
+        chart.render().then(() => {
+            this.attachWheelPrevention(`#chart-container-${date}`);
+        });
+        
+        this.apexCharts[date] = chart;
+    }
+
+    /**
+     * Prevent mouse wheel zoom on charts
+     */
+    attachWheelPrevention(selector) {
         try {
-            const chartDiv = document.querySelector(`#chart-${date}`);
+            const chartDiv = document.querySelector(selector);
             const svgEl = chartDiv ? chartDiv.querySelector('svg') : null;
             const cardEl = chartDiv ? chartDiv.closest('.card') : null;
-
-            const preventWheel = function (ev) {
-                // allow when user holds Ctrl (common browser zoom) — skip prevention
-                if (ev.ctrlKey) return;
+            
+            const preventWheel = (ev) => {
+                if (ev.ctrlKey) return; // Allow Ctrl+wheel for browser zoom
                 ev.preventDefault();
                 ev.stopImmediatePropagation();
                 return false;
             };
-
-            // attach capture-phase non-passive listeners so we can prevent before ApexCharts
+            
             [svgEl, chartDiv, cardEl].forEach(el => {
-                if (el) el.addEventListener('wheel', preventWheel, { passive: false, capture: true });
+                if (el) {
+                    el.addEventListener('wheel', preventWheel, { 
+                        passive: false, 
+                        capture: true 
+                    });
+                }
             });
         } catch (e) {
-            // ignore
+            console.warn('attachWheelPrevention failed:', e);
         }
-    });
-    apexCharts[date] = chart;
+    }
+
+    /**
+     * Load external script dynamically
+     */
+    loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
 }
 
-function loadScript(src) {
-    return new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = reject;
-        document.head.appendChild(s);
-    });
-}
-
-document.addEventListener('DOMContentLoaded', initChartWidget);

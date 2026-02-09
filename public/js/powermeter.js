@@ -283,6 +283,23 @@ function loadPowerSensors(sensors) {
 
         const lines = ['kw', 'v', 'a', 'cos', 'kwh'];
         const centerOffset = (lines.length - 1) / 2;
+        const topY = -centerOffset * rowSpacing;
+        const circleX = 8;
+        const circleY = topY - 15;
+
+        // Add status indicator circle (top-left of the text group)
+        const statusCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        statusCircle.setAttribute('id', `status-${key}`);
+        statusCircle.setAttribute('class', 'status-indicator');
+        
+        // Gán tọa độ đã tính ở trên
+        statusCircle.setAttribute('cx', String(circleX)); 
+        statusCircle.setAttribute('cy', String(circleY)); 
+        
+        statusCircle.setAttribute('r', '3'); 
+        statusCircle.setAttribute('fill', '#999');
+        statusCircle.setAttribute('stroke-width', '0.5');
+        g.appendChild(statusCircle);
 
         lines.forEach((ln, i) => {
             const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -302,28 +319,6 @@ function loadPowerSensors(sensors) {
     setTimeout(() => updateSensorPositions(), 0);
 }
 
-
-// function enableCoordinateFinder() {
-//     const svg = document.getElementById('power-diagram-svg');
-//     if(!svg) return;
-    
-//     console.log("%c BẬT CHẾ ĐỘ DÒ TỌA ĐỘ! Hãy click vào giữa các ô đồng hồ.", "color: lime; font-size: 16px; background: black;");
-    
-//     svg.addEventListener('click', (event) => {
-//         // Biến đổi tọa độ chuột thành tọa độ SVG chuẩn
-//         let point = svg.createSVGPoint();
-//         point.x = event.clientX;
-//         point.y = event.clientY;
-//         let svgPoint = point.matrixTransform(svg.getScreenCTM().inverse());
-        
-//         // Làm tròn số
-//         const x = Math.round(svgPoint.x);
-//         const y = Math.round(svgPoint.y);
-
-//         console.log(`📍 Tọa độ click: [${y}, ${x}]  <-- Copy số này vào powerMeters`);
-//         alert(`Tọa độ: [${y}, ${x}]\n(Đã log vào Console)`);
-//     });
-// }
 
 function updateSensorPositions() {
     const svg = document.getElementById('power-diagram-svg');
@@ -474,6 +469,7 @@ class PowerMeterMonitor {
     // Hàm xử lý trung tâm (API và WS đều đổ về đây)
     handleIncomingStates(payload) {
         const pmStates = payload.powermeter_states || {};
+        const deviceStatuses = payload.device_statuses || {};
         
         // Update từng trạm
         for (const [uiKey, config] of Object.entries(powerMeters)) {
@@ -484,6 +480,12 @@ class PowerMeterMonitor {
                 this.updateText(`val-${uiKey}-a`, raw.current_avg);
                 this.updateText(`val-${uiKey}-cos`, raw.power_factor, '', 2);
                 this.updateText(`val-${uiKey}-kwh`, raw.energy_kWh, '', 0);
+            }
+
+            // Update status indicator color
+            const statusInfo = deviceStatuses[config.serverId];
+            if (statusInfo) {
+                this.updateStatusIndicator(uiKey, statusInfo.is_online);
             }
         }
 
@@ -541,6 +543,27 @@ class PowerMeterMonitor {
             // Force reflow for animation
             void (el.getBBox && el.getBBox());
             el.classList.add('updated');
+        }
+    }
+
+    updateStatusIndicator(key, isOnline) {
+        const circle = document.getElementById(`status-${key}`);
+        if (!circle) return;
+
+        // Update color: green for online, red for offline
+        const color = isOnline ? '#4caf50' : '#f44336'; // Green / Red
+        const prevColor = circle.getAttribute('fill');
+        
+        if (prevColor !== color) {
+            circle.setAttribute('fill', color);
+            
+            // Add pulse animation for state changes
+            circle.classList.remove('status-pulse');
+            void circle.getBBox(); // Force reflow
+            circle.classList.add('status-pulse');
+            
+            // Remove animation class after animation completes
+            setTimeout(() => circle.classList.remove('status-pulse'), 500);
         }
     }
 }

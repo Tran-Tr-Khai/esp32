@@ -53,6 +53,50 @@ export async function getAvailableParams(location = null) {
     ]
 }
 
+/**
+ * Get online/offline status of all flowmeters
+ * A device is considered online if it has sent data within the last 30 minutes
+ * @returns {Object} { fm_id: { is_online: boolean, last_seen: Date } }
+ */
+export async function getFlowMeterStatuses() {
+    try {
+        const pool = await getConnection2();
+        const query = `
+            WITH LatestData AS (
+                SELECT 
+                    fm_id,
+                    MAX(timestamp) as last_seen
+                FROM ${REALTIME_TABLE}
+                GROUP BY fm_id
+            )
+            SELECT 
+                ld.fm_id,
+                ld.last_seen,
+                CASE 
+                    WHEN DATEDIFF(MINUTE, ld.last_seen, GETDATE()) <= 30 THEN 1
+                    ELSE 0
+                END as is_online
+            FROM LatestData ld
+        `;
+        
+        const result = await pool.request().query(query);
+        
+        // Convert to object map for easier lookup
+        const statusMap = {};
+        result.recordset.forEach(row => {
+            statusMap[row.fm_id] = {
+                is_online: row.is_online === 1,
+                last_seen: row.last_seen
+            };
+        });
+        
+        return statusMap;
+    } catch (err) {
+        console.error('getFlowMeterStatuses error', err);
+        return {};
+    }
+}
+
 export async function getHistoryData(location, deviceIdOrList, param, fromDate, toDate, granularity = 'hourly') {
     try {
         const pool = await getConnection2();

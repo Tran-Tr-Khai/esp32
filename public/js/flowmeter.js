@@ -48,6 +48,33 @@ class UniversalMonitor {
             const rowSpacing = 37;
             const centerOffset = (this.fields.length - 1) / 2;
 
+            const topY = -centerOffset * rowSpacing; 
+        
+            // 2. Cấu hình vị trí: TRÊN ĐẦU (Top-Center)
+            // Mình để circleX = 0 để nó nằm chính giữa trục dọc của nhóm
+            const circleX = 0; 
+            // Dịch lên trên dòng đầu tiên 9 đơn vị (bạn có thể chỉnh số 9 này thành 8 hoặc 10 tùy mắt nhìn)
+            const circleY = topY - 20; 
+
+            // ---------------------------------------
+
+            // 3. Vẽ Circle
+            const statusCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            statusCircle.setAttribute('id', `status-${uiKey}`);
+            statusCircle.setAttribute('class', 'status-indicator');
+            
+            // Áp dụng tọa độ đã cấu hình
+            statusCircle.setAttribute('cx', String(circleX)); 
+            statusCircle.setAttribute('cy', String(circleY)); 
+            
+            // Tinh chỉnh giao diện cho kiểu "đèn báo" trên nóc:
+            statusCircle.setAttribute('r', '6'); // Tăng nhẹ radius từ 3 -> 3.5 để trông rõ hơn
+            statusCircle.setAttribute('fill', '#999'); 
+            statusCircle.setAttribute('stroke', '#fff');
+            statusCircle.setAttribute('stroke-width', '0.8'); // Tăng viền trắng lên xíu cho nổi
+            
+            g.appendChild(statusCircle);
+
             this.fields.forEach((field, i) => {
                 const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 t.setAttribute('id', `val-${uiKey}-${field.key}`); // VD: val-WT01-flow
@@ -89,6 +116,7 @@ class UniversalMonitor {
     handleIncomingData(payload) {
         // Lấy đúng cục data (ví dụ: payload.flowmeter_states)
         const states = payload[this.dataKey] || {}; 
+        const deviceStatuses = payload.device_statuses || {};
         
         // Update từng thiết bị
         for (const [uiKey, cfg] of Object.entries(this.config)) {
@@ -99,6 +127,12 @@ class UniversalMonitor {
                     const val = rawData[field.dataProp]; // Lấy value từ backend
                     this.updateText(`val-${uiKey}-${field.key}`, val, field.unit, field.decimals);
                 });
+            }
+
+            // Update status indicator color
+            const statusInfo = deviceStatuses[cfg.serverId];
+            if (statusInfo) {
+                this.updateStatusIndicator(uiKey, statusInfo.is_online);
             }
         }
 
@@ -130,6 +164,27 @@ class UniversalMonitor {
             el.classList.remove('fm_updated');
             void el.offsetWidth; // Force reflow
             el.classList.add('fm_updated');
+        }
+    }
+
+    updateStatusIndicator(key, isOnline) {
+        const circle = document.getElementById(`status-${key}`);
+        if (!circle) return;
+
+        // Update color: green for online, red for offline
+        const color = isOnline ? '#4caf50' : '#f44336'; // Green / Red
+        const prevColor = circle.getAttribute('fill');
+        
+        if (prevColor !== color) {
+            circle.setAttribute('fill', color);
+            
+            // Add pulse animation for state changes
+            circle.classList.remove('status-pulse');
+            void circle.getBBox(); // Force reflow
+            circle.classList.add('status-pulse');
+            
+            // Remove animation class after animation completes
+            setTimeout(() => circle.classList.remove('status-pulse'), 500);
         }
     }
 

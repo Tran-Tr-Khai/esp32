@@ -3,7 +3,7 @@ import expressWs from 'express-ws';
 import axios from 'axios';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { getLocations, getDevices, getAvailableParams, getHistoryData } from '../../models/fm.model.js';
+import { getLocations, getDevices, getAvailableParams, getHistoryData, getFlowMeterStatuses } from '../../models/fm.model.js';
 import { 
     getAllLocationsSummary, 
     getDailyVolumeByLocation, 
@@ -53,9 +53,13 @@ async function pollDataFromPython() {
             systemState.flow_data = response.data.flowmeter_states; 
             systemState.last_updated = new Date().toISOString(); 
 
+            // Get device online/offline statuses
+            const deviceStatuses = await getFlowMeterStatuses();
+
             broadcastToclients('flowmeter_states', {
                 current_time: systemState.last_updated,
-                flowmeter_states: systemState.flow_data
+                flowmeter_states: systemState.flow_data,
+                device_statuses: deviceStatuses
             });   
         }
     } catch (e) {
@@ -78,17 +82,29 @@ function broadcastToclients(type, payload) {
 }
 
 if (router.ws) {
-    router.ws('/ws', (ws, req) => {
+    router.ws('/ws', async (ws, req) => {
         wsClients.add(ws);
         console.log(`Client connected. Total: ${wsClients.size}`);
         
-        ws.send(JSON.stringify({
-            type: 'flowmeter_update', 
-            payload: {
-                current_time: systemState.last_updated,
-                flowmeter_states: systemState.flow_data
-            }
-        }))
+        try {
+            const deviceStatuses = await getFlowMeterStatuses();
+            ws.send(JSON.stringify({
+                type: 'flowmeter_update', 
+                payload: {
+                    current_time: systemState.last_updated,
+                    flowmeter_states: systemState.flow_data,
+                    device_statuses: deviceStatuses
+                }
+            }));
+        } catch (err) {
+            ws.send(JSON.stringify({
+                type: 'flowmeter_update', 
+                payload: {
+                    current_time: systemState.last_updated,
+                    flowmeter_states: systemState.flow_data
+                }
+            }));
+        }
         ws.on('close', () => wsClients.delete(ws));
     }); 
 }
@@ -124,11 +140,21 @@ router.get('/flowmeter_config', authenticate, (req, res) => {
     res.json({ flowmeter_config: systemState.flowmeter_config });
 }); 
 
-router.get('/flowmeter_data', authenticate, (req, res) => {
-    res.json({
-        current_time: systemState.last_updated,
-        flowmeter_states: systemState.flow_data
-    });
+router.get('/flowmeter_data', authenticate, async (req, res) => {
+    try {
+        const deviceStatuses = await getFlowMeterStatuses();
+        res.json({
+            current_time: systemState.last_updated,
+            flowmeter_states: systemState.flow_data,
+            device_statuses: deviceStatuses
+        });
+    } catch (err) {
+        console.error('Error fetching flowmeter data:', err);
+        res.json({
+            current_time: systemState.last_updated,
+            flowmeter_states: systemState.flow_data
+        });
+    }
 });
 
 router.use('/api', authenticate);
