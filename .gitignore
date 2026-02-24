@@ -15,6 +15,9 @@ coverage
 # Benchmarking
 benchmarks/graphs
 
+service-account.json
+
+
 y
 y/pm2.pid
 *.pid
