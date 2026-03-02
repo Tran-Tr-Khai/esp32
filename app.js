@@ -16,6 +16,7 @@ import waterRoute from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import cmsRoute from './routes/cms/index.route.js';
 import managementRoute from './routes/management/index.route.js';
+import solarRoute from './routes/solar/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 
@@ -68,6 +69,7 @@ app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/cms', cmsRoute);
 app.use('/management', managementRoute);
+app.use('/solar', solarRoute);
 app.get('/mes', (req, res) => {
     res.render('mes', { layout: false });
 });

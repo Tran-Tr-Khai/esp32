@@ -223,9 +223,24 @@ export async function getDetailedHistory(filters = {}) {
         let havingConditions = [];
         
         if (dateFrom && dateTo) {
-            // Filter by date range (full days) and then by time window within each day
-            whereConditions.push(`pmh.timestamp >= @dateFromStart AND pmh.timestamp <= @dateToEnd`);
-            whereConditions.push(`CAST(pmh.timestamp AS TIME) >= @timeFrom AND CAST(pmh.timestamp AS TIME) <= @timeTo`);
+            const tFrom = timeFrom.split(':').length === 2 ? timeFrom + ':00' : timeFrom;
+            const tTo = timeTo.split(':').length === 2 ? timeTo + ':59' : timeTo;
+
+            // Xây dựng mảng điều kiện OR cho từng ngày
+            let startD = new Date(dateFrom);
+            let endD = new Date(dateTo);
+            let timeRanges = [];
+            
+            // Lặp qua từng ngày để tạo dải BETWEEN cụ thể (Tuyệt chiêu SARGable)
+            for (let d = new Date(startD); d <= endD; d.setDate(d.getDate() + 1)) {
+                let dateStr = d.toISOString().split('T')[0];
+                timeRanges.push(`(pmh.timestamp >= '${dateStr} ${tFrom}' AND pmh.timestamp <= '${dateStr} ${tTo}')`);
+            }
+
+            if (timeRanges.length > 0) {
+                // Nhóm tất cả các khoảng thời gian bằng OR
+                whereConditions.push(`(${timeRanges.join(' OR ')})`);
+            }
         }
         
         if (location) {
@@ -247,16 +262,7 @@ export async function getDetailedHistory(filters = {}) {
         `;
 
         const request = pool.request();
-        if (dateFrom && dateTo) {
-            // Ensure time has seconds
-            const tFrom = timeFrom.split(':').length === 2 ? timeFrom + ':00' : timeFrom;
-            const tTo = timeTo.split(':').length === 2 ? timeTo + ':59' : timeTo;
-            
-            request.input('dateFromStart', dateFrom + ' 00:00:00');
-            request.input('dateToEnd', dateTo + ' 23:59:59');
-            request.input('timeFrom', tFrom);
-            request.input('timeTo', tTo);
-        }
+
         if (location) request.input('location', location);
         if (name) request.input('name', `%${name}%`);
 
@@ -298,15 +304,6 @@ export async function getDetailedHistory(filters = {}) {
         `;
 
         const request2 = pool.request();
-        if (dateFrom && dateTo) {
-            const tFrom = timeFrom.split(':').length === 2 ? timeFrom + ':00' : timeFrom;
-            const tTo = timeTo.split(':').length === 2 ? timeTo + ':59' : timeTo;
-
-            request2.input('dateFromStart', dateFrom + ' 00:00:00');
-            request2.input('dateToEnd', dateTo + ' 23:59:59');
-            request2.input('timeFrom', tFrom);
-            request2.input('timeTo', tTo);
-        }
         if (location) request2.input('location', location);
         if (name) request2.input('name', `%${name}%`);
         request2.input('offset', offset);
@@ -365,13 +362,18 @@ export async function getAvailableParams() {
 export async function getPowerMeterStatuses() {
     try {
         const pool = await getConnection2();
+        // Dùng bảng pm_config làm "bảng lái", chọc mũi khoan TOP 1 xuống bảng lịch sử
         const query = `
             WITH LatestData AS (
                 SELECT 
-                    pm_id,
-                    MAX(timestamp) as last_seen
-                FROM ${HISTORY_TABLE}
-                GROUP BY pm_id
+                    pc.pm_id,
+                    (
+                        SELECT TOP 1 timestamp
+                        FROM ${HISTORY_TABLE} pmh
+                        WHERE pmh.pm_id = pc.pm_id
+                        ORDER BY timestamp DESC
+                    ) as last_seen
+                FROM ${CONFIG_TABLE} pc
             )
             SELECT 
                 ld.pm_id,
@@ -381,11 +383,11 @@ export async function getPowerMeterStatuses() {
                     ELSE 0
                 END as is_online
             FROM LatestData ld
+            WHERE ld.last_seen IS NOT NULL; -- Lọc bỏ các máy chưa từng gửi data
         `;
         
         const result = await pool.request().query(query);
         
-        // Convert to object map for easier lookup
         const statusMap = {};
         result.recordset.forEach(row => {
             statusMap[row.pm_id] = {

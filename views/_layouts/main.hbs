@@ -145,6 +145,15 @@
 
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
+								<a class="sidebar-link" href="/solar">
+									<i class="align-middle" data-feather="sun"></i> 
+									<span class="align-middle">Solar Report</span>
+								</a>
+							</li>
+						{{/ifRole}}
+				
+						{{#ifRole "ADMIN, SYSADMIN"}}
+							<li class="sidebar-item">
 								<a class="sidebar-link" href="/powermeter">
 									<i class="align-middle" data-feather="zap"></i> 
 									<span class="align-middle">Electric Diagram</span>
