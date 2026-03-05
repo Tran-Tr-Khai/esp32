@@ -283,7 +283,7 @@ router.get('/api/kpi/cost_summary', async (req, res) => {
         if (!location) return res.status(400).json({ error: 'location is required' });
 
         const today = new Date();
-        const toDate = req.query.to || today.toISOString().slice(0, 10);
+        const toDate = req.query.date || req.query.to || today.toISOString().slice(0, 10);
         const fromDate = req.query.from || new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
         const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
 

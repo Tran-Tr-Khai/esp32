@@ -26,6 +26,10 @@
                     <option value="">Loading...</option>
                 </select>
             </div>
+            <div class="filter-item">
+                <label class="filter-label">Date</label>
+                <input type="date" id="kpi-date" class="form-control">
+            </div>
             <div class="filter-item filter-button-group">
                 <button id="kpi-refresh" class="btn btn-primary">
                     Refresh Data
@@ -38,21 +42,23 @@
     <div class="kpi-cards-row">
         <div class="kpi-card card">
             <div class="kpi-card-header">
-                    <span class="kpi-card-title">Today Cost</span>
-                </div>
+                <span class="kpi-card-title">Day Cost</span>
+            </div>
             <div class="kpi-card-body">
                 <div class="kpi-value" id="kpi-today-cost">--</div>
                 <div class="kpi-label">VND</div>
+                <div class="kpi-period" id="kpi-today-date">--</div>
             </div>
         </div>
 
         <div class="kpi-card card">
             <div class="kpi-card-header">
-                    <span class="kpi-card-title">Monthly Cost</span>
-                </div>
+                <span class="kpi-card-title">Monthly Cost</span>
+            </div>
             <div class="kpi-card-body">
                 <div class="kpi-value" id="kpi-period-cost">--</div>
                 <div class="kpi-label">VND</div>
+                <div class="kpi-period" id="kpi-period-month">--</div>
             </div>
         </div>
     </div>
@@ -61,33 +67,8 @@
     <div class="kpi-charts-row">
         <div class="kpi-chart-card card">
             <div class="chart-header">
-                <h5 class="chart-title">Today Cost Breakdown</h5>
-                <div class="chart-subtitle" id="today-subtitle">By Time Frame</div>
-            </div>
-            <div class="chart-body">
-                <div id="today-chart" class="chart-container"></div>
-                <div id="today-legend" class="chart-legend"></div>
-            </div>
-        </div>
-
-        <div class="kpi-chart-card card">
-            <div class="chart-header">
-                <h5 class="chart-title">Monthly Cost Breakdown</h5>
-                <div class="chart-subtitle" id="period-subtitle">By Time Frame</div>
-            </div>
-            <div class="chart-body">
-                <div id="period-chart" class="chart-container"></div>
-                <div id="period-legend" class="chart-legend"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- New Advanced Charts Section -->
-    <div class="kpi-charts-row">
-        <div class="kpi-chart-card card">
-            <div class="chart-header">
-                <h5 class="chart-title">Hourly Cost Breakdown (Today)</h5>
-                <div class="chart-subtitle">Stacked by Time Frame with Yesterday Comparison</div>
+                <h5 class="chart-title">Hourly Cost</h5>
+                <div class="chart-subtitle" id="hourly-subtitle"></div>
             </div>
             <div class="chart-body">
                 <div id="hourly-chart" class="chart-container"></div>
@@ -96,23 +77,21 @@
 
         <div class="kpi-chart-card card">
             <div class="chart-header">
-                <h5 class="chart-title">Daily Cost Breakdown (Current Month)</h5>
-                <div class="chart-subtitle">Stacked by Time Frame with Average Line</div>
+                <h5 class="chart-title">Daily Cost</h5>
+                <div class="chart-subtitle" id="monthly-daily-subtitle"></div>
             </div>
             <div class="chart-body">
                 <div id="monthly-daily-chart" class="chart-container"></div>
             </div>
         </div>
-        
-        
     </div>
 
     <!-- Yearly full width chart row -->
     <div class="kpi-charts-row">
         <div class="kpi-chart-card card">
             <div class="chart-header">
-                <h5 class="chart-title">Yearly Cost History</h5>
-                <div class="chart-subtitle">Compare Last Year vs Current Year</div>
+                <h5 class="chart-title">Monthly Cost</h5>
+                <div class="chart-subtitle">2025 vs 2026</div>
             </div>
             <div class="chart-body">
                 <div id="yearly-cost-history-chart" class="chart-container"></div>

@@ -54,22 +54,24 @@
     /* static filter that sits below header/navigation */
     position: static;
     padding: 10px 12px;
-    margin: 14px 0 20 20; /* align with page content */
+
+    width: fit-content; 
+    margin: 14px 0 20 auto; /* align with page content */
     border-radius: 8px;
     border: none;
     box-shadow: 0 4px 12px rgba(0,0,0,0.04);
     background: #ffffff;
     display: flex;
-    align-items: left;
+    align-items: center;
     gap: 12px;
-    max-width: 320px; /* keep the filter compact */
+    max-width: 560px;
 }
 
 .filter-grid {
     display: flex;
     gap: 10px;
     align-items: flex-end; /* align select and button bottoms */
-    justify-content: flex-start;
+    justify-content: flex-end;
 }
 
 .filter-item {
@@ -190,6 +192,12 @@
     font-weight: 500;
 }
 
+.kpi-period {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 6px;
+}
+
 /* Charts Section */
 .kpi-charts-row {
     display: grid;
@@ -238,96 +246,6 @@
     text-align: center;
     color: #94a3b8;
     font-style: italic;
-}
-
-/* Legend */
-.chart-legend {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    background: #f8fafc;
-    border-radius: 8px;
-    transition: all 0.3s;
-}
-
-.legend-item:hover {
-    background: #f1f5f9;
-}
-
-.legend-color {
-    width: 16px;
-    height: 16px;
-    border-radius: 4px;
-    flex-shrink: 0;
-}
-
-.legend-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.legend-label {
-    font-weight: 600;
-    color: #334155;
-    font-size: 14px;
-}
-
-.legend-value {
-    font-size: 13px;
-    color: #64748b;
-}
-
-.legend-cost {
-    font-size: 14px;
-    font-weight: 700;
-    color: #667eea;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-    .kpi-dashboard {
-        padding: 15px;
-    }
-
-    .kpi-header {
-        margin: -15px -15px 15px -15px;
-        padding: 12px 15px;
-    }
-
-    .nav-tabs {
-        flex-direction: column;
-    }
-
-    .kpi-filters {
-        position: static;
-        margin: 0 0 15px 0;
-        padding: 12px 15px; 
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }
-
-    .filter-grid {
-        flex-direction: column;
-        gap: 12px;
-        align-items: stretch;
-    }
-
-    .kpi-cards-row,
-    .kpi-charts-row {
-        grid-template-columns: 1fr;
-    }
-
-    .kpi-value {
-        font-size: 28px;
-    }
 }
 
 /* Card base styles */

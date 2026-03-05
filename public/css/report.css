@@ -135,6 +135,13 @@
     gap: 20px;
 }
 
+.overview-section > .location-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    width: 100%;
+}
+
 .location-card {
     background: white;
     padding: 20px;
@@ -525,6 +532,115 @@
     min-width: 150px;
 }
 
+/* Charts Section */
+.charts-section {
+    margin-top: 30px;
+}
+
+.chart-section {
+    margin-bottom: 20px;
+}
+
+/* Chart Toolbar Overlay */
+.chart-toolbar-overlay {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 10px 14px;
+    border-radius: 8px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.chart-toolbar-overlay .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.chart-toolbar-overlay .filter-group label {
+    font-size: 10px;
+    color: #64748b;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 0;
+}
+
+.chart-toolbar-overlay .filter-group select {
+    min-width: 150px;
+    padding: 6px 10px;
+    font-size: 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: white;
+    color: #334155;
+}
+
+.chart-toolbar-overlay .button-group {
+    display: flex;
+    gap: 6px;
+}
+
+.chart-toolbar-overlay .button-group .btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    height: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.chart-toolbar-overlay .button-group .btn i {
+    font-size: 12px;
+}
+
+/* Chart Header */
+.chart-header {
+    margin-bottom: 20px;
+    display: block;
+}
+
+.chart-header h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0 0 8px 0;
+}
+
+.chart-subtitle {
+    font-size: 14px;
+    color: #7f8c8d;
+    margin: 0;
+}
+
+/* Button Group */
+.button-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.button-group .btn-primary {
+    background: #ecf0f1;
+    color: #2c3e50;
+}
+
+.button-group .btn-primary:hover {
+    background: #bdc3c7;
+}
+
+.button-group .btn-primary.active {
+    background: #3498db;
+    color: white;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .location-cards-grid {
@@ -544,5 +660,28 @@
     .filter-group input,
     .filter-group select {
         width: 100%;
+    }
+
+    /* Chart toolbar overlay — collapse to stacked layout on mobile */
+    .chart-toolbar-overlay {
+        position: static;
+        width: 100%;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .chart-toolbar-overlay .filter-group,
+    .chart-toolbar-overlay .button-group {
+        width: 100%;
+    }
+
+    .chart-toolbar-overlay .filter-group select {
+        min-width: 100%;
+    }
+
+    .chart-toolbar-overlay .button-group .btn {
+        flex: 1;
+        justify-content: center;
     }
 }

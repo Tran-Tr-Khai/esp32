@@ -6,11 +6,9 @@ const KPI_CONFIG = {
     api: {
         locations: '/powermeter/api/pm_locations',
         costSummary: '/powermeter/api/kpi/cost_summary',
-        dailyBreakdown: '/powermeter/api/kpi/daily_breakdown',
-        periodBreakdown: '/powermeter/api/kpi/period_breakdown',
         hourlyBreakdown: '/powermeter/api/kpi/hourly_breakdown',
-        monthlyDailyBreakdown: '/powermeter/api/kpi/monthly_daily_breakdown'
-        ,yearlyCostHistory: '/powermeter/api/kpi/yearly_cost_history'
+        monthlyDailyBreakdown: '/powermeter/api/kpi/monthly_daily_breakdown',
+        yearlyCostHistory: '/powermeter/api/kpi/yearly_cost_history'
     },
     colors: {
         rushHour: '#C0392B', // Đỏ trầm (Brick Red) - Cảnh báo nhưng không chói
@@ -19,8 +17,6 @@ const KPI_CONFIG = {
     }
 };
 
-let todayChart = null;
-let periodChart = null;
 let hourlyChart = null;
 let monthlyDailyChart = null;
 let yearlyChart = null;
@@ -71,6 +67,14 @@ async function initKPIDashboard() {
             }
         }
 
+        // Initialize date picker to today
+        const dateInput = document.getElementById('kpi-date');
+        if (dateInput) {
+            const today = new Date().toISOString().slice(0, 10);
+            dateInput.value = today;
+            dateInput.max = today;
+        }
+
         // Wire up refresh button
         document.getElementById('kpi-refresh').addEventListener('click', refreshData);
 
@@ -81,9 +85,11 @@ async function initKPIDashboard() {
     }
 }
 
-// Refresh all data (no date parameters; server provides defaults)
+// Refresh all data based on selected date
 async function refreshData() {
     const location = document.getElementById('kpi-location').value;
+    const selectedDate = document.getElementById('kpi-date').value || new Date().toISOString().slice(0, 10);
+    const yearMonth = selectedDate.slice(0, 7);
 
     if (!location) {
         alert('Please select location');
@@ -96,45 +102,39 @@ async function refreshData() {
     btn.disabled = true;
 
     try {
-        // Fetch main data in parallel. Yearly history is optional and fetched separately
-        const [summary, dailyBreakdown, periodBreakdown, hourlyBreakdown, monthlyDailyBreakdown] = await Promise.all([
-            fetchJson(`${KPI_CONFIG.api.costSummary}?location=${encodeURIComponent(location)}`),
-            fetchJson(`${KPI_CONFIG.api.dailyBreakdown}?location=${encodeURIComponent(location)}`),
-            fetchJson(`${KPI_CONFIG.api.periodBreakdown}?location=${encodeURIComponent(location)}`),
-            fetchJson(`${KPI_CONFIG.api.hourlyBreakdown}?location=${encodeURIComponent(location)}`),
-            fetchJson(`${KPI_CONFIG.api.monthlyDailyBreakdown}?location=${encodeURIComponent(location)}`)
+        const [summary, hourlyBreakdown, monthlyDailyBreakdown] = await Promise.all([
+            fetchJson(`${KPI_CONFIG.api.costSummary}?location=${encodeURIComponent(location)}&date=${selectedDate}`),
+            fetchJson(`${KPI_CONFIG.api.hourlyBreakdown}?location=${encodeURIComponent(location)}&date=${selectedDate}`),
+            fetchJson(`${KPI_CONFIG.api.monthlyDailyBreakdown}?location=${encodeURIComponent(location)}&yearMonth=${yearMonth}`)
         ]);
 
-        // Try fetching yearly history but tolerate 404 / missing endpoint (avoid throwing)
+        // Yearly history is static (no date filter)
         let yearlyHistory = null;
         if (KPI_CONFIG.api.yearlyCostHistory) {
             try {
-                const yUrl = `${KPI_CONFIG.api.yearlyCostHistory}?location=${encodeURIComponent(location)}`;
-                const resp = await fetch(yUrl);
+                const resp = await fetch(`${KPI_CONFIG.api.yearlyCostHistory}?location=${encodeURIComponent(location)}`);
                 if (resp.ok) {
                     yearlyHistory = await resp.json();
-                } else if (resp.status === 404) {
-                    // Endpoint not present for this deployment; silently skip showing chart
-                    yearlyHistory = null;
                 } else {
-                    // Log other HTTP errors for debugging but don't break the dashboard
-                    const body = await resp.text().catch(() => resp.statusText);
-                    console.warn('Yearly cost history fetch failed:', resp.status, resp.statusText, body);
-                    yearlyHistory = null;
+                    console.warn('Yearly cost history fetch failed:', resp.status);
                 }
             } catch (err) {
-                console.warn('Yearly cost history fetch error:', err && err.message ? err.message : err);
-                yearlyHistory = null;
+                console.warn('Yearly cost history fetch error:', err.message);
             }
         }
 
         // Update KPI cards
         document.getElementById('kpi-today-cost').textContent = formatNumber(summary.today || 0);
         document.getElementById('kpi-period-cost').textContent = formatNumber(summary.total || 0);
+        document.getElementById('kpi-today-date').textContent = selectedDate;
+        document.getElementById('kpi-period-month').textContent = yearMonth;
 
-        // Render charts
-        renderDailyChart(dailyBreakdown.breakdown || []);
-        renderPeriodChart(periodBreakdown.breakdown || []);
+        // Update chart subtitles
+        const hourlySub = document.getElementById('hourly-subtitle');
+        if (hourlySub) hourlySub.textContent = `Date: ${selectedDate}`;
+        const dailySub = document.getElementById('monthly-daily-subtitle');
+        if (dailySub) dailySub.textContent = `Month: ${yearMonth}`;
+
         renderHourlyChart(hourlyBreakdown);
         renderMonthlyDailyChart(monthlyDailyBreakdown.breakdown || []);
         renderYearlyCostHistory(yearlyHistory);
@@ -146,190 +146,6 @@ async function refreshData() {
         btn.innerHTML = originalHtml;
         btn.disabled = false;
     }
-}
-
-// Render today's cost breakdown chart
-function renderDailyChart(data) {
-    const container = document.getElementById('today-chart');
-    const legend = document.getElementById('today-legend');
-
-    if (!data || data.length === 0) {
-        container.innerHTML = '<div class="no-data">No data available</div>';
-        legend.innerHTML = '';
-        return;
-    }
-
-    // Prepare chart data
-    const series = [];
-    const labels = [];
-    const colors = [];
-    
-    legend.innerHTML = '';
-    
-    data.forEach(item => {
-        const label = item.timeFrame;
-        const value = parseFloat(item.cost) || 0;
-        
-        series.push(value);
-        labels.push(label);
-        
-        // Color mapping
-        if (label.includes('Rush')) {
-            colors.push(KPI_CONFIG.colors.rushHour);
-        } else if (label.includes('Off')) {
-            colors.push(KPI_CONFIG.colors.offPeak);
-        } else {
-            colors.push(KPI_CONFIG.colors.normal);
-        }
-
-        // Add legend item
-        const legendItem = document.createElement('div');
-        legendItem.className = 'legend-item';
-        legendItem.innerHTML = `
-            <div class="legend-color" style="background: ${colors[colors.length - 1]}"></div>
-            <div class="legend-text">
-                <span class="legend-label">${label}</span>
-                <span class="legend-value">${item.hours}h | ${item.mwh} MWh | ${item.percent}%</span>
-                <span class="legend-cost">${formatNumber(value)} VND</span>
-            </div>
-        `;
-        legend.appendChild(legendItem);
-    });
-
-    // Chart options
-    const options = {
-        series: series,
-        chart: {
-            type: 'donut',
-            height: 280,
-            fontFamily: 'Nunito, sans-serif'
-        },
-        labels: labels,
-        colors: colors,
-        dataLabels: {
-            enabled: true,
-            formatter: function(val) {
-                return val.toFixed(1) + '%';
-            }
-        },
-        legend: {
-            show: false
-        },
-        plotOptions: {
-            pie: {
-                donut: {
-                    size: '65%'
-                }
-            }
-        },
-        tooltip: {
-            y: {
-                formatter: function(value) {
-                    return formatNumber(value) + ' VND';
-                }
-            }
-        }
-    };
-
-    // Destroy previous chart
-    if (todayChart) {
-        todayChart.destroy();
-    }
-
-    todayChart = new ApexCharts(container, options);
-    todayChart.render();
-}
-
-// Render period cost breakdown chart
-function renderPeriodChart(data) {
-    const container = document.getElementById('period-chart');
-    const legend = document.getElementById('period-legend');
-
-    if (!data || data.length === 0) {
-        container.innerHTML = '<div class="no-data">No data available</div>';
-        legend.innerHTML = '';
-        return;
-    }
-
-    // Prepare chart data
-    const series = [];
-    const labels = [];
-    const colors = [];
-    
-    legend.innerHTML = '';
-    
-    data.forEach(item => {
-        const label = item.timeFrame;
-        const value = parseFloat(item.cost) || 0;
-        
-        series.push(value);
-        labels.push(label);
-        
-        // Color mapping
-        if (label.includes('Rush')) {
-            colors.push(KPI_CONFIG.colors.rushHour);
-        } else if (label.includes('Off')) {
-            colors.push(KPI_CONFIG.colors.offPeak);
-        } else {
-            colors.push(KPI_CONFIG.colors.normal);
-        }
-
-        // Add legend item
-        const legendItem = document.createElement('div');
-        legendItem.className = 'legend-item';
-        legendItem.innerHTML = `
-            <div class="legend-color" style="background: ${colors[colors.length - 1]}"></div>
-            <div class="legend-text">
-                <span class="legend-label">${label}</span>
-                <span class="legend-value">${item.mwh} MWh | ${item.percent}%</span>
-                <span class="legend-cost">${formatNumber(value)} VND</span>
-            </div>
-        `;
-        legend.appendChild(legendItem);
-    });
-
-    // Chart options
-    const options = {
-        series: series,
-        chart: {
-            type: 'donut',
-            height: 280,
-            fontFamily: 'Nunito, sans-serif'
-        },
-        labels: labels,
-        colors: colors,
-        dataLabels: {
-            enabled: true,
-            formatter: function(val) {
-                return val.toFixed(1) + '%';
-            }
-        },
-        legend: {
-            show: false
-        },
-        plotOptions: {
-            pie: {
-                donut: {
-                    size: '65%'
-                }
-            }
-        },
-        tooltip: {
-            y: {
-                formatter: function(value) {
-                    return formatNumber(value) + ' VND';
-                }
-            }
-        }
-    };
-
-    // Destroy previous chart
-    if (periodChart) {
-        periodChart.destroy();
-    }
-
-    periodChart = new ApexCharts(container, options);
-    periodChart.render();
 }
 
 // Render hourly cost breakdown chart (stacked bar + line)
