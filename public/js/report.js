@@ -17,9 +17,14 @@
     const pageSize = 50;
     let tableColumns = [];
 
+    // Cards month filter (month=1-12, year=YYYY; null = current month)
+    let cardsMonth = null;
+    let cardsYear = null;
+
     // Initialize on page load
     document.addEventListener('DOMContentLoaded', async function() {
         initializeDatePickers();
+        initializeMonthPicker();
         loadLocationCards();
         await loadLocationFilter();
         await loadNameFilter();
@@ -28,6 +33,32 @@
         // Load initial table data
         loadTableData();
     });
+
+    /**
+     * Initialize the month picker for location cards / donut chart
+     */
+    function initializeMonthPicker() {
+        const picker = document.getElementById('cards-month-picker');
+        if (!picker) return;
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        picker.value = `${yyyy}-${mm}`;
+        cardsMonth = now.getMonth() + 1;
+        cardsYear = now.getFullYear();
+
+        picker.addEventListener('change', function() {
+            if (this.value) {
+                const [y, m] = this.value.split('-');
+                cardsMonth = parseInt(m);
+                cardsYear = parseInt(y);
+            } else {
+                cardsMonth = null;
+                cardsYear = null;
+            }
+            loadLocationCards();
+        });
+    }
 
     /**
      * Initialize Flatpickr date pickers
@@ -74,7 +105,11 @@
         try {
             container.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Loading...</p></div>';
             
-            const response = await fetch('/powermeter/api/report/all_locations_summary');
+            const cardParams = new URLSearchParams();
+            if (cardsMonth) cardParams.set('month', cardsMonth);
+            if (cardsYear) cardParams.set('year', cardsYear);
+            const cardUrl = '/powermeter/api/report/all_locations_summary' + (cardParams.toString() ? '?' + cardParams.toString() : '');
+            const response = await fetch(cardUrl);
             const data = await response.json();
 
             if (data.locations && data.locations.length > 0) {
@@ -389,6 +424,8 @@
     function setupEventListeners() {
         // Refresh all cards button
         document.getElementById('refresh-all-cards').addEventListener('click', loadLocationCards);
+
+        // Month picker is wired in initializeMonthPicker()
 
         // Filter inputs
         document.getElementById('filter-time-from').addEventListener('change', function(e) {

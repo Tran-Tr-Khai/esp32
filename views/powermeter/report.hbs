@@ -17,24 +17,23 @@
             </a>
         </div>
     </div>
-    <!-- Overview Header: left title + right chart title and refresh -->
-    <div class="overview-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin: 18px 0;">
-        <div style="flex: 3;">
-            <h2 class="section-title" style="margin:0;">Monthly Cost by Location</h2>
-        </div>
-        <div style="flex: 1; text-align:right;">
-            <h2 class="section-title" style="margin:0;">Cost Distribution by Location</h2>
-        </div>
-        <div style="width:56px; display:flex; align-items:flex-start; justify-content:flex-end;">
-            <button id="refresh-all-cards" class="btn-refresh-all" style="height:36px; padding:8px;">
+    <!-- Overview Header: title + month picker + refresh -->
+    <div class="overview-header">
+        <h2 class="section-title overview-header-title">Monthly Cost by Location</h2>
+        <div class="overview-header-tools">
+            <div class="overview-month-picker">
+                
+                <input type="month" id="cards-month-picker" class="form-control overview-month-input">
+            </div>
+            <button id="refresh-all-cards" class="btn-refresh-all overview-refresh">
                 <i class="fas fa-sync-alt"></i>
             </button>
         </div>
     </div>
 
     <!-- Overview Section: Location Cards + Chart Side by Side -->
-    <div class="overview-section" style="display: flex; gap: 20px; align-items: flex-start;">
-        <div style="flex: 3; min-width: 0;">
+    <div class="overview-section">
+        <div class="overview-cards">
             <div id="location-cards-grid" class="location-cards-grid">
                 <div class="loading-spinner">
                     <i class="fas fa-spinner fa-spin fa-2x"></i>
@@ -42,8 +41,7 @@
                 </div>
             </div>
         </div>
-
-        <div style="flex: 1; min-width: 0;">
+        <div class="overview-chart">
             <div class="kpi-chart-card card">
                 <div class="chart-body">
                     <div id="cost-distribution-chart" class="chart-container"></div>

@@ -114,15 +114,16 @@ export async function queryHourly(pm_id, location, param, fromDate, toDate) {
  * Get all location summaries with monthly cost and consumption
  * @returns {Array} [{ location, monthly_cost, monthly_kwh }]
  */
-export async function getAllLocationsSummary() {
+export async function getAllLocationsSummary(month = null, year = null) {
     try {
         const pool = await getConnection2();
         const today = new Date();
-        const year = today.getFullYear();
-        const month = (today.getMonth() + 1).toString().padStart(2, '0');
-        const fromDate = `${year}-${month}-01`;
-        const lastDay = new Date(year, today.getMonth() + 1, 0).getDate();
-        const toDate = `${year}-${month}-${lastDay.toString().padStart(2, '0')} 23:59:59`;
+        const targetYear = year ? parseInt(year) : today.getFullYear();
+        const targetMonth = month ? parseInt(month) : (today.getMonth() + 1);
+        const monthStr = targetMonth.toString().padStart(2, '0');
+        const fromDate = `${targetYear}-${monthStr}-01`;
+        const lastDay = new Date(targetYear, targetMonth, 0).getDate();
+        const toDate = `${targetYear}-${monthStr}-${lastDay.toString().padStart(2, '0')} 23:59:59`;
 
         const query = `
             SET DATEFIRST 7;

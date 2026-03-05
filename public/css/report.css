@@ -79,7 +79,21 @@
 
 /* Overview Section */
 .overview-section {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    flex-wrap: wrap;
     margin-bottom: 30px;
+}
+
+.overview-cards {
+    flex: 3;
+    min-width: 0;
+}
+
+.overview-chart {
+    flex: 1;
+    min-width: 320px;
 }
 
 .section-header {
@@ -92,7 +106,7 @@
 .section-title {
     font-size: 24px;
     font-weight: 700;
-    color: #333;
+    color: #666464;
     margin: 0;
 }
 
@@ -427,176 +441,79 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
     margin: 18px 0;
-}
-
-/* Charts Section */
-.charts-section {
-    margin-top: 30px;
-}
-
-.chart-section {
-    margin-bottom: 20px;
-}
-
-.chart-controls {
-    background: white;
-    padding: 12px 16px;
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    margin-bottom: 12px;
-    display: flex;
-    gap: 12px;
-    align-items: flex-end; /* align buttons with select */
-    justify-content: flex-end;
     flex-wrap: wrap;
-    max-width: 490px; /* keep controls compact instead of stretching full width */
-    margin-left: auto;
 }
 
-/* Chart Toolbar Overlay - positioned absolutely at top-right */
-.chart-toolbar-overlay {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    z-index: 10;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(8px);
-    padding: 10px 14px;
-    border-radius: 8px;
-    /* box-shadow: 0 2px 12px rgba(0,0,0,0.1); */
-    display: flex;
-    gap: 12px;
-    align-items: flex-end;
-    /* border: 1px solid rgba(0,0,0,0.06); */
-}
-
-.kpi-chart-card {
-    position: relative; /* establish positioning context for absolute toolbar */
-}
-
-.chart-header {
-    margin-bottom: 20px;
-    display: block;
-}
-
-.chart-header .controls-inline {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-
-/* Compact styles for controls inside the shared controls row */
-.chart-controls .filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-right: 8px;
-}
-
-.chart-controls .filter-group label {
-    font-size: 11px;
-    color: #8b949e;
-    text-transform: uppercase;
-    margin-bottom: 2px;
-}
-
-.chart-controls .filter-group select {
-    min-width: 180px;
-    padding: 6px 10px;
-}
-
-.chart-controls .button-group .btn {
-    padding: 7px 12px;
-    height: 36px;
-    display: inline-flex;
-    align-items: center;
-}
-
-/* Overlay toolbar filter styles */
-.chart-toolbar-overlay .filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.chart-toolbar-overlay .filter-group label {
-    font-size: 10px;
-    color: #64748b;
-    text-transform: uppercase;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    margin-bottom: 0;
-}
-
-.chart-toolbar-overlay .filter-group select {
-    min-width: 150px;
-    padding: 6px 10px;
-    font-size: 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    background: white;
-    color: #334155;
-}
-
-.chart-toolbar-overlay .button-group {
-    display: flex;
-    gap: 6px;
-}
-
-.chart-toolbar-overlay .button-group .btn {
-    padding: 6px 12px;
-    font-size: 13px;
-    height: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border-radius: 6px;
-    transition: all 0.2s;
-}
-
-.chart-toolbar-overlay .button-group .btn i {
-    font-size: 12px;
-}
-
-.chart-header h3 {
-    font-size: 20px;
-    font-weight: 600;
-    color: #2c3e50;
-    margin: 0 0 8px 0;
-}
-
-.chart-subtitle {
-    font-size: 14px;
-    color: #7f8c8d;
+.overview-header-title {
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
 }
 
-/* Button Group */
-.button-group {
+.overview-header-tools {
     display: flex;
-    gap: 10px;
+    align-items: center;
+    gap: 12px;
     flex-wrap: wrap;
 }
 
-.button-group .btn-primary {
-    background: #ecf0f1;
-    color: #2c3e50;
+.overview-month-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.button-group .btn-primary:hover {
-    background: #bdc3c7;
+.overview-month-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+    white-space: nowrap;
+    margin: 0;
 }
 
-.button-group .btn-primary.active {
-    background: #3498db;
-    color: white;
+.overview-month-input {
+    width: 150px;
+    height: 36px;
+    font-size: 13px;
 }
 
-/* Ensure monthly button background shows when active as well */
-.btn-primary.active {
-    background: #3498db !important;
-    color: white !important;
+.overview-refresh {
+    height: 36px;
+    padding: 0 10px;
+    flex-shrink: 0;
+}
+
+/* Responsive: tablet — chart stacks below cards */
+@media (max-width: 900px) {
+    .overview-cards,
+    .overview-chart {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .overview-header {
+        gap: 10px;
+    }
+}
+
+/* Responsive: mobile */
+@media (max-width: 600px) {
+    .overview-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .overview-header-tools {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .overview-month-input {
+        width: 100%;
+        flex: 1;
+    }
 }
 
 /* Form Control */
@@ -613,57 +530,19 @@
     .location-cards-grid {
         grid-template-columns: 1fr;
     }
-    
+
     .table-controls {
         flex-direction: column;
         align-items: stretch;
     }
-    
+
     .table-filters {
         flex-direction: column;
         align-items: stretch;
     }
-    
+
     .filter-group input,
     .filter-group select {
         width: 100%;
-    }
-
-    .chart-controls > div {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .overview-header {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 15px;
-    }
-
-    /* Responsive toolbar overlay */
-    .chart-toolbar-overlay {
-        position: static;
-        width: 100%;
-        flex-direction: column;
-        gap: 10px;
-        margin-bottom: 12px;
-    }
-
-    .chart-toolbar-overlay .filter-group,
-    .chart-toolbar-overlay .button-group {
-        width: 100%;
-    }
-
-    .chart-toolbar-overlay .filter-group select {
-        min-width: 100%;
-    }
-
-    .chart-toolbar-overlay .button-group {
-        justify-content: stretch;
-    }
-
-    .chart-toolbar-overlay .button-group .btn {
-        flex: 1;
-        justify-content: center;
     }
 }

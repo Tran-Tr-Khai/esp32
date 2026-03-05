@@ -414,12 +414,17 @@ router.get('/api/kpi/yearly_cost_history', async (req, res) => {
 // API: Report - Get all locations summary
 router.get('/api/report/all_locations_summary', async (req, res) => {
     try {
-        const summary = await getAllLocationsSummary();
+        const reqMonth = req.query.month ? parseInt(req.query.month) : null;
+        const reqYear = req.query.year ? parseInt(req.query.year) : null;
+
+        const summary = await getAllLocationsSummary(reqMonth, reqYear);
         
-        // Fetch EVN summary for current month
+        // Determine date range for EVN based on requested month/year
         const now = new Date();
-        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
+        const targetYear = reqYear || now.getFullYear();
+        const targetMonth = reqMonth ? reqMonth - 1 : now.getMonth(); // JS months 0-based
+        const firstDay = new Date(targetYear, targetMonth, 1).toISOString().split('T')[0];
+        const lastDay = new Date(targetYear, targetMonth + 1, 0).toISOString().split('T')[0];
         
         const evnBreakdown = await getEVNPeriodCostBreakdown(firstDay, lastDay);
         if (evnBreakdown && evnBreakdown.length > 0) {
