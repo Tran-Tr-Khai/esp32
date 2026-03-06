@@ -57,8 +57,9 @@ async function initKPIDashboard() {
         if (locSelect && locResp.locations) {
             locSelect.innerHTML = locResp.locations.map(l => `<option value="${l}">${l}</option>`).join('');
 
-            // Set default location to 'Workshop 2' when available
-            const defaultLoc = 'Workshop 2';
+            // Set default location from URL query param, fallback to 'Workshop 2'
+            const urlLoc = new URLSearchParams(window.location.search).get('location');
+            const defaultLoc = urlLoc || 'Workshop 2';
             const hasDefault = Array.from(locSelect.options).some(o => o.value === defaultLoc);
             if (hasDefault) {
                 locSelect.value = defaultLoc;

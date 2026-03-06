@@ -42,10 +42,7 @@ const evnButtonConfig = {
     strokeWidth: 0.7,
     fill: 'rgba(255,255,255,0.95)',
     label: 'EVN Dashboard',
-    labelColor: '#111',
-    // click target
-    url: 'http://pnsmro.site/grafana/d/adt75mw/evn-dashboard?orgId=1&from=now%2FM&to=now%2FM&timezone=browser&showCategory=Legend&kiosk&theme=light',
-    serverId: null
+    labelColor: '#111'
 };
 
 function createEvnButton() {
@@ -132,17 +129,7 @@ function createEvnButton() {
 
     g.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (evnButtonConfig.url) {
-            showGrafanaModal(evnButtonConfig.url);
-            return;
-        }
-        if (evnButtonConfig.serverId) {
-            const url = grafanaUrlFor(evnButtonConfig.serverId, 'evn');
-            showGrafanaModal(url);
-            return;
-        }
-        // fallback open grafana base
-        showGrafanaModal(grafanaUrlFor('', 'evn'));
+        window.location.href = '/powermeter/kpi?location=' + encodeURIComponent('EVN (Electricity Company)');
     });
 
     svg.appendChild(g);
@@ -178,13 +165,8 @@ function setEvnButtonLabel(label) {
     if (text) text.textContent = evnButtonConfig.label;
 }
 
-function setEvnButtonUrl(url) { evnButtonConfig.url = url; }
-function setEvnButtonServerId(id) { evnButtonConfig.serverId = id; }
-
 window.setEvnButtonPosition = setEvnButtonPosition;
 window.setEvnButtonLabel = setEvnButtonLabel;
-window.setEvnButtonUrl = setEvnButtonUrl;
-window.setEvnButtonServerId = setEvnButtonServerId;
 
 // --- CẤU HÌNH GRAFANA ---
 const GRAFANA_BASE = '/grafana'; 
