@@ -45,6 +45,22 @@ const evnButtonConfig = {
     labelColor: '#111'
 };
 
+// Solar framed button config
+const solarButtonConfig = {
+    id: 'solar-frame',
+    groupId: 'solar-frame-group',
+    position: [150, 715], // [top, left] in viewBox units — right side
+    width: 80,
+    height: 35,
+    rx: 1.0,
+    stroke: '#f57c00',
+    strokeWidth: 0.7,
+    fill: 'rgba(255,255,255,0.95)',
+    label: 'Solar Dashboard',
+    labelColor: '#111',
+    url: 'http://pnsmro.site/solar'
+};
+
 function createEvnButton() {
     const svg = document.getElementById('power-diagram-svg');
     if (!svg) return;
@@ -167,6 +183,53 @@ function setEvnButtonLabel(label) {
 
 window.setEvnButtonPosition = setEvnButtonPosition;
 window.setEvnButtonLabel = setEvnButtonLabel;
+
+function createSolarButton() {
+    const svg = document.getElementById('power-diagram-svg');
+    if (!svg) return;
+
+    const old = svg.querySelector(`#${solarButtonConfig.groupId}`);
+    if (old) old.remove();
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('id', solarButtonConfig.groupId);
+    g.setAttribute('class', 'solar-frame-group');
+    g.style.cursor = 'pointer';
+
+    const top = Number(solarButtonConfig.position[0]);
+    const left = Number(solarButtonConfig.position[1]);
+    const w = Number(solarButtonConfig.width);
+    const h = Number(solarButtonConfig.height);
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', String(left - w / 2));
+    rect.setAttribute('y', String(top - h / 2));
+    rect.setAttribute('width', String(w));
+    rect.setAttribute('height', String(h));
+    rect.setAttribute('rx', String(solarButtonConfig.rx));
+    rect.setAttribute('fill', solarButtonConfig.fill);
+    rect.setAttribute('stroke', solarButtonConfig.stroke);
+    rect.setAttribute('stroke-width', String(solarButtonConfig.strokeWidth));
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', String(left));
+    text.setAttribute('y', String(top));
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('class', 'evn-frame-label');
+    text.setAttribute('fill', solarButtonConfig.labelColor);
+    text.textContent = solarButtonConfig.label;
+
+    g.appendChild(rect);
+    g.appendChild(text);
+
+    g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.location.href = '/solar';
+    });
+
+    svg.appendChild(g);
+}
 
 // --- CẤU HÌNH GRAFANA ---
 const GRAFANA_BASE = '/grafana'; 
@@ -554,6 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Create SVG sensor overlays first, then start monitor
     try { loadPowerSensors(powerMeters); } catch (e) {}
     try { createEvnButton(); } catch (e) {}
+    try { createSolarButton(); } catch (e) {}
     window.powerMeterMonitor = new PowerMeterMonitor();
 
     // Event listener cho Modal
