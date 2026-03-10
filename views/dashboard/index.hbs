@@ -1,540 +1,288 @@
-<main class="content">
-    <div class="container-fluid p-0">
-        <h2 class="h3 mb-3">Factories Working <strong>Environment</strong></h2>
-        <div class="row">
-            <div class="col-xl-12 col-xxl-12 mb-3">
-                <div class="d-flex align-items-center w-100 bg-white rounded shadow-xl w-100" id="weather-result">
-                </div>
+﻿<link rel="stylesheet" href="/css/dashboard.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="env-dashboard">
+
+    <!-- Header -->
+    <div class="env-header">
+        <div class="env-header-left">
+            <div class="env-header-icon">
+                <i class="fas fa-industry"></i>
             </div>
-            <div class="col-xl-6 col-xxl-5 d-flex">
-                <div class="w-100">
-                    <div class="row">
-                        <div class="col-sm-6">
-                            <div class="card">
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col mt-0">
-                                            <h5 class="card-title">Factory 1</h5>
-                                        </div>
-                                        <div class="col-auto">
-                                            <div class="stat text-primary">
-                                                <i class="align-middle" data-feather="home"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 0)}}
-                                            {{#with (lookup factoryLastData 0)}}
-                                            {{avg_temperature}}&deg;C
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 0)}}
-                                            {{#with (lookup factoryLastData 0)}}
-                                            {{avg_humidity}}%
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                    </div>
-                                    <div class="row">
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 0)}}
-                                            {{#with (lookup factoryLastData 0)}}
-                                            {{avg_sound}}dB
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 0)}}
-                                            {{#with (lookup factoryLastData 0)}}
-                                            {{avg_light}}Lux
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                    </div>
-                                    <div class="mb-0">
-                                        <span class="text-muted">Last:
-                                            {{#if (gt factoryLastData.length 0)}}
-                                            {{#with (lookup factoryLastData 0)}}
-                                            {{max_timestamp}}
-                                            {{else}}
-                                            No Data
-                                            {{/with}}</span>
-                                        {{/if}}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="card">
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col mt-0">
-                                            <h5 class="card-title">Factory 2</h5>
-                                        </div>
-                                        <div class="col-auto">
-                                            <div class="stat text-primary">
-                                                <i class="align-middle" data-feather="home"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 1)}}
-                                            {{#with (lookup factoryLastData 1)}}
-                                            {{avg_temperature}}&deg;C
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 1)}}
-                                            {{#with (lookup factoryLastData 1)}}
-                                            {{avg_humidity}}%
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                    </div>
-                                    <div class="row">
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 1)}}
-                                            {{#with (lookup factoryLastData 1)}}
-                                            {{avg_sound}}dB
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 1)}}
-                                            {{#with (lookup factoryLastData 1)}}
-                                            {{avg_light}}Lux
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                    </div>
-                                    <div class="mb-0">
-                                        <span class="text-muted">Last:
-                                            {{#if (gt factoryLastData.length 1)}}
-                                            {{#with (lookup factoryLastData 1)}}
-                                            {{max_timestamp}}
-                                            {{else}}
-                                            No Data
-                                            {{/with}}</span>
-                                        {{/if}}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="card">
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col mt-0">
-                                            <h5 class="card-title">Factory 3</h5>
-                                        </div>
-                                        <div class="col-auto">
-                                            <div class="stat text-primary">
-                                                <i class="align-middle" data-feather="home"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 2)}}
-                                            {{#with (lookup factoryLastData 2)}}
-                                            {{avg_temperature}}&deg;C
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 2)}}
-                                            {{#with (lookup factoryLastData 2)}}
-                                            {{avg_humidity}}%
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                    </div>
-                                    <div class="row">
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 2)}}
-                                            {{#with (lookup factoryLastData 2)}}
-                                            {{avg_sound}}dB
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 2)}}
-                                            {{#with (lookup factoryLastData 2)}}
-                                            {{avg_light}}Lux
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                    </div>
-                                    <div class="mb-0">
-                                        <span class="text-muted">Last:
-                                            {{#if (gt factoryLastData.length 2)}}
-                                            {{#with (lookup factoryLastData 2)}}
-                                            {{max_timestamp}}
-                                            {{else}}
-                                            No Data
-                                            {{/with}}</span>
-                                        {{/if}}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="card">
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col mt-0">
-                                            <h5 class="card-title">Factory 4</h5>
-                                        </div>
-                                        <div class="col-auto">
-                                            <div class="stat text-primary">
-                                                <i class="align-middle" data-feather="home"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 3)}}
-                                            {{#with (lookup factoryLastData 3)}}
-                                            {{avg_temperature}}&deg;C
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 3)}}
-                                            {{#with (lookup factoryLastData 3)}}
-                                            {{avg_humidity}}%
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                    </div>
-                                    <div class="row">
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 3)}}
-                                            {{#with (lookup factoryLastData 3)}}
-                                            {{avg_sound}}dB
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                        <h3 class="col mt-1 mb-3">
-                                            {{#if (gt factoryLastData.length 3)}}
-                                            {{#with (lookup factoryLastData 3)}}
-                                            {{avg_light}}Lux
-                                            {{else}}
-                                            No Data
-                                            {{/with}}
-                                            {{/if}}
-                                        </h3>
-                                    </div>
-                                    <div class="mb-0">
-                                        <span class="text-muted">Last:
-                                            {{#if (gt factoryLastData.length 3)}}
-                                            {{#with (lookup factoryLastData 3)}}
-                                            {{max_timestamp}}
-                                            {{else}}
-                                            No Data
-                                            {{/with}}</span>
-                                        {{/if}}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-6 col-xxl-7">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Measure Today</h5>
-                    </div>
-                    <div class="card-body py-3">
-                        <div class="row align-items-center justify-content-between pb-3">
-                            <div class="col-auto">
-                                <input type="radio" class="btn-check" name="options-outlined" id="factory1-chart"
-                                    autocomplete="off">
-                                <label class="btn btn-outline-primary" for="factory1-chart">Factory 1</label>
-
-                                <input type="radio" class="btn-check" name="options-outlined" id="factory2-chart"
-                                    autocomplete="off" checked>
-                                <label class="btn btn-outline-primary" for="factory2-chart">Factory 2</label>
-
-                                <input type="radio" class="btn-check" name="options-outlined" id="factory3-chart"
-                                    autocomplete="off">
-                                <label class="btn btn-outline-primary" for="factory3-chart">Factory 3</label>
-
-                                <input type="radio" class="btn-check" name="options-outlined" id="factory4-chart"
-                                    autocomplete="off">
-                                <label class="btn btn-outline-primary" for="factory4-chart">Factory 4</label>
-                            </div>
-                            <div class="col-auto ms-auto">
-                                <div class="input-group date">
-                                    <input type="text" name="time" id="chart-time" class="form-control"
-                                        placeholder="Date">
-                                    <button type="submit" class="btn btn-primary" id="btnViewChart"><i
-                                            class="bi bi-funnel"></i>
-                                        View</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="chart chart-sm">
-                            <canvas id="chartjs-dashboard-line"></canvas>
-                        </div>
-                    </div>
-                </div>
+            <div>
+                <h1 class="env-title">Factory Environment</h1>
+                <p class="env-subtitle">Real-time sensor monitoring across all workshops</p>
             </div>
         </div>
-        <div class="row">
-            <div class="col-12 col-lg-8 col-xxl-12 d-flex">
-                <div class="card flex-fill">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Details Data</h5>
-                    </div>
-                    <div>
-                        <form method="GET" id="filterForm" class="row g-3 p-2">
-                            <!-- Factory Filter -->
-                            <div class="col-md-3">
-                                <label for="factory" class="form-label">Factory</label>
-                                <select name="factory" id="factory" class="form-select">
-                                    <option value="" selected>All</option>
-                                    <option value="F1">Factory 1</option>
-                                    <option value="F2">Factory 2</option>
-                                    <option value="F3">Factory 3</option>
-                                    <option value="F4">Factory 4</option>
-                                </select>
-                            </div>
-
-                            <!-- Location Filter -->
-                            <div class="col-md-3">
-                                <label for="location" class="form-label">Location</label>
-                                <select name="location" id="location" class="form-select">
-                                    <option value="">All</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label for="sensor-select" class="form-label">Sensor</label>
-                                <select name="sensor-select" id="sensor-select" class="form-select">
-                                    <option value="" selected>All</option>
-                                </select>
-                            </div>
-
-                            <!-- Date Filter -->
-                            <div class="col-md-3">
-                                <label for="time" class="form-label">Date (dd/mm/yyyy)</label>
-                                <div class="input-group date">
-                                    <input type="text" name="time" id="time" class="form-control" placeholder="Date">
-                                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i>
-                                        Filter</button>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="p-2">
-                        <a href="javascript:void(0)" onclick="exportExcel()" class="btn btn-success">
-                            <i class="fas fa-file-excel"></i> Export to Excel
-                        </a>
-                    </div>
-                    <table class="table table-hover my-0">
-                        <thead>
-                            <tr>
-                                <th></th>
-                                <th class="d-none d-xl-table-cell">Sensor ID</th>
-                                <th class="d-none d-xl-table-cell">Factory</th>
-                                <th class="d-none d-xl-table-cell">Location</th>
-                                <th class="d-none d-md-table-cell">Temperature(&deg;C)</th>
-                                <th class="d-none d-md-table-cell">Humidity(%)</th>
-                                <th class="d-none d-md-table-cell">Sound(dB)</th>
-                                <th class="d-none d-md-table-cell">Light(Lux)</th>
-                                <th>Time</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tableBody">
-                            {{#each details}}
-                            <tr>
-                                <td>{{increment @index}}</td>
-                                <td class="d-none d-xl-table-cell">{{sensor_id}}</td>
-                                <td class="d-none d-xl-table-cell">{{factory}}</td>
-                                <td class="d-none d-xl-table-cell">{{location}}</td>
-                                <td class="d-none d-md-table-cell">{{temperature}}</td>
-                                <td class="d-none d-md-table-cell">{{humidity}}</td>
-                                <td class="d-none d-md-table-cell">{{sound}}</td>
-                                <td class="d-none d-md-table-cell">{{light}}</td>
-                                <td class="d-none d-md-table-cell">{{timestamp}}</td>
-                            </tr>
-                            {{/each}}
-                        </tbody>
-                    </table>
-                    <!-- Pagination Buttons -->
-                    <nav aria-label="Page navigation">
-                        <ul class="pagination justify-content-center mt-3" id="pagination">
-                            <!-- Previous Button -->
-                            {{#if (gt currentPage 1)}}
-                            <li class="page-item">
-                                <a class="page-link" href="#" data-page="{{sub currentPage 1}}">&laquo;</a>
-                            </li>
-                            {{/if}}
-
-                            <!-- First Page -->
-                            <li class="page-item {{#if (eq 1 currentPage)}}active{{/if}}">
-                                <a class="page-link" href="#" data-page="1">1</a>
-                            </li>
-
-                            <!-- Left Ellipsis -->
-                            {{#if (gt currentPage 4)}}
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                            {{/if}}
-
-                            <!-- Page Numbers Around Current -->
-                            {{#each (range (max 2 (sub currentPage 2)) (min totalPages (add currentPage 2)))}}
-                            <li class="page-item {{#if (eq this ../currentPage)}}active{{/if}}">
-                                <a class="page-link" href="#" data-page="{{this}}">{{this}}</a>
-                            </li>
-                            {{/each}}
-
-                            <!-- Right Ellipsis -->
-                            {{#if (lt currentPage (sub totalPages 3))}}
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                            {{/if}}
-
-                            <!-- Last Page -->
-                            {{#if (gt totalPages 1)}}
-                            <li class="page-item {{#if (eq totalPages currentPage)}}active{{/if}}">
-                                <a class="page-link" href="#" data-page="{{totalPages}}">{{totalPages}}</a>
-                            </li>
-                            {{/if}}
-
-                            <!-- Next Button -->
-                            {{#if (lt currentPage totalPages)}}
-                            <li class="page-item">
-                                <a class="page-link" href="#" data-page="{{add currentPage 1}}">&raquo;</a>
-                            </li>
-                            {{/if}}
-                            <li class="page-item">
-                                <input type="number" id="gotoPage" min="1" max="{{totalPages}}" class="form-control"
-                                    placeholder="Page"
-                                    style="width: 80px; margin-left: 20px; display: inline-block; text-align: center;">
-                            </li>
-                        </ul>
-                    </nav>
-                </div>
-            </div>
-            <!-- <div class="col-12 col-md-6 col-xxl-3 d-flex order-1 order-xxl-1">
-                <div class="card flex-fill" style="height: 500px;">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Calendar</h5>
-                    </div>
-                    <div class="card-body d-flex">
-                        <div class="align-self-center w-100">
-                            <div class="chart">
-                                <div id="datetimepicker-dashboard"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            -->
+        <div id="weather-result">
+            <span class="env-weather-loading"><i class="fas fa-spinner fa-spin"></i> Loading weather...</span>
         </div>
-
-        <div class="row">
-            <div class="col-12 col-md-6 col-xxl-3 d-flex order-2 order-xxl-3">
-
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-
-                        <h5 class="card-title mb-0">Browser Usage</h5>
-                    </div>
-                    <div class="card-body d-flex">
-                        <div class="align-self-center w-100">
-                            <div class="py-3">
-                                <div class="chart chart-xs">
-                                    <canvas id="chartjs-dashboard-pie"></canvas>
-                                </div>
-                            </div>
-
-                            <table class="table mb-0">
-                                <tbody>
-                                    <tr>
-                                        <td>Chrome</td>
-                                        <td class="text-end">4306</td>
-                                    </tr>
-                                    <tr>
-                                        <td>Firefox</td>
-                                        <td class="text-end">3801</td>
-                                    </tr>
-                                    <tr>
-                                        <td>IE</td>
-                                        <td class="text-end">1689</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-12 col-xxl-6 d-flex order-3 order-xxl-2">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-
-                        <h5 class="card-title mb-0">Real-Time</h5>
-                    </div>
-                    <div class="card-body px-4">
-                        <div id="world_map" style="height:350px;"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-lg-4 col-xxl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-
-                        <h5 class="card-title mb-0">Monthly Sales</h5>
-                    </div>
-                    <div class="card-body d-flex w-100">
-                        <div class="align-self-center chart chart-lg">
-                            <canvas id="chartjs-dashboard-bar"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
     </div>
-</main>
+
+    <!-- Section 1: Factory Status -->
+    <section class="env-zone">
+        <div class="env-zone-title">
+            <i class="fas fa-broadcast-tower"></i>
+            Factory Status
+            <span class="env-zone-hint">— Last measurement per factory</span>
+        </div>
+        <div class="env-factory-grid">
+            {{#each factoryLastData}}
+            {{#if this}}
+            <div class="env-factory-card">
+                <div class="env-factory-header">
+                    <div class="env-factory-name">
+                        <i class="fas fa-industry"></i>
+                        Factory {{add @index 1}}
+                    </div>
+                    <span class="env-status-badge env-status-online">
+                        <i class="fas fa-circle"></i> Online
+                    </span>
+                </div>
+                <div class="env-metrics-grid">
+                    <div class="env-metric">
+                        <div class="env-metric-row">
+                            <i class="fas fa-thermometer-half env-m-temp"></i>
+                            <span class="env-metric-val">{{avg_temperature}}</span>
+                            <span class="env-metric-u">°C</span>
+                        </div>
+                        <div class="env-metric-lbl">Temperature</div>
+                    </div>
+                    <div class="env-metric">
+                        <div class="env-metric-row">
+                            <i class="fas fa-tint env-m-humidity"></i>
+                            <span class="env-metric-val">{{avg_humidity}}</span>
+                            <span class="env-metric-u">%</span>
+                        </div>
+                        <div class="env-metric-lbl">Humidity</div>
+                    </div>
+                    <div class="env-metric">
+                        <div class="env-metric-row">
+                            <i class="fas fa-volume-up env-m-sound"></i>
+                            <span class="env-metric-val">{{avg_sound}}</span>
+                            <span class="env-metric-u">dB</span>
+                        </div>
+                        <div class="env-metric-lbl">Sound</div>
+                    </div>
+                    <div class="env-metric">
+                        <div class="env-metric-row">
+                            <i class="fas fa-sun env-m-light"></i>
+                            <span class="env-metric-val">{{avg_light}}</span>
+                            <span class="env-metric-u">Lux</span>
+                        </div>
+                        <div class="env-metric-lbl">Light</div>
+                    </div>
+                </div>
+                <div class="env-factory-foot">
+                    <i class="fas fa-clock"></i>
+                    {{max_timestamp}}
+                </div>
+            </div>
+            {{else}}
+            <div class="env-factory-card env-factory-offline">
+                <div class="env-factory-header">
+                    <div class="env-factory-name">
+                        <i class="fas fa-industry"></i>
+                        Factory {{add @index 1}}
+                    </div>
+                    <span class="env-status-badge env-status-offline">
+                        <i class="fas fa-circle"></i> Offline
+                    </span>
+                </div>
+                <div class="env-metrics-grid">
+                    <div class="env-metric">
+                        <div class="env-metric-row">
+                            <i class="fas fa-thermometer-half env-m-temp"></i>
+                            <span class="env-metric-val">--</span>
+                            <span class="env-metric-u">°C</span>
+                        </div>
+                        <div class="env-metric-lbl">Temperature</div>
+                    </div>
+                    <div class="env-metric">
+                        <div class="env-metric-row">
+                            <i class="fas fa-tint env-m-humidity"></i>
+                            <span class="env-metric-val">--</span>
+                            <span class="env-metric-u">%</span>
+                        </div>
+                        <div class="env-metric-lbl">Humidity</div>
+                    </div>
+                    <div class="env-metric">
+                        <div class="env-metric-row">
+                            <i class="fas fa-volume-up env-m-sound"></i>
+                            <span class="env-metric-val">--</span>
+                            <span class="env-metric-u">dB</span>
+                        </div>
+                        <div class="env-metric-lbl">Sound</div>
+                    </div>
+                    <div class="env-metric">
+                        <div class="env-metric-row">
+                            <i class="fas fa-sun env-m-light"></i>
+                            <span class="env-metric-val">--</span>
+                            <span class="env-metric-u">Lux</span>
+                        </div>
+                        <div class="env-metric-lbl">Light</div>
+                    </div>
+                </div>
+                <div class="env-factory-foot">
+                    <i class="fas fa-clock"></i>
+                    No data available
+                </div>
+            </div>
+            {{/if}}
+            {{/each}}
+        </div>
+    </section>
+
+    <!-- Section 2: Sensor Trend Chart -->
+    <section class="env-zone">
+        <div class="env-zone-title">
+            <i class="fas fa-chart-line"></i>
+            Sensor Trend
+            <div class="env-chart-tools">
+                <div class="env-factory-toggle">
+                    <input type="radio" name="options-outlined" id="factory1-chart" autocomplete="off">
+                    <label for="factory1-chart">F1</label>
+                    <input type="radio" name="options-outlined" id="factory2-chart" autocomplete="off" checked>
+                    <label for="factory2-chart">F2</label>
+                    <input type="radio" name="options-outlined" id="factory3-chart" autocomplete="off">
+                    <label for="factory3-chart">F3</label>
+                    <input type="radio" name="options-outlined" id="factory4-chart" autocomplete="off">
+                    <label for="factory4-chart">F4</label>
+                </div>
+                <div class="input-group input-group-sm" style="width:210px;">
+                    <input type="text" name="time" id="chart-time" class="form-control" placeholder="Date">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnViewChart">
+                        <i class="fas fa-search"></i> View
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="env-chart-wrap">
+            <canvas id="chartjs-dashboard-line"></canvas>
+        </div>
+    </section>
+
+    <!-- Section 3: Details Data -->
+    <section class="env-zone">
+        <div class="env-zone-title">
+            <i class="fas fa-table"></i>
+            Details Data
+        </div>
+        <form method="GET" id="filterForm" class="row g-2 mb-3 env-filter-form">
+            <div class="col-md-3">
+                <label for="factory">Factory</label>
+                <select name="factory" id="factory" class="form-select form-select-sm">
+                    <option value="" selected>All</option>
+                    <option value="F1">Factory 1</option>
+                    <option value="F2">Factory 2</option>
+                    <option value="F3">Factory 3</option>
+                    <option value="F4">Factory 4</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="location">Location</label>
+                <select name="location" id="location" class="form-select form-select-sm">
+                    <option value="">All</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="sensor-select">Sensor</label>
+                <select name="sensor-select" id="sensor-select" class="form-select form-select-sm">
+                    <option value="" selected>All</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="time">Date (dd/mm/yyyy)</label>
+                <div class="input-group input-group-sm date">
+                    <input type="text" name="time" id="time" class="form-control" placeholder="Date">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                </div>
+            </div>
+        </form>
+        <div class="mb-3">
+            <a href="javascript:void(0)" onclick="exportExcel()" class="btn btn-success btn-sm">
+                <i class="fas fa-file-excel"></i> Export to Excel
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover env-table my-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Sensor ID</th>
+                        <th>Factory</th>
+                        <th>Location</th>
+                        <th>Temperature (&deg;C)</th>
+                        <th>Humidity (%)</th>
+                        <th>Sound (dB)</th>
+                        <th>Light (Lux)</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    {{#each details}}
+                    <tr>
+                        <td>{{increment @index}}</td>
+                        <td>{{sensor_id}}</td>
+                        <td><span class="env-factory-tag">{{factory}}</span></td>
+                        <td>{{location}}</td>
+                        <td class="env-val-temp">{{temperature}}</td>
+                        <td class="env-val-humidity">{{humidity}}</td>
+                        <td>{{sound}}</td>
+                        <td>{{light}}</td>
+                        <td>{{timestamp}}</td>
+                    </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+        <nav aria-label="Page navigation" class="mt-3">
+            <ul class="pagination justify-content-center" id="pagination">
+                {{#if (gt currentPage 1)}}
+                <li class="page-item">
+                    <a class="page-link" href="#" data-page="{{sub currentPage 1}}">&laquo;</a>
+                </li>
+                {{/if}}
+                <li class="page-item {{#if (eq 1 currentPage)}}active{{/if}}">
+                    <a class="page-link" href="#" data-page="1">1</a>
+                </li>
+                {{#if (gt currentPage 4)}}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {{/if}}
+                {{#each (range (max 2 (sub currentPage 2)) (min totalPages (add currentPage 2)))}}
+                <li class="page-item {{#if (eq this ../currentPage)}}active{{/if}}">
+                    <a class="page-link" href="#" data-page="{{this}}">{{this}}</a>
+                </li>
+                {{/each}}
+                {{#if (lt currentPage (sub totalPages 3))}}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {{/if}}
+                {{#if (gt totalPages 1)}}
+                <li class="page-item {{#if (eq totalPages currentPage)}}active{{/if}}">
+                    <a class="page-link" href="#" data-page="{{totalPages}}">{{totalPages}}</a>
+                </li>
+                {{/if}}
+                {{#if (lt currentPage totalPages)}}
+                <li class="page-item">
+                    <a class="page-link" href="#" data-page="{{add currentPage 1}}">&raquo;</a>
+                </li>
+                {{/if}}
+                <li class="page-item">
+                    <input type="number" id="gotoPage" min="1" max="{{totalPages}}" class="form-control"
+                        placeholder="Page"
+                        style="width:80px; margin-left:20px; display:inline-block; text-align:center;">
+                </li>
+            </ul>
+        </nav>
+    </section>
+
+</div>
+
 <script src="/js/sensor_chart.js"></script>
 <script src="/js/pagination.js"></script>
+
 <script>
     $(document).ready(function () {
         $("#factory").change(function () {
@@ -542,11 +290,11 @@
             loadSensorSelection(factory);
         });
 
-        loadSensorSelection("");// load first
+        loadSensorSelection(""); // load first
 
         function loadSensorSelection(factory) {
-            $("#location").html('<option value="">All</option>'); // Reset locations
-            $("#sensor-select").html('<option value="">All</option>'); // Reset sensors
+            $("#location").html('<option value="">All</option>');
+            $("#sensor-select").html('<option value="">All</option>');
 
             $.ajax({
                 url: "/sensors/search",
@@ -556,34 +304,34 @@
                 success: function (response) {
                     if (response.sensors) {
                         $.each(response.sensors, function (index, sensor) {
-                            $("#sensor-select").append(`<option value="${sensor.sensor_id}">${sensor.sensor_id}</option>`);
+                            $("#sensor-select").append(
+                                `<option value="${sensor.sensor_id}">${sensor.sensor_id}</option>`
+                            );
                         });
                     }
                 },
                 error: function () {
-                    console.error("Error fetching locations.");
+                    console.error("Error fetching sensor list.");
                 }
             });
         }
 
         $('#time').datepicker({
-            format: 'dd/mm/yyyy', // Format to match your filter
+            format: 'dd/mm/yyyy',
             autoclose: true,
             todayHighlight: true
         }).datepicker('setDate', new Date());
 
         $("#filterForm").submit(function (e) {
-            e.preventDefault(); // Prevent page reload
+            e.preventDefault();
             loadPage(1);
         });
 
         function loadPage(page) {
-            console.log('loadPage', page);
-
-            let factory = $("#factory").val();
+            let factory  = $("#factory").val();
             let location = $("#location").val();
             let sensor_id = $("#sensor-select").val();
-            let time = $("#time").val();
+            let time     = $("#time").val();
 
             $.ajax({
                 url: `/dashboard/filter`,
@@ -591,107 +339,90 @@
                 data: { factory, location, sensor_id, time, page },
                 dataType: "json",
                 success: function (response) {
-                    let tableBody = $("#tableBody");
+                    let tableBody  = $("#tableBody");
                     let pagination = $("#pagination");
 
-                    // Clear old data
                     tableBody.empty();
                     pagination.empty();
 
-                    // Populate table with new data
                     response.details.forEach((item, index) => {
                         tableBody.append(`
-                        <tr>
-                            <td>${(response.currentPage - 1) * response.limit + index + 1}</td>
-                            <td class="d-none d-xl-table-cell">${item.sensor_id}</td>
-                            <td class="d-none d-xl-table-cell">${item.factory}</td>
-                            <td class="d-none d-xl-table-cell">${item.location}</td>
-                            <td class="d-none d-md-table-cell">${item.temperature}</td>
-                            <td class="d-none d-md-table-cell">${item.humidity}</td>
-                            <td class="d-none d-md-table-cell">${item.sound}</td>
-                            <td class="d-none d-md-table-cell">${item.light}</td>
-                            <td class="d-none d-md-table-cell">${item.timestamp}</td>
-                        </tr>
-                    `);
+                            <tr>
+                                <td>${(response.currentPage - 1) * response.limit + index + 1}</td>
+                                <td>${item.sensor_id}</td>
+                                <td><span class="env-factory-tag">${item.factory}</span></td>
+                                <td>${item.location}</td>
+                                <td class="env-val-temp">${item.temperature}</td>
+                                <td class="env-val-humidity">${item.humidity}</td>
+                                <td>${item.sound}</td>
+                                <td>${item.light}</td>
+                                <td>${item.timestamp}</td>
+                            </tr>
+                        `);
                     });
 
-                    // Create pagination buttons
                     createPageNumber('pagination', response.currentPage, response.totalPages);
 
-                    // Handle Pagination Clicks
                     $(document).off("click", ".page-link").on("click", ".page-link", function (event) {
                         event.preventDefault();
-                        let page = $(this).data("page");
-                        loadPage(page);
+                        loadPage($(this).data("page"));
                     });
 
-                    // Handle "Enter" Key Press
                     $("#gotoPage").on("keypress", function (e) {
-                        if (e.which === 13) { // Enter key
-                            let page = parseInt($(this).val());
+                        if (e.which === 13) {
+                            let p       = parseInt($(this).val());
                             let minPage = parseInt($(this).attr("min"), 10);
                             let maxPage = parseInt($(this).attr("max"), 10);
-                            if (page >= minPage && page <= maxPage) {
-                                loadPage(page); // Function to load the selected page
+                            if (p >= minPage && p <= maxPage) {
+                                loadPage(p);
                             } else {
                                 alert("Invalid page number!");
                             }
                         }
-
                     });
                 }
             });
-
         }
 
-        // Handle Pagination Clicks
         $(document).off("click", ".page-link").on("click", ".page-link", function (event) {
             event.preventDefault();
-            let page = $(this).data("page");
-            loadPage(page);
+            loadPage($(this).data("page"));
         });
 
-        // Handle "Enter" Key Press
         $("#gotoPage").on("keypress", function (e) {
-            console.log('keypress', $(this).min, $(this).max, e.which)
-            if (e.which === 13) { // Enter key
-                let page = parseInt($(this).val());
+            if (e.which === 13) {
+                let p       = parseInt($(this).val());
                 let minPage = parseInt($(this).attr("min"), 10);
                 let maxPage = parseInt($(this).attr("max"), 10);
-                if (page >= minPage && page <= maxPage) {
-                    loadPage(page); // Function to load the selected page
+                if (p >= minPage && p <= maxPage) {
+                    loadPage(p);
                 } else {
                     alert("Invalid page number!");
                 }
             }
-
         });
     });
+
     function exportExcel() {
-        let factory = $("#factory").val();
-        let location = $("#location").val();
+        let factory   = $("#factory").val();
+        let location  = $("#location").val();
         let sensor_id = $("#sensor-select").val();
-        let time = $("#time").val();
-
-        console.log("Exporting...");
-
-        // Construct query string
+        let time      = $("#time").val();
         let queryString = $.param({ factory, location, sensor_id, time });
-
-        // Trigger file download
         window.location.href = `/dashboard/export-excel?${queryString}`;
     }
 </script>
+
 <script>
     $(document).ready(function () {
         $('#chart-time').datepicker({
-            format: 'dd/mm/yyyy', // Format to match your filter
+            format: 'dd/mm/yyyy',
             autoclose: true,
             todayHighlight: true
         }).datepicker('setDate', new Date());
 
         $("#btnViewChart").click(function (e) {
-            e.preventDefault(); // Prevent page reload
+            e.preventDefault();
             let selectedFactory = document.querySelector('input[name="options-outlined"]:checked').id;
             let factory = selectedFactory.replace('factory', 'F').replace('-chart', '');
             let time = $("#chart-time").val() || new Date().toLocaleDateString("en-GB");
@@ -707,29 +438,29 @@
             method: "GET",
             dataType: "json",
             success: function (data) {
-                if(data) {
-                    let temp = Math.round(data.main.temp);
-                    let icon = data.weather[0].icon;
-                    let iconString = `https://openweathermap.org/img/wn/${icon}@2x.png`;
-                    let windSpeed = Math.round(data.wind.speed * 3.6); // Convert m/s to km/h
+                if (data) {
+                    let temp      = Math.round(data.main.temp);
+                    let icon      = data.weather[0].icon;
+                    let iconUrl   = `https://openweathermap.org/img/wn/${icon}@2x.png`;
+                    let windSpeed = Math.round(data.wind.speed * 3.6);
 
                     $("#weather-result").html(`
-                        <div class="me-3">
-                            <img src="${iconString}" alt="Weather Icon" className="me-3" />
-                        </div>
-                        <div class="me-3 mr-3">
-                            <h1>${temp}&deg;C</h1>
-                        </div>
-                        <div class="text-start">
-                            <p class="mb-0" style="font-size: small;">${data.weather[0].main}</p>
-                            <p class="mb-0" style="font-size: small;">Humidity: ${data.main.humidity}%</p>
-                            <p class="mb-0" style="font-size: small;">Wind: ${windSpeed} km/h</p>
+                        <div class="env-weather-widget">
+                            <img src="${iconUrl}" alt="Weather Icon">
+                            <div>
+                                <h1>${temp}&deg;C</h1>
+                                <p>${data.weather[0].main}</p>
+                            </div>
+                            <div>
+                                <p><i class="fas fa-tint"></i> ${data.main.humidity}%</p>
+                                <p><i class="fas fa-wind"></i> ${windSpeed} km/h</p>
+                            </div>
                         </div>
                     `);
                 }
             },
             error: function () {
-                $("#result").text("Error fetching weather data.");
+                $("#weather-result").html('<span class="env-weather-loading">Weather unavailable</span>');
             }
         });
     }
@@ -746,7 +477,10 @@
                 if (sensorChart) {
                     sensorChart.destroy();
                 }
-                sensorChart = createSensorDataLineChart("chartjs-dashboard-line", labels, temperatures, humidities, sounds, lights);
+                sensorChart = createSensorDataLineChart(
+                    "chartjs-dashboard-line",
+                    labels, temperatures, humidities, sounds, lights
+                );
             }
         });
     }
@@ -754,164 +488,11 @@
     document.querySelectorAll('input[name="options-outlined"]').forEach((radio) => {
         radio.addEventListener('change', function () {
             let factory = this.id.replace('factory', 'F').replace('-chart', '');
-            let time = $("#chart-time").val();  // You can dynamically set this
+            let time    = $("#chart-time").val();
             getDataChart(factory, time);
         });
     });
 
-    // Initial call for the checked radio button
+    // Fire initial chart load for the checked radio
     document.querySelector('input[name="options-outlined"]:checked').dispatchEvent(new Event('change'));
-</script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        var date = new Date(Date.now());
-        var defaultDate = date.getUTCFullYear() + "-" + (date.getUTCMonth() + 1) + "-" + date.getUTCDate();
-        document.getElementById("datetimepicker-dashboard").flatpickr({
-            inline: true,
-            prevArrow: "<span title=\"Previous month\">&laquo;</span>",
-            nextArrow: "<span title=\"Next month\">&raquo;</span>",
-            defaultDate: defaultDate
-        });
-    });
-</script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        // Pie chart
-        new Chart(document.getElementById("chartjs-dashboard-pie"), {
-            type: "pie",
-            data: {
-                labels: ["Chrome", "Firefox", "IE"],
-                datasets: [{
-                    data: [4306, 3801, 1689],
-                    backgroundColor: [
-                        window.theme.primary,
-                        window.theme.warning,
-                        window.theme.danger
-                    ],
-                    borderWidth: 5
-                }]
-            },
-            options: {
-                responsive: !window.MSInputMethodContext,
-                maintainAspectRatio: false,
-                legend: {
-                    display: false
-                },
-                cutoutPercentage: 75
-            }
-        });
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        // Bar chart
-        new Chart(document.getElementById("chartjs-dashboard-bar"), {
-            type: "bar",
-            data: {
-                labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-                datasets: [{
-                    label: "This year",
-                    backgroundColor: window.theme.primary,
-                    borderColor: window.theme.primary,
-                    hoverBackgroundColor: window.theme.primary,
-                    hoverBorderColor: window.theme.primary,
-                    data: [54, 67, 41, 55, 62, 45, 55, 73, 60, 76, 48, 79],
-                    barPercentage: .75,
-                    categoryPercentage: .5
-                }]
-            },
-            options: {
-                maintainAspectRatio: false,
-                legend: {
-                    display: false
-                },
-                scales: {
-                    yAxes: [{
-                        gridLines: {
-                            display: false
-                        },
-                        stacked: false,
-                        ticks: {
-                            stepSize: 20
-                        }
-                    }],
-                    xAxes: [{
-                        stacked: false,
-                        gridLines: {
-                            color: "transparent"
-                        }
-                    }]
-                }
-            }
-        });
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        var markers = [{
-            coords: [31.230391, 121.473701],
-            name: "Shanghai"
-        },
-        {
-            coords: [28.704060, 77.102493],
-            name: "Delhi"
-        },
-        {
-            coords: [6.524379, 3.379206],
-            name: "Lagos"
-        },
-        {
-            coords: [35.689487, 139.691711],
-            name: "Tokyo"
-        },
-        {
-            coords: [23.129110, 113.264381],
-            name: "Guangzhou"
-        },
-        {
-            coords: [40.7127837, -74.0059413],
-            name: "New York"
-        },
-        {
-            coords: [34.052235, -118.243683],
-            name: "Los Angeles"
-        },
-        {
-            coords: [41.878113, -87.629799],
-            name: "Chicago"
-        },
-        {
-            coords: [51.507351, -0.127758],
-            name: "London"
-        },
-        {
-            coords: [40.416775, -3.703790],
-            name: "Madrid "
-        }
-        ];
-        var map = new jsVectorMap({
-            map: "world",
-            selector: "#world_map",
-            zoomButtons: true,
-            markers: markers,
-            markerStyle: {
-                initial: {
-                    r: 9,
-                    strokeWidth: 7,
-                    stokeOpacity: .4,
-                    fill: window.theme.primary
-                },
-                hover: {
-                    fill: window.theme.primary,
-                    stroke: window.theme.primary
-                }
-            },
-            zoomOnScroll: false
-        });
-        window.addEventListener("resize", () => {
-            map.updateSize();
-        });
-    });
 </script>
