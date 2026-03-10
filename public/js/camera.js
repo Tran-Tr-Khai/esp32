@@ -48,12 +48,15 @@ function handleCameraClick(key) {
 }
 
 function resizeCanvas() {
-    const modalBody = document.getElementById('modalBody');
     const canvas = document.getElementById('canvas-camera');
-    canvas.width = modalBody.clientWidth;  // Fit modal width
-    canvas.height = modalBody.clientHeight; // Fit modal height
+    if (canvas) {
+        // Gán trực tiếp style qua JS để đảm bảo nó luôn đè lên các thuộc tính khác
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.objectFit = 'contain';
+        canvas.style.display = 'block';
+    }
 }
-
 // Resize on load & window resize
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);

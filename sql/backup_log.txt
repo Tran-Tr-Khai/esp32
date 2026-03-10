@@ -651,3 +651,35 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login
 >>> JOB COMPLETED SUCCESSFULLY!
  
 [END] Job ket thuc luc: Tue 02/24/2026  0:00:03.94 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Sat 03/07/2026  0:00:01.63 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-01-07 00:00:01
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Sat 03/07/2026  0:00:04.40 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Sun 03/08/2026  0:00:01.64 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-01-08 00:00:01
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Sun 03/08/2026  0:00:04.28 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Mon 03/09/2026  0:00:01.63 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-01-09 00:00:01
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Mon 03/09/2026  0:00:04.15 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Tue 03/10/2026  0:00:01.64 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-01-10 00:00:01
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Tue 03/10/2026  0:00:04.26 

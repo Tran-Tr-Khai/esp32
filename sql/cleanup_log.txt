@@ -500,3 +500,39 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed for user '
 0 rows deleted.
  
 [END] Job AutoCleanup ket thuc luc: Tue 02/24/2026  1:30:01.80 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 03/07/2026  1:00:02.08 
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 03/07/2026  1:00:03.28 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 03/07/2026  1:30:02.07 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 03/07/2026  1:30:02.15 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 03/08/2026  1:00:02.11 
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 03/08/2026  1:00:02.95 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 03/08/2026  1:30:02.08 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 03/08/2026  1:30:02.16 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 03/09/2026  1:00:01.13 
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 03/09/2026  1:00:02.14 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 03/09/2026  1:30:01.13 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 03/09/2026  1:30:01.22 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 03/10/2026  1:00:01.22 
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 03/10/2026  1:00:02.18 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 03/10/2026  1:30:01.17 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 03/10/2026  1:30:01.25 

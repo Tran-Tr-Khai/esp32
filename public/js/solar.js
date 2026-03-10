@@ -309,7 +309,7 @@
                                 const totalVnd = Math.round(total * ESCO_PRICE_VND_PER_KWH).toLocaleString('vi-VN');
                                 
                                 // Format gọn gàng, cách dòng với phần body
-                                return `Total: ${totalKwh} kWh\nEst. Cost: ${totalVnd} ₫\n`; 
+                                return `Total: ${totalKwh} kWh\nCost: ${totalVnd} ₫\n`; 
                             },
                             // Body chỉ tập trung vào thông số kỹ thuật (kWh)
                             label: function(ctx) {

@@ -107,24 +107,25 @@
 
 /* Make modal larger */
 .modal-dialog {
-    max-width: 90vw; /* 90% of viewport width */
-    max-height: auto; /* 90% of viewport height */
+    max-width: 95vw;
+    width: 95vw;
+    margin: 1vh auto;
 }
 .modal-content {
     width: 100%;
-    height: 100%;
 }
 .modal-body {
-    display: block;
+    display: flex;
     justify-content: center;
     align-items: center;
-    height: 80vh; 
-    padding: 0; 
+    padding: 0;
+    overflow: hidden;
 }
 #canvas-camera {
     width: 100%;
-    height: 100%;
+    height: auto;
     display: block;
+    max-height: 85vh;
 }
 
 .camera {
@@ -174,31 +175,40 @@
     opacity: 0.8;
 }
 
-/* Responsive Modal */
-@media (max-width: 768px) { 
+/* Responsive Modal (Tràn viền trên Mobile) */
+@media (max-width: 768px) {
     .modal-dialog {
-        max-width: 95vw; /* Slightly smaller for mobile */
-        max-height: 95vh;
-        margin: 0 auto;
+        max-width: 100vw;
+        width: 100vw;
+        height: 100vh; /* Ép cao bằng 100% màn hình */
+        margin: 0;
+        padding: 0;
     }
 
     .modal-content {
         width: 100%;
-        height: 100%;
+        height: 100%; /* Phủ kín khung dialog */
+        border-radius: 0;
+        border: none;
     }
 
     .modal-body {
-        height: 70vh; /* Reduce height slightly for mobile */
         padding: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center; /* Canh giữa video theo chiều dọc */
+        justify-content: center; /* Canh giữa video theo chiều ngang */
+        height: 100%;
     }
 
     #canvas-camera {
         width: 100%;
-        height: 100%;
-        object-fit: contain;
+        height: 100%; /* Bắt canvas phủ kín body */
+        object-fit: contain; /* Cực kỳ quan trọng: Giữ nguyên tỷ lệ video không bị méo */
+        max-height: none;
+        display: block;
     }
 }
-
 /* Responsive Factory Layout */
 #factory-container {
     overflow-x: auto; /* Allow horizontal scrolling if needed */
@@ -297,4 +307,18 @@
 .sidebar-item.active > .sidebar-link.has-submenu {
     color: #3b7ddd;
     background-color: rgba(59, 125, 221, 0.1);
+}
+
+#cameraModal .modal-content {
+    background-color: rgba(0, 0, 0, 0.55); 
+    color: white; 
+    border: none;
+}
+
+#cameraModal .modal-header {
+    border-bottom: none; 
+}
+
+#cameraModal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
 }
