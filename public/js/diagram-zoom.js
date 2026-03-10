@@ -23,8 +23,8 @@ class DiagramZoom {
     }
     
     init() {
-        // container/wrapper are required; img may be an HTML <img> or an SVG <image>
-        if (!this.container || !this.wrapper) return;
+        // wrapper is required; container is optional (legacy)
+        if (!this.wrapper) return;
         
         // Button controls
         document.getElementById('zoom-in')?.addEventListener('click', () => this.zoomIn());

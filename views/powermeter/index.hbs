@@ -17,21 +17,13 @@
 
     <div class="diagram-header">
         <h1>Factory Power Distribution Diagram</h1>
-        {{!-- <div class="zoom-controls">
-            <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)">
-                <i class="fas fa-search-minus"></i>
-            </button>
+        <div class="zoom-controls">
+            <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)"><i class="fas fa-search-minus"></i></button>
             <span id="zoom-level" class="zoom-display">100%</span>
-            <button id="zoom-in" class="zoom-btn" title="Zoom In (+)">
-                <i class="fas fa-search-plus"></i>
-            </button>
-            <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)">
-                <i class="fas fa-compress-arrows-alt"></i>
-            </button>
-            <button id="zoom-fit" class="zoom-btn" title="Fit to Screen">
-                <i class="fas fa-expand"></i>
-            </button>
-        </div> --}}
+            <button id="zoom-in" class="zoom-btn" title="Zoom In (+)"><i class="fas fa-search-plus"></i></button>
+            <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)"><i class="fas fa-compress-arrows-alt"></i></button>
+            <button id="zoom-fit" class="zoom-btn" title="Fit to Screen"><i class="fas fa-expand"></i></button>
+        </div>
     </div>
     <div class="diagram-wrapper" id="diagram-wrapper">
         <svg id="power-diagram-svg" 
@@ -47,50 +39,51 @@
                 
             <g id="sensor-layer"></g>
         </svg>
-        <div class="pm-separator" aria-hidden="true">
-            <span class="pm-sep-label">Electrical Parameters Trend</span>
+    </div>
+    <div class="pm-separator" aria-hidden="true">
+        <span class="pm-sep-label">Electrical Parameters Trend</span>
+    </div>
+    <!-- Chart Controls (populated by chart.js) -->
+    <div id="pm-controls" class="diagram-chart-controls p-3 bg-white border rounded shadow-sm mb-3 d-flex flex-wrap align-items-end gap-3">
+        <div class="control-group">
+            <label class="fw-bold small text-muted mb-1">Location</label>
+            <select id="pm-loc" class="form-select"><option value="">-- Loading... --</option></select>
         </div>
-        <!-- Chart Controls (populated by chart.js) -->
-        <div id="pm-controls" class="diagram-chart-controls p-3 bg-white border rounded shadow-sm mb-3 d-flex flex-wrap align-items-end gap-3">
-            <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">Location</label>
-                <select id="pm-loc" class="form-select"><option value="">-- Loading... --</option></select>
-            </div>
-            <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">Name</label>
-                <select id="pm-id" class="form-select" style="min-width: 150px;"><option value="">-- Select --</option></select>
-            </div>
-            <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">Params</label>
-                <div class="dropdown" style="min-width: 200px; position: relative;">
-                    <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center" 
-                        type="button" id="btnParamsToggle" aria-expanded="false">Select Params</button>
-                    <div class="dropdown-menu param-dropdown-menu p-2 shadow" id="menuParams" 
-                        style="width: 100%; max-height: 300px; overflow-y: auto; display: none;"></div>
-                </div>
-            </div>
-            <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">From Date</label>
-                <input type="date" id="pm-from" value="" class="form-control">
-            </div>
-            <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">To Date</label>
-                <input type="date" id="pm-to" value="" class="form-control">
-            </div>
-            <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">Except Date</label>
-                <div>
-                    <input type="text" id="pm-except" class="form-control" placeholder="Except Date" readonly>
-                </div>
-            </div>
-            <div class="control-group">
-                 <button id="btn-update" class="btn btn-primary px-4"><i class="align-middle"></i> View Chart</button>
+        <div class="control-group">
+            <label class="fw-bold small text-muted mb-1">Name</label>
+            <select id="pm-id" class="form-select" style="min-width: 150px;"><option value="">-- Select --</option></select>
+        </div>
+        <div class="control-group">
+            <label class="fw-bold small text-muted mb-1">Params</label>
+            <div class="dropdown" style="min-width: 200px; position: relative;">
+                <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center" 
+                    type="button" id="btnParamsToggle" aria-expanded="false">Select Params</button>
+                <div class="dropdown-menu param-dropdown-menu p-2 shadow" id="menuParams" 
+                    style="width: 100%; max-height: 300px; overflow-y: auto; display: none;"></div>
             </div>
         </div>
+        <div class="control-group">
+            <label class="fw-bold small text-muted mb-1">From Date</label>
+            <input type="date" id="pm-from" value="" class="form-control">
+        </div>
+        <div class="control-group">
+            <label class="fw-bold small text-muted mb-1">To Date</label>
+            <input type="date" id="pm-to" value="" class="form-control">
+        </div>
+        <div class="control-group">
+            <label class="fw-bold small text-muted mb-1">Except Date</label>
+            <div>
+                <input type="text" id="pm-except" class="form-control" placeholder="Except Date" readonly>
+            </div>
+        </div>
+        <div class="control-group">
+                <button id="btn-update" class="btn btn-primary px-4"><i class="align-middle"></i> View Chart</button>
+        </div>
+    </div>
     
         <!-- Chart wrapper (populated dynamically by chart.js) -->
-        <div id="power-timeseries-chart-wrapper" class="mt-3"></div>
-    </div>
+    <div id="power-timeseries-chart-wrapper" class="mt-3"></div>
+
     <!-- powermeter overlay removed per request -->
 
     <div id="grafana-modal" class="grafana-modal" style="display:none;">
@@ -102,7 +95,7 @@
     </div>  
 </div>
 
-<!-- <script src="/js/diagram-zoom.js"></script> -->
+<script src="/js/diagram-zoom.js"></script>
 <script src="/js/powermeter.js"></script>
 <script src="/js/chart.js"></script>
 <script>

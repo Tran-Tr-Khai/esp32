@@ -10,9 +10,9 @@
     flex-direction: column;
     background: #ffffff; /* Nền trắng sáng */
     
-    /* QUAN TRỌNG: Cho phép cuộn dọc */
-    overflow-y: auto; 
-    overflow-x: hidden;
+    /* Cho phép cuộn dọc; ngang auto để mobile kéo ngang khi SVG rộng hơn màn hình */
+    overflow-y: auto;
+    overflow-x: auto;
     position: relative;
     z-index: 1;
 }
@@ -102,13 +102,14 @@
 .diagram-wrapper {
     width: 100%;
     height: auto;      /* Chiều cao tự giãn theo SVG */
-    min-height: auto; 
+    min-height: auto;
     display: block;    /* QUAN TRỌNG: Không dùng Flex để tránh bị đẩy lên trên */
-    overflow: visible;
+    overflow: visible; /* Giữ visible để CSS transform của zoom không bị clip */
     padding: 0;
     margin: 0;
     text-align: center;
     background: transparent;
+    transform-origin: top center; /* Zoom transform scale từ đỉnh giữa */
 }
 
 /* =========================================
@@ -118,7 +119,8 @@
 /* Thẻ SVG cha */
 .diagram-wrapper svg,
 #power-diagram-svg {
-    width: 100%;       /* Luôn full chiều ngang */
+    width: 100%;       /* Tự giãn đầy container trên desktop */
+    min-width: 793px;  /* Không cho phép nhỏ hơn viewBox — tránh text li ti trên mobile */
     height: auto;      /* Chiều cao tự tính theo tỷ lệ viewBox */
     display: block;    /* Loại bỏ khoảng trắng thừa */
 }
