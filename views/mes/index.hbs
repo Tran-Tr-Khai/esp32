@@ -1,33 +1,33 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <title>Slide Groups</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            display: flex;
+<style>
+        .mes-shell {
+            padding: 24px;
         }
 
-        /* Sidebar */
-        .sidebar {
+        .mes-page {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+        }
+
+        .mes-sidebar {
             width: 220px;
             background-color: #2c3e50;
             color: white;
             padding: 20px;
-            height: 100vh;
-            position: fixed;
+            border-radius: 18px;
+            position: sticky;
+            top: 88px;
+            max-height: calc(100vh - 112px);
+            overflow-y: auto;
+            flex: 0 0 220px;
         }
 
-        .sidebar h2 {
+        .mes-sidebar h2 {
             text-align: center;
             margin-top: 0;
         }
 
-        .sidebar button {
+        .mes-sidebar button {
             width: 100%;
             padding: 10px;
             margin: 5px 0;
@@ -70,20 +70,23 @@
             outline: none;
         }
 
-        .sidebar button:hover {
+        .mes-sidebar .sidebar-button:hover {
             background-color: #3d566e;
         }
 
-        .sidebar button.active {
+        .mes-sidebar .sidebar-button.active {
             background-color: #4E71FF;
             font-weight: bold;
         }
 
         /* Main content */
-        .main {
-            margin-left: 240px;
+        .mes-main {
             padding: 20px;
             flex-grow: 1;
+            min-width: 0;
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
         }
 
         .slide-group {
@@ -134,11 +137,10 @@
         }
 
         .thumbnail-panel {
-            position: fixed;
-            top: 0px;
-            right: 10px;
+            position: sticky;
+            top: 88px;
             width: 120px;
-            max-height: 100vh;
+            max-height: calc(100vh - 112px);
             overflow-y: auto;
             background-color: #f4f4f4;
             border: 1px solid #ccc;
@@ -197,7 +199,7 @@
             }
         }
 
-        .sidebar-brand {
+        .mes-sidebar-brand {
             display: flex;
             align-items: center;
             justify-content: center;
@@ -206,22 +208,56 @@
             text-decoration: none;
         }
 
-        .sidebar-brand span {
+        .mes-sidebar-brand span {
             font-size: 1.5rem;
             font-weight: 700;
             color: #ffff;
             /* Bootstrap primary blue */
             transition: color 0.2s ease;
         }
-    </style>
-</head>
 
-<body>
-    <div class="sidebar">
-        <button class="sidebar-button" onclick="window.location.href='/'">
-            <i class="bi bi-arrow-left"></i> Home page
-        </button>
-        <a class="sidebar-brand text-decoration-none" href="/mes">
+        @media (max-width: 1200px) {
+            .mes-page {
+                flex-direction: column;
+            }
+
+            .mes-sidebar,
+            .thumbnail-panel {
+                position: static;
+                width: 100%;
+                max-height: none;
+            }
+
+            .mes-main {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .mes-shell {
+                padding: 16px;
+            }
+
+            .mes-main {
+                padding: 16px;
+            }
+
+            .slide-group h3 {
+                margin-top: 48px;
+                font-size: 1.1rem;
+            }
+
+            .caption {
+                font-size: 12px;
+            }
+        }
+</style>
+
+<div class="container-fluid p-0">
+    <div class="mes-shell">
+        <div class="mes-page">
+            <div class="mes-sidebar">
+        <a class="mes-sidebar-brand text-decoration-none" href="/mes">
             <span class="align-middle fw-bold fs-4 text-primary">MES PNS</span>
         </a>
         <button class="sidebar-button active" data-i18n="group1"
@@ -255,7 +291,7 @@
         </div>
     </div>
 
-    <div class="main" id="main-content">
+    <div class="mes-main" id="main-content">
         <h1 id="title"></h1>
         <div id="group1" class="slide-group active">
             <img src="MES PNS/Slide1.PNG" alt="Slide 1" loading="lazy">
@@ -551,7 +587,10 @@
     </div>
     <div id="right-thumbnails" class="thumbnail-panel">
     </div>
-    <script src="js/localize.js"></script>
+    </div>
+</div>
+
+    <script src="/js/localize.js"></script>
     <script>
         let observer = null; // global so we can disconnect before reuse
         let currentGroup = "group1";
@@ -692,6 +731,3 @@
         document.getElementById('language-select').value = savedLang;
         localize(savedLang);
     </script>
-</body>
-
-</html>

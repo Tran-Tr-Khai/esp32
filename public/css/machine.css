@@ -165,11 +165,24 @@
 }
 
 .status-item {
-    text-align: center; 
+    text-align: center;
     border-radius: 8px;
     width: 150px;
-    margin: 5px 5px;
-    color: #ffffff
+    min-width: 100px;
+    flex: 1 1 120px;
+    margin: 5px;
+    color: #ffffff;
+}
+
+@media (max-width: 576px) {
+    .status-summary {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .status-item {
+        width: calc(50% - 16px);
+        flex: 1 1 calc(50% - 16px);
+    }
 }
 
 .status-item .title {

@@ -71,7 +71,7 @@ app.use('/cms', cmsRoute);
 app.use('/management', managementRoute);
 app.use('/solar', solarRoute);
 app.get('/mes', (req, res) => {
-    res.render('mes', { layout: false });
+    res.render('mes');
 });
 
 // 5. Lắng nghe server (thay vì app.listen)
