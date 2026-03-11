@@ -117,7 +117,6 @@
    ========================================= */
 
 /* Thẻ SVG cha */
-.diagram-wrapper svg,
 #power-diagram-svg {
     width: 100%;       /* Tự giãn đầy container trên desktop */
     min-width: 793px;  /* Không cho phép nhỏ hơn viewBox — tránh text li ti trên mobile */

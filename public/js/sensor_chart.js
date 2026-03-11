@@ -27,7 +27,7 @@ function createSensorDataLineChart(chartID, labels = [], temperatures = [], humi
     const commonDatasetOpts = {
         fill: true,
         tension: 0.4,
-        borderWidth: 2.5,
+        borderWidth: 3,
         pointRadius: 3,
         pointHoverRadius: 6,
         pointBorderWidth: 2,
@@ -147,4 +147,124 @@ function createFactoryLineChart(chartID, labels = [], F1 = [], F2 = [], F3 = [],
         }
     });
     return sensorChart;
+}
+
+function createDashboardSensorDataLineChart(chartID, labels = [], temperatures = [], humidities = [], sounds = [], lights = []) {
+    let chartElement = document.getElementById(chartID);
+
+    if (!chartElement) {
+        return null;
+    }
+
+    const warmPalette = {
+        temp:     { border: "#f97316", fill: "rgba(249, 116, 22, 0.09)" },
+        humidity: { border: "#3b82f6", fill: "rgba(48, 114, 219, 0.14)" },
+        sound:    { border: "#64748b", fill: "rgba(51, 56, 63, 0.07)" },
+        light:    { border: "#ffe601", fill: "rgba(236, 200, 91, 0.2)" }
+    };
+
+    const commonDatasetOpts = {
+        fill: true,
+        tension: 0.38,
+        borderWidth: 2.6,
+        pointRadius: 2.5,
+        pointHoverRadius: 5,
+        pointBorderWidth: 2,
+        pointBackgroundColor: "#ffffff"
+    };
+
+    return new Chart(chartElement, {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    ...commonDatasetOpts,
+                    label: "Temperature (°C)",
+                    data: temperatures,
+                    borderColor: warmPalette.temp.border,
+                    backgroundColor: warmPalette.temp.fill,
+                    pointBorderColor: warmPalette.temp.border
+                },
+                {
+                    ...commonDatasetOpts,
+                    label: "Humidity (%)",
+                    data: humidities,
+                    borderColor: warmPalette.humidity.border,
+                    backgroundColor: warmPalette.humidity.fill,
+                    pointBorderColor: warmPalette.humidity.border
+                },
+                {
+                    ...commonDatasetOpts,
+                    label: "Sound (dB)",
+                    data: sounds,
+                    borderColor: warmPalette.sound.border,
+                    backgroundColor: warmPalette.sound.fill,
+                    pointBorderColor: warmPalette.sound.border
+                },
+                {
+                    ...commonDatasetOpts,
+                    label: "Light (Lux)",
+                    data: lights,
+                    borderColor: warmPalette.light.border,
+                    backgroundColor: warmPalette.light.fill,
+                    pointBorderColor: warmPalette.light.border
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: "top",
+                    align: "end",
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: "circle",
+                        padding: 18,
+                        color: "#6e655f",
+                        font: { size: 12, weight: "600" }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: "rgba(74, 66, 60, 0.92)",
+                    titleFont: { size: 12, weight: "700" },
+                    bodyFont: { size: 12 },
+                    padding: 12,
+                    cornerRadius: 10,
+                    caretSize: 5,
+                    mode: "index",
+                    intersect: false
+                }
+            },
+            scales: {
+                x: {
+                    reverse: false,
+                    grid: { display: false },
+                    border: { display: false },
+                    ticks: {
+                        font: { size: 11 },
+                        color: "#9a8c81",
+                        maxRotation: 0
+                    }
+                },
+                y: {
+                    grid: {
+                        color: "rgba(160, 140, 120, 0.16)",
+                        borderDash: [5, 5],
+                        drawTicks: false
+                    },
+                    border: { display: false },
+                    ticks: {
+                        font: { size: 11 },
+                        color: "#9a8c81",
+                        padding: 6
+                    }
+                }
+            }
+        }
+    });
 }

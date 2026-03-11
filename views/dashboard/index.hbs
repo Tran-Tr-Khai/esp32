@@ -230,8 +230,8 @@
                         <td>{{location}}</td>
                         <td class="env-val-temp">{{temperature}}</td>
                         <td class="env-val-humidity">{{humidity}}</td>
-                        <td>{{sound}}</td>
-                        <td>{{light}}</td>
+                        <td class="env-val-sound">{{sound}}</td>
+                        <td class="env-val-light">{{light}}</td>
                         <td>{{timestamp}}</td>
                     </tr>
                     {{/each}}
@@ -354,8 +354,8 @@
                                 <td>${item.location}</td>
                                 <td class="env-val-temp">${item.temperature}</td>
                                 <td class="env-val-humidity">${item.humidity}</td>
-                                <td>${item.sound}</td>
-                                <td>${item.light}</td>
+                                <td class="env-val-sound">${item.sound}</td>
+                                <td class="env-val-light">${item.light}</td>
                                 <td>${item.timestamp}</td>
                             </tr>
                         `);
@@ -477,7 +477,7 @@
                 if (sensorChart) {
                     sensorChart.destroy();
                 }
-                sensorChart = createSensorDataLineChart(
+                sensorChart = createDashboardSensorDataLineChart(
                     "chartjs-dashboard-line",
                     labels, temperatures, humidities, sounds, lights
                 );

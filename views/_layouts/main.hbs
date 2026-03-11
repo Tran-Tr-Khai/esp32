@@ -46,7 +46,10 @@
 				{{#if user}}
 					{{#ifRole "ADMIN, SYSADMIN"}}
 						<a class="sidebar-brand" href="/">
-							<span class="align-middle">PNS CHUN MRO</span>
+							<span class="sidebar-brand-lockup">
+								<span class="sidebar-brand-core">PNS CHUN.</span>
+								<span class="sidebar-brand-accent">MRO</span>
+							</span>
 						</a>
 					{{/ifRole}}
 
@@ -284,10 +287,13 @@
 				<a class="sidebar-toggle js-sidebar-toggle">
 					<i class="hamburger align-self-center"></i>
 				</a>
+				<div class="topbar-breadcrumb-center d-none d-md-flex" aria-hidden="true">
+					<nav id="topbar-breadcrumb" aria-label="breadcrumb"></nav>
+				</div>
 				<div class="navbar-collapse collapse">
-					<ul class="navbar-nav navbar-align">
+					<ul class="navbar-nav navbar-align topbar-actions">
 						{{#if user}}
-							<li class="nav-item dropdown">
+							{{!-- <li class="nav-item dropdown">
 								<a class="nav-icon dropdown-toggle" href="#" id="alertsDropdown" data-bs-toggle="dropdown">
 									<div class="position-relative">
 										<i class="align-middle" data-feather="bell"></i>
@@ -355,8 +361,8 @@
 										<a href="#" class="text-muted">Show all notifications</a>
 									</div>
 								</div>
-							</li>
-							<li class="nav-item dropdown">
+							</li> --}}
+							{{!-- <li class="nav-item dropdown">
 								<a class="nav-icon dropdown-toggle" href="#" id="messagesDropdown"
 									data-bs-toggle="dropdown">
 									<div class="position-relative">
@@ -432,10 +438,10 @@
 										<a href="#" class="text-muted">Show all messages</a>
 									</div>
 								</div>
-							</li>
+							</li> --}}
 							<li class="nav-item">
-								<a class="nav-link d-none d-sm-inline-block" href="/account/profile">
-									<img src="/img/avatars/avatar.jpg" class="avatar img-fluid rounded me-1" alt="avatar" /> 
+								<a class="nav-link d-none d-sm-inline-block topbar-profile-link" href="/account/profile">
+									<img src="/img/avatars/avatar-5.jpg" class="avatar img-fluid rounded me-1" alt="avatar" /> 
 									<span class="text-dark">{{user.display_name}}</span>
 								</a>
 							</li>
@@ -452,34 +458,8 @@
 			{{{body}}}
 
 			<footer class="footer">
-				<div class="container-fluid">
-					<div class="row text-muted">
-						<div class="col-6 text-start">
-							<p class="mb-0">
-								<a class="text-muted" href="https://adminkit.io/"
-									target="_blank"><strong>AdminKit</strong></a> - <a class="text-muted"
-									href="https://adminkit.io/" target="_blank"><strong>Bootstrap Admin
-										Template</strong></a> &copy;
-							</p>
-						</div>
-						<div class="col-6 text-end">
-							<ul class="list-inline">
-								<li class="list-inline-item">
-									<a class="text-muted" href="https://adminkit.io/" target="_blank">Support</a>
-								</li>
-								<li class="list-inline-item">
-									<a class="text-muted" href="https://adminkit.io/" target="_blank">Help Center</a>
-								</li>
-								<li class="list-inline-item">
-									<a class="text-muted" href="https://adminkit.io/" target="_blank">Privacy</a>
-								</li>
-								<li class="list-inline-item">
-									<a class="text-muted" href="https://adminkit.io/" target="_blank">Terms</a>
-								</li>
-							</ul>
-						</div>
-					</div>
-				</div>
+				<p class="footer-branding">&copy; 2026 <span class="footer-brand-highlight">PNS Chun</span> &mdash; Industrial IoT Monitoring System</p>
+				<p class="footer-meta">v1.0 &bull; <span class="status-dot-online">●</span> System Online</p>
 			</footer>
 		</div>
 	</div>
@@ -598,6 +578,41 @@
 	{{#if user}}
 	<script src="/js/secondary_auth.js"></script>
 	{{/if}}
+	<script>
+		/* ── Auto-generate topbar breadcrumb from URL path ── */
+		document.addEventListener('DOMContentLoaded', function () {
+			var bc = document.getElementById('topbar-breadcrumb');
+			if (!bc) return;
+			var labelMap = {
+				'': 'Dashboard', 'sensors': 'Diagrams', 'machine': 'Machine',
+				'solar': 'Solar Report', 'powermeter': 'Electric Diagram',
+				'water': 'Water', 'boiler': 'Boiler', 'camera': 'Camera',
+				'management': 'Management', 'mes': 'MES PNS',
+				'account': 'Account', 'cms': 'Records', 'dashboard': 'Dashboard'
+			};
+			var segments = window.location.pathname.split('/').filter(Boolean);
+			var items = [{ label: 'MRO', current: false }];
+			if (segments.length === 0) {
+				items.push({ label: 'Environment', current: false });
+				items.push({ label: 'Dashboard', current: true });
+			} else {
+				var mod = labelMap[segments[0]] || (segments[0].charAt(0).toUpperCase() + segments[0].slice(1));
+				if (segments.length === 1) {
+					items.push({ label: mod, current: true });
+				} else {
+					items.push({ label: mod, current: false });
+					var sub = labelMap[segments[1]] || segments[1].replace(/-/g, ' ');
+					sub = sub.charAt(0).toUpperCase() + sub.slice(1);
+					items.push({ label: sub, current: true });
+				}
+			}
+			bc.innerHTML = items.map(function (item, i) {
+				var sep = i > 0 ? '<span class="bc-sep">›</span>' : '';
+				var cls = item.current ? 'bc-current' : 'bc-muted';
+				return sep + '<span class="' + cls + '">' + item.label + '</span>';
+			}).join('');
+		});
+	</script>
 </body>
 
 </html>
