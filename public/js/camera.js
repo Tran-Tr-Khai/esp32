@@ -99,13 +99,34 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 let socket = null; // Store WebSocket instance globally
+let cameraModalInstance = null;
+let currentCameraRequestId = 0;
+
+function getCameraModalInstance() {
+    const modalElement = document.getElementById("cameraModal");
+    if (!modalElement) {
+        return null;
+    }
+
+    if (!cameraModalInstance) {
+        cameraModalInstance = bootstrap.Modal.getOrCreateInstance(modalElement);
+        modalElement.addEventListener("hidden.bs.modal", closeWebSocket);
+    }
+
+    return cameraModalInstance;
+}
 
 function closeWebSocket() {
     console.log("closeWebSocket");
     if (socket) {
         console.log("close");
-        socket.destroy();
+        try {
+            socket.destroy?.();
+        } catch (error) {
+            console.warn("Failed to destroy socket", error);
+        }
     }
+    socket = null;
     clearCanvas();
 }
 
@@ -121,48 +142,66 @@ function clearCanvas() {
 
 async function openModal(cameraIP) {
     console.log('openModal', cameraIP);
+    const requestId = ++currentCameraRequestId;
+    const modal = getCameraModalInstance();
+
     try {
         let token = localStorage.getItem('pnsmrotoken');
-        if (token) {
-            clearCanvas();
-
-            const canvas = document.getElementById('canvas-camera');
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            function getHost() {
-                let host = window.location.host;
-                let match = host.match(/^([\w.-]+):(\d+)$/); // Match IP:port
-        
-                if (!match) {
-                    host = `${host}:4344`;
-                }
-                else if (match[2] == '80') {
-                    host = `${match[1]}:4344`;
-                }
-                return host;
-            }
-        
-            const host = getHost();
-
-            socket = await loadPlayer({
-                url: `ws://${host}/camera/stream/${cameraIP}?token=${token}`,
-                canvas: canvas,
-                wasmMemorySize: 64 * 1024 * 1024,
-                disableGl: true,
-                chunkSize: 512 * 1024,
-                videoBufferSize: 1024 * 1024 * 8
-            });
-
-            console.log('🎥 Player loaded:', cameraIP);
-
-            // Show the modal
-            let modal = new bootstrap.Modal(document.getElementById("cameraModal"));
-            modal.show();
-
-            // Close WebSocket when modal is hidden
-            document.getElementById("cameraModal").addEventListener("hidden.bs.modal", closeWebSocket);
+        if (!token) {
+            alert("Phiên xác thực camera đã hết hạn. Vui lòng đăng nhập lại.");
+            return;
         }
+
+        closeWebSocket();
+        clearCanvas();
+
+        const canvas = document.getElementById('canvas-camera');
+        if (!canvas) {
+            throw new Error('Canvas camera not found');
+        }
+
+        function getHost() {
+            let host = window.location.host;
+            let match = host.match(/^([\w.-]+):(\d+)$/);
+
+            if (!match) {
+                host = `${host}:4344`;
+            } else if (match[2] == '80') {
+                host = `${match[1]}:4344`;
+            }
+            return host;
+        }
+
+        const host = getHost();
+        const player = await loadPlayer({
+            url: `ws://${host}/camera/stream/${cameraIP}?token=${token}`,
+            canvas: canvas,
+            wasmMemorySize: 64 * 1024 * 1024,
+            disableGl: true,
+            chunkSize: 512 * 1024,
+            videoBufferSize: 1024 * 1024 * 8,
+            connectionTimeout: 2500,
+            disconnectThreshold: 2500
+        });
+
+        if (requestId !== currentCameraRequestId) {
+            player.destroy?.();
+            return;
+        }
+
+        socket = player;
+        console.log('🎥 Player loaded:', cameraIP);
+        modal?.show();
     } catch (error) {
+        if (requestId === currentCameraRequestId) {
+            closeWebSocket();
+        }
         console.error('❌ Failed to load player:', error);
+
+        const message = String(error?.message || '');
+        if (message.includes('timeout') || message.includes('disconnected')) {
+            alert('Camera này không được phép xem hoặc luồng camera hiện không khả dụng.');
+        }
     }
 }
 

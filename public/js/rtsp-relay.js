@@ -32,6 +32,7 @@
     url,
     onDisconnect,
     disconnectThreshold = 3e3,
+    connectionTimeout = 5e3,
     ...options
   }) =>
     importJSMpeg().then(() => {
@@ -41,7 +42,53 @@
         // eslint-disable-next-line no-param-reassign
         options.canvas.style.display = 'none';
 
-        let lastRx = Date.now(); // Date.now() is more efficient than performance.now()
+        let lastRx = Date.now();
+        let settled = false;
+        let disconnectTimer = null;
+        let connectionTimer = null;
+        let observer = null;
+        let player;
+
+        const cleanup = () => {
+          if (observer) {
+            observer.disconnect();
+          }
+          if (disconnectTimer) {
+            clearInterval(disconnectTimer);
+          }
+          if (connectionTimer) {
+            clearTimeout(connectionTimer);
+          }
+        };
+
+        const restoreCanvas = () => {
+          options.canvas.style.display = originalDisplay;
+        };
+
+        const fail = (error) => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          restoreCanvas();
+          try {
+            player?.destroy?.();
+          } catch (destroyError) {
+            console.warn('Failed to destroy player after stream error', destroyError);
+          }
+          reject(error);
+        };
+
+        const succeed = () => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          restoreCanvas();
+          resolve(player);
+        };
 
         if (options.onVideoDecode && onDisconnect) {
           reject(
@@ -50,9 +97,9 @@
           return;
         }
 
-        const player = new window.JSMpeg.Player(url, {
+        player = new window.JSMpeg.Player(url, {
           // for performance reasons, only record last packet Rx time if onDisconnect is specified
-          onVideoDecode: onDisconnect
+          onVideoDecode: onDisconnect || disconnectThreshold
             ? () => {
                 lastRx = Date.now();
               }
@@ -60,30 +107,33 @@
 
           // MutationObserver doesn't always work, see #202
           onSourceEstablished: (...args) => {
-            // eslint-disable-next-line no-param-reassign
-            options.canvas.style.display = originalDisplay;
-            resolve(player);
+            succeed();
             return options?.onSourceEstablished?.(...args);
           },
 
           ...options,
         });
 
-        const o = new MutationObserver((mutations) => {
+        observer = new MutationObserver((mutations) => {
           if (mutations.some((m) => m.type === 'attributes')) {
-            // eslint-disable-next-line no-param-reassign
-            options.canvas.style.display = originalDisplay;
-            resolve(player);
-            o.disconnect();
+            succeed();
           }
         });
-        o.observe(options.canvas, { attributes: true });
+        observer.observe(options.canvas, { attributes: true });
 
-        if (onDisconnect) {
-          const i = setInterval(() => {
+        connectionTimer = setTimeout(() => {
+          fail(new Error('Stream connection timeout'));
+        }, connectionTimeout);
+
+        if (onDisconnect || disconnectThreshold) {
+          disconnectTimer = setInterval(() => {
             if (Date.now() - lastRx > disconnectThreshold) {
-              onDisconnect(player);
-              clearInterval(i);
+              if (!settled) {
+                fail(new Error('Stream disconnected before video was received'));
+                return;
+              }
+              onDisconnect?.(player);
+              clearInterval(disconnectTimer);
             }
           }, disconnectThreshold / 2);
         }

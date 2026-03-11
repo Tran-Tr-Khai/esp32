@@ -537,6 +537,20 @@ footer.footer {
     color: #22c55e;
 }
 
+/* Camera pages */
+.camera-page-title {
+    margin: 0 0 1.25rem;
+    color: #374151;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+.camera-page-title-accent {
+    color: #ea580c;
+}
+
 @media (max-width: 767.98px) {
     .topbar-actions {
         gap: 6px;
