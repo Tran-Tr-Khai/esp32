@@ -1,25 +1,33 @@
+<link rel="stylesheet" href="/css/powermeter.css">
 <link rel="stylesheet" href="/css/report.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
 <div class="report-dashboard">
-    <!-- Header with Navigation -->
-    <div class="report-header">
-        <div class="nav-tabs">
+    <!-- Page Header -->
+    <div class="pm-header">
+        <div class="pm-header-left">
+            <i class="fas fa-bolt pm-header-icon"></i>
+            <div>
+                <h1 class="pm-title">Power Distribution Monitoring</h1>
+                <p class="pm-subtitle">Reports &amp; data export - PNS CHUN</p>
+            </div>
+        </div>
+        <nav class="pm-nav">
             <a href="/powermeter" class="nav-tab">
-                <i class="fas fa-chart-line"></i> Operational Monitoring
+                <i class="fas fa-chart-line"></i> Operational
             </a>
             <a href="/powermeter/report" class="nav-tab active">
-                <i class="fas fa-file-alt"></i> Report & Data
+                <i class="fas fa-file-alt"></i> Report
             </a>
             <a href="/powermeter/kpi" class="nav-tab">
                 <i class="fas fa-chart-bar"></i> Cost Analytics
             </a>
-        </div>
+        </nav>
     </div>
     <!-- Overview Header: title + month picker + refresh -->
     <div class="overview-header">
-        <h2 class="section-title overview-header-title">Monthly Cost by Location</h2>
+        <h2 class="section-title overview-header-title"></h2>
         <div class="overview-header-tools">
             <div class="overview-month-picker">
                 

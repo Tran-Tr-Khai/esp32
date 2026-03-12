@@ -1,121 +1,125 @@
 <link rel="stylesheet" href="/css/powermeter.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-<div class="diagram-fullscreen-page">
-    <!-- Navigation Tabs -->
-        <div class="operational-nav">
-        <a href="/powermeter" class="nav-tab active">
-            <i class="fas fa-chart-line"></i> Operational Monitoring
-        </a>
-        <a href="/powermeter/report" class="nav-tab">
-            <i class="fas fa-file-alt"></i> Report & Data
-        </a>
-        <a href="/powermeter/kpi" class="nav-tab">
-            <i class="fas fa-chart-bar"></i> Cost Analytics
-        </a>
-    </div>
+<div class="pm-dashboard">
 
-    <div class="diagram-header">
-        <h1>Factory Power Distribution Diagram</h1>
-        <div class="zoom-controls">
-            <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)"><i class="fas fa-search-minus"></i></button>
-            <span id="zoom-level" class="zoom-display">100%</span>
-            <button id="zoom-in" class="zoom-btn" title="Zoom In (+)"><i class="fas fa-search-plus"></i></button>
-            <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)"><i class="fas fa-compress-arrows-alt"></i></button>
-            <button id="zoom-fit" class="zoom-btn" title="Fit to Screen"><i class="fas fa-expand"></i></button>
-        </div>
-    </div>
-    <div class="diagram-wrapper" id="diagram-wrapper">
-        <svg id="power-diagram-svg" 
-            viewBox="0 0 793.76001 669.75" 
-            style="width: 100%; height: auto; display: block;"
-            preserveAspectRatio="xMidYMin meet" 
-            role="img" aria-label="Power Distribution Diagram">
-            
-            <image href="/img/photos/power_diagram.svg" 
-                x="0" y="0" 
-                width="793.76001" 
-                height="1122.5601" />
-                
-            <g id="sensor-layer"></g>
-        </svg>
-    </div>
-    <div class="pm-separator" aria-hidden="true">
-        <span class="pm-sep-label">Electrical Parameters Trend</span>
-    </div>
-    <!-- Chart Controls (populated by chart.js) -->
-    <div id="pm-controls" class="diagram-chart-controls p-3 bg-white border rounded shadow-sm mb-3 d-flex flex-wrap align-items-end gap-3">
-        <div class="control-group">
-            <label class="fw-bold small text-muted mb-1">Location</label>
-            <select id="pm-loc" class="form-select"><option value="">-- Loading... --</option></select>
-        </div>
-        <div class="control-group">
-            <label class="fw-bold small text-muted mb-1">Name</label>
-            <select id="pm-id" class="form-select" style="min-width: 150px;"><option value="">-- Select --</option></select>
-        </div>
-        <div class="control-group">
-            <label class="fw-bold small text-muted mb-1">Params</label>
-            <div class="dropdown" style="min-width: 200px; position: relative;">
-                <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center" 
-                    type="button" id="btnParamsToggle" aria-expanded="false">Select Params</button>
-                <div class="dropdown-menu param-dropdown-menu p-2 shadow" id="menuParams" 
-                    style="width: 100%; max-height: 300px; overflow-y: auto; display: none;"></div>
+    <!-- Page Header -->
+    <div class="pm-header">
+        <div class="pm-header-left">
+            <i class="fas fa-bolt pm-header-icon"></i>
+            <div>
+                <h1 class="pm-title">Power Distribution Monitoring</h1>
+                <p class="pm-subtitle">Factory electrical distribution overview - PNS CHUN</p>
             </div>
         </div>
-        <div class="control-group">
-            <label class="fw-bold small text-muted mb-1">From Date</label>
-            <input type="date" id="pm-from" value="" class="form-control">
+        <nav class="pm-nav">
+            <a href="/powermeter" class="nav-tab active">
+                <i class="fas fa-chart-line"></i> Operational
+            </a>
+            <a href="/powermeter/report" class="nav-tab">
+                <i class="fas fa-file-alt"></i> Report
+            </a>
+            <a href="/powermeter/kpi" class="nav-tab">
+                <i class="fas fa-chart-bar"></i> Cost Analytics
+            </a>
+        </nav>
+    </div>
+
+    <!-- Diagram Zone -->
+    <section class="pm-zone">
+        <div class="pm-zone-title">
+            <i class="fas fa-project-diagram"></i> Power Distribution Diagram
+            <div class="zoom-controls">
+                <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)"><i class="fas fa-search-minus"></i></button>
+                <span id="zoom-level" class="zoom-display">100%</span>
+                <button id="zoom-in" class="zoom-btn" title="Zoom In (+)"><i class="fas fa-search-plus"></i></button>
+                <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)"><i class="fas fa-compress-arrows-alt"></i></button>
+                <button id="zoom-fit" class="zoom-btn" title="Fit to Screen"><i class="fas fa-expand"></i></button>
+            </div>
         </div>
-        <div class="control-group">
-            <label class="fw-bold small text-muted mb-1">To Date</label>
-            <input type="date" id="pm-to" value="" class="form-control">
+        <div class="diagram-wrapper" id="diagram-wrapper">
+            <svg id="power-diagram-svg"
+                viewBox="0 0 793.76001 669.75"
+                style="width: 100%; height: auto; display: block;"
+                preserveAspectRatio="xMidYMin meet"
+                role="img" aria-label="Power Distribution Diagram">
+                <image href="/img/photos/power_diagram.svg"
+                    x="0" y="0"
+                    width="793.76001"
+                    height="1122.5601" />
+                <g id="sensor-layer"></g>
+            </svg>
         </div>
-        <div class="control-group">
-            <label class="fw-bold small text-muted mb-1">Except Date</label>
-            <div>
+    </section>
+
+    <!-- Chart Zone -->
+    <section class="pm-zone">
+        <div class="pm-zone-title">
+            <i class="fas fa-chart-area"></i> Electrical Parameters Trend
+        </div>
+        <div id="pm-controls" class="pm-chart-controls">
+            <div class="control-group">
+                <label>Location</label>
+                <select id="pm-loc" class="form-select"><option value="">-- Loading... --</option></select>
+            </div>
+            <div class="control-group">
+                <label>Name</label>
+                <select id="pm-id" class="form-select" style="min-width: 150px;"><option value="">-- Select --</option></select>
+            </div>
+            <div class="control-group">
+                <label>Params</label>
+                <div class="dropdown" style="min-width: 200px; position: relative;">
+                    <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
+                        type="button" id="btnParamsToggle" aria-expanded="false">Select Params</button>
+                    <div class="dropdown-menu param-dropdown-menu p-2" id="menuParams"
+                        style="width: 100%; max-height: 300px; overflow-y: auto; display: none;"></div>
+                </div>
+            </div>
+            <div class="control-group">
+                <label>From Date</label>
+                <input type="date" id="pm-from" class="form-control">
+            </div>
+            <div class="control-group">
+                <label>To Date</label>
+                <input type="date" id="pm-to" class="form-control">
+            </div>
+            <div class="control-group">
+                <label>Except Date</label>
                 <input type="text" id="pm-except" class="form-control" placeholder="Except Date" readonly>
             </div>
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button id="btn-update" class="btn btn-primary">View Chart</button>
+            </div>
         </div>
-        <div class="control-group">
-                <button id="btn-update" class="btn btn-primary px-4"><i class="align-middle"></i> View Chart</button>
-        </div>
-    </div>
-    
-        <!-- Chart wrapper (populated dynamically by chart.js) -->
-    <div id="power-timeseries-chart-wrapper" class="mt-3"></div>
+        <div id="power-timeseries-chart-wrapper"></div>
+    </section>
 
-    <!-- powermeter overlay removed per request -->
-
+    <!-- Grafana Modal -->
     <div id="grafana-modal" class="grafana-modal" style="display:none;">
         <div class="grafana-modal-backdrop" id="grafana-backdrop"></div>
         <div class="grafana-modal-content">
             <button id="grafana-close" class="grafana-modal-close" aria-label="Close">×</button>
             <iframe id="grafana-iframe" src="about:blank" frameborder="0" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
         </div>
-    </div>  
+    </div>
+
 </div>
 
 <script src="/js/diagram-zoom.js"></script>
 <script src="/js/powermeter.js"></script>
 <script src="/js/chart.js"></script>
 <script>
-// Prevent Chart.js v2 (from app.js) from interfering with ApexCharts
-if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.scale) {
-    console.warn('Chart.js detected - may cause conflicts with ApexCharts');
-}
-
 document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('power-timeseries-chart-wrapper')) {
         const powerDashboard = new UniversalDashboard({
             chartId: 'power-timeseries-chart',
-
             api: {
-                locations: '/powermeter/api/pm_locations', 
+                locations: '/powermeter/api/pm_locations',
                 params: '/powermeter/api/pm_params',
                 history: '/powermeter/api/history',
                 devices: '/powermeter/api/pm_devices'
-            }, 
-
+            },
             selectors: {
                 locationSelect: 'pm-loc',
                 deviceSelect: 'pm-id',
@@ -127,35 +131,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 paramsToggle: 'btnParamsToggle',
                 updateBtn: 'btn-update'
             },
-
             queryParams: {
                 location: 'location',
-                id: 'pm_id', 
-                param: 'param', 
-                from: 'from', 
+                id: 'pm_id',
+                param: 'param',
+                from: 'from',
                 to: 'to'
-            }, 
-
+            },
             defaults: {
-                location: 'Workshop 2', 
-                id: 'PM0001', 
+                location: 'Workshop 2',
+                id: 'PM0001',
                 param: 'power_total'
-            }, 
-
+            },
             hooks: {
-                // EVN locations don't require device selection
-                isDeviceRequired: (loc) => loc && !loc.includes('EVN'),
-                
-                // Energy parameters use hourly granularity, others use raw
-                // getGranularity: (params) => params.includes('energy_kWh') ? 'hourly' : 'raw'
+                isDeviceRequired: (loc) => loc && !loc.includes('EVN')
             }
-
-        }); 
-
-        powerDashboard.init(); 
+        });
+        powerDashboard.init();
     }
-})
-</script> 
-<!-- Flatpickr for consistent date display on this page only -->
+});
+</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>

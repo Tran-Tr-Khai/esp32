@@ -1,151 +1,153 @@
-/* =========================================
-   1. LAYOUT CHÍNH (FULLSCREEN & SCROLL)
+﻿/* =========================================
+   POWERMETER - Shared Base Styles
+   Shared by: index, report, kpi pages
    ========================================= */
 
-   .diagram-fullscreen-page {
-    width: 100%;
-    /* Trừ đi chiều cao Header nếu có, đảm bảo nằm trong màn hình */
-    height: calc(100vh - 56px); 
-    display: flex;
-    flex-direction: column;
-    background: #ffffff; /* Nền trắng sáng */
-    
-    /* Cho phép cuộn dọc; ngang auto để mobile kéo ngang khi SVG rộng hơn màn hình */
-    overflow-y: auto;
-    overflow-x: auto;
-    position: relative;
-    z-index: 1;
+/* Dashboard wrapper */
+.pm-dashboard {
+    padding: 20px;
+    background: #f5f7fa;
+    min-height: 100vh;
 }
 
-/* Navigation Tabs */
-.operational-nav {
+/* --- Page Header --- */
+.pm-header {
     background: white;
-    padding: 15px 30px;
-    display: flex;
-    gap: 10px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    flex-shrink: 0;
-}
-
-.operational-nav .nav-tab {
-    padding: 12px 24px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #3d4042;
-    font-weight: 500;
-    transition: all 0.3s;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.operational-nav .nav-tab:hover {
-    background: #f8f9fa;
-    color: #495057;
-}
-
-.operational-nav .nav-tab.active {
-    /* simplified, minimalist active state to match header accent */
-    background: #ffffff;
-    color: #1e293b;
-    box-shadow: 0 2px 6px rgba(16,24,40,0.06);
-    border-bottom: 3px solid #34495e; /* use same accent as header */
-}
-
-.operational-nav .nav-tab i {
-    font-size: 24px;
-}
-
-.diagram-header {
-    background: linear-gradient(135deg, #2c3e50 0%, #34495e 50%, #2c3e50 100%);
-    color: white;
-    padding: 20px 40px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    padding: 16px 24px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 30px;
-    position: relative;
-    z-index: 10;
-    border-bottom: 3px solid;
-    flex-shrink: 0; /* Đảm bảo header không bị co lại khi cuộn */
+    gap: 20px;
+    flex-wrap: wrap;
 }
 
-.diagram-header h1 {
-    margin: 0;
-    font-size: 28px;
+.pm-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.pm-header-icon {
+    font-size: 26px;
+    color: #ea580c;
+    background: linear-gradient(135deg, #fff1e8, #ffedd5);
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pm-title {
+    font-size: 20px;
     font-weight: 700;
-    text-align: center;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    flex: 1;
-    background: linear-gradient(135deg, #ffffff 0%, #ecf0f1 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-/* Container chứa sơ đồ */
-.diagram-content {
-    flex: 1;
-    width: 100%;
-    display: block; /* Để nội dung chảy từ trên xuống */
-    overflow: visible; /* Để thanh cuộn của cha (fullscreen-page) xử lý */
-    padding: 0;
+    color: #1e293b;
     margin: 0;
-    background: #ffffff;
-    box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.05);
 }
 
-/* Wrapper bao quanh SVG */
+.pm-subtitle {
+    font-size: 13px;
+    color: #94a3b8;
+    margin: 2px 0 0;
+}
+
+/* --- Navigation Tabs --- */
+.pm-nav {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.pm-nav .nav-tab {
+    padding: 8px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #6c757d;
+    font-weight: 500;
+    font-size: 14px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 3px solid transparent;
+}
+
+.pm-nav .nav-tab:hover {
+    background: #fff1e8;
+    color: #ea580c;
+}
+
+.pm-nav .nav-tab.active {
+    background: #fff1e8;
+    color: #ea580c;
+    font-weight: 600;
+    border-bottom: 3px solid #ea580c;
+}
+
+/* --- Zone Sections (index page) --- */
+.pm-zone {
+    background: white;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.pm-zone-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.pm-zone-title i { color: #e6c4b5; }
+.pm-zone-title .zoom-controls { margin-left: auto; }
+
+/* --- Diagram --- */
 .diagram-wrapper {
     width: 100%;
-    height: auto;      /* Chiều cao tự giãn theo SVG */
-    min-height: auto;
-    display: block;    /* QUAN TRỌNG: Không dùng Flex để tránh bị đẩy lên trên */
-    overflow: visible; /* Giữ visible để CSS transform của zoom không bị clip */
-    padding: 0;
-    margin: 0;
+    display: block;
+    overflow-x: auto;   /* horizontal scroll fallback on very narrow screens */
     text-align: center;
-    background: transparent;
-    transform-origin: top center; /* Zoom transform scale từ đỉnh giữa */
+    transform-origin: top center;
 }
 
-/* =========================================
-   2. CẤU HÌNH SVG & ẢNH (LOGIC HIỂN THỊ)
-   ========================================= */
-
-/* Thẻ SVG cha */
 #power-diagram-svg {
-    width: 100%;       /* Tự giãn đầy container trên desktop */
-    min-width: 793px;  /* Không cho phép nhỏ hơn viewBox — tránh text li ti trên mobile */
-    height: auto;      /* Chiều cao tự tính theo tỷ lệ viewBox */
-    display: block;    /* Loại bỏ khoảng trắng thừa */
+    width: 100%;
+    min-width: 0;       /* allow SVG to scale down freely */
+    height: auto;
+    display: block;
 }
 
-/* Thẻ Image bên trong SVG */
-.diagram-fullscreen-page .diagram-wrapper svg image {
+/* Compress the background SVG image to fill viewBox height so all sensor
+   overlays (some at SVG y > 669) remain visible within the clipping rectangle */
+#power-diagram-svg image {
     transform-box: fill-box;
-    transform-origin: 0 0; /* Gốc tọa độ chuẩn */
-    transform: none;       /* Không dịch chuyển vị trí */
-    
-    width: 100%;           /* Phủ kín bề ngang SVG */
-    height: 100%;          /* Phủ kín chiều dọc SVG (Không dùng auto ở đây) */
-    object-fit: cover;
+    transform-origin: 0 0;
+    transform: none;
+    width: 100%;
+    height: 100%;
 }
 
-/* =========================================
-   3. STYLE CHO CÁC PHẦN TỬ TRONG SVG
-   ========================================= */
-
-   .sensor-text {
-    font-family: 'Times New Roman', Times, serif; 
-    font-weight: 900; 
-    fill: #2ba73b; 
-    stroke: #ffffff;  
-    stroke-width: 0.1px; 
-    paint-order: stroke fill; 
+/* --- SVG Sensor Text --- */
+.sensor-text {
+    font-family: 'Times New Roman', Times, serif;
+    font-weight: 900;
+    fill: #2ba73b;
+    stroke: #ffffff;
+    stroke-width: 0.1px;
+    paint-order: stroke fill;
     filter: drop-shadow(0.1px 0.1px 0.1px rgba(172, 169, 169, 0.6));
     text-anchor: middle;
     dominant-baseline: central;
@@ -153,84 +155,140 @@
 }
 
 .sensor-text.updated {
-    fill: #8f1e1e; /* Đổi màu đỏ nhẹ khi có dữ liệu mới */
+    fill: #8f1e1e;
     transition: fill 0.5s ease;
 }
 
 .sensor-text.fm_updated {
-    fill: #353333; 
+    fill: #353333;
     transition: fill 0.5s ease;
 }
 
-/* Hiệu ứng khi số liệu cập nhật
-.sensor-text.updated {
-    fill: #e74c3c; 
-    transition: fill 0.5s ease;
-} 
-*/
-
-/* Nút bấm EVN */
-.evn-frame-group { 
-    pointer-events: all; 
+.evn-frame-group {
+    pointer-events: all;
     cursor: pointer;
 }
+
 .evn-frame-rect {
     vector-effect: non-scaling-stroke;
     transition: transform 0.12s ease, stroke 0.12s ease, fill 0.12s ease;
-    rx: 1px;
 }
-.evn-frame-group:hover .evn-frame-rect { 
-    transform: scale(1.02); 
+
+.evn-frame-group:hover .evn-frame-rect {
+    transform: scale(1.02);
     stroke: #469266;
 }
+
 .evn-frame-label {
     font-family: 'Arial', sans-serif;
     font-weight: 500;
-    font-size: 9px; 
+    font-size: 9px;
     fill: #111;
     pointer-events: none;
 }
 
-/* =========================================
-   4. MODAL & CÁC THÀNH PHẦN KHÁC
-   ========================================= */
+/* --- Status Indicator --- */
+.status-indicator {
+    transition: fill 0.3s ease;
+    cursor: pointer;
+}
 
-/* Zoom Controls (Giữ lại nếu sau này dùng) */
+.status-indicator:hover { filter: brightness(1.2); }
+
+@keyframes statusPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.3); }
+}
+
+.status-pulse { animation: statusPulse 0.5s ease-out; }
+
+/* --- Zoom Controls --- */
 .zoom-controls {
     display: flex;
     align-items: center;
-    gap: 10px;
-    background: rgba(255, 255, 255, 0.1);
-    padding: 8px 15px;
-    border-radius: 12px;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    gap: 8px;
 }
+
 .zoom-btn {
-    background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+    background: linear-gradient(135deg, #ea580c, #f97316);
     border: none;
     color: white;
-    width: 42px;
-    height: 42px;
+    width: 34px;
+    height: 34px;
     border-radius: 8px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
-}
-.zoom-btn:hover {
-    background: linear-gradient(135deg, #5dade2 0%, #3498db 100%);
-    transform: translateY(-2px);
-}
-.zoom-display {
-    color: #ecf0f1;
-    font-weight: bold;
-    padding: 0 10px;
+    font-size: 14px;
 }
 
-/* Grafana Modal */
+.zoom-btn:hover {
+    background: linear-gradient(135deg, #f97316, #fb923c);
+    transform: translateY(-1px);
+}
+
+.zoom-display {
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 13px;
+    min-width: 42px;
+    text-align: center;
+}
+
+/* --- Chart Controls (index page) --- */
+.pm-chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.pm-chart-controls .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pm-chart-controls label {
+    font-weight: 600;
+    font-size: 12px;
+    color: #6c757d;
+    margin-bottom: 0;
+}
+
+.pm-chart-controls .form-select,
+.pm-chart-controls .form-control,
+.pm-chart-controls .btn {
+    height: 36px;
+    font-size: 14px;
+    border-radius: 6px;
+}
+
+.pm-chart-controls .form-select:focus,
+.pm-chart-controls .form-control:focus {
+    border-color: #ea580c;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.1);
+}
+
+.pm-chart-controls .btn-primary {
+    background: linear-gradient(135deg, #ea580c, #f97316);
+    border: none;
+    padding: 0 20px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pm-chart-controls .btn-primary:hover {
+    background: linear-gradient(135deg, #f97316, #fb923c);
+    transform: translateY(-1px);
+}
+
+/* --- Grafana Modal --- */
 .grafana-modal {
     position: fixed;
     inset: 0;
@@ -239,11 +297,13 @@
     justify-content: center;
     z-index: 9999;
 }
+
 .grafana-modal-backdrop {
     position: absolute;
     inset: 0;
     background: rgba(0,0,0,0.55);
 }
+
 .grafana-modal-content {
     position: relative;
     width: 95vw;
@@ -256,6 +316,7 @@
     display: flex;
     flex-direction: column;
 }
+
 .grafana-modal-close {
     position: absolute;
     right: 8px;
@@ -270,6 +331,7 @@
     font-size: 20px;
     cursor: pointer;
 }
+
 .grafana-modal iframe#grafana-iframe {
     width: 100%;
     height: 100%;
@@ -277,104 +339,189 @@
 }
 
 @media (max-width: 768px) {
-    .powermeter-header { flex-direction: column; gap: 10px; }
-    .powermeter-header h1 { font-size: 22px; }
+    .pm-header { flex-direction: column; align-items: flex-start; }
+    .pm-nav { width: 100%; }
+    .pm-chart-controls { flex-direction: column; align-items: stretch; }
     .grafana-modal-content { width: 98%; height: 88%; }
 }
 
-/* 1. SỬA BỘ LỌC (CONTROLS) */
-.diagram-chart-controls {
-    /* Quan trọng: margin trái phải 20px để thụt vào, không dính lề */
-    margin: 0 20px 20px 20px; 
-    
-    /* Làm đẹp box */
-    background: #ffffff;
-    padding: 20px; /* Khoảng cách từ viền trắng vào nội dung input */
-    border-radius: 8px; /* Bo góc */
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08); /* Bóng đổ nhẹ tạo khối */
-    border: 1px solid #e3e6f0;
+/* =========================================
+   LEGACY LAYOUT — Water Diagram page
+   (water/index.hbs imports this file)
+   ========================================= */
 
-    /* Căn chỉnh các ô input */
+.diagram-fullscreen-page {
+    width: 100%;
+    height: calc(100vh - 56px);
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end; /* Căn đáy để các ô nhập và nút bấm thẳng hàng */
-    gap: 15px; /* Khoảng cách giữa các ô */
+    flex-direction: column;
+    background: #ffffff;
+    overflow-y: auto;
+    overflow-x: auto;
+    position: relative;
+    z-index: 1;
 }
 
-/* Đồng bộ chiều cao cho ô nhập liệu và nút bấm */
-.diagram-chart-controls .form-select, 
+/* Nav tabs (water page top bar) */
+.operational-nav {
+    background: white;
+    padding: 12px 20px;
+    display: flex;
+    gap: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    flex-shrink: 0;
+}
+
+.operational-nav .nav-tab {
+    padding: 10px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #6c757d;
+    font-weight: 500;
+    font-size: 14px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 3px solid transparent;
+}
+
+.operational-nav .nav-tab:hover {
+    background: #fff1e8;
+    color: #ea580c;
+}
+
+.operational-nav .nav-tab.active {
+    background: #fff1e8;
+    color: #ea580c;
+    font-weight: 600;
+    border-bottom: 3px solid #ea580c;
+}
+
+.operational-nav .nav-tab i { font-size: 18px; }
+
+/* Diagram header bar */
+.diagram-header {
+    background: linear-gradient(135deg, #ea580c 0%, #f97316 50%, #ea580c 100%);
+    color: white;
+    padding: 16px 32px;
+    box-shadow: 0 4px 16px rgba(234, 88, 12, 0.25);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 30px;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+}
+
+.diagram-header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    flex: 1;
+    color: white;
+}
+
+/* Diagram content area */
+.diagram-content {
+    flex: 1;
+    width: 100%;
+    display: block;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+}
+
+.diagram-fullscreen-page .diagram-wrapper {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    margin: 0;
+    text-align: center;
+    background: transparent;
+    transform-origin: top center;
+}
+
+/* SVG inside fullscreen wrapper scales with its container */
+.diagram-fullscreen-page .diagram-wrapper svg {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    display: block;
+}
+
+/* SVG image inside fullscreen wrapper */
+.diagram-fullscreen-page .diagram-wrapper svg image {
+    transform-box: fill-box;
+    transform-origin: 0 0;
+    transform: none;
+    width: 100%;
+    height: 100%;
+}
+
+/* Separator between diagram and chart */
+.pm-separator {
+    width: 100%;
+    display: block;
+    position: relative;
+    margin: 28px 0 16px;
+    text-align: center;
+}
+
+.pm-sep-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #94a3b8;
+    background: #f5f7fa;
+    padding: 0 12px;
+}
+
+/* Chart controls panel inside diagram page */
+.diagram-chart-controls {
+    margin: 0 20px 20px 20px;
+    background: #ffffff;
+    padding: 16px 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border: 1px solid #e3e6f0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px;
+}
+
+.diagram-chart-controls .form-select,
 .diagram-chart-controls .form-control,
 .diagram-chart-controls .btn {
     height: 38px;
     font-size: 14px;
-    border-radius: 4px;
+    border-radius: 6px;
 }
 
 .diagram-chart-controls label {
     font-weight: 600;
     font-size: 12px;
     color: #6c757d;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     display: block;
 }
 
-/* 2. SỬA KHU VỰC ĐỒ THỊ (CHART WRAPPER) */
-/* Wrapper này do code JS sinh ra (id="...-wrapper"), ta style nó để đồng bộ */
-[id$="-wrapper"] .card {
-    /* Quan trọng: margin trái phải 20px y hệt bộ lọc để thẳng hàng */
-    margin-left: 20px;
-    margin-right: 20px;
-    
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+.diagram-chart-controls .btn-primary {
+    background: linear-gradient(135deg, #ea580c, #f97316);
     border: none;
-}
-
-/* Phần CSS cũ của bạn giữ nguyên hoặc chỉnh nhẹ nếu cần */
-.diagram-chart {
-    /* Xóa margin/padding cũ nếu gây xung đột, hoặc để mặc định */
-    width: 100%;
-    background: #ffffff;
-    padding: 12px 18px;
-    border-radius: 0 0 8px 8px;
-}
-
-
-.pm-separator {
-    width: 100%;
-    height: 18px;
-    /* Tăng margin trên dưới từ 20px lên 40px hoặc 50px tùy mắt nhìn */
-    margin: 40px 0 30px 0; 
-    
-    display: block;
-    position: relative;
-}
-
-/* =========================================
-   STATUS INDICATOR STYLES
-   ========================================= */
-
-.status-indicator {
-    transition: fill 0.3s ease;
+    color: white;
+    font-weight: 600;
     cursor: pointer;
+    transition: all 0.2s;
 }
 
-.status-indicator:hover {
-    filter: brightness(1.2);
-}
-
-/* Pulse animation for status changes */
-@keyframes statusPulse {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.6;
-        transform: scale(1.3);
-    }
-}
-
-.status-pulse {
-    animation: statusPulse 0.5s ease-out;
+.diagram-chart-controls .btn-primary:hover {
+    background: linear-gradient(135deg, #f97316, #fb923c);
 }
