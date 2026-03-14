@@ -17,8 +17,10 @@ import boilerRoute from './routes/boiler/index.route.js';
 import cmsRoute from './routes/cms/index.route.js';
 import managementRoute from './routes/management/index.route.js';
 import solarRoute from './routes/solar/index.route.js';
+import docsRoute from './routes/docs/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
+import { getTeams } from './models/docs.model.js';
 
 dotenv.config();
 const PORT = process.env.PORT || 10000;
@@ -45,9 +47,10 @@ app.engine("hbs", expressEngine);
 
 // Session Configuration
 app.use(sessionConfig);
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
     if (req.session.user) {
         res.locals.user = req.session.user;
+        try { res.locals.docTeams = await getTeams(); } catch (_) { res.locals.docTeams = []; }
     }
     res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
     next();
@@ -70,6 +73,7 @@ app.use('/boiler', boilerRoute);
 app.use('/cms', cmsRoute);
 app.use('/management', managementRoute);
 app.use('/solar', solarRoute);
+app.use('/docs', docsRoute);
 app.get('/mes', (req, res) => {
     res.render('mes');
 });

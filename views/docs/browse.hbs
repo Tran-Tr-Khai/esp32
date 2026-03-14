@@ -1,0 +1,455 @@
+﻿{{!-- ============================================================
+     docs/browse.hbs  –  Master-Detail Knowledge Base Reader
+     Data: team, foldersJson, currentFolderId,
+         currentChapterId, breadcrumbs, contents, chapter
+     ============================================================ --}}
+<div class="docs-layout">
+
+    {{!-- ══════════════════════════════════════════════════════════
+         LEFT RAIL: Folder tree + Chapter ToC
+         ══════════════════════════════════════════════════════════ --}}
+    <aside class="docs-sidebar d-flex flex-column h-100" id="docsSidebar">
+
+        {{!-- Team label --}}
+        <div class="docs-sidebar-header">
+            <div class="docs-sidebar-header-row">
+                <i data-feather="{{team.icon}}" style="width:15px;height:15px;flex-shrink:0;color:#f97316;"></i>
+                <span class="fw-semibold text-truncate" style="font-size:0.85rem;color:#49515f;">{{team.name}}</span>
+                <button type="button"
+                        class="docs-sidebar-toggle ms-auto"
+                        id="docsTreeToggle"
+                        aria-expanded="true"
+                        aria-controls="docsTree"
+                        title="Collapse folders">
+                    <i data-feather="chevron-down" style="width:13px;height:13px;"></i>
+                </button>
+            </div>
+        </div>
+
+        {{!-- Folder tree (built by docs.js) --}}
+        <div class="docs-tree-container" id="docsTree">
+            <div class="text-muted small px-3 py-2">Loading…</div>
+        </div>
+
+        {{!-- ── Chapter ToC (only when a folder is selected) ──── --}}
+        {{#if contents}}
+        <div class="docs-toc-panel flex-grow-1 overflow-y-auto" id="docsTocPanel">
+            <div class="docs-toc-header">
+                <i data-feather="list" style="width:13px;height:13px;"></i>
+                <span>Contents</span>
+                <button class="btn btn-xs btn-primary ms-auto"
+                        onclick="docsUI.openCreateChapterModal({{currentFolderId}})">
+                    <i data-feather="plus" style="width:11px;height:11px;"></i>
+                </button>
+            </div>
+            {{#if contents.chapters.length}}
+            <ul class="docs-toc-list" id="docsTocList">
+                {{#each contents.chapters}}
+                <li class="docs-toc-item">
+                    <a href="/docs/chapter/{{id}}" class="docs-toc-link">
+                        <span class="docs-toc-num">{{increment @index}}</span>
+                        <span class="docs-toc-title">{{title}}</span>
+                        {{#if attachment_count}}
+                        <span class="docs-toc-badge">{{attachment_count}}</span>
+                        {{/if}}
+                    </a>
+                    {{#if docs.length}}
+                    <ul class="docs-toc-doc-list">
+                        {{#each docs}}
+                        <li class="docs-toc-doc-item">
+                            <a href="/docs/chapter/{{../id}}" class="docs-toc-doc-link">
+                                <span class="docs-toc-doc-title">{{label}}</span>
+                            </a>
+                        </li>
+                        {{/each}}
+                    </ul>
+                    {{/if}}
+                </li>
+                {{/each}}
+            </ul>
+            {{else}}
+            <p class="text-muted small px-3 py-2">No chapters yet.</p>
+            {{/if}}
+        </div>
+        {{/if}}
+
+        {{!-- ToC while in chapter view --}}
+        {{#if chapter}}
+        <div class="docs-toc-panel flex-grow-1 overflow-y-auto" id="docsTocPanel">
+            <div class="docs-toc-header">
+                <i data-feather="list" style="width:13px;height:13px;"></i>
+                <span>Contents</span>
+                <a href="/docs/folder/{{chapter.folder_id}}" class="btn btn-xs btn-outline-secondary ms-auto" title="Manage chapters">
+                    <i data-feather="settings" style="width:11px;height:11px;"></i>
+                </a>
+            </div>
+            <ul class="docs-toc-list" id="docsTocList">
+                {{!-- Populated by JS from foldersJson sibling chapters --}}
+            </ul>
+        </div>
+        {{/if}}
+
+        {{!-- New Folder button --}}
+        <div class="docs-sidebar-footer mt-auto">
+            <button class="btn btn-sm btn-outline-secondary w-100"
+                    onclick="docsUI.openCreateFolderModal({{team.id}}, null)">
+                <i data-feather="folder-plus" style="width:13px;height:13px;"></i>
+                New Folder
+            </button>
+        </div>
+    </aside>
+
+    {{!-- ══════════════════════════════════════════════════════════
+         RIGHT PANEL: Search + Breadcrumb + Page content
+         ══════════════════════════════════════════════════════════ --}}
+    <main class="docs-main" id="docsMain">
+
+        {{!-- Top bar: search + breadcrumb --}}
+        <div class="docs-topbar">
+            <nav aria-label="breadcrumb" class="docs-breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item">
+                        <a href="/docs"><i data-feather="book-open" style="width:13px;height:13px;"></i></a>
+                    </li>
+                    {{#each breadcrumbs}}
+                        {{#if @last}}
+                        <li class="breadcrumb-item active">{{name}}</li>
+                        {{else}}
+                        <li class="breadcrumb-item"><a href="{{url}}">{{name}}</a></li>
+                        {{/if}}
+                    {{/each}}
+                </ol>
+            </nav>
+
+            <div class="docs-search-wrap">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i data-feather="search" style="width:13px;height:13px;"></i>
+                    </span>
+                    <input type="text" id="docsSearchInput" class="form-control border-start-0"
+                           placeholder="Search…" autocomplete="off">
+                </div>
+                <div id="docsSearchResults" class="docs-search-dropdown d-none"></div>
+            </div>
+        </div>
+
+        {{!-- ── FOLDER view: sub-folders + "Select a chapter" splash ─ --}}
+        {{#if contents}}
+        <div class="docs-reader-body" id="docsFolderView">
+
+            {{!-- Sub-folder cards (only shown when folder has children) --}}
+            {{#if contents.folders.length}}
+            <div class="docs-subfolders-bar">
+                <div class="docs-section-label">
+                    <i data-feather="folder" style="width:12px;height:12px;"></i>
+                    Sub-folders
+                    <button class="btn btn-xs btn-outline-secondary ms-auto"
+                            onclick="docsUI.openCreateFolderModal({{team.id}}, {{currentFolderId}})">
+                        <i data-feather="folder-plus" style="width:11px;height:11px;"></i>
+                    </button>
+                </div>
+                <div class="docs-subfolder-chips">
+                    {{#each contents.folders}}
+                    <div class="docs-subfolder-chip" data-folder-id="{{id}}">
+                        <a href="/docs/folder/{{id}}" class="docs-subfolder-link">
+                            <i data-feather="folder" style="width:14px;height:14px;color:#f0a500;"></i>
+                            <span>{{name}}</span>
+                        </a>
+                        <div class="docs-chip-actions">
+                            <button class="btn btn-xs btn-icon" title="Rename"
+                                    onclick="docsUI.openRenameFolderModal({{id}}, '{{name}}')">
+                                <i data-feather="edit-2" style="width:12px;height:12px;"></i>
+                            </button>
+                            <button class="btn btn-xs btn-icon text-danger" title="Delete"
+                                    onclick="docsUI.confirmDeleteFolder({{id}}, '{{name}}')">
+                                <i data-feather="trash-2" style="width:12px;height:12px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+            {{/if}}
+
+            {{!-- Chapter selection splash --}}
+            {{#if contents.chapters.length}}
+            <div class="docs-splash">
+                <div class="docs-splash-icon">
+                    <i data-feather="book-open" style="width:56px;height:56px;opacity:0.18;"></i>
+                </div>
+                <h5 class="mt-3 mb-1 fw-semibold" style="color:#444;">
+                    {{#each breadcrumbs}}{{#if @last}}{{name}}{{/if}}{{/each}}
+                </h5>
+                <p class="text-muted mb-3" style="font-size:0.9rem;">
+                    Select a chapter from the table of contents to start reading.
+                </p>
+                <p class="text-muted" style="font-size:0.8rem;">
+                    {{contents.chapters.length}} chapters
+                    {{#if contents.folders.length}}· {{contents.folders.length}} sub-folders{{/if}}
+                </p>
+            </div>
+            {{else}}
+            {{!-- Empty folder --}}
+            <div class="docs-splash">
+                <div class="docs-splash-icon">
+                    <i data-feather="inbox" style="width:56px;height:56px;opacity:0.18;"></i>
+                </div>
+                <p class="text-muted mt-3 mb-3">This folder has no chapters yet.</p>
+                <button class="btn btn-primary btn-sm"
+                        onclick="docsUI.openCreateChapterModal({{currentFolderId}})">
+                    <i data-feather="file-plus" style="width:14px;height:14px;"></i>
+                    Create first chapter
+                </button>
+            </div>
+            {{/if}}
+        </div>
+        {{/if}}
+
+        {{!-- ── CHAPTER reader view ──────────────────────────────── --}}
+        {{#if chapter}}
+        <div class="docs-reader-body" id="docsChapterView">
+
+            {{!-- Chapter header --}}
+            <div class="docs-chapter-header">
+                <div class="docs-chapter-title-block">
+                    <h2 class="docs-chapter-h2" id="chapterTitle">{{chapter.title}}</h2>
+                    {{#if chapter.description}}
+                    <p class="docs-chapter-desc" id="chapterDesc">{{chapter.description}}</p>
+                    {{/if}}
+                </div>
+                <div class="docs-chapter-toolbar">
+                    <button class="btn btn-sm btn-outline-secondary"
+                            onclick="docsUI.openEditChapterModal({{chapter.id}})"
+                            title="Edit chapter">
+                        <i data-feather="edit-2" style="width:14px;height:14px;"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger"
+                            onclick="docsUI.confirmDeleteChapter({{chapter.id}}, '{{chapter.title}}')"
+                            title="Delete chapter">
+                        <i data-feather="trash-2" style="width:14px;height:14px;"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary"
+                            id="uploadToggleBtn"
+                            onclick="docsUI.toggleUploadPanel()"
+                            title="Upload files">
+                        <i data-feather="upload" style="width:14px;height:14px;"></i>
+                    </button>
+                </div>
+            </div>
+
+            {{!-- ── PRIMARY PDF VIEWER ─────────────────────────── --}}
+            {{#if chapter.pdfs.length}}
+            <div class="docs-pdf-viewer" id="docsPdfViewer">
+                <iframe id="docsPdfIframe"
+                        src="{{chapter.pdfs.[0].file_url}}"
+                        class="docs-pdf-iframe"
+                        title="{{chapter.pdfs.[0].file_name}}">
+                </iframe>
+            </div>
+            {{/if}}
+
+            {{!-- ── IMAGES ──────────────────────────────────────── --}}
+            {{#if chapter.images.length}}
+            <div class="docs-attachments-section" id="docsImageSection">
+                <div class="docs-section-label">
+                    <i data-feather="image" style="width:12px;height:12px;"></i> Images
+                </div>
+                <div class="docs-image-gallery" id="imageGallery">
+                    {{#each chapter.images}}
+                    <div class="docs-image-thumb" data-attachment-id="{{id}}">
+                        <img src="{{file_url}}" alt="{{file_name}}"
+                             onclick="docsUI.openImageLightbox('{{file_url}}', '{{file_name}}')">
+                        <button class="docs-image-delete" title="Delete"
+                                onclick="docsUI.confirmDeleteAttachment({{id}}, '{{file_name}}')">
+                            <i data-feather="x" style="width:11px;height:11px;"></i>
+                        </button>
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+            {{/if}}
+
+            {{!-- ── NO CONTENT YET ─────────────────────────────── --}}
+            {{#unless chapter.pdfs.length}}
+            {{#unless chapter.images.length}}
+            <div class="docs-splash" id="docsNoContent">
+                <div class="docs-splash-icon">
+                    <i data-feather="upload-cloud" style="width:48px;height:48px;opacity:0.2;"></i>
+                </div>
+                <p class="text-muted mt-3 mb-3" style="font-size:0.9rem;">
+                    No documents yet. Upload a PDF or image to get started.
+                </p>
+                <button class="btn btn-primary btn-sm" onclick="docsUI.toggleUploadPanel()">
+                    <i data-feather="upload" style="width:14px;height:14px;"></i>
+                    Upload files
+                </button>
+            </div>
+            {{/unless}}
+            {{/unless}}
+
+            {{!-- ── UPLOAD PANEL (collapsed by default) ───────── --}}
+            <div class="docs-upload-panel" id="docsUploadPanel" style="display:none;">
+                <div class="docs-section-label">
+                    <i data-feather="upload" style="width:12px;height:12px;"></i> Upload files
+                    <button class="btn btn-xs btn-icon ms-auto" onclick="docsUI.toggleUploadPanel()" title="Close">
+                        <i data-feather="x" style="width:12px;height:12px;"></i>
+                    </button>
+                </div>
+                <div class="docs-upload-zone" id="uploadZone">
+                    <i data-feather="upload-cloud" style="width:32px;height:32px;opacity:0.35;"></i>
+                    <p class="mt-2 mb-1 text-muted small">Drag files here, or</p>
+                    <label class="btn btn-sm btn-outline-primary" for="fileUploadInput">
+                        Choose files
+                    </label>
+                    <input type="file" id="fileUploadInput" class="d-none"
+                           multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf">
+                    <p class="text-muted mt-2 mb-0" style="font-size:0.72rem;">
+                        JPEG, PNG, GIF, WebP, PDF — max 20 MB
+                    </p>
+                </div>
+                <div id="uploadProgress" class="mt-2"></div>
+
+                {{!-- Staged files with title inputs --}}
+                <div id="uploadStaged" class="docs-upload-staged" style="display:none;">
+                    <div id="uploadStagedList"></div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <small class="text-muted" id="uploadStagedCount"></small>
+                        <button class="btn btn-sm btn-primary" id="uploadStagedBtn" type="button">
+                            <i data-feather="upload" style="width:13px;height:13px;"></i>
+                            Upload
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        {{/if}}
+
+        {{!-- ── TEAM landing ─────────────────────────────────────── --}}
+        {{#unless contents}}
+        {{#unless chapter}}
+        <div class="docs-reader-body docs-splash" id="docsTeamView">
+            <div class="docs-splash-icon">
+                <i data-feather="folder-open" style="width:64px;height:64px;opacity:0.18;"></i>
+            </div>
+            <p class="text-muted mt-3 mb-3">Select a folder from the tree on the left.</p>
+            <button class="btn btn-sm btn-outline-primary"
+                    onclick="docsUI.openCreateFolderModal({{team.id}}, null)">
+                <i data-feather="folder-plus" style="width:14px;height:14px;"></i>
+                Create your first folder
+            </button>
+        </div>
+        {{/unless}}
+        {{/unless}}
+
+    </main>
+</div>
+
+{{!-- ══════════════════════════════════════════════════════════
+     MODALS
+     ══════════════════════════════════════════════════════════ --}}
+
+{{!-- Create / Rename Folder --}}
+<div class="modal fade" id="folderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0" id="folderModalTitle">New Folder</h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" class="form-control form-control-sm" id="folderNameInput"
+                       placeholder="Folder name" maxlength="200">
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary" id="folderModalSave">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{!-- Create / Edit Chapter --}}
+<div class="modal fade" id="chapterModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0" id="chapterModalTitle">New Chapter</h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label form-label-sm">Title <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control form-control-sm" id="chapterTitleInput"
+                           placeholder="E.g. Chapter 1: Installation Guide" maxlength="300">
+                </div>
+                <div class="mb-0">
+                    <label class="form-label form-label-sm">Description / Content</label>
+                    <textarea class="form-control form-control-sm" id="chapterDescInput" rows="8"
+                              placeholder="Enter technical content here…"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary" id="chapterModalSave">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{!-- Confirm Delete --}}
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2 border-0">
+                <h6 class="modal-title mb-0 text-danger">
+                    <i data-feather="alert-triangle" style="width:15px;height:15px;"></i>
+                    Confirm Delete
+                </h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-0">
+                <p class="mb-0" id="confirmDeleteMessage">Are you sure?</p>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{!-- Lightbox --}}
+<div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-dark">
+            <div class="modal-header py-2 border-0">
+                <span class="text-light small" id="lightboxCaption"></span>
+                <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-1 text-center">
+                <img id="lightboxImg" src="" alt="" class="img-fluid" style="max-height:80vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
+{{!-- ══════════════════════════════════════════════════════════
+     Inline data for client JS
+     ══════════════════════════════════════════════════════════ --}}
+<script>
+    window.DOCS_DATA = {
+        teamId:          {{team.id}},
+        teamName:        {{{json team.name}}},
+        currentFolderId: {{#if currentFolderId}}{{currentFolderId}}{{else}}null{{/if}},
+        currentChapterId:{{#if currentChapterId}}{{currentChapterId}}{{else}}null{{/if}},
+        folders:         {{{foldersJson}}},
+        chapterId:       {{#if chapter}}{{chapter.id}}{{else}}null{{/if}},
+        breadcrumbs: [
+            {{#each breadcrumbs}}
+            { label: {{{json name}}}, href: '{{url}}' }{{#unless @last}},{{/unless}}
+            {{/each}}
+        ]
+    };
+</script>
+<script src="/js/docs.js"></script>

@@ -23,6 +23,7 @@
 	<link href="/css/secondary_auth.css" rel="stylesheet">
 	<link href="/css/machine.css" rel="stylesheet">
 	<link href="/css/machine_dashboard.css" rel="stylesheet">
+	<link href="/css/docs.css" rel="stylesheet">
 	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
 
@@ -276,6 +277,23 @@
 								</ul>
 							</li>
 						{{/ifRole}}
+
+						<li class="sidebar-item">
+							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="docs-submenu" aria-expanded="false">
+								<i class="align-middle" data-feather="book-open"></i>
+								<span class="align-middle">Documents</span>
+								<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
+							</a>
+							<ul id="docs-submenu" class="sidebar-submenu">
+								{{#each docTeams}}
+								<li class="sidebar-item">
+									<a class="sidebar-link" href="/docs/team/{{id}}">
+										<span class="align-middle">{{name}}</span>
+									</a>
+								</li>
+								{{/each}}
+							</ul>
+						</li>
 
 					</ul>
 				{{/if}}
@@ -532,6 +550,18 @@
 				});
 			}
 
+			// Expand docs submenu for any /docs/* sub-page not matched by exact links
+			if (!foundActive && currentPath.startsWith('/docs/')) {
+				const docsToggle = document.querySelector('[data-target="docs-submenu"]');
+				const docsSubmenu = document.getElementById('docs-submenu');
+				if (docsToggle && docsSubmenu) {
+					docsToggle.closest('.sidebar-item').classList.add('active');
+					docsSubmenu.classList.add('show');
+					docsToggle.classList.remove('collapsed');
+					docsToggle.setAttribute('aria-expanded', 'true');
+				}
+			}
+
 			// Manual toggle for submenu items
 			const menuToggles = document.querySelectorAll(".sidebar-link.has-submenu");
 			menuToggles.forEach(toggle => {
@@ -581,6 +611,9 @@
 	<script>
 		/* ── Auto-generate topbar breadcrumb from URL path ── */
 		document.addEventListener('DOMContentLoaded', function () {
+			if (window.DOCS_DATA && Array.isArray(window.DOCS_DATA.breadcrumbs)) {
+				return;
+			}
 			var bc = document.getElementById('topbar-breadcrumb');
 			if (!bc) return;
 			var labelMap = {
@@ -588,7 +621,8 @@
 				'solar': 'Solar Report', 'powermeter': 'Electric Diagram',
 				'water': 'Water', 'boiler': 'Boiler', 'camera': 'Camera',
 				'management': 'Management', 'mes': 'MES PNS',
-				'account': 'Account', 'cms': 'Records', 'dashboard': 'Dashboard'
+				'account': 'Account', 'cms': 'Records', 'dashboard': 'Dashboard',
+				'docs': 'Documents'
 			};
 			var segments = window.location.pathname.split('/').filter(Boolean);
 			var items = [{ label: 'MRO', current: false }];
