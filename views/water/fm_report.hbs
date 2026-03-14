@@ -1,32 +1,35 @@
+<link rel="stylesheet" href="/css/powermeter.css">
 <link rel="stylesheet" href="/css/report.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 <div class="report-dashboard">
-    <!-- Header with Navigation -->
-    <div class="report-header">
-        <div class="nav-tabs">
+    <div class="pm-header">
+        <div class="pm-header-left">
+            <i class="fas fa-droplet pm-header-icon"></i>
+            <div>
+                <h1 class="pm-title">Water Distribution Monitoring</h1>
+                <p class="pm-subtitle">Reports &amp; analytics - PNS CHUN</p>
+            </div>
+        </div>
+        <nav class="pm-nav">
             <a href="/water" class="nav-tab">
-                <i class="fas fa-tachometer-alt"></i> Operational Monitoring
+                <i class="fas fa-chart-line"></i> Operational
             </a>
             <a href="/water/report" class="nav-tab active">
                 <i class="fas fa-file-alt"></i> Report & Analytics
             </a>
-        </div>
+        </nav>
     </div>
 
-    <!-- Overview Header -->
     <div class="overview-header">
-        <div>
-            <h2 class="section-title">Water usage by location</h2>
-        </div>
-        <div>
-            <button id="refresh-all-cards" class="btn-refresh-all">
+        <h2 class="section-title overview-header-title"></h2>
+        <div class="overview-header-tools">
+            <button id="refresh-all-cards" class="btn-refresh-all overview-refresh">
                 <i class="fas fa-sync-alt"></i> Refresh
             </button>
         </div>
     </div>
 
-    <!-- Location Cards Section -->
     <div class="overview-section">
         <div id="location-cards-grid" class="location-cards-grid">
             <div class="loading-spinner">
@@ -36,55 +39,51 @@
         </div>
     </div>
 
-    <!-- Charts Section -->
     <div class="charts-section">
-        <!-- Daily Chart -->
         <div id="daily-chart-section" class="chart-section">
             <div class="kpi-chart-card card">
-                <!-- Custom Toolbar Overlay -->
-                <div class="chart-toolbar-overlay">
-                    <div class="filter-group">
-                        <label for="filter-location">Location</label>
-                        <select id="filter-location" class="form-control">
-                            <option value="all">All Locations</option>
-                        </select>
+                <div class="chart-head-row">
+                    <div class="chart-header">
+                        <h3>Daily water usage</h3>
                     </div>
-                    <div class="filter-group">
-                        <label for="filter-month">Month</label>
-                        <select id="filter-month" class="form-control" style="width: 120px;">
-                            <option value="1">January</option>
-                            <option value="2">February</option>
-                            <option value="3">March</option>
-                            <option value="4">April</option>
-                            <option value="5">May</option>
-                            <option value="6">June</option>
-                            <option value="7">July</option>
-                            <option value="8">August</option>
-                            <option value="9">September</option>
-                            <option value="10">October</option>
-                            <option value="11">November</option>
-                            <option value="12">December</option>
-                        </select>
+                    <div class="chart-toolbar-overlay chart-toolbar-top-right">
+                        <div class="filter-group">
+                            <label for="filter-location">Location</label>
+                            <select id="filter-location" class="form-control">
+                                <option value="all">All Locations</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-month">Month</label>
+                            <select id="filter-month" class="form-control" style="width: 120px;">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-year">Year</label>
+                            <select id="filter-year" class="form-control" style="width: 100px;">
+                            </select>
+                        </div>
+                        <div class="button-group">
+                            <button id="btn-daily-view" class="btn btn-primary active">
+                                <i class="fas fa-calendar-day"></i> Daily
+                            </button>
+                            <button id="btn-monthly-view" class="btn btn-primary">
+                                <i class="fas fa-calendar-alt"></i> Monthly
+                            </button>
+                        </div>
                     </div>
-                    <div class="filter-group">
-                        <label for="filter-year">Year</label>
-                        <select id="filter-year" class="form-control" style="width: 100px;">
-                            <!-- Will be populated by JavaScript -->
-                        </select>
-                    </div>
-                    <div class="button-group">
-                        <button id="btn-daily-view" class="btn btn-primary active">
-                            <i class="fas fa-calendar-day"></i> Daily
-                        </button>
-                        <button id="btn-monthly-view" class="btn btn-primary">
-                            <i class="fas fa-calendar-alt"></i> Monthly
-                        </button>
-                    </div>
-                </div>
-                
-                <div class="chart-header">
-                    <h3>Daily water usage</h3>
-                    {{!-- <p class="chart-subtitle">Current month volume breakdown by location</p> --}}
                 </div>
                 <div class="chart-body">
                     <div id="daily-volume-chart" class="chart-container">
@@ -97,36 +96,34 @@
             </div>
         </div>
 
-        <!-- Monthly Chart -->
         <div id="monthly-chart-section" class="chart-section" style="display: none;">
             <div class="kpi-chart-card card">
-                <!-- Custom Toolbar Overlay -->
-                <div class="chart-toolbar-overlay">
-                    <div class="filter-group">
-                        <label for="filter-location-monthly">Location</label>
-                        <select id="filter-location-monthly" class="form-control">
-                            <option value="all">All Locations</option>
-                        </select>
+                <div class="chart-head-row">
+                    <div class="chart-header">
+                        <h3>Monthly water usage</h3>
+                        <p class="chart-subtitle"></p>
                     </div>
-                    <div class="filter-group">
-                        <label for="filter-year-monthly">Year</label>
-                        <select id="filter-year-monthly" class="form-control" style="width: 100px;">
-                            <!-- Will be populated by JavaScript -->
-                        </select>
+                    <div class="chart-toolbar-overlay chart-toolbar-top-right">
+                        <div class="filter-group">
+                            <label for="filter-location-monthly">Location</label>
+                            <select id="filter-location-monthly" class="form-control">
+                                <option value="all">All Locations</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-year-monthly">Year</label>
+                            <select id="filter-year-monthly" class="form-control" style="width: 100px;">
+                            </select>
+                        </div>
+                        <div class="button-group">
+                            <button id="btn-daily-view-monthly" class="btn btn-primary">
+                                <i class="fas fa-calendar-day"></i> Daily
+                            </button>
+                            <button id="btn-monthly-view-monthly" class="btn btn-primary active">
+                                <i class="fas fa-calendar-alt"></i> Monthly
+                            </button>
+                        </div>
                     </div>
-                    <div class="button-group">
-                        <button id="btn-daily-view-monthly" class="btn btn-primary">
-                            <i class="fas fa-calendar-day"></i> Daily
-                        </button>
-                        <button id="btn-monthly-view-monthly" class="btn btn-primary active">
-                            <i class="fas fa-calendar-alt"></i> Monthly
-                        </button>
-                    </div>
-                </div>
-                
-                <div class="chart-header">
-                    <h3>Monthly water usage</h3>
-                    <p class="chart-subtitle"></p>
                 </div>
                 <div class="chart-body">
                     <div id="monthly-volume-chart" class="chart-container">

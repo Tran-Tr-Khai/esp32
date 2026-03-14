@@ -1,66 +1,66 @@
 <link rel="stylesheet" href="/css/powermeter.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-<div class="diagram-fullscreen-page">
-    <!-- Navigation Tabs-->
-    <div class="operational-nav">
-        <a href="/water" class="nav-tab active">
-            <i class="fas fa-tachometer-alt"></i> Operational Monitoring
-        </a>
-        <a href="/water/report" class="nav-tab">
-            <i class="fas fa-file-alt"></i> Report & Analytics
-        </a>
-    </div>
-    <div class="diagram-header">
-        <h1>Factory Water Distribution Diagram</h1>
-        <div class="zoom-controls">
-            <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)">
-                <i class="fas fa-search-minus"></i>
-            </button>
-            <span id="zoom-level" class="zoom-display">100%</span>
-            <button id="zoom-in" class="zoom-btn" title="Zoom In (+)">
-                <i class="fas fa-search-plus"></i>
-            </button>
-            <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)">
-                <i class="fas fa-compress-arrows-alt"></i>
-            </button>
-            <button id="zoom-fit" class="zoom-btn" title="Fit to Screen">
-                <i class="fas fa-expand"></i>
-            </button>
+<div class="pm-dashboard">
+    <div class="pm-header">
+        <div class="pm-header-left">
+            <i class="fas fa-droplet pm-header-icon"></i>
+            <div>
+                <h1 class="pm-title">Water Distribution Monitoring</h1>
+                <p class="pm-subtitle">Factory water network overview - PNS CHUN</p>
+            </div>
         </div>
+        <nav class="pm-nav">
+            <a href="/water" class="nav-tab active">
+                <i class="fas fa-chart-line"></i> Operational
+            </a>
+            <a href="/water/report" class="nav-tab">
+                <i class="fas fa-file-alt"></i> Report & Analytics
+            </a>
+        </nav>
     </div>
-    <div class="diagram-content" id="diagram-container">
+
+    <section class="pm-zone" id="diagram-container">
+        <div class="pm-zone-title">
+            <i class="fas fa-project-diagram"></i> Water Distribution Diagram
+            <div class="zoom-controls">
+                <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)"><i class="fas fa-search-minus"></i></button>
+                <span id="zoom-level" class="zoom-display">100%</span>
+                <button id="zoom-in" class="zoom-btn" title="Zoom In (+)"><i class="fas fa-search-plus"></i></button>
+                <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)"><i class="fas fa-compress-arrows-alt"></i></button>
+                <button id="zoom-fit" class="zoom-btn" title="Fit to Screen"><i class="fas fa-expand"></i></button>
+            </div>
+        </div>
         <div class="diagram-wrapper" id="diagram-wrapper">
-            <svg id="power-diagram-svg" 
-                viewBox="0 0 1280 720" 
+            <svg id="power-diagram-svg"
+                viewBox="0 0 1280 720"
                 style="max-height: 85vh; width: auto; max-width: 100%; display: block; margin: 0 auto;"
-                preserveAspectRatio="xMidYMid meet" 
-                role="img" 
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
                 aria-label="Water Distribution Diagram">
-                
-                <image href="/img/photos/Monitor_water.svg" 
+                <image href="/img/photos/Monitor_water.svg"
                     id="power-diagram-img-svg"
-                    x="0" y="0" 
-                    width="1280" 
+                    x="0" y="0"
+                    width="1280"
                     height="720" />
-                    
                 <g id="sensor-layer"></g>
             </svg>
         </div>
-        <div class="pm-separator" aria-hidden="true">
-            <span class="pm-sep-label">Water Parameters Trend</span>
+    </section>
+
+    <section class="pm-zone">
+        <div class="pm-zone-title">
+            <i class="fas fa-chart-area"></i> Water Parameters Trend
         </div>
-        <!-- Chart Controls (populated by chart.js) -->
-        <div id="pm-controls" class="diagram-chart-controls p-3 bg-white">
+        <div id="pm-controls" class="pm-chart-controls">
             <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">Location</label>
+                <label>Location</label>
                 <select id="fm-loc" class="form-select">
                     <option value="">-- Loading... --</option>
                 </select>
             </div>
-            <!-- Device selector removed: water uses location as identifier -->
             <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">Param</label>
+                <label>Param</label>
                 <div class="dropdown" style="min-width: 200px; position: relative;">
                     <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
                         type="button" id="btnParamsToggle" aria-expanded="false">Select Param</button>
@@ -70,27 +70,24 @@
                 </div>
             </div>
             <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">From Date</label>
+                <label>From Date</label>
                 <input type="date" id="fm-from" value="" class="form-control">
             </div>
             <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">To Date</label>
+                <label>To Date</label>
                 <input type="date" id="fm-to" value="" class="form-control">
             </div>
             <div class="control-group">
-                <label class="fw-bold small text-muted mb-1">Except Date</label>
-                <div>
-                    <input type="date" id="fm-except" class="form-control" placeholder="Except Date" readonly>
-                </div>
+                <label>Except Date</label>
+                <input type="date" id="fm-except" class="form-control" placeholder="Except Date" readonly>
             </div>
             <div class="control-group">
-                <button id="btn-update" class="btn btn-primary px-4"><i class="align-middle"></i> View Chart</button>
-            </div> 
+                <label>&nbsp;</label>
+                <button id="btn-update" class="btn btn-primary">View Chart</button>
+            </div>
         </div>
-            <!-- Water Chart Wrapper -->
-        <div id="water-timeseries-chart-wrapper" class="chart-wrapper mt-4 px-3"></div>
-    </div>
-    <!-- powermeter overlay removed per request -->
+        <div id="water-timeseries-chart-wrapper" class="mt-4"></div>
+    </section>
 </div>
 
 
@@ -98,80 +95,49 @@
 <script src="/js/chart.js"></script>
 <script src="/js/flowmeter.js"></script>
 <script>
-// Instantiate UniversalDashboard for Water Parameters
 document.addEventListener('DOMContentLoaded', () => {
-    // Initialize Water Dashboard with UniversalDashboard
     if (document.getElementById('water-timeseries-chart-wrapper')) {
         const waterDashboard = new UniversalDashboard({
             chartId: 'water-timeseries-chart',
-            
-            // Water API Endpoints
             api: {
                 locations: '/water/api/fm_location',
                 params: '/water/api/params',
                 history: '/water/api/history'
             },
-            
-            // Water DOM Selectors (reusing pm- prefixed IDs)
             selectors: {
                 locationSelect: 'fm-loc',
-                // deviceSelect: 'fm-id',
                 fromInput: 'fm-from',
                 toInput: 'fm-to',
                 exceptInput: 'fm-except',
-                // exceptList: 'pm-except-list',
                 paramsMenu: 'menuParams',
                 paramsToggle: 'btnParamsToggle',
                 updateBtn: 'btn-update'
             },
-            
-            // Water Query Parameter Keys
             queryParams: {
                 location: 'location',
-                // id: 'id',
                 param: 'param',
                 from: 'from',
                 to: 'to',
                 granularity: 'granularity'
             },
-            
-            // Water Defaults (customize these)
             defaults: {
-                location: 'Boiler',                      // Default location
-                //id: 'WT0002',                               // Default device
-                param: 'flow'                               // Default parameter
+                location: 'Boiler',
+                param: 'flow'
             },
-            
-            // Water-specific Hooks
             hooks: {
-                // Determine if device selection is required
-                isDeviceRequired: (loc) => {
-                    // Water charts operate on location only — no device selection required
-                    return false;
-                },
-                
-                // Determine granularity based on selected parameters
-                getGranularity: (params) => {
-                    // Use 'hourly' for total/accumulation, 'raw' for flow rate
-                    return params.includes('total') ? 'hourly' : 'raw';
-                }
+                isDeviceRequired: () => false,
+                getGranularity: (params) => params.includes('total') ? 'hourly' : 'raw'
             }
         });
-        
-        // Initialize the water dashboard
         waterDashboard.init();
     }
 
-    // Instantiate UniversalMonitor for water meters
     const waterMeters = {
-        // 'Total': { position: [338, 37], serverId: 'WT0001' },
         'Workshop 2': { position: [58, 344], serverId: 'WT0002' },
         'Workshop 3': { position: [189, 192], serverId: 'WT0003' },
-        'Boiler': { position: [596, 185], serverId: 'WT0004' },
-        //'General': { position: [440, 140], serverId: 'WT0005' }
+        'Boiler': { position: [596, 185], serverId: 'WT0004' }
     };
 
-    // Water uses simple field names 'flow' and 'total' (see sql/flow.md)
     const fields = [
         { key: 'flow', dataProp: 'flow', unit: ' m³/h', decimals: 2 },
         { key: 'total', dataProp: 'total', unit: ' m³', decimals: 1 }
@@ -184,36 +150,12 @@ document.addEventListener('DOMContentLoaded', () => {
         updateMsgType: 'flowmeter_update'
     };
 
-    // Create monitor (makes SVG placeholders and manages WS/polling)
     try {
         window.waterMonitor = new UniversalMonitor(waterMeters, fields, settings);
     } catch (e) {
         console.error('Failed to start UniversalMonitor for water:', e);
     }
-    //enableCoordinateFinder(); // Uncomment to find coordinates
 });
-
-// Coordinate finder for SVG-based layout
-function enableCoordinateFinder() {
-    const svg = document.getElementById('power-diagram-svg');
-    if (!svg) return;
-    
-    console.log("%c COORDINATE FINDER ENABLED! Click on diagram.", "color: lime; font-size: 16px; background: black;");
-    
-    svg.addEventListener('click', (event) => {
-        // Transform mouse coordinates to SVG viewBox coordinates
-        let point = svg.createSVGPoint();
-        point.x = event.clientX;
-        point.y = event.clientY;
-        let svgPoint = point.matrixTransform(svg.getScreenCTM().inverse());
-        
-        const x = Math.round(svgPoint.x);
-        const y = Math.round(svgPoint.y);
-
-        console.log(`📍 Coordinates: [${y}, ${x}]  <-- Copy to waterMeters config`);
-        alert(`Coordinates: [${y}, ${x}]\n(See Console for details)`);
-    });
-}
 </script>
 
 
