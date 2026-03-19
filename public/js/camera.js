@@ -83,6 +83,8 @@ async function adjustCameraPositions() {
     });
 }
 
+
+
 document.addEventListener("DOMContentLoaded", function () {
     const factoryImage = document.getElementById("factory-layout");
 
@@ -131,12 +133,29 @@ function closeWebSocket() {
 }
 
 function clearCanvas() {
-    const canvas = document.getElementById('canvas-camera');
-    if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = "grey"; // Set background color
-        ctx.fillRect(0, 0, canvas.width, canvas.height); // Fill entire canvas
-        console.log("🧹 Canvas Cleared & Reset to Black!");
+    const oldCanvas = document.getElementById('canvas-camera');
+    if (oldCanvas) {
+        // 1. Tạo mới hoàn toàn thẻ canvas để giải phóng context bị kẹt
+        const newCanvas = document.createElement('canvas');
+        newCanvas.id = 'canvas-camera';
+        newCanvas.className = oldCanvas.className; 
+        
+        // Giữ nguyên kích thước buffer nội tại
+        newCanvas.width = oldCanvas.width;
+        newCanvas.height = oldCanvas.height;
+
+        // 2. Thay thế node cũ trong DOM
+        oldCanvas.parentNode.replaceChild(newCanvas, oldCanvas);
+
+        // 3. Khôi phục lại CSS thông qua hàm resizeCanvas đã có
+        resizeCanvas();
+
+        // 4. Fill nền xám cho canvas mới
+        const ctx = newCanvas.getContext('2d');
+        ctx.fillStyle = "grey";
+        ctx.fillRect(0, 0, newCanvas.width, newCanvas.height);
+        
+        console.log("🧹 Canvas Replaced & Reset to prevent context lock!");
     }
 }
 
