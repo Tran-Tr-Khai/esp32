@@ -162,7 +162,9 @@ export async function getFolderContents(folderId) {
             .query(`
                 SELECT a.id, a.chapter_id,
                        ISNULL(NULLIF(a.title, ''), a.file_name) AS label,
-                       a.file_type
+                       a.file_type,
+                       a.file_name,
+                       a.title
                 FROM doc_attachments a
                 INNER JOIN doc_chapters c ON c.id = a.chapter_id
                 WHERE c.folder_id = @id
@@ -173,7 +175,13 @@ export async function getFolderContents(folderId) {
     const attsByChapter = {};
     for (const a of aR.recordset) {
         if (!attsByChapter[a.chapter_id]) attsByChapter[a.chapter_id] = [];
-        attsByChapter[a.chapter_id].push({ id: a.id, label: a.label, file_type: a.file_type });
+        attsByChapter[a.chapter_id].push({
+            id: a.id,
+            label: a.label,
+            file_type: a.file_type,
+            file_name: a.file_name,
+            title: a.title
+        });
     }
 
     const chapters = cR.recordset.map(c => ({ ...c, docs: attsByChapter[c.id] || [] }));
@@ -376,8 +384,23 @@ export async function getAttachment(id) {
     const r = await pool.request()
         .input('id', sql.Int, id)
         .query(`
-            SELECT id, chapter_id, file_type, file_name, file_url
+            SELECT id, chapter_id, file_type, file_name, file_url, title
             FROM doc_attachments WHERE id = @id
+        `);
+    return r.recordset[0] || null;
+}
+
+export async function updateAttachmentTitle(id, title) {
+    const pool = await getConnection();
+    const r = await pool.request()
+        .input('id', sql.Int, id)
+        .input('title', sql.NVarChar(300), title)
+        .query(`
+            UPDATE doc_attachments
+            SET title = @title
+            OUTPUT INSERTED.id, INSERTED.chapter_id, INSERTED.file_type,
+                   INSERTED.file_name, INSERTED.file_url, INSERTED.title
+            WHERE id = @id
         `);
     return r.recordset[0] || null;
 }

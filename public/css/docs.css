@@ -221,6 +221,18 @@
 
 .docs-toc-doc-item { margin: 0; }
 
+.docs-toc-doc-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 1px 4px;
+}
+
+.docs-toc-doc-row.active {
+    background: #fff3e8;
+    border-radius: 4px;
+}
+
 .docs-toc-doc-link {
     display: flex;
     align-items: center;
@@ -230,18 +242,49 @@
     color: #7a8490;
     font-size: 0.77rem;
     border-radius: 4px;
-    margin: 1px 4px;
+    margin: 0;
     transition: background 0.1s, color 0.1s;
     white-space: nowrap;
     overflow: hidden;
+    flex: 1;
 }
 .docs-toc-doc-link:hover { background: #eaecf0; color: #212529; }
+
+.docs-toc-doc-row.active .docs-toc-doc-link {
+    color: #c2410c;
+    font-weight: 600;
+}
 
 .docs-toc-doc-title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     flex: 1;
+}
+
+.docs-toc-doc-action {
+    width: 20px;
+    height: 20px;
+    border: none;
+    background: transparent;
+    border-radius: 4px;
+    color: #9aa1ab;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+
+.docs-toc-doc-row:hover .docs-toc-doc-action,
+.docs-toc-doc-row.active .docs-toc-doc-action {
+    opacity: 1;
+}
+
+.docs-toc-doc-action:hover {
+    background: #eceff3;
+    color: #49515f;
 }
 
 /* ── Sidebar footer ──────────────────────────────────────────────────────── */
@@ -385,6 +428,64 @@
     padding: 16px 24px;
     border-top: 1px solid #f0f1f3;
     flex-shrink: 0;
+}
+
+.docs-pdf-list-section {
+    background: #fcfcfd;
+}
+
+.docs-pdf-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.docs-pdf-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: min(280px, 100%);
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #e3e6ea;
+    border-radius: 10px;
+    background: #fff;
+    color: #3d4451;
+    text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.docs-pdf-item:hover {
+    border-color: #f97316;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.10);
+    color: #1f2937;
+}
+
+.docs-pdf-item.active {
+    border-color: #ea580c;
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.docs-pdf-item-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.docs-pdf-item-meta {
+    font-size: 0.73rem;
+    color: #8a94a3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.docs-pdf-item.active .docs-pdf-item-meta {
+    color: #c2410c;
 }
 
 .docs-section-label {

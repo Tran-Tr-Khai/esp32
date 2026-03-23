@@ -257,10 +257,15 @@
                 const subList = docs.length
                     ? `<ul class="docs-toc-doc-list">${docs.map(d => `
                         <li class="docs-toc-doc-item">
-                            <a href="/docs/chapter/${ch.id}" class="docs-toc-doc-link">
-                                ${d.file_type === 'pdf' ? pdfIco : imgIco}
-                                <span class="docs-toc-doc-title">${escapeHtml(d.label)}</span>
-                            </a>
+                            <div class="docs-toc-doc-row${d.id === data.currentAttachmentId ? ' active' : ''}" data-attachment-id="${d.id}">
+                                <a href="${d.file_type === 'pdf' ? `/docs/chapter/${ch.id}?attachmentId=${d.id}` : `/docs/chapter/${ch.id}`}" class="docs-toc-doc-link">
+                                    ${d.file_type === 'pdf' ? pdfIco : imgIco}
+                                    <span class="docs-toc-doc-title">${escapeHtml(d.label)}</span>
+                                </a>
+                                ${d.file_type === 'pdf' ? `<button type="button" class="docs-toc-doc-action" data-action="rename-attachment" data-attachment-id="${d.id}" data-attachment-label="${escapeHtml(d.title || d.label)}" data-attachment-file-name="${escapeHtml(d.file_name || '')}" title="Rename PDF">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                </button>` : ''}
+                            </div>
                         </li>`).join('')}</ul>`
                     : '';
                 return `
@@ -274,6 +279,18 @@
                     ${subList}
                 </li>`;
             }).join('');
+
+            tocList.querySelectorAll('[data-action="rename-attachment"]').forEach(btn => {
+                btn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    docsUI.openRenameAttachmentModal(
+                        parseInt(btn.dataset.attachmentId, 10),
+                        btn.dataset.attachmentLabel || '',
+                        btn.dataset.attachmentFileName || ''
+                    );
+                });
+            });
 
             if (window.feather) feather.replace();
         } catch (_) { /* silent */ }
@@ -317,7 +334,7 @@
                         icon = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>';
                     } else if (item.type === 'attachment') {
                         // folder_id holds chapter_id for attachment results
-                        url  = `/docs/chapter/${item.folder_id}`;
+                        url  = `/docs/chapter/${item.folder_id}?attachmentId=${item.id}`;
                         icon = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc3545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>';
                     } else {
                         url  = `/docs/folder/${item.id}`;
@@ -512,6 +529,48 @@
             getModal('confirmDeleteModal').show();
         },
 
+        openRenameAttachmentModal(id, currentLabel, fileName) {
+            this._attachmentEditId = id;
+            const input = document.getElementById('attachmentTitleInput');
+            const defaultTitle = (currentLabel || fileName || '').replace(/\.[^.]+$/, '').trim();
+            input.value = defaultTitle;
+            input.classList.remove('is-invalid');
+            getModal('attachmentModal').show();
+            setTimeout(() => input.focus(), 200);
+        },
+
+        async _saveAttachmentModal() {
+            const input = document.getElementById('attachmentTitleInput');
+            const title = input.value.trim();
+            if (!title) {
+                input.classList.add('is-invalid');
+                return;
+            }
+            input.classList.remove('is-invalid');
+
+            try {
+                const res = await fetch(`/docs/api/attachments/${this._attachmentEditId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title })
+                });
+                if (!res.ok) throw new Error((await res.json()).error || 'Rename failed.');
+
+                const attachment = await res.json();
+                document.querySelectorAll(`.docs-toc-doc-row[data-attachment-id="${attachment.id}"]`).forEach(row => {
+                    const titleEl = row.querySelector('.docs-toc-doc-title');
+                    const actionBtn = row.querySelector('[data-action="rename-attachment"]');
+                    if (titleEl) titleEl.textContent = attachment.title || attachment.file_name;
+                    if (actionBtn) actionBtn.dataset.attachmentLabel = attachment.title || attachment.file_name;
+                });
+
+                getModal('attachmentModal').hide();
+                showToast('PDF renamed.');
+            } catch (e) {
+                showToast(e.message || 'Rename failed.', 'danger');
+            }
+        },
+
         toggleUploadPanel() { toggleUploadPanel(); },
 
         openImageLightbox(url, caption) {
@@ -534,6 +593,12 @@
 
         const chapterSave = document.getElementById('chapterModalSave');
         if (chapterSave) chapterSave.addEventListener('click', () => docsUI._saveChapterModal());
+
+        const attachmentSave = document.getElementById('attachmentModalSave');
+        if (attachmentSave) attachmentSave.addEventListener('click', () => docsUI._saveAttachmentModal());
+
+        const attachmentInput = document.getElementById('attachmentTitleInput');
+        if (attachmentInput) attachmentInput.addEventListener('keydown', e => { if (e.key === 'Enter') docsUI._saveAttachmentModal(); });
     }
 
     // ── File upload (two-step: stage → title → upload) ────────────────────────

@@ -13,6 +13,7 @@ import {
     getFoldersByTeam, getFolder, getFolderContents,
     createFolder, renameFolder,
     getChapter, createChapter, updateChapter,
+    updateAttachmentTitle,
     search, getBreadcrumbs,
     syncDocsSchema,
 } from '../../models/docs.model.js';
@@ -105,6 +106,7 @@ router.get('/folder/:folderId', async (req, res) => {
 // ── Page: Chapter view ────────────────────────────────────────────────────────
 router.get('/chapter/:chapterId', async (req, res) => {
     const chapterId = parseInt(req.params.chapterId, 10);
+    const attachmentId = parseInt(req.query.attachmentId, 10);
     if (!chapterId) return res.status(400).render('error', { message: 'Invalid chapter.' });
 
     try {
@@ -115,6 +117,10 @@ router.get('/chapter/:chapterId', async (req, res) => {
             getFoldersByTeam(chapter.team_id),
             getBreadcrumbs(chapter.folder_id)
         ]);
+
+        const selectedPdf = Number.isInteger(attachmentId)
+            ? chapter.pdfs.find(pdf => pdf.id === attachmentId) || chapter.pdfs[0] || null
+            : chapter.pdfs[0] || null;
 
         const breadcrumbs = [
             { name: chapter.team_name, url: `/docs/team/${chapter.team_id}`, isTeam: true },
@@ -128,9 +134,11 @@ router.get('/chapter/:chapterId', async (req, res) => {
             foldersJson:      JSON.stringify(folders),
             currentFolderId:  chapter.folder_id,
             currentChapterId: chapterId,
+            currentAttachmentId: selectedPdf ? selectedPdf.id : null,
             breadcrumbs,
             contents: null,
-            chapter
+            chapter,
+            selectedPdf
         });
     } catch (err) {
         console.error('[docs] GET /chapter/:id:', err);
@@ -234,6 +242,21 @@ router.delete('/api/chapters/:id', removeChapter);
 
 // Upload attachment (controller streams to MinIO)
 router.post('/api/attachments', upload.single('file'), uploadAttachment);
+
+// Rename attachment title
+router.put('/api/attachments/:id', async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const title = (req.body.title || '').trim();
+    if (!id || !title) return res.status(400).json({ error: 'id and title are required.' });
+    try {
+        const attachment = await updateAttachmentTitle(id, title);
+        if (!attachment) return res.status(404).json({ error: 'Attachment not found.' });
+        res.json(attachment);
+    } catch (err) {
+        console.error('[docs] PUT /api/attachments/:id:', err);
+        res.status(500).json({ error: 'Failed to rename attachment.' });
+    }
+});
 
 // Delete attachment (controller handles MinIO cleanup)
 router.delete('/api/attachments/:id', removeAttachment);

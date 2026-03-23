@@ -246,8 +246,8 @@
     padding: 0 16px;
     border-radius: 8px;
     border: none;
-    background: #727171;
-    color: #fff;
+    background: #e7e5e5;
+    color: #969696;
     font-weight: 700;
     box-shadow: none;
 }
@@ -258,13 +258,13 @@
 }
 
 .chart-toolbar-overlay .btn-primary.active {
-    background: #ea580c;
+    background: #ee6115;
     color: #fff;
     box-shadow: none;
 }
 
 .chart-toolbar-overlay .btn-primary.active:hover {
-    background: #f97316;
+    background: #f87e27;
     color: #fff;
 }
 
@@ -335,8 +335,31 @@
     gap: 8px;
 }
 
-.btn-primary { background: #929090; color: white; }
-.btn-primary:hover { background: #bbb9b9; }
+.btn-primary { background: linear-gradient(135deg, #ea580c, #f97316); color: rgb(212, 211, 211); }
+.btn-primary:hover { background: #ee7320; }
+
+/* Keep primary color when focused/active (override browser/third-party rules) */
+.btn-primary:focus,
+.btn-primary:active,
+.btn-primary:focus-visible,
+.btn-primary:visited {
+    background: linear-gradient(135deg, #ea580c, #f97316) !important;
+    color: rgb(212, 211, 211) !important;
+    box-shadow: none !important;
+    outline: none !important;
+    border-color: transparent !important;
+}
+
+/* small visual feedback on active press without changing color */
+.btn-primary:active {
+    transform: translateY(1px);
+}
+
+/* disable mobile blue tap highlight */
+.btn-primary, .btn-primary * {
+    -webkit-tap-highlight-color: transparent;
+}
+
 .btn-success { background: #12802c; color: white; }
 .btn-success:hover { background: #2ca045; }
 
@@ -358,8 +381,8 @@
 }
 
 .data-table thead th {
-    background: #a7a4a2;
-    color: white;
+    background: #a1a1a1;
+    color: rgb(255, 255, 255);
     position: sticky;
     top: 0;
     z-index: 10;

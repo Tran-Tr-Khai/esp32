@@ -57,7 +57,7 @@
                     <ul class="docs-toc-doc-list">
                         {{#each docs}}
                         <li class="docs-toc-doc-item">
-                            <a href="/docs/chapter/{{../id}}" class="docs-toc-doc-link">
+                            <a href="{{#if (eq file_type 'pdf')}}/docs/chapter/{{../id}}?attachmentId={{id}}{{else}}/docs/chapter/{{../id}}{{/if}}" class="docs-toc-doc-link">
                                 <span class="docs-toc-doc-title">{{label}}</span>
                             </a>
                         </li>
@@ -241,11 +241,12 @@
             {{#if chapter.pdfs.length}}
             <div class="docs-pdf-viewer" id="docsPdfViewer">
                 <iframe id="docsPdfIframe"
-                        src="{{chapter.pdfs.[0].file_url}}"
+                        src="{{selectedPdf.file_url}}"
                         class="docs-pdf-iframe"
-                        title="{{chapter.pdfs.[0].file_name}}">
+                        title="{{selectedPdf.file_name}}">
                 </iframe>
             </div>
+
             {{/if}}
 
             {{!-- ── IMAGES ──────────────────────────────────────── --}}
@@ -397,6 +398,26 @@
     </div>
 </div>
 
+{{!-- Rename Attachment --}}
+<div class="modal fade" id="attachmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0" id="attachmentModalTitle">Rename PDF</h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" class="form-control form-control-sm" id="attachmentTitleInput"
+                       placeholder="PDF title" maxlength="300">
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary" id="attachmentModalSave">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{!-- Confirm Delete --}}
 <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-sm">
@@ -443,6 +464,7 @@
         teamName:        {{{json team.name}}},
         currentFolderId: {{#if currentFolderId}}{{currentFolderId}}{{else}}null{{/if}},
         currentChapterId:{{#if currentChapterId}}{{currentChapterId}}{{else}}null{{/if}},
+        currentAttachmentId:{{#if currentAttachmentId}}{{currentAttachmentId}}{{else}}null{{/if}},
         folders:         {{{foldersJson}}},
         chapterId:       {{#if chapter}}{{chapter.id}}{{else}}null{{/if}},
         breadcrumbs: [
