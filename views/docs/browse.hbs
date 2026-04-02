@@ -228,6 +228,13 @@
                             title="Delete chapter">
                         <i data-feather="trash-2" style="width:14px;height:14px;"></i>
                     </button>
+                    {{#if selectedPdf}}
+                    <button class="btn btn-sm btn-outline-secondary"
+                            onclick="docsUI.openPdfPagesModal({{selectedPdf.id}}, '{{selectedPdf.file_name}}')"
+                            title="Manage PDF pages">
+                        <i data-feather="layers" style="width:14px;height:14px;"></i>
+                    </button>
+                    {{/if}}
                     <button class="btn btn-sm btn-outline-primary"
                             id="uploadToggleBtn"
                             onclick="docsUI.toggleUploadPanel()"
@@ -242,6 +249,7 @@
             <div class="docs-pdf-viewer" id="docsPdfViewer">
                 <iframe id="docsPdfIframe"
                         src="{{selectedPdf.file_url}}"
+                        data-attachment-id="{{selectedPdf.id}}"
                         class="docs-pdf-iframe"
                         title="{{selectedPdf.file_name}}">
                 </iframe>
@@ -257,9 +265,9 @@
                 </div>
                 <div class="docs-image-gallery" id="imageGallery">
                     {{#each chapter.images}}
-                    <div class="docs-image-thumb" data-attachment-id="{{id}}">
+                    <div class="docs-image-thumb" data-attachment-id="{{id}}" draggable="true">
                         <img src="{{file_url}}" alt="{{file_name}}"
-                             onclick="docsUI.openImageLightbox('{{file_url}}', '{{file_name}}')">
+                             onclick="docsUI.openImageLightbox({{id}})">
                         <button class="docs-image-delete" title="Delete"
                                 onclick="docsUI.confirmDeleteAttachment({{id}}, '{{file_name}}')">
                             <i data-feather="x" style="width:11px;height:11px;"></i>
@@ -440,16 +448,163 @@
     </div>
 </div>
 
+{{!-- PDF Page Management --}}
+<div class="modal fade" id="pdfPagesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-md">
+        <div class="modal-content ppm-card">
+
+            {{!-- Header --}}
+            <div class="ppm-header">
+                <div class="ppm-header-inner">
+                    <svg class="ppm-header-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    <span class="ppm-header-title" id="pdfPagesModalTitle">Manage Pages</span>
+                </div>
+                <button type="button" class="ppm-close" data-bs-dismiss="modal" aria-label="Close">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            {{!-- Sub-header: page count + segmented control --}}
+            <div class="ppm-subheader">
+                <div class="ppm-page-count">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                    <span id="pdfPagesCount" class="ppm-count-num">…</span>
+                    <span class="ppm-count-label">pages</span>
+                </div>
+                <div class="ppm-seg" id="ppmSegControl">
+                    <div class="ppm-seg-track">
+                        <div class="ppm-seg-thumb" id="ppmSegThumb"></div>
+                        <button type="button" class="ppm-seg-btn ppm-seg-active" data-panel="insert">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            Insert
+                        </button>
+                        <button type="button" class="ppm-seg-btn" data-panel="delete">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                            </svg>
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {{!-- Panels --}}
+            <div class="ppm-body">
+
+                {{!-- Insert Panel --}}
+                <div class="ppm-panel" id="ppmPanelInsert">
+                    <p class="ppm-help">
+                        Choose a PDF file to insert, then specify the page number after which
+                        the new pages will appear. Enter <strong>0</strong> to prepend at the beginning.
+                    </p>
+                    <div class="ppm-field">
+                        <label class="ppm-label" for="pdfInsertFileInput">
+                            PDF file to insert
+                            <span class="ppm-required">*</span>
+                        </label>
+                        <div class="ppm-file-drop" id="ppmFileDrop">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 16 12 12 8 16"></polyline>
+                                <line x1="12" y1="12" x2="12" y2="21"></line>
+                                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path>
+                            </svg>
+                            <span class="ppm-file-text" id="ppmFileText">Drop PDF here or <u>browse</u></span>
+                            <input type="file" id="pdfInsertFileInput" accept=".pdf,application/pdf" class="ppm-file-input">
+                        </div>
+                    </div>
+                    <div class="ppm-field">
+                        <label class="ppm-label" for="pdfInsertAfterPage">
+                            Insert after page
+                            <span class="ppm-required">*</span>
+                            <span class="ppm-hint" id="pdfInsertMaxHint"></span>
+                        </label>
+                        <input type="number" class="ppm-input" id="pdfInsertAfterPage"
+                               placeholder="e.g. 3  (0 = insert at beginning)" min="0">
+                        <span class="ppm-field-help">Page 0 inserts before the first page.</span>
+                    </div>
+                    <button class="ppm-action-btn ppm-action-primary" id="pdfInsertBtn" type="button">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Insert Pages
+                    </button>
+                </div>
+
+                {{!-- Delete Panel --}}
+                <div class="ppm-panel ppm-panel-hidden" id="ppmPanelDelete">
+                    <p class="ppm-help">
+                        Enter the page numbers you want to remove. You cannot delete all pages
+                        from a document — at least one must remain.
+                    </p>
+                    <div class="ppm-field">
+                        <label class="ppm-label" for="pdfDeletePages">
+                            Pages to delete
+                            <span class="ppm-required">*</span>
+                        </label>
+                        <input type="text" class="ppm-input" id="pdfDeletePages"
+                               placeholder="e.g.  2, 5, 7-9">
+                        <span class="ppm-field-help">Comma-separated, 1-based. Ranges like 7–9 are not yet supported — list each page individually.</span>
+                    </div>
+                    <button class="ppm-action-btn ppm-action-danger" id="pdfDeletePagesBtn" type="button">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        </svg>
+                        Delete Pages
+                    </button>
+                </div>
+
+                {{!-- Status bar --}}
+                <div id="pdfPagesStatus" class="ppm-status"></div>
+
+            </div>{{!-- /.ppm-body --}}
+        </div>
+    </div>
+</div>
+
 {{!-- Lightbox --}}
 <div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content bg-dark">
             <div class="modal-header py-2 border-0">
                 <span class="text-light small" id="lightboxCaption"></span>
-                <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal"></button>
+                <span class="text-muted small ms-3" id="lightboxCounter" style="font-variant-numeric:tabular-nums;"></span>
+                <button type="button" class="btn-close btn-close-white btn-sm ms-auto" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body p-1 text-center">
+            <div class="modal-body p-1 text-center position-relative">
+                <button type="button" class="docs-lightbox-nav docs-lightbox-prev" id="lightboxPrev" aria-label="Previous image">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
                 <img id="lightboxImg" src="" alt="" class="img-fluid" style="max-height:80vh;">
+                <button type="button" class="docs-lightbox-nav docs-lightbox-next" id="lightboxNext" aria-label="Next image">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
             </div>
         </div>
     </div>

@@ -75,6 +75,13 @@ export async function syncDocsSchema() {
             ALTER TABLE doc_attachments ADD title NVARCHAR(300) NULL;
     `);
 
+    // Add sort_order column to doc_attachments if it doesn't exist (migration)
+    await pool.request().query(`
+        IF NOT EXISTS (SELECT * FROM sys.columns
+                       WHERE object_id = OBJECT_ID('doc_attachments') AND name = 'sort_order')
+            ALTER TABLE doc_attachments ADD sort_order INT NOT NULL DEFAULT 0;
+    `);
+
     // Seed default teams if table is empty
     const countRes = await pool.request().query(`SELECT COUNT(*) AS cnt FROM doc_teams`);
     if (countRes.recordset[0].cnt === 0) {
@@ -168,7 +175,7 @@ export async function getFolderContents(folderId) {
                 FROM doc_attachments a
                 INNER JOIN doc_chapters c ON c.id = a.chapter_id
                 WHERE c.folder_id = @id
-                ORDER BY a.chapter_id, a.created_at
+                ORDER BY a.chapter_id, a.sort_order, a.created_at
             `)
     ]);
 
@@ -289,10 +296,10 @@ export async function getChapter(id) {
         pool.request()
             .input('id', sql.Int, id)
             .query(`
-                SELECT id, file_type, file_name, file_url, file_size, title, created_at
+                SELECT id, file_type, file_name, file_url, file_size, title, sort_order, created_at
                 FROM doc_attachments
                 WHERE chapter_id = @id
-                ORDER BY file_type DESC, created_at
+                ORDER BY sort_order, created_at
             `)
     ]);
 
@@ -363,20 +370,40 @@ export async function deleteChapter(id) {
 
 export async function addAttachment(chapterId, fileType, fileName, fileUrl, fileSize, title) {
     const pool = await getConnection();
+
+    // Auto-assign sort_order as max + 1 for this chapter
+    const maxRes = await pool.request()
+        .input('chapterId', sql.Int, chapterId)
+        .query(`SELECT ISNULL(MAX(sort_order), -1) + 1 AS next_order FROM doc_attachments WHERE chapter_id = @chapterId`);
+    const sortOrder = maxRes.recordset[0].next_order;
+
     const r = await pool.request()
-        .input('chapterId', sql.Int,           chapterId)
-        .input('fileType',  sql.NVarChar(10),  fileType)
-        .input('fileName',  sql.NVarChar(300), fileName)
-        .input('fileUrl',   sql.NVarChar(500), fileUrl)
-        .input('fileSize',  sql.Int,           fileSize ?? 0)
-        .input('title',     sql.NVarChar(300), title || null)
+        .input('chapterId',  sql.Int,           chapterId)
+        .input('fileType',   sql.NVarChar(10),  fileType)
+        .input('fileName',   sql.NVarChar(300), fileName)
+        .input('fileUrl',    sql.NVarChar(500), fileUrl)
+        .input('fileSize',   sql.Int,           fileSize ?? 0)
+        .input('title',      sql.NVarChar(300), title || null)
+        .input('sortOrder',  sql.Int,           sortOrder)
         .query(`
-            INSERT INTO doc_attachments (chapter_id, file_type, file_name, file_url, file_size, title)
+            INSERT INTO doc_attachments (chapter_id, file_type, file_name, file_url, file_size, title, sort_order)
             OUTPUT INSERTED.id, INSERTED.file_type, INSERTED.file_name,
-                   INSERTED.file_url, INSERTED.file_size, INSERTED.title
-            VALUES (@chapterId, @fileType, @fileName, @fileUrl, @fileSize, @title)
+                   INSERTED.file_url, INSERTED.file_size, INSERTED.title, INSERTED.sort_order
+            VALUES (@chapterId, @fileType, @fileName, @fileUrl, @fileSize, @title, @sortOrder)
         `);
     return r.recordset[0];
+}
+
+export async function reorderAttachments(items) {
+    // items: [{ id: number, sort_order: number }, ...]
+    if (!items || !items.length) return;
+    const pool = await getConnection();
+    await Promise.all(items.map(({ id, sort_order }) =>
+        pool.request()
+            .input('id',        sql.Int, id)
+            .input('sortOrder', sql.Int, sort_order)
+            .query(`UPDATE doc_attachments SET sort_order = @sortOrder WHERE id = @id`)
+    ));
 }
 
 export async function getAttachment(id) {
@@ -403,6 +430,15 @@ export async function updateAttachmentTitle(id, title) {
             WHERE id = @id
         `);
     return r.recordset[0] || null;
+}
+
+export async function updateAttachmentFile(id, fileUrl, fileSize) {
+    const pool = await getConnection();
+    await pool.request()
+        .input('id',       sql.Int,          id)
+        .input('fileUrl',  sql.NVarChar(500), fileUrl)
+        .input('fileSize', sql.Int,           fileSize)
+        .query(`UPDATE doc_attachments SET file_url = @fileUrl, file_size = @fileSize WHERE id = @id`);
 }
 
 export async function deleteAttachment(id) {

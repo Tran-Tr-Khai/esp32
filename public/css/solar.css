@@ -87,6 +87,29 @@
     transition: all 0.2s;
 }
 
+.solar-btn-eris {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #e9780e, #f57a07);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.solar-btn-eris:hover {
+    background: linear-gradient(135deg, #e9660e, #e7640c);
+    transform: scale(1.04);
+    color: #fff;
+    text-decoration: none;
+}
+
 .solar-btn-refresh:hover {
     background: linear-gradient(135deg, #d97706, #b45309);
     transform: scale(1.05);

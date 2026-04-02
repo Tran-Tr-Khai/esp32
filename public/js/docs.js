@@ -262,8 +262,14 @@
                                     ${d.file_type === 'pdf' ? pdfIco : imgIco}
                                     <span class="docs-toc-doc-title">${escapeHtml(d.label)}</span>
                                 </a>
-                                ${d.file_type === 'pdf' ? `<button type="button" class="docs-toc-doc-action" data-action="rename-attachment" data-attachment-id="${d.id}" data-attachment-label="${escapeHtml(d.title || d.label)}" data-attachment-file-name="${escapeHtml(d.file_name || '')}" title="Rename PDF">
+                                ${d.file_type === 'pdf' ? `<button type="button" class="docs-toc-doc-action" data-action="manage-pages" data-attachment-id="${d.id}" data-attachment-label="${escapeHtml(d.title || d.label || d.file_name)}" title="Manage Pages">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                                </button>
+                                <button type="button" class="docs-toc-doc-action" data-action="rename-attachment" data-attachment-id="${d.id}" data-attachment-label="${escapeHtml(d.title || d.label)}" data-attachment-file-name="${escapeHtml(d.file_name || '')}" title="Rename PDF">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                </button>
+                                <button type="button" class="docs-toc-doc-action docs-tree-action-danger" data-action="delete-attachment" data-attachment-id="${d.id}" data-attachment-name="${escapeHtml(d.file_name || d.label)}" title="Delete PDF">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
                                 </button>` : ''}
                             </div>
                         </li>`).join('')}</ul>`
@@ -280,6 +286,17 @@
                 </li>`;
             }).join('');
 
+            tocList.querySelectorAll('[data-action="manage-pages"]').forEach(btn => {
+                btn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    docsUI.openPdfPagesModal(
+                        parseInt(btn.dataset.attachmentId, 10),
+                        btn.dataset.attachmentLabel || ''
+                    );
+                });
+            });
+
             tocList.querySelectorAll('[data-action="rename-attachment"]').forEach(btn => {
                 btn.addEventListener('click', (event) => {
                     event.preventDefault();
@@ -288,6 +305,17 @@
                         parseInt(btn.dataset.attachmentId, 10),
                         btn.dataset.attachmentLabel || '',
                         btn.dataset.attachmentFileName || ''
+                    );
+                });
+            });
+
+            tocList.querySelectorAll('[data-action="delete-attachment"]').forEach(btn => {
+                btn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    docsUI.confirmDeleteAttachment(
+                        parseInt(btn.dataset.attachmentId, 10),
+                        btn.dataset.attachmentName || ''
                     );
                 });
             });
@@ -573,11 +601,194 @@
 
         toggleUploadPanel() { toggleUploadPanel(); },
 
-        openImageLightbox(url, caption) {
-            document.getElementById('lightboxImg').src = url;
-            document.getElementById('lightboxCaption').textContent = caption;
+        openImageLightbox(attachmentId) {
+            const gallery = document.getElementById('imageGallery');
+            if (!gallery) return;
+            this._lightboxImages = [...gallery.querySelectorAll('.docs-image-thumb')].map(t => ({
+                id:      parseInt(t.dataset.attachmentId, 10),
+                url:     t.querySelector('img').src,
+                caption: t.querySelector('img').alt,
+            }));
+            this._lightboxIndex = this._lightboxImages.findIndex(img => img.id === attachmentId);
+            if (this._lightboxIndex === -1) this._lightboxIndex = 0;
+            this._updateLightbox();
             getModal('lightboxModal').show();
-        }
+        },
+
+        _updateLightbox() {
+            const images = this._lightboxImages;
+            const idx    = this._lightboxIndex;
+            if (!images || !images.length) return;
+            const { url, caption } = images[idx];
+            document.getElementById('lightboxImg').src        = url;
+            document.getElementById('lightboxCaption').textContent = caption;
+            const counter = document.getElementById('lightboxCounter');
+            if (counter) counter.textContent = images.length > 1 ? `${idx + 1} / ${images.length}` : '';
+            const prevBtn = document.getElementById('lightboxPrev');
+            const nextBtn = document.getElementById('lightboxNext');
+            if (prevBtn) prevBtn.disabled = idx === 0;
+            if (nextBtn) nextBtn.disabled = idx === images.length - 1;
+        },
+
+        navigateLightbox(delta) {
+            const images = this._lightboxImages;
+            if (!images || !images.length) return;
+            const newIdx = this._lightboxIndex + delta;
+            if (newIdx < 0 || newIdx >= images.length) return;
+            this._lightboxIndex = newIdx;
+            this._updateLightbox();
+        },
+
+        // ── PDF Page Management ────────────────────────────────────────────────
+
+        openPdfPagesModal(attachmentId, label) {
+            this._pdfPagesId   = attachmentId;
+            this._pdfPageCount = null;
+
+            // Title
+            const titleEl = document.getElementById('pdfPagesModalTitle');
+            if (titleEl) titleEl.textContent = `Manage Pages \u2013 ${label || 'PDF'}`;
+
+            // Reset page count
+            const countEl = document.getElementById('pdfPagesCount');
+            if (countEl) countEl.textContent = '\u2026';
+
+            // Reset segmented control to Insert panel
+            const track = document.querySelector('.ppm-seg-track');
+            if (track) track.classList.remove('is-delete');
+            document.querySelectorAll('.ppm-seg-btn').forEach(b => b.classList.remove('ppm-seg-active'));
+            const insertSegBtn = document.querySelector('.ppm-seg-btn[data-panel="insert"]');
+            if (insertSegBtn) insertSegBtn.classList.add('ppm-seg-active');
+            const panelInsert = document.getElementById('ppmPanelInsert');
+            const panelDelete = document.getElementById('ppmPanelDelete');
+            if (panelInsert) panelInsert.classList.remove('ppm-panel-hidden');
+            if (panelDelete) panelDelete.classList.add('ppm-panel-hidden');
+
+            // Reset inputs
+            ['pdfInsertAfterPage', 'pdfDeletePages'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const fileInput = document.getElementById('pdfInsertFileInput');
+            if (fileInput) fileInput.value = '';
+            const drop = document.getElementById('ppmFileDrop');
+            const fileText = document.getElementById('ppmFileText');
+            if (drop) drop.classList.remove('has-file', 'drag-over');
+            if (fileText) fileText.innerHTML = 'Drop PDF here or <u>browse</u>';
+
+            const statusEl = document.getElementById('pdfPagesStatus');
+            if (statusEl) { statusEl.textContent = ''; statusEl.className = 'ppm-status'; }
+
+            getModal('pdfPagesModal').show();
+
+            // Fetch current page count
+            fetch(`/docs/api/attachments/${attachmentId}/pages`)
+                .then(r => r.json())
+                .then(d => {
+                    this._pdfPageCount = d.pageCount;
+                    if (countEl) countEl.textContent = d.pageCount;
+                    const maxHint = document.getElementById('pdfInsertMaxHint');
+                    if (maxHint) maxHint.textContent = `(0 \u2013 ${d.pageCount})`;
+                })
+                .catch(() => { if (countEl) countEl.textContent = '?'; });
+        },
+
+        async _insertPdfPages() {
+            const fileInput  = document.getElementById('pdfInsertFileInput');
+            const afterInput = document.getElementById('pdfInsertAfterPage');
+            const statusEl   = document.getElementById('pdfPagesStatus');
+            const btn        = document.getElementById('pdfInsertBtn');
+
+            if (!fileInput || !fileInput.files.length) {
+                showToast('Please choose a PDF file to insert.', 'warning'); return;
+            }
+            const insertAfterPage = parseInt(afterInput.value, 10);
+            if (isNaN(insertAfterPage) || insertAfterPage < 0) {
+                showToast('Please enter a valid page position (0 = beginning).', 'warning'); return;
+            }
+
+            if (btn) btn.disabled = true;
+            if (statusEl) { statusEl.textContent = 'Inserting pages\u2026'; statusEl.className = 'ppm-status ppm-status-loading'; }
+
+            try {
+                const fd = new FormData();
+                fd.append('file', fileInput.files[0]);
+                fd.append('insertAfterPage', insertAfterPage);
+
+                const res = await fetch(`/docs/api/attachments/${this._pdfPagesId}/pages/insert`, { method: 'POST', body: fd });
+                if (!res.ok) throw new Error((await res.json()).error || 'Insert failed');
+                const result = await res.json();
+
+                this._pdfPageCount = result.pageCount;
+                const countEl = document.getElementById('pdfPagesCount');
+                if (countEl) countEl.textContent = result.pageCount;
+                const maxHint = document.getElementById('pdfInsertMaxHint');
+                if (maxHint) maxHint.textContent = `(0 \u2013 ${result.pageCount})`;
+
+                if (statusEl) { statusEl.textContent = `\u2713 Done \u2014 PDF now has ${result.pageCount} pages.`; statusEl.className = 'ppm-status ppm-status-success'; }
+
+                const iframe = document.getElementById('docsPdfIframe');
+                if (iframe && parseInt(iframe.dataset.attachmentId, 10) === this._pdfPagesId) {
+                    iframe.src = result.fileUrl;
+                }
+
+                fileInput.value = '';
+                afterInput.value = '';
+                const drop = document.getElementById('ppmFileDrop');
+                const fileText = document.getElementById('ppmFileText');
+                if (drop) drop.classList.remove('has-file');
+                if (fileText) fileText.innerHTML = 'Drop PDF here or <u>browse</u>';
+                showToast('Pages inserted successfully.');
+            } catch (e) {
+                if (statusEl) { statusEl.textContent = e.message; statusEl.className = 'ppm-status ppm-status-error'; }
+                showToast(e.message || 'Insert failed.', 'danger');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        },
+
+        async _deletePdfPages() {
+            const pagesInput = document.getElementById('pdfDeletePages');
+            const statusEl   = document.getElementById('pdfPagesStatus');
+            const btn        = document.getElementById('pdfDeletePagesBtn');
+
+            const pages = (pagesInput && pagesInput.value.trim()) || '';
+            if (!pages) { showToast('Please enter page numbers to delete.', 'warning'); return; }
+
+            if (btn) btn.disabled = true;
+            if (statusEl) { statusEl.textContent = 'Deleting pages\u2026'; statusEl.className = 'ppm-status ppm-status-loading'; }
+
+            try {
+                const res = await fetch(`/docs/api/attachments/${this._pdfPagesId}/pages`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pages }),
+                });
+                if (!res.ok) throw new Error((await res.json()).error || 'Delete failed');
+                const result = await res.json();
+
+                this._pdfPageCount = result.pageCount;
+                const countEl = document.getElementById('pdfPagesCount');
+                if (countEl) countEl.textContent = result.pageCount;
+                const maxHint = document.getElementById('pdfInsertMaxHint');
+                if (maxHint) maxHint.textContent = `(0 \u2013 ${result.pageCount})`;
+
+                if (statusEl) { statusEl.textContent = `\u2713 Done \u2014 PDF now has ${result.pageCount} pages.`; statusEl.className = 'ppm-status ppm-status-success'; }
+
+                const iframe = document.getElementById('docsPdfIframe');
+                if (iframe && parseInt(iframe.dataset.attachmentId, 10) === this._pdfPagesId) {
+                    iframe.src = result.fileUrl;
+                }
+
+                pagesInput.value = '';
+                showToast('Pages deleted successfully.');
+            } catch (e) {
+                if (statusEl) { statusEl.textContent = e.message; statusEl.className = 'ppm-status ppm-status-error'; }
+                showToast(e.message || 'Delete failed.', 'danger');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        },
     };
 
     window.docsUI = docsUI;
@@ -599,6 +810,141 @@
 
         const attachmentInput = document.getElementById('attachmentTitleInput');
         if (attachmentInput) attachmentInput.addEventListener('keydown', e => { if (e.key === 'Enter') docsUI._saveAttachmentModal(); });
+
+        // PDF page management
+        const pdfInsertBtn = document.getElementById('pdfInsertBtn');
+        if (pdfInsertBtn) pdfInsertBtn.addEventListener('click', () => docsUI._insertPdfPages());
+
+        const pdfDeletePagesBtn = document.getElementById('pdfDeletePagesBtn');
+        if (pdfDeletePagesBtn) pdfDeletePagesBtn.addEventListener('click', () => docsUI._deletePdfPages());
+
+        // Segmented control (Insert / Delete)
+        document.querySelectorAll('.ppm-seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.panel;
+                const track  = document.querySelector('.ppm-seg-track');
+                document.querySelectorAll('.ppm-seg-btn').forEach(b => b.classList.remove('ppm-seg-active'));
+                btn.classList.add('ppm-seg-active');
+                if (track) track.classList.toggle('is-delete', target === 'delete');
+                const panelInsert = document.getElementById('ppmPanelInsert');
+                const panelDelete = document.getElementById('ppmPanelDelete');
+                if (panelInsert) panelInsert.classList.toggle('ppm-panel-hidden', target !== 'insert');
+                if (panelDelete) panelDelete.classList.toggle('ppm-panel-hidden', target !== 'delete');
+                // Clear status when switching tabs
+                const statusEl = document.getElementById('pdfPagesStatus');
+                if (statusEl) { statusEl.textContent = ''; statusEl.className = 'ppm-status'; }
+            });
+        });
+
+        // File drop zone: update label on file pick
+        const pdfFileInput = document.getElementById('pdfInsertFileInput');
+        if (pdfFileInput) {
+            pdfFileInput.addEventListener('change', () => {
+                const drop = document.getElementById('ppmFileDrop');
+                const fileText = document.getElementById('ppmFileText');
+                if (pdfFileInput.files.length) {
+                    if (drop) drop.classList.add('has-file');
+                    if (fileText) fileText.textContent = pdfFileInput.files[0].name;
+                } else {
+                    if (drop) drop.classList.remove('has-file');
+                    if (fileText) fileText.innerHTML = 'Drop PDF here or <u>browse</u>';
+                }
+            });
+        }
+
+        // Lightbox prev / next buttons
+        const prevBtn = document.getElementById('lightboxPrev');
+        const nextBtn = document.getElementById('lightboxNext');
+        if (prevBtn) prevBtn.addEventListener('click', () => docsUI.navigateLightbox(-1));
+        if (nextBtn) nextBtn.addEventListener('click', () => docsUI.navigateLightbox(1));
+
+        // Lightbox keyboard navigation (← →)
+        document.addEventListener('keydown', (e) => {
+            const lightboxEl = document.getElementById('lightboxModal');
+            if (!lightboxEl || !lightboxEl.classList.contains('show')) return;
+            if (e.key === 'ArrowLeft')  { e.preventDefault(); docsUI.navigateLightbox(-1); }
+            if (e.key === 'ArrowRight') { e.preventDefault(); docsUI.navigateLightbox(1);  }
+        });
+    }
+
+    // ── Image gallery drag-to-reorder ─────────────────────────────────────────
+
+    async function persistImageOrder(gallery) {
+        const items = [...gallery.querySelectorAll('.docs-image-thumb')].map((t, i) => ({
+            id:         parseInt(t.dataset.attachmentId, 10),
+            sort_order: i,
+        }));
+        try {
+            const res = await fetch('/docs/api/attachments/reorder', {
+                method:  'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify({ items }),
+            });
+            if (!res.ok) throw new Error('Reorder failed');
+        } catch (_) {
+            showToast('Failed to save new order.', 'danger');
+        }
+    }
+
+    function initImageReorder() {
+        const gallery = document.getElementById('imageGallery');
+        if (!gallery) return;
+
+        let dragSrc = null;
+
+        gallery.addEventListener('dragstart', (e) => {
+            dragSrc = e.target.closest('.docs-image-thumb');
+            if (!dragSrc) return;
+            e.dataTransfer.effectAllowed = 'move';
+            // Delay class add so the drag ghost looks normal
+            requestAnimationFrame(() => dragSrc.classList.add('docs-drag-active'));
+        });
+
+        gallery.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const target = e.target.closest('.docs-image-thumb');
+            if (!target || target === dragSrc) return;
+            gallery.querySelectorAll('.docs-image-thumb').forEach(t =>
+                t.classList.remove('docs-drop-before', 'docs-drop-after')
+            );
+            const rect = target.getBoundingClientRect();
+            target.classList.add(e.clientX < rect.left + rect.width / 2 ? 'docs-drop-before' : 'docs-drop-after');
+        });
+
+        gallery.addEventListener('dragleave', (e) => {
+            if (!gallery.contains(e.relatedTarget)) {
+                gallery.querySelectorAll('.docs-image-thumb').forEach(t =>
+                    t.classList.remove('docs-drop-before', 'docs-drop-after')
+                );
+            }
+        });
+
+        gallery.addEventListener('dragend', () => {
+            if (dragSrc) dragSrc.classList.remove('docs-drag-active');
+            gallery.querySelectorAll('.docs-image-thumb').forEach(t =>
+                t.classList.remove('docs-drop-before', 'docs-drop-after')
+            );
+            dragSrc = null;
+        });
+
+        gallery.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            const target = e.target.closest('.docs-image-thumb');
+            if (!target || target === dragSrc || !dragSrc) return;
+            gallery.querySelectorAll('.docs-image-thumb').forEach(t =>
+                t.classList.remove('docs-drop-before', 'docs-drop-after')
+            );
+            const rect = target.getBoundingClientRect();
+            if (e.clientX < rect.left + rect.width / 2) {
+                gallery.insertBefore(dragSrc, target);
+            } else {
+                target.after(dragSrc);
+            }
+            dragSrc.classList.remove('docs-drag-active');
+            dragSrc = null;
+            await persistImageOrder(gallery);
+        });
     }
 
     // ── File upload (two-step: stage → title → upload) ────────────────────────
@@ -617,7 +963,9 @@
 
         let pendingFiles = [];
 
-        zone.addEventListener('click', () => input.click());
+        zone.addEventListener('click', (e) => {
+            if (!e.target.closest('label') && e.target !== input) input.click();
+        });
         zone.addEventListener('dragover',  (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
         zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
         zone.addEventListener('drop', (e) => {
@@ -709,6 +1057,7 @@
                     pendingFiles = pendingFiles.filter(pf => pf.uid !== uid);
                     if (itemEl) itemEl.remove();
                     updateStagedUI();
+
                     injectAttachment(attachment);
                     setTimeout(() => progressItem.remove(), 2000);
                 } catch (e) {
@@ -744,9 +1093,10 @@
                 const thumb = document.createElement('div');
                 thumb.className = 'docs-image-thumb';
                 thumb.dataset.attachmentId = att.id;
+                thumb.setAttribute('draggable', 'true');
                 thumb.innerHTML = `
                     <img src="${att.file_url}" alt="${escapeHtml(label)}"
-                         onclick="docsUI.openImageLightbox('${att.file_url}','${escapeHtml(label)}')">
+                         onclick="docsUI.openImageLightbox(${att.id})">
                     <button class="docs-image-delete" title="Delete"
                             onclick="docsUI.confirmDeleteAttachment(${att.id},'${escapeHtml(att.file_name)}')">
                         <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -761,7 +1111,7 @@
                 viewer = document.createElement('div');
                 viewer.id = 'docsPdfViewer';
                 viewer.className = 'docs-pdf-viewer';
-                viewer.innerHTML = `<iframe id="docsPdfIframe" src="${att.file_url}" class="docs-pdf-iframe" title="${escapeHtml(label)}"></iframe>`;
+                viewer.innerHTML = `<iframe id="docsPdfIframe" src="${att.file_url}" data-attachment-id="${att.id}" class="docs-pdf-iframe" title="${escapeHtml(label)}"></iframe>`;
                 if (noContent) {
                     noContent.replaceWith(viewer);
                 } else {
@@ -799,6 +1149,7 @@
         initChapterToc();
         initModalButtons();
         initUpload();
+        initImageReorder();
         setBreadcrumbFromData();
         if (window.feather) feather.replace();
     });

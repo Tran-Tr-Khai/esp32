@@ -7,13 +7,16 @@ import {
     removeAttachment,
     removeChapter,
     removeFolder,
+    getPdfPagesHandler,
+    insertPdfPagesHandler,
+    deletePdfPagesHandler,
 } from '../../controllers/docs.controller.js';
 import {
     getTeams, getTeam,
     getFoldersByTeam, getFolder, getFolderContents,
     createFolder, renameFolder,
     getChapter, createChapter, updateChapter,
-    updateAttachmentTitle,
+    updateAttachmentTitle, reorderAttachments,
     search, getBreadcrumbs,
     syncDocsSchema,
 } from '../../models/docs.model.js';
@@ -243,6 +246,24 @@ router.delete('/api/chapters/:id', removeChapter);
 // Upload attachment (controller streams to MinIO)
 router.post('/api/attachments', upload.single('file'), uploadAttachment);
 
+// Reorder attachments (must be before /:id to avoid param clash)
+router.put('/api/attachments/reorder', async (req, res) => {
+    const items = req.body.items;
+    if (!Array.isArray(items) || !items.length)
+        return res.status(400).json({ error: 'items array is required.' });
+    for (const item of items) {
+        if (!Number.isInteger(item.id) || !Number.isInteger(item.sort_order))
+            return res.status(400).json({ error: 'Each item must have integer id and sort_order.' });
+    }
+    try {
+        await reorderAttachments(items);
+        res.json({ success: true });
+    } catch (err) {
+        console.error('[docs] PUT /api/attachments/reorder:', err);
+        res.status(500).json({ error: 'Failed to reorder attachments.' });
+    }
+});
+
 // Rename attachment title
 router.put('/api/attachments/:id', async (req, res) => {
     const id = parseInt(req.params.id, 10);
@@ -260,6 +281,17 @@ router.put('/api/attachments/:id', async (req, res) => {
 
 // Delete attachment (controller handles MinIO cleanup)
 router.delete('/api/attachments/:id', removeAttachment);
+
+// ─── PDF Page Management ─────────────────────────────────────────────────────
+
+// Get page count for a PDF attachment
+router.get('/api/attachments/:id/pages', getPdfPagesHandler);
+
+// Insert pages from an uploaded PDF into an existing PDF attachment
+router.post('/api/attachments/:id/pages/insert', upload.single('file'), insertPdfPagesHandler);
+
+// Delete specific pages from a PDF attachment (body: { pages: "1,3,5" })
+router.delete('/api/attachments/:id/pages', deletePdfPagesHandler);
 
 // Multer error handler
 router.use((err, _req, res, _next) => {

@@ -536,3 +536,201 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed for user '
 0 rows deleted.
  
 [END] Job AutoCleanup ket thuc luc: Tue 03/10/2026  1:30:01.25 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 03/11/2026  1:00:01.30 
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 03/11/2026  1:00:02.16 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 03/11/2026  1:30:01.22 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 03/11/2026  1:30:01.31 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 03/12/2026  1:00:01.35 
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 03/12/2026  1:00:02.06 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 03/12/2026  1:30:01.25 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 03/12/2026  1:30:01.34 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 03/13/2026  1:00:01.42 
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 03/13/2026  1:00:02.29 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 03/13/2026  1:30:01.28 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 03/13/2026  1:30:01.36 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 03/14/2026  1:00:01.50 
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 03/14/2026  1:00:02.34 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 03/14/2026  1:30:01.32 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 03/14/2026  1:30:01.40 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 03/15/2026  1:00:01.53 
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 03/15/2026  1:00:02.30 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 03/15/2026  1:30:01.38 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 03/15/2026  1:30:01.46 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 03/16/2026  1:00:01.57 
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 03/16/2026  1:00:02.56 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 03/16/2026  1:30:01.39 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 03/16/2026  1:30:01.46 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 03/17/2026  1:00:01.65 
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 03/17/2026  1:00:02.62 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 03/17/2026  1:30:01.43 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 03/17/2026  1:30:01.51 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 03/18/2026  1:00:01.74 
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 03/18/2026  1:00:02.74 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 03/18/2026  1:30:01.42 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 03/18/2026  1:30:01.49 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 03/20/2026  1:00:01.56 
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 03/20/2026  1:00:02.96 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 03/20/2026  1:30:01.53 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 03/20/2026  1:30:01.61 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 03/21/2026  1:00:01.57 
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 03/21/2026  1:00:02.29 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 03/21/2026  1:30:01.53 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 03/21/2026  1:30:01.63 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 03/22/2026  1:00:01.61 
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 03/22/2026  1:00:02.45 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 03/22/2026  1:30:01.57 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 03/22/2026  1:30:01.65 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 03/23/2026  1:00:01.61 
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 03/23/2026  1:00:02.31 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 03/23/2026  1:30:01.61 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 03/23/2026  1:30:01.69 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 03/24/2026  1:00:01.65 
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 03/24/2026  1:00:02.67 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 03/24/2026  1:30:01.66 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 03/24/2026  1:30:01.75 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 03/25/2026  1:00:01.68 
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 03/25/2026  1:00:02.66 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 03/25/2026  1:30:01.72 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 03/25/2026  1:30:01.81 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 03/26/2026  1:00:01.70 
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 03/26/2026  1:00:02.15 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 03/26/2026  1:30:01.72 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 03/26/2026  1:30:01.80 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 03/27/2026  1:00:01.73 
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 03/27/2026  1:00:02.45 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 03/27/2026  1:30:01.77 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 03/27/2026  1:30:01.85 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 03/28/2026  1:00:01.79 
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 03/28/2026  1:00:07.03 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 03/28/2026  1:30:01.78 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 03/28/2026  1:30:01.86 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 03/29/2026  1:00:01.87 
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 03/29/2026  1:00:07.23 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 03/29/2026  1:30:01.84 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 03/29/2026  1:30:01.94 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 03/30/2026  1:00:01.93 
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 03/30/2026  1:00:02.75 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 03/30/2026  1:30:01.85 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 03/30/2026  1:30:01.93 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 03/31/2026  1:00:01.94 
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 03/31/2026  1:00:06.71 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 03/31/2026  1:30:01.92 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 03/31/2026  1:30:02.01 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 04/01/2026  1:00:01.95 
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 04/01/2026  1:00:02.84 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 04/01/2026  1:30:01.97 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 04/01/2026  1:30:02.06 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 04/02/2026  1:00:02.07 
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 04/02/2026  1:00:02.98 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 04/02/2026  1:30:01.98 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 04/02/2026  1:30:02.07 
