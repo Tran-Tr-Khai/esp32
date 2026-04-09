@@ -56,11 +56,54 @@
     background: #ffedd5;
 }
 
-
-
 .nav-tab i { font-size: 16px; }
 
-/* Overview */
+/* ── Global Filter Bar ───────────────────────────────────── */
+.report-filter-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 24px;
+}
+
+.report-filter-bar .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.report-filter-bar .filter-group label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.report-filter-bar .form-control {
+    height: 32px;
+    min-width: 130px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 12px;
+    padding: 0 10px;
+    background: #fafafa;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.report-filter-bar .form-control:focus {
+    border-color: #ea580c;
+    box-shadow: 0 0 0 3px rgba(234,88,12,0.1);
+    outline: none;
+    background: #fff;
+}
+
+/* ── Overview Section (shared with powermeter report) ────── */
 .overview-section {
     display: flex;
     gap: 20px;
@@ -69,9 +112,7 @@
     margin-bottom: 30px;
 }
 
-.overview-section > .location-cards-grid {
-    width: 100%;
-}
+.overview-section > .location-cards-grid { width: 100%; }
 
 .overview-cards { flex: 3; min-width: 0; }
 .overview-chart { flex: 1; min-width: 320px; }
@@ -92,6 +133,129 @@
 .overview-refresh { height: 36px; padding: 0 10px; flex-shrink: 0; }
 
 .section-title { font-size: 22px; font-weight: 700; color: #1e293b; margin: 0; }
+
+/* ── Water report: override overview to column stack ─────── */
+.water-report .overview-section {
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+/* ── Cards Group (source vs consumption) ──────────────────── */
+.cards-group {
+    background: white;
+    border-radius: 14px;
+    padding: 16px 20px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.cards-group-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #94a3b8;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.cards-group--source .cards-group-label { color: #0ea5e9; }
+.cards-group--consume .cards-group-label { color: #ea580c; }
+
+/* Period badge on the group header (month/year shared across all cards in the group) */
+.cards-group-period {
+    margin-left: auto;
+    font-size: 11px;
+    color: #cbd5e1;
+    font-weight: 500;
+    padding: 2px 10px;
+    background: #f8fafc;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* ── KPI Section (water report) ─────────────────────────────── */
+.kpi-section {
+    background: white;
+    border-radius: 14px;
+    padding: 16px 20px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+}
+
+.kpi-section-label {
+    font-size: 18px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #f97316;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kpi-period {
+    margin-left: auto;
+    font-size: 11px;
+    color: #717375;
+    font-weight: 500;
+    padding: 2px 10px;
+    background: #f8fafc;
+    border-radius: 5px;
+    border: 1px solid #e2e8f0;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.kpi-cards-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.kpi-cards-grid .location-card {
+    flex: 1 1 200px;
+    min-width: 180px;
+}
+
+/* ── Water report: filter bar override ─────────────────────── */
+.water-report .report-filter-bar {
+    background: none;
+    box-shadow: none;
+    padding: 0 0 12px;
+    margin-bottom: 4px;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.water-report .report-filter-bar .filter-group label {
+    display: none;
+}
+
+.water-report .report-filter-bar .filter-group {
+    gap: 0;
+}
+
+.water-report .report-filter-bar .form-control {
+    height: 32px;
+    font-size: 11px;
+    padding: 0 8px;
+    min-width: 0;
+}
+
+.water-report #filter-month { min-width: 115px; }
+.water-report #filter-year  { min-width: 72px; }
+
+.water-report .btn-refresh-all {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+}
 
 .btn-refresh-all {
     padding: 0 14px;
@@ -124,8 +288,13 @@
 /* Location Cards */
 .location-cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+/* Single-card grid (VISIP source row) */
+.location-cards-grid--single {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 400px));
 }
 
 .location-card {
@@ -139,29 +308,44 @@
 
 .location-card:hover { transform: translateY(-4px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
 
+/* Source (VISIP) card accent
+.location-card--source {
+    background: linear-gradient(135deg, #f0f9ff 0%, #fff 60%);
+    border-left-color: #0ea5e9 !important;
+} */
+
 .location-card-header {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 15px;
+    margin-bottom: 14px;
     padding-bottom: 10px;
-    border-bottom: 2px solid #f0f0f0;
+    border-bottom: 1px solid #f1f5f9;
 }
 
-.location-icon { font-size: 28px; color: #ea580c; }
-.location-name { font-size: 18px; font-weight: 700; color: #333; flex: 1; }
-.location-card-body { display: flex; flex-direction: column; gap: 12px; }
+.location-icon { font-size: 22px; flex-shrink: 0; }
+.location-name { font-size: 16px; font-weight: 700; flex: 1; min-width: 0; }
+
+.location-card-body { display: flex; flex-direction: column; gap: 6px; }
 
 .metric-row {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
+    align-items: baseline;
+    padding: 5px 0;
 }
 
-.metric-label { font-size: 13px; color: #666; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
-.metric-value { font-size: 20px; font-weight: 700; color: #ea580c; }
-.metric-unit { font-size: 12px; color: #999; margin-left: 4px; }
+/* Secondary row (cumulative total) — less prominent */
+.metric-row--secondary {
+    border-top: 1px dashed #f1f5f9;
+    margin-top: 4px;
+    padding-top: 8px;
+}
+
+.metric-label { font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.metric-value { font-size: 20px; font-weight: 700; }
+.metric-value--secondary { font-size: 14px; font-weight: 600; color: #94a3b8 !important; }
+.metric-unit { font-size: 11px; color: #b0bac7; }
 
 /* Chart card */
 .kpi-chart-card {
@@ -208,7 +392,7 @@
     margin: 0;
     font-size: 18px;
     font-weight: 700;
-    color: #1e293b;
+    color: #f97316;
 }
 
 .chart-subtitle {
@@ -237,7 +421,7 @@
 
 .chart-toolbar-overlay .form-control:focus,
 .chart-toolbar-overlay select:focus {
-    border-color: #ea580c;
+    border-color: #f87e27;
     box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
 }
 
@@ -258,7 +442,7 @@
 }
 
 .chart-toolbar-overlay .btn-primary.active {
-    background: #ee6115;
+    background: #f87e27;
     color: #fff;
     box-shadow: none;
 }
@@ -266,6 +450,20 @@
 .chart-toolbar-overlay .btn-primary.active:hover {
     background: #f87e27;
     color: #fff;
+}
+
+/* Compact chart toolbar for water report */
+.water-report .chart-toolbar-overlay .form-control,
+.water-report .chart-toolbar-overlay select {
+    height: 34px;
+    min-width: 110px;
+    font-size: 13px;
+    border-radius: 6px;
+}
+.water-report .chart-toolbar-overlay .btn-primary {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
 }
 
 .kpi-chart-card .chart-body { padding: 12px 18px; overflow: visible; }
@@ -311,7 +509,7 @@
     padding: 8px 12px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    font-size: 14px;
+    font-size: 13px;
     min-width: 140px;
 }
 
@@ -441,7 +639,8 @@
 .error-message { text-align: center; padding: 40px 20px; color: #dc3545; background: #f8d7da; border-radius: 4px; margin: 20px 0; }
 
 @media (max-width: 900px) {
-    .overview-cards, .overview-chart { flex: 1 1 100%; min-width: 0; }
+    .overview-cards,
+    .overview-chart { flex: 1 1 100%; min-width: 0; }
 }
 
 @media (max-width: 768px) {

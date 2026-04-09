@@ -8,6 +8,7 @@ import {
     getAllLocationsSummary, 
     getDailyVolumeByLocation, 
     getMonthlyVolumeByLocation,
+    getYearlyLocationsSummary,
     getLocations as getReportLocations
 } from '../../models/fm_report.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
@@ -123,17 +124,17 @@ router.use((req, res, next) => {
 });
 
 router.get('/', authenticate, (req, res) => {
-   
-
-// Water Report & Data page
-router.get('/report', authenticate, (req, res) => {
-    res.render('water/fm_report');
-}); try {
+    try {
         res.render('water/index.hbs');
     } catch (e) {
         console.error('Render water view error', e);
         res.status(500).send('Internal Server Error');
     }
+});
+
+// Water Report & Data page
+router.get('/report', authenticate, (req, res) => {
+    res.render('water/fm_report');
 });
 
 router.get('/flowmeter_config', authenticate, (req, res) => {
@@ -212,6 +213,11 @@ router.get('/api/history', async (req, res) => {
 
         const result = await getHistoryData(location, deviceSelector, param, from, to, granularity);
         res.json(result);
+    } catch (err) {
+        console.error('Error fetching history:', err);
+        res.status(500).json({ error: 'Failed to fetch history data' });
+    }
+});
 
 // API: Report - Get all locations summary
 router.get('/api/report/all_locations_summary', async (req, res) => {
@@ -236,6 +242,18 @@ router.get('/api/report/all_locations_summary', async (req, res) => {
     }
 });
 
+// API: Report - Get yearly consumption per location (DB value + manual offsets applied client-side)
+router.get('/api/report/yearly_summary', async (req, res) => {
+    try {
+        const year = parseInt(req.query.year) || new Date().getFullYear();
+        const data = await getYearlyLocationsSummary(year);
+        res.json({ locations: data });
+    } catch (err) {
+        console.error('[Report] yearly_summary error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // API: Report - Get locations list for filter
 router.get('/api/report/locations', async (req, res) => {
     try {
@@ -252,23 +270,19 @@ router.get('/api/report/daily_volume', async (req, res) => {
     try {
         const locations = req.query.locations ? req.query.locations.split(',') : [];
         
-        // Get month and year from query params, default to current month
         let month = parseInt(req.query.month);
         let year = parseInt(req.query.year);
         
         const today = new Date();
         if (!month || isNaN(month) || month < 1 || month > 12) {
-            month = today.getMonth() + 1; // getMonth() is 0-indexed
+            month = today.getMonth() + 1;
         }
         if (!year || isNaN(year)) {
             year = today.getFullYear();
         }
         
-        // Calculate startDate (first day of month)
         const startDate = `${year}-${month.toString().padStart(2, '0')}-01`;
-        
-        // Calculate endDate (last day of month)
-        const lastDay = new Date(year, month, 0).getDate(); // Day 0 of next month = last day of current month
+        const lastDay = new Date(year, month, 0).getDate();
         const endDate = `${year}-${month.toString().padStart(2, '0')}-${lastDay.toString().padStart(2, '0')}`;
 
         const data = await getDailyVolumeByLocation(locations, startDate, endDate);
@@ -290,11 +304,6 @@ router.get('/api/report/monthly_volume', async (req, res) => {
     } catch (err) {
         console.error('[Report] monthly_volume error:', err);
         res.status(500).json({ error: err.message });
-    }
-});
-    } catch (err) {
-        console.error('Error fetching history:', err);
-        res.status(500).json({ error: 'Failed to fetch history data' });
     }
 });
  
