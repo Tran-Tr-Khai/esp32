@@ -915,3 +915,59 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed. The login
 >>> JOB COMPLETED SUCCESSFULLY!
  
 [END] Job ket thuc luc: Thu 04/09/2026  0:00:03.56 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Fri 04/10/2026  0:00:01.89 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-02-10 00:00:02
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Fri 04/10/2026  0:00:04.10 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Sat 04/11/2026  0:00:01.84 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-02-11 00:00:01
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Sat 04/11/2026  0:00:04.67 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Sun 04/12/2026  0:00:01.88 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-02-12 00:00:02
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Sun 04/12/2026  0:00:04.88 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Mon 04/13/2026  0:00:01.86 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-02-13 00:00:01
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Mon 04/13/2026  0:00:04.32 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Tue 04/14/2026  0:00:01.87 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-02-14 00:00:01
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Tue 04/14/2026  0:00:04.08 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Wed 04/15/2026  0:00:01.95 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-02-15 00:00:02
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Wed 04/15/2026  0:00:04.11 
+---------------------------------------------------------- 
+[START] Job bat dau luc: Thu 04/16/2026  0:00:01.99 
+>>> STARTING ARCHIVE JOB...
+>>> Cutoff Date: 2026-02-16 00:00:02
+>>> Target Table: [dbo].[ws2_working_status_backup_2026_Q1]
+>>> JOB COMPLETED SUCCESSFULLY!
+ 
+[END] Job ket thuc luc: Thu 04/16/2026  0:00:04.74 

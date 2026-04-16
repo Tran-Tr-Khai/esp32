@@ -223,11 +223,11 @@
                             title="Edit chapter">
                         <i data-feather="edit-2" style="width:14px;height:14px;"></i>
                     </button>
-                    <button class="btn btn-sm btn-outline-danger"
+                    {{!-- <button class="btn btn-sm btn-outline-danger"
                             onclick="docsUI.confirmDeleteChapter({{chapter.id}}, '{{chapter.title}}')"
                             title="Delete chapter">
                         <i data-feather="trash-2" style="width:14px;height:14px;"></i>
-                    </button>
+                    </button> --}}
                     {{#if selectedPdf}}
                     <button class="btn btn-sm btn-outline-secondary"
                             onclick="docsUI.openPdfPagesModal({{selectedPdf.id}}, '{{selectedPdf.file_name}}')"

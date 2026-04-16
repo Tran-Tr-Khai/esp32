@@ -9,7 +9,12 @@ dotenv.config();
 const RTSP_USER = process.env.RTSP_USER;
 const RTSP_PASS = encodeURIComponent(process.env.RTSP_PASS); // encode special characters
 
-
+const customCameraCredentials = {
+    '192.168.10.191': { 
+        user: 'admin', 
+        pass: encodeURIComponent('Truong@08041994@') 
+    }
+};
 export default function cameraRouter({ proxy, scriptUrl }) {
     var router = express.Router();
 
@@ -57,8 +62,13 @@ export default function cameraRouter({ proxy, scriptUrl }) {
                 return activeStreams.get(cameraIP)(ws);
             }
 
+            const credentials = customCameraCredentials[cameraIP] || { 
+                user: RTSP_USER, 
+                pass: RTSP_PASS 
+            };
+
             const stream = proxy({
-                url: `rtsp://${RTSP_USER}:${RTSP_PASS}@${req.params.cameraIP}/Streaming/Channels/101`,
+                url: `rtsp://${credentials.user}:${credentials.pass}@${cameraIP}/Streaming/Channels/101`,
                 transport: 'tcp',
                 additionalFlags: ['-q', '1']
             });

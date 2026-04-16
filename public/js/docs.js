@@ -1151,7 +1151,15 @@
         initUpload();
         initImageReorder();
         setBreadcrumbFromData();
-        if (window.feather) feather.replace();
+        if (window.feather) {
+            // Remove invalid data-feather attributes before replacing to prevent
+            // one NULL/unknown icon name from aborting the entire replace call.
+            document.querySelectorAll('[data-feather]').forEach(el => {
+                const name = el.getAttribute('data-feather');
+                if (!name || !feather.icons[name]) el.removeAttribute('data-feather');
+            });
+            feather.replace();
+        }
     });
 
 })();

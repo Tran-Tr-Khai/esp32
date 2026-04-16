@@ -102,7 +102,7 @@ export async function syncDocsSchema() {
 export async function getTeams() {
     const pool = await getConnection();
     const r = await pool.request().query(
-        `SELECT id, name, icon FROM doc_teams ORDER BY name`
+        `SELECT id, name, ISNULL(NULLIF(LTRIM(RTRIM(icon)), ''), 'folder') AS icon FROM doc_teams ORDER BY name`
     );
     return r.recordset;
 }
@@ -111,7 +111,7 @@ export async function getTeam(id) {
     const pool = await getConnection();
     const r = await pool.request()
         .input('id', sql.Int, id)
-        .query(`SELECT id, name, icon FROM doc_teams WHERE id = @id`);
+        .query(`SELECT id, name, ISNULL(NULLIF(LTRIM(RTRIM(icon)), ''), 'folder') AS icon FROM doc_teams WHERE id = @id`);
     return r.recordset[0] || null;
 }
 
@@ -136,7 +136,8 @@ export async function getFolder(id) {
         .input('id', sql.Int, id)
         .query(`
             SELECT f.id, f.name, f.parent_folder_id, f.team_id,
-                   t.name AS team_name, t.icon AS team_icon
+                   t.name AS team_name,
+                   ISNULL(NULLIF(LTRIM(RTRIM(t.icon)), ''), 'folder') AS team_icon
             FROM doc_folders f
             INNER JOIN doc_teams t ON t.id = f.team_id
             WHERE f.id = @id
@@ -287,7 +288,8 @@ export async function getChapter(id) {
             .query(`
                 SELECT c.id, c.title, c.description, c.folder_id, c.created_at, c.updated_at,
                        f.name AS folder_name, f.parent_folder_id, f.team_id,
-                       t.name AS team_name, t.icon AS team_icon
+                       t.name AS team_name,
+                       ISNULL(NULLIF(LTRIM(RTRIM(t.icon)), ''), 'folder') AS team_icon
                 FROM doc_chapters c
                 INNER JOIN doc_folders f ON f.id = c.folder_id
                 INNER JOIN doc_teams t   ON t.id = f.team_id

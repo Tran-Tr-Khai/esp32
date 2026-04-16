@@ -797,3 +797,66 @@ Sqlcmd: Error: Microsoft ODBC Driver 17 for SQL Server : Login failed for user '
 0 rows deleted.
  
 [END] Job AutoCleanup ket thuc luc: Thu 04/09/2026  1:30:01.97 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 04/10/2026  1:00:01.97 
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 04/10/2026  1:00:02.92 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Fri 04/10/2026  1:30:01.94 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Fri 04/10/2026  1:30:02.04 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 04/11/2026  1:00:02.02 
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 04/11/2026  1:00:02.79 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sat 04/11/2026  1:30:01.94 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sat 04/11/2026  1:30:02.02 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 04/12/2026  1:00:02.05 
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 04/12/2026  1:00:02.85 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Sun 04/12/2026  1:30:01.97 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Sun 04/12/2026  1:30:02.06 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 04/13/2026  1:00:02.16 
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 04/13/2026  1:00:02.98 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Mon 04/13/2026  1:30:02.02 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Mon 04/13/2026  1:30:02.10 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 04/14/2026  1:00:01.14 
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 04/14/2026  1:00:03.52 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Tue 04/14/2026  1:30:02.07 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Tue 04/14/2026  1:30:02.14 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 04/15/2026  1:00:01.20 
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 04/15/2026  1:00:02.00 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Wed 04/15/2026  1:30:02.09 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Wed 04/15/2026  1:30:02.18 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 04/16/2026  1:00:01.23 
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 04/16/2026  1:00:02.15 
+---------------------------------------------------------- 
+[START] Job AutoCleanup bat dau luc: Thu 04/16/2026  1:30:01.17 
+0 rows deleted.
+ 
+[END] Job AutoCleanup ket thuc luc: Thu 04/16/2026  1:30:01.24 
