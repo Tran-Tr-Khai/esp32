@@ -61,8 +61,20 @@
     <!-- Data Table Section -->
     <div class="table-section">
         <div class="table-controls">
-            <h3 class="table-title">Data</h3>
-            <div class="table-filters">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <h3 class="table-title" style="margin:0;">Data</h3>
+                <div style="display:flex; gap:6px;">
+                    <button id="tab-iot" class="btn table-tab-btn" style="font-size:13px; padding:5px 14px; background:#fff; border:1px solid #dee2e6; color:#6c757d;">
+                        <i class="fas fa-microchip"></i> IoT Meters
+                    </button>
+                    <button id="tab-evn" class="btn table-tab-btn" style="font-size:13px; padding:5px 14px; background:#fff3e0; border:1px solid #FFA726; color:#e65100; font-weight:600;">
+                        <i class="fas fa-bolt"></i> EVN Meter
+                    </button>
+                </div>
+            </div>
+
+            <!-- IoT Filters -->
+            <div id="filters-iot" class="table-filters" style="display:none;">
                 <div class="filter-group">
                     <label>Date From</label>
                     <input type="date" id="filter-date-from" class="form-control">
@@ -90,7 +102,7 @@
                     <select id="filter-name" class="form-control">
                         <option value="">All Names</option>
                     </select>
-                </div>                  
+                </div>
                 <div class="filter-group">
                     <label>&nbsp;</label>
                     <button id="btn-apply-filter" class="btn btn-primary">
@@ -104,44 +116,86 @@
                     </button>
                 </div>
             </div>
+
+            <!-- EVN Filters -->
+            <div id="filters-evn" class="table-filters">
+                <div class="filter-group">
+                    <label>Date From</label>
+                    <input type="date" id="evn-date-from" class="form-control">
+                </div>
+                <div class="filter-group">
+                    <label>Date To</label>
+                    <input type="date" id="evn-date-to" class="form-control">
+                </div>
+                <div class="filter-group">
+                    <label>Time From</label>
+                    <input type="time" id="evn-time-from" class="form-control" value="00:00">
+                </div>
+                <div class="filter-group">
+                    <label>Time To</label>
+                    <input type="time" id="evn-time-to" class="form-control" value="23:59">
+                </div>
+                <div class="filter-group">
+                    <label>&nbsp;</label>
+                    <button id="btn-evn-apply" class="btn btn-primary">
+                        <i class="fas fa-filter"></i> Apply Filter
+                    </button>
+                </div>
+                <div class="filter-group">
+                    <label>&nbsp;</label>
+                    <button id="btn-evn-export" class="btn btn-success">
+                        <i class="fas fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+            </div>
         </div>
 
         <div id="table-loading" class="loading-spinner" style="display: none;">
             <i class="fas fa-spinner fa-spin fa-2x"></i>
-            <p>Loading table data...</p>
+            <p>Loading data...</p>
         </div>
 
+        <!-- IoT Table -->
         <div id="table-content" style="display: none;">
             <div class="table-wrapper" id="table-wrapper">
                 <table class="data-table" id="data-table">
                     <thead>
-                        <tr id="table-headers">
-                            <!-- Headers will be dynamically generated -->
-                        </tr>
+                        <tr id="table-headers"></tr>
                     </thead>
-                    <tbody id="table-body">
-                        <!-- Data will be dynamically populated -->
-                    </tbody>
+                    <tbody id="table-body"></tbody>
                 </table>
             </div>
-
             <div class="pagination" id="table-pagination">
-                <button id="btn-first-page">
-                    <i class="fas fa-angle-double-left"></i>
-                </button>
-                <button id="btn-prev-page">
-                    <i class="fas fa-angle-left"></i> Prev
-                </button>
+                <button id="btn-first-page"><i class="fas fa-angle-double-left"></i></button>
+                <button id="btn-prev-page"><i class="fas fa-angle-left"></i> Prev</button>
                 <span class="pagination-info">
                     Page <span id="current-page">1</span> of <span id="total-pages">1</span>
                     (<span id="total-rows">0</span> rows)
                 </span>
-                <button id="btn-next-page">
-                    Next <i class="fas fa-angle-right"></i>
-                </button>
-                <button id="btn-last-page">
-                    <i class="fas fa-angle-double-right"></i>
-                </button>
+                <button id="btn-next-page">Next <i class="fas fa-angle-right"></i></button>
+                <button id="btn-last-page"><i class="fas fa-angle-double-right"></i></button>
+            </div>
+        </div>
+
+        <!-- EVN Table -->
+        <div id="evn-table-content" style="display: none;">
+            <div class="table-wrapper">
+                <table class="data-table" id="evn-data-table">
+                    <thead>
+                        <tr id="evn-table-headers"></tr>
+                    </thead>
+                    <tbody id="evn-table-body"></tbody>
+                </table>
+            </div>
+            <div class="pagination" id="evn-table-pagination">
+                <button id="evn-btn-first"><i class="fas fa-angle-double-left"></i></button>
+                <button id="evn-btn-prev"><i class="fas fa-angle-left"></i> Prev</button>
+                <span class="pagination-info">
+                    Page <span id="evn-current-page">1</span> of <span id="evn-total-pages">1</span>
+                    (<span id="evn-total-rows">0</span> rows)
+                </span>
+                <button id="evn-btn-next">Next <i class="fas fa-angle-right"></i></button>
+                <button id="evn-btn-last"><i class="fas fa-angle-double-right"></i></button>
             </div>
         </div>
     </div>

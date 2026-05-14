@@ -186,6 +186,72 @@ export async function queryEVNEnergyHourly(energyParam, fromDate, toDate) {
 
 
 /**
+ * Get paginated EVN raw data for the report table
+ * @param {Object} filters - { dateFrom, dateTo, timeFrom, timeTo, page, pageSize }
+ */
+export async function getEVNDetailedHistory({ dateFrom, dateTo, timeFrom = '00:00', timeTo = '23:59', page = 1, pageSize = 50 }) {
+    try {
+        const pool = await getConnection2();
+        const from = `${dateFrom}T${timeFrom}:00`;
+        const to   = `${dateTo}T${timeTo}:59`;
+
+        const countRes = await pool.request()
+            .input('from', from)
+            .input('to', to)
+            .query(`SELECT COUNT(*) AS total FROM ${EVN_TABLE}
+                    WHERE timestamp >= @from AND timestamp <= @to AND Is_Interpolated = 0`);
+
+        const totalRows = countRes.recordset[0].total;
+        const offset = (page - 1) * pageSize;
+
+        const result = await pool.request()
+            .input('from', from)
+            .input('to', to)
+            .input('offset', offset)
+            .input('pageSize', pageSize)
+            .query(`
+                SELECT
+                    timestamp,
+                    power_total,
+                    current_avg,
+                    voltage_LN_avg,
+                    power_factor,
+                    energy_kWh,
+                    energy_bt,
+                    energy_cd,
+                    energy_td
+                FROM ${EVN_TABLE}
+                WHERE timestamp >= @from AND timestamp <= @to AND Is_Interpolated = 0
+                ORDER BY timestamp DESC
+                OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+            `);
+
+        return {
+            data: result.recordset.map(r => ({
+                timestamp:      r.timestamp instanceof Date ? r.timestamp.toISOString() : r.timestamp,
+                power_total:    r.power_total,
+                current_avg:    r.current_avg,
+                voltage_LN_avg: r.voltage_LN_avg,
+                power_factor:   r.power_factor,
+                energy_kWh:     r.energy_kWh,
+                energy_bt:      r.energy_bt,
+                energy_cd:      r.energy_cd,
+                energy_td:      r.energy_td
+            })),
+            pagination: {
+                page,
+                pageSize,
+                totalRows,
+                totalPages: Math.max(1, Math.ceil(totalRows / pageSize))
+            }
+        };
+    } catch (err) {
+        console.error('getEVNDetailedHistory error', err);
+        return { data: [], pagination: { page: 1, pageSize, totalRows: 0, totalPages: 0 } };
+    }
+}
+
+/**
  * Get latest EVN energy readings (meter display values)
  * @returns {Promise<Object>} Object with { energy_total, energy_normal, energy_rush, energy_off, timestamp }
  */

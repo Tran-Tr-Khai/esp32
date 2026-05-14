@@ -66,10 +66,18 @@ export async function getEVNCostSummary(fromDate, toDate, excludeDates = []) {
                     WHEN CAST(timestamp AS DATE) = @toDate 
                     THEN Total_Money ELSE 0 
                 END), 0) as today,
+                ISNULL(SUM(CASE 
+                    WHEN CAST(timestamp AS DATE) = @toDate 
+                    THEN Total_Kwh ELSE 0 
+                END), 0) as todayKwh,
                 ISNULL(SUM(CASE
                     WHEN timestamp >= @monthStart AND timestamp <= @toDateEnd
                     THEN Total_Money ELSE 0
-                END), 0) as total
+                END), 0) as total,
+                ISNULL(SUM(CASE
+                    WHEN timestamp >= @monthStart AND timestamp <= @toDateEnd
+                    THEN Total_Kwh ELSE 0
+                END), 0) as totalKwh
             FROM CostData;
         `;
 
@@ -80,10 +88,10 @@ export async function getEVNCostSummary(fromDate, toDate, excludeDates = []) {
             .input('startBuffer', startBuffer);
 
         const result = await request.query(query);
-        return result.recordset[0] || { today: 0, total: 0 };
+        return result.recordset[0] || { today: 0, total: 0, todayKwh: 0, totalKwh: 0 };
     } catch (err) {
         console.error('getEVNCostSummary error', err);
-        return { today: 0, total: 0 };
+        return { today: 0, total: 0, todayKwh: 0, totalKwh: 0 };
     }
 }
 
@@ -327,6 +335,7 @@ export async function getEVNHourlyCostBreakdown(targetDate, compareDate = null) 
                     DateOnly,
                     HourOfDay,
                     'Off-peak' as timeFrame,
+                    CAST(SUM(Kwh_TD) AS DECIMAL(10,3)) as kwh,
                     SUM(Kwh_TD * ${EVN_RATES.TD}) as cost
                 FROM ValidData
                 GROUP BY DateOnly, HourOfDay
@@ -335,6 +344,7 @@ export async function getEVNHourlyCostBreakdown(targetDate, compareDate = null) 
                     DateOnly,
                     HourOfDay,
                     'Normal' as timeFrame,
+                    CAST(SUM(Kwh_BT) AS DECIMAL(10,3)) as kwh,
                     SUM(Kwh_BT * ${EVN_RATES.BT}) as cost
                 FROM ValidData
                 GROUP BY DateOnly, HourOfDay
@@ -343,6 +353,7 @@ export async function getEVNHourlyCostBreakdown(targetDate, compareDate = null) 
                     DateOnly,
                     HourOfDay,
                     'Rush Hour' as timeFrame,
+                    CAST(SUM(Kwh_CD) AS DECIMAL(10,3)) as kwh,
                     SUM(Kwh_CD * ${EVN_RATES.CD}) as cost
                 FROM ValidData
                 GROUP BY DateOnly, HourOfDay
@@ -351,6 +362,7 @@ export async function getEVNHourlyCostBreakdown(targetDate, compareDate = null) 
                 CASE WHEN DateOnly = @targetDate THEN 'current' ELSE 'compare' END as dataset,
                 HourOfDay as hour,
                 timeFrame,
+                CAST(kwh AS DECIMAL(10,3)) as kwh,
                 CAST(cost AS BIGINT) as cost
             FROM HourlySummary
             ORDER BY dataset DESC, HourOfDay;
@@ -370,6 +382,7 @@ export async function getEVNHourlyCostBreakdown(targetDate, compareDate = null) 
             const item = {
                 hour: r.hour,
                 timeFrame: r.timeFrame || '',
+                kwh: parseFloat(r.kwh) || 0,
                 cost: parseFloat(r.cost) || 0
             };
             if (r.dataset === 'current') {
@@ -430,6 +443,7 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
                 SELECT
                     DateOnly,
                     'Off-peak' as timeFrame,
+                    CAST(SUM(Kwh_TD) AS DECIMAL(10,2)) as kwh,
                     SUM(Kwh_TD * ${EVN_RATES.TD}) as cost
                 FROM ValidData
                 GROUP BY DateOnly
@@ -437,6 +451,7 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
                 SELECT
                     DateOnly,
                     'Normal' as timeFrame,
+                    CAST(SUM(Kwh_BT) AS DECIMAL(10,2)) as kwh,
                     SUM(Kwh_BT * ${EVN_RATES.BT}) as cost
                 FROM ValidData
                 GROUP BY DateOnly
@@ -444,6 +459,7 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
                 SELECT
                     DateOnly,
                     'Rush Hour' as timeFrame,
+                    CAST(SUM(Kwh_CD) AS DECIMAL(10,2)) as kwh,
                     SUM(Kwh_CD * ${EVN_RATES.CD}) as cost
                 FROM ValidData
                 GROUP BY DateOnly
@@ -451,6 +467,7 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
             SELECT
                 FORMAT(DateOnly, 'yyyy-MM-dd') as date,
                 timeFrame,
+                CAST(kwh AS DECIMAL(10,2)) as kwh,
                 CAST(cost AS BIGINT) as cost
             FROM DailySummary
             ORDER BY DateOnly, timeFrame;
@@ -467,6 +484,7 @@ export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
         return raw.map(r => ({
             date: r.date,
             timeFrame: r.timeFrame || '',
+            kwh: parseFloat(r.kwh) || 0,
             cost: parseFloat(r.cost) || 0
         }));
     } catch (err) {

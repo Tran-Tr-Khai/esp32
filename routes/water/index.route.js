@@ -4,6 +4,7 @@ import axios from 'axios';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { getLocations, getDevices, getAvailableParams, getHistoryData, getFlowMeterStatuses } from '../../models/fm.model.js';
+import { getWaterAlarmHistory } from '../../models/waterAlarm.model.js';
 import { 
     getAllLocationsSummary, 
     getDailyVolumeByLocation, 
@@ -137,6 +138,26 @@ router.get('/report', authenticate, (req, res) => {
     res.render('water/fm_report');
 });
 
+// Water Alarm 2100 SCADA Dashboard
+router.get('/alarm', authenticate, (req, res) => {
+    try {
+        res.render('water/wateralarm.hbs');
+    } catch (e) {
+        console.error('Render wateralarm view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
+// Water Alarm 2700 SCADA Dashboard
+router.get('/alarm2700', authenticate, (req, res) => {
+    try {
+        res.render('water/alarm2700.hbs');
+    } catch (e) {
+        console.error('Render alarm2700 view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
 router.get('/flowmeter_config', authenticate, (req, res) => {
     res.json({ flowmeter_config: systemState.flowmeter_config });
 }); 
@@ -159,6 +180,30 @@ router.get('/flowmeter_data', authenticate, async (req, res) => {
 });
 
 router.use('/api', authenticate);
+
+// Water Alarm — proxy real-time status from Python Ingestion Service RAM cache (Layer 2 BFF rule)
+router.get('/api/wateralarm/status', async (req, res) => {
+    try {
+        const response = await axios.get(`${PYTHON_API_URL}/wateralarm/status`, { timeout: 5000 });
+        res.json(response.data);
+    } catch (err) {
+        console.error('[water] wateralarm/status proxy error:', err.message);
+        res.status(502).json({ status: 'error', message: 'Upstream service unavailable' });
+    }
+});
+
+// Water Alarm — last N history records for a given system_id
+router.get('/api/wateralarm/history', async (req, res) => {
+    const { system_id, limit } = req.query;
+    if (!system_id) return res.status(400).json({ status: 'error', message: 'system_id required' });
+    try {
+        const rows = await getWaterAlarmHistory(system_id, parseInt(limit, 10) || 10);
+        res.json({ status: 'success', data: rows });
+    } catch (err) {
+        console.error('[water] wateralarm/history DB error:', err.message);
+        res.status(500).json({ status: 'error', message: 'Database query failed' });
+    }
+});
 
 router.get('/api/fm_location', async (req, res) => {
     try {

@@ -88,6 +88,7 @@ SELECT
 FROM FilteredData f
 JOIN MaxTimestamps m ON f.factory = m.factory
 WHERE f.timestamp >= DATEADD(MINUTE, -30, m.max_timestamp)
+  AND m.max_timestamp >= DATEADD(MINUTE, -30, GETDATE())
 GROUP BY f.factory, m.max_timestamp
 ORDER BY f.factory;
         `);

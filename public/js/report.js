@@ -16,6 +16,7 @@
     };
     const pageSize = 50;
     let tableColumns = [];
+    let tableSource = 'evn'; // 'iot' | 'evn'
 
     // Cards month filter (month=1-12, year=YYYY; null = current month)
     let cardsMonth = null;
@@ -29,10 +30,44 @@
         await loadLocationFilter();
         await loadNameFilter();
         setupEventListeners();
-        
-        // Load initial table data
-        loadTableData();
+        initTableTabs();
+        initEVNTable(); // default tab
     });
+
+    /**
+     * Table source tab toggle (IoT / EVN)
+     */
+    function initTableTabs() {
+        document.getElementById('tab-iot').addEventListener('click', () => switchTableSource('iot'));
+        document.getElementById('tab-evn').addEventListener('click', () => switchTableSource('evn'));
+    }
+
+    const TAB_ACTIVE_STYLE   = 'background:#fff3e0; border:1px solid #FFA726; color:#e65100; font-weight:600;';
+    const TAB_INACTIVE_STYLE = 'background:#fff; border:1px solid #dee2e6; color:#6c757d; font-weight:normal;';
+
+    function switchTableSource(source) {
+        if (tableSource === source) return;
+        tableSource = source;
+
+        const iotBtn = document.getElementById('tab-iot');
+        const evnBtn = document.getElementById('tab-evn');
+        iotBtn.setAttribute('style', `font-size:13px; padding:5px 14px; ${source === 'iot' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`);
+        evnBtn.setAttribute('style', `font-size:13px; padding:5px 14px; ${source === 'evn' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`);
+
+        document.getElementById('filters-iot').style.display = source === 'iot' ? '' : 'none';
+        document.getElementById('filters-evn').style.display = source === 'evn' ? '' : 'none';
+
+        document.getElementById('table-content').style.display     = 'none';
+        document.getElementById('evn-table-content').style.display = 'none';
+
+        if (source === 'iot') {
+            currentPage = 1;
+            loadTableData();
+        } else {
+            evnPage = 1;
+            loadEVNTable();
+        }
+    }
 
     /**
      * Initialize the month picker for location cards / donut chart
@@ -735,6 +770,166 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    // ============================================================
+    // EVN Table
+    // ============================================================
+    const EVN_COLUMNS = [
+        { key: 'timestamp',      label: 'Timestamp' },
+        { key: 'power_total',    label: 'Power Total (kW)' },
+        { key: 'current_avg',    label: 'Current Avg (A)' },
+        { key: 'voltage_LN_avg', label: 'Voltage LN Avg (V)' },
+        { key: 'power_factor',   label: 'Power Factor' },
+        { key: 'energy_kWh',     label: 'Energy kWh' },
+        { key: 'energy_bt',      label: 'Energy Off-Peak' },
+        { key: 'energy_cd',      label: 'Energy Normal' },
+        { key: 'energy_td',      label: 'Energy Peak' }
+    ];
+
+    let evnPage = 1;
+    let evnTotalPages = 1;
+    let evnFilters = { dateFrom: '', dateTo: '', timeFrom: '00:00', timeTo: '23:59' };
+    const evnPageSize = 50;
+
+    function initEVNTable() {
+        const today = new Date();
+        const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        evnFilters.dateFrom = fmt(today);
+        evnFilters.dateTo   = fmt(today);
+        document.getElementById('evn-date-from').value = evnFilters.dateFrom;
+        document.getElementById('evn-date-to').value   = evnFilters.dateTo;
+
+        document.getElementById('evn-date-from').addEventListener('change', e => { evnFilters.dateFrom = e.target.value; });
+        document.getElementById('evn-date-to').addEventListener('change',   e => { evnFilters.dateTo   = e.target.value; });
+        document.getElementById('evn-time-from').addEventListener('change', e => { evnFilters.timeFrom = e.target.value; });
+        document.getElementById('evn-time-to').addEventListener('change',   e => { evnFilters.timeTo   = e.target.value; });
+
+        document.getElementById('btn-evn-apply').addEventListener('click', () => { evnPage = 1; loadEVNTable(); });
+        document.getElementById('btn-evn-export').addEventListener('click', exportEVNExcel);
+
+        document.getElementById('evn-btn-first').addEventListener('click', () => goEVNPage(1));
+        document.getElementById('evn-btn-prev').addEventListener('click',  () => goEVNPage(evnPage - 1));
+        document.getElementById('evn-btn-next').addEventListener('click',  () => goEVNPage(evnPage + 1));
+        document.getElementById('evn-btn-last').addEventListener('click',  () => goEVNPage(evnTotalPages));
+
+        // Render static headers
+        const headerRow = document.getElementById('evn-table-headers');
+        EVN_COLUMNS.forEach(c => {
+            const th = document.createElement('th');
+            th.textContent = c.label;
+            headerRow.appendChild(th);
+        });
+
+        loadEVNTable();
+    }
+
+    async function loadEVNTable() {
+        const loading = document.getElementById('table-loading');
+        const content = document.getElementById('evn-table-content');
+        loading.style.display = 'block';
+        content.style.display = 'none';
+        try {
+            const params = new URLSearchParams({
+                dateFrom: evnFilters.dateFrom,
+                dateTo:   evnFilters.dateTo,
+                timeFrom: evnFilters.timeFrom,
+                timeTo:   evnFilters.timeTo,
+                page:     evnPage,
+                pageSize: evnPageSize
+            });
+            const resp = await fetch(`/powermeter/api/report/evn_history?${params}`);
+            const result = await resp.json();
+            loading.style.display = 'none';
+            content.style.display = 'block';
+            if (result.data && result.data.length > 0) {
+                renderEVNTable(result.data);
+                updateEVNPagination(result.pagination);
+            } else {
+                document.getElementById('evn-table-body').innerHTML =
+                    `<tr><td colspan="${EVN_COLUMNS.length}" class="no-data">No EVN data found for selected filters</td></tr>`;
+                document.getElementById('evn-table-pagination').style.display = 'none';
+            }
+        } catch (err) {
+            console.error('loadEVNTable error:', err);
+            loading.style.display = 'none';
+            content.style.display = 'block';
+            document.getElementById('evn-table-body').innerHTML =
+                `<tr><td colspan="${EVN_COLUMNS.length}" class="no-data" style="color:red;">Failed to load EVN data</td></tr>`;
+        }
+    }
+
+    function renderEVNTable(data) {
+        const tbody = document.getElementById('evn-table-body');
+        tbody.innerHTML = '';
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            EVN_COLUMNS.forEach(c => {
+                const td = document.createElement('td');
+                td.className = c.key === 'timestamp' ? 'col-timestamp' : 'col-numeric';
+                td.textContent = formatEVNCell(c.key, row[c.key]);
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+    }
+
+    function formatEVNCell(key, val) {
+        if (val === null || val === undefined) return '--';
+        if (key === 'timestamp') return formatTimestamp(val);
+        if (key === 'power_factor') return parseFloat(val).toFixed(3);
+        if (key === 'power_total' || key === 'current_avg' || key === 'voltage_LN_avg') return parseFloat(val).toFixed(2);
+        if (key.startsWith('energy_')) return parseFloat(val).toFixed(4);
+        return val;
+    }
+
+    function updateEVNPagination(pagination) {
+        evnPage       = pagination.page;
+        evnTotalPages = pagination.totalPages;
+        document.getElementById('evn-current-page').textContent = evnPage;
+        document.getElementById('evn-total-pages').textContent  = evnTotalPages;
+        document.getElementById('evn-total-rows').textContent   = pagination.totalRows;
+        document.getElementById('evn-btn-first').disabled = evnPage === 1;
+        document.getElementById('evn-btn-prev').disabled  = evnPage === 1;
+        document.getElementById('evn-btn-next').disabled  = evnPage === evnTotalPages;
+        document.getElementById('evn-btn-last').disabled  = evnPage === evnTotalPages;
+        document.getElementById('evn-table-pagination').style.display = 'flex';
+    }
+
+    function goEVNPage(page) {
+        if (page >= 1 && page <= evnTotalPages && page !== evnPage) {
+            evnPage = page;
+            loadEVNTable();
+        }
+    }
+
+    async function exportEVNExcel() {
+        try {
+            const params = new URLSearchParams({
+                dateFrom: evnFilters.dateFrom,
+                dateTo:   evnFilters.dateTo,
+                timeFrom: evnFilters.timeFrom,
+                timeTo:   evnFilters.timeTo,
+                page: 1,
+                pageSize: 100000
+            });
+            const resp = await fetch(`/powermeter/api/report/evn_history?${params}`);
+            const result = await resp.json();
+            if (!result.data || result.data.length === 0) { alert('No EVN data to export'); return; }
+
+            const ws_data = [
+                EVN_COLUMNS.map(c => c.label),
+                ...result.data.map(row => EVN_COLUMNS.map(c => formatEVNCell(c.key, row[c.key])))
+            ];
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            ws['!cols'] = EVN_COLUMNS.map(c => ({ wch: Math.min(c.label.length + 4, 30) }));
+            XLSX.utils.book_append_sheet(wb, ws, 'EVN Meter Data');
+            XLSX.writeFile(wb, `evn_report_${evnFilters.dateFrom}_${evnFilters.dateTo}.xlsx`);
+        } catch (err) {
+            console.error('exportEVNExcel error:', err);
+            alert('Failed to export: ' + err.message);
+        }
     }
 
 })();

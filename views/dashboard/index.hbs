@@ -26,7 +26,7 @@
             Factory Status
             <span class="env-zone-hint">— Last measurement per factory</span>
         </div>
-        <div class="env-factory-grid">
+        <div class="env-factory-grid" id="factory-grid">
             {{#each factoryLastData}}
             {{#if this}}
             <div class="env-factory-card">
@@ -495,4 +495,59 @@
 
     // Fire initial chart load for the checked radio
     document.querySelector('input[name="options-outlined"]:checked').dispatchEvent(new Event('change'));
+</script>
+
+<script>
+    // Auto-refresh factory status cards every 2 minutes
+    function renderFactoryCard(data, index) {
+        const factoryNum = index + 1;
+        if (!data) {
+            return `
+                <div class="env-factory-card env-factory-offline">
+                    <div class="env-factory-header">
+                        <div class="env-factory-name"><i class="fas fa-industry"></i> Factory ${factoryNum}</div>
+                        <span class="env-status-badge env-status-offline"><i class="fas fa-circle"></i> Offline</span>
+                    </div>
+                    <div class="env-metrics-grid">
+                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">--</span><span class="env-metric-u">°C</span></div><div class="env-metric-lbl">Temperature</div></div>
+                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">--</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
+                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">--</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
+                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">--</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
+                    </div>
+                    <div class="env-factory-foot"><i class="fas fa-clock"></i> No data available</div>
+                </div>`;
+        }
+        return `
+            <div class="env-factory-card">
+                <div class="env-factory-header">
+                    <div class="env-factory-name"><i class="fas fa-industry"></i> Factory ${factoryNum}</div>
+                    <span class="env-status-badge env-status-online"><i class="fas fa-circle"></i> Online</span>
+                </div>
+                <div class="env-metrics-grid">
+                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">${data.avg_temperature}</span><span class="env-metric-u">°C</span></div><div class="env-metric-lbl">Temperature</div></div>
+                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">${data.avg_humidity}</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
+                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">${data.avg_sound}</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
+                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">${data.avg_light}</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
+                </div>
+                <div class="env-factory-foot"><i class="fas fa-clock"></i> ${data.max_timestamp}</div>
+            </div>`;
+    }
+
+    function refreshFactoryStatus() {
+        $.ajax({
+            url: '/api/factory-status',
+            method: 'GET',
+            dataType: 'json',
+            success: function (response) {
+                const grid = $('#factory-grid');
+                grid.empty();
+                response.factoryLastData.forEach(function (data, index) {
+                    grid.append(renderFactoryCard(data, index));
+                });
+            }
+        });
+    }
+
+    // Refresh every 5 minutes (300000 ms)
+    setInterval(refreshFactoryStatus, 300000);
 </script>

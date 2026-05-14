@@ -20,6 +20,7 @@ const KPI_CONFIG = {
 let hourlyChart = null;
 let monthlyDailyChart = null;
 let yearlyChart = null;
+let currentUnit = 'vnd';
 
 // Utility: Format number with commas
 function formatNumber(num) {
@@ -124,9 +125,25 @@ async function refreshData() {
             }
         }
 
+        // Read selected unit
+        currentUnit = document.getElementById('kpi-unit').value || 'vnd';
+
+        const isKwh = currentUnit === 'kwh';
+        const unitLabel = isKwh ? 'kWh' : 'VND';
+
         // Update KPI cards
-        document.getElementById('kpi-today-cost').textContent = formatNumber(summary.today || 0);
-        document.getElementById('kpi-period-cost').textContent = formatNumber(summary.total || 0);
+        document.getElementById('kpi-today-cost').textContent = isKwh
+            ? (summary.todayKwh || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+            : formatNumber(summary.today || 0);
+        document.getElementById('kpi-period-cost').textContent = isKwh
+            ? (summary.totalKwh || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+            : formatNumber(summary.total || 0);
+
+        const todayUnit = document.getElementById('kpi-today-unit');
+        if (todayUnit) todayUnit.textContent = unitLabel;
+        const periodUnit = document.getElementById('kpi-period-unit');
+        if (periodUnit) periodUnit.textContent = unitLabel;
+
         document.getElementById('kpi-today-date').textContent = selectedDate;
         document.getElementById('kpi-period-month').textContent = yearMonth;
 
@@ -158,6 +175,13 @@ function renderHourlyChart(data) {
         return;
     }
 
+    const isKwh = currentUnit === 'kwh';
+    const valueKey = isKwh ? 'kwh' : 'cost';
+    const yTitle = isKwh ? 'Energy (kWh)' : 'Cost (VND)';
+    const formatter = isKwh
+        ? (val) => val.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' kWh'
+        : (val) => formatNumber(val) + ' VND';
+
     // Organize data by hour
     const hours = Array.from({length: 24}, (_, i) => i);
     const offPeakData = Array(24).fill(0);
@@ -168,13 +192,13 @@ function renderHourlyChart(data) {
     // Fill current day data (stacked bars)
     data.current.forEach(item => {
         const hour = item.hour;
-        const cost = item.cost;
+        const value = item[valueKey] || 0;
         if (item.timeFrame.includes('Off')) {
-            offPeakData[hour] += cost;
+            offPeakData[hour] += value;
         } else if (item.timeFrame.includes('Rush')) {
-            rushHourData[hour] += cost;
+            rushHourData[hour] += value;
         } else {
-            normalData[hour] += cost;
+            normalData[hour] += value;
         }
     });
 
@@ -182,32 +206,16 @@ function renderHourlyChart(data) {
     if (data.compare && data.compare.length > 0) {
         data.compare.forEach(item => {
             const hour = item.hour;
-            compareLineData[hour] += item.cost;
+            compareLineData[hour] += item[valueKey] || 0;
         });
     }
 
     const options = {
         series: [
-            {
-                name: 'Off-peak',
-                type: 'column',
-                data: offPeakData
-            },
-            {
-                name: 'Normal',
-                type: 'column',
-                data: normalData
-            },
-            {
-                name: 'Rush Hour',
-                type: 'column',
-                data: rushHourData
-            },
-            {
-                name: 'Yesterday',
-                type: 'line',
-                data: compareLineData
-            }
+            { name: 'Off-peak', type: 'column', data: offPeakData },
+            { name: 'Normal', type: 'column', data: normalData },
+            { name: 'Rush Hour', type: 'column', data: rushHourData },
+            { name: 'Yesterday', type: 'line', data: compareLineData }
         ],
         chart: {
             height: 350,
@@ -257,11 +265,13 @@ function renderHourlyChart(data) {
         },
         yaxis: {
             title: {
-                text: 'Cost (VND)'
+                text: yTitle
             },
             labels: {
                 formatter: function(val) {
-                    return formatNumber(val);
+                    return isKwh
+                        ? val.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+                        : formatNumber(val);
                 }
             }
         },
@@ -269,9 +279,7 @@ function renderHourlyChart(data) {
             shared: true,
             intersect: false,
             y: {
-                formatter: function(val) {
-                    return formatNumber(val) + ' VND';
-                }
+                formatter: formatter
             }
         },
         legend: {
@@ -297,6 +305,13 @@ function renderMonthlyDailyChart(data) {
         return;
     }
 
+    const isKwh = currentUnit === 'kwh';
+    const valueKey = isKwh ? 'kwh' : 'cost';
+    const yTitle = isKwh ? 'Energy (kWh)' : 'Cost (VND)';
+    const formatter = isKwh
+        ? (val) => val.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' kWh'
+        : (val) => formatNumber(val) + ' VND';
+
     // Get all unique dates
     const dates = [...new Set(data.map(d => d.date))].sort();
     
@@ -309,44 +324,28 @@ function renderMonthlyDailyChart(data) {
     data.forEach(item => {
         const dateIndex = dates.indexOf(item.date);
         if (dateIndex >= 0) {
-            const cost = item.cost;
+            const value = item[valueKey] || 0;
             if (item.timeFrame.includes('Off')) {
-                offPeakData[dateIndex] += cost;
+                offPeakData[dateIndex] += value;
             } else if (item.timeFrame.includes('Rush')) {
-                rushHourData[dateIndex] += cost;
+                rushHourData[dateIndex] += value;
             } else {
-                normalData[dateIndex] += cost;
+                normalData[dateIndex] += value;
             }
         }
     });
 
-    // Calculate average daily cost for target line
+    // Calculate average daily value for target line
     const dailyTotals = dates.map((_, i) => offPeakData[i] + normalData[i] + rushHourData[i]);
-    const avgCost = dailyTotals.reduce((a, b) => a + b, 0) / dailyTotals.length;
-    const targetLine = Array(dates.length).fill(avgCost);
+    const avgVal = dailyTotals.reduce((a, b) => a + b, 0) / dailyTotals.length;
+    const targetLine = Array(dates.length).fill(avgVal);
 
     const options = {
         series: [
-            {
-                name: 'Off-peak',
-                type: 'column',
-                data: offPeakData
-            },
-            {
-                name: 'Normal',
-                type: 'column',
-                data: normalData
-            },
-            {
-                name: 'Rush Hour',
-                type: 'column',
-                data: rushHourData
-            },
-            {
-                name: 'Average',
-                type: 'line',
-                data: targetLine
-            }
+            { name: 'Off-peak', type: 'column', data: offPeakData },
+            { name: 'Normal', type: 'column', data: normalData },
+            { name: 'Rush Hour', type: 'column', data: rushHourData },
+            { name: 'Average', type: 'line', data: targetLine }
         ],
         chart: {
             height: 350,
@@ -390,11 +389,13 @@ function renderMonthlyDailyChart(data) {
         },
         yaxis: {
             title: {
-                text: 'Cost (VND)'
+                text: yTitle
             },
             labels: {
                 formatter: function(val) {
-                    return formatNumber(val);
+                    return isKwh
+                        ? val.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+                        : formatNumber(val);
                 }
             }
         },
@@ -402,9 +403,7 @@ function renderMonthlyDailyChart(data) {
             shared: true,
             intersect: false,
             y: {
-                formatter: function(val) {
-                    return formatNumber(val) + ' VND';
-                }
+                formatter: formatter
             }
         },
         legend: {
@@ -427,6 +426,16 @@ function renderYearlyCostHistory(response) {
 
     if (!container) return; // No placeholder in DOM
 
+    const isKwh = currentUnit === 'kwh';
+    const valueKey = isKwh ? 'kwh' : 'cost';
+    const yTitle = isKwh ? 'Energy (kWh)' : 'Cost (VND)';
+    const tooltipFormatter = isKwh
+        ? (val) => val.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' kWh'
+        : (val) => formatCurrencyVND(val);
+    const axisFormatter = isKwh
+        ? (val) => val.toLocaleString('vi-VN', { maximumFractionDigits: 0 })
+        : (val) => formatCurrencyVND(val);
+
     // Normalize response shapes
     let lastYearArr = [];
     let currYearArr = [];
@@ -437,7 +446,7 @@ function renderYearlyCostHistory(response) {
     if (!response) {
         if (window.KPI_MOCK_YEARLY) {
             // generate simple mock: last year slightly lower than current year
-            const gen = (base) => Array.from({ length: 12 }, (_, i) => ({ month: i + 1, cost: Math.round(base * (0.6 + Math.random() * 0.8)) }));
+            const gen = (base) => Array.from({ length: 12 }, (_, i) => ({ month: i + 1, cost: Math.round(base * (0.6 + Math.random() * 0.8)), kwh: Math.round(base / 2000 * (0.6 + Math.random() * 0.8)) }));
             response = {
                 lastYear: gen(6000000),
                 currentYear: gen(8000000),
@@ -451,7 +460,6 @@ function renderYearlyCostHistory(response) {
     }
 
     if (Array.isArray(response)) {
-        // If backend only passed a single array, treat as current year
         currYearArr = response;
     } else {
         lastYearArr = response.lastYear || response.previousYear || response.last || response.prev || [];
@@ -466,21 +474,21 @@ function renderYearlyCostHistory(response) {
         if (!Array.isArray(arr)) return out;
         arr.forEach(item => {
             const m = Number(item.month);
-            const c = Number(item.cost) || 0;
-            if (m >= 1 && m <= 12) out[m - 1] = c;
+            const v = Number(item[valueKey]) || 0;
+            if (m >= 1 && m <= 12) out[m - 1] = v;
         });
         return out;
     };
 
-    const lastCosts = buildMonthArray(lastYearArr);
-    const currCosts = buildMonthArray(currYearArr);
+    const lastVals = buildMonthArray(lastYearArr);
+    const currVals = buildMonthArray(currYearArr);
 
     const labels = Array.from({ length: 12 }, (_, i) => 'T' + (i + 1));
 
     const options = {
         series: [
-            { name: lastLabel, data: lastCosts },
-            { name: currLabel, data: currCosts }
+            { name: lastLabel, data: lastVals },
+            { name: currLabel, data: currVals }
         ],
         chart: {
             type: 'bar',
@@ -495,7 +503,6 @@ function renderYearlyCostHistory(response) {
                 borderRadius: 6
             }
         },
-        // Use distinct colors for last year / current year to avoid collision
         colors: ['#afb4bbff', '#3b82f6'],
         dataLabels: { enabled: false },
         xaxis: {
@@ -503,18 +510,14 @@ function renderYearlyCostHistory(response) {
             title: { text: 'Month' }
         },
         yaxis: {
-            title: { text: 'Cost (VND)' },
+            title: { text: yTitle },
             labels: {
-                formatter: function(val) {
-                    return formatCurrencyVND(val);
-                }
+                formatter: axisFormatter
             }
         },
         tooltip: {
             y: {
-                formatter: function(val) {
-                    return formatCurrencyVND(val);
-                }
+                formatter: tooltipFormatter
             }
         },
         legend: {

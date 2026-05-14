@@ -1,0 +1,96 @@
+{{!-- views/water/alarm2700.hbs --}}
+{{!-- SCADA Water Alarm Dashboard — Alarm 2700 --}}
+
+<link rel="stylesheet" href="/css/wateralarm.css">
+<link rel="stylesheet" href="/css/alarm2700.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script>window.WA_CONFIG = { systemFilter: 'WS2700', apiUrl: '/water/api/wateralarm/status' };</script>
+
+<div class="wa-dashboard">
+
+    {{!-- ======================================================
+         HEADER
+    ====================================================== --}}
+    <div class="wa-header">
+        <div class="wa-header-left">
+            <div class="wa-header-icon">
+                <i class="fas fa-water"></i>
+            </div>
+            <div>
+                <h1 class="wa-title">Alarm 2700</h1>
+                <p class="wa-subtitle">Real-time float sensor monitoring — PNS CHUN</p>
+            </div>
+        </div>
+        <div class="wa-header-right">
+            <div id="wa-conn-badge" class="wa-connection-badge">
+                <span class="badge-dot"></span> CONNECTING...
+            </div>
+            <span id="wa-last-updated" class="wa-last-updated">--</span>
+        </div>
+    </div>
+
+    {{!-- ======================================================
+         SCHEMATIC SECTION — CSS Overlay Core
+    ====================================================== --}}
+    <div class="wa-section">
+        <div class="wa-section-title">
+            <i class="fas fa-drafting-compass"></i>
+            Water System Schematic
+        </div>
+        <div class="schematic-wrapper">
+
+            {{!-- ---- The Relative Container ---- --}}
+            <div class="schematic-container">
+
+                {{!-- Background schematic image --}}
+                <img
+                    src="/img/photos/water-2700.svg"
+                    class="schematic-bg"
+                    alt="Water System Schematic 2700"
+                    draggable="false">
+
+                {{!-- ---- Hố Thu tank overlay ---- --}}
+                <div class="tank-overlay hot-thu">
+                    <div id="ht-water-fill" class="water-fill"></div>
+
+                    <div id="ht-led-high" class="float-led led-high" title="Hố Thu — HIGH"></div>
+                    <div id="ht-led-mid"  class="float-led led-mid"  title="Hố Thu — MID"></div>
+                    <div id="ht-led-low"  class="float-led led-low"  title="Hố Thu — LOW"></div>
+
+                    <div id="ht-fault-label" class="fault-label">SENSOR FAULT</div>
+                </div>
+
+                {{!-- ---- Hồ Sự Cố tank overlay ---- --}}
+                <div class="tank-overlay ho-su-co">
+                    <div id="hsc-water-fill" class="water-fill"></div>
+
+                    <div id="hsc-led-high" class="float-led led-high" title="Hồ Sự Cố — HIGH"></div>
+                    <div id="hsc-led-mid"  class="float-led led-mid"  title="Hồ Sự Cố — MID"></div>
+                    <div id="hsc-led-low"  class="float-led led-low"  title="Hồ Sự Cố — LOW"></div>
+
+                    <div id="hsc-fault-label" class="fault-label">SENSOR FAULT</div>
+                </div>
+
+            </div>{{!-- /.schematic-container --}}
+
+        </div>{{!-- /.schematic-wrapper --}}
+    </div>{{!-- /.wa-section --}}
+
+    {{!-- ======================================================
+         FLOAT STATUS LOG
+    ====================================================== --}}
+    <div class="wa-section">
+        <div class="wa-section-title">
+            <i class="fas fa-list-check"></i> Float Level Status Log
+        </div>
+        <div id="wa-status-log" class="wa-status-log">
+            <div class="wa-log-row"><span class="wa-log-label">--</span></div>
+        </div>
+    </div>
+
+</div>{{!-- /.wa-dashboard --}}
+
+{{!-- Full-screen flash overlay — controlled by wateralarm.js --}}
+<div id="wa-screen-flash" class="wa-screen-flash"></div>
+
+<script src="/js/wateralarm.js"></script>

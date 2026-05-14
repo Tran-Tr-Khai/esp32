@@ -154,6 +154,31 @@ router.get("/dashboard/export-excel", authenticate, async (req, res) => {
     await sendResponseExcelDownload(res, createWorkBookSensorData(sampleData), `SensorData_${factory}_${location}_${date}.xlsx`);
 });
 
+router.get("/api/factory-status", authenticate, async (req, res) => {
+    try {
+        const results = await getLastDataEachFactory();
+        let factoryLastData = [null, null, null, null];
+        results.forEach(result => {
+            switch (result.factory.trim()) {
+                case "F1": factoryLastData[0] = result; break;
+                case "F2": factoryLastData[1] = result; break;
+                case "F3": factoryLastData[2] = result; break;
+                case "F4": factoryLastData[3] = result; break;
+            }
+        });
+        factoryLastData = factoryLastData.map(data => {
+            if (data && data.max_timestamp) {
+                data.max_timestamp = formatTimestamp(data.max_timestamp);
+            }
+            return data;
+        });
+        res.json({ factoryLastData });
+    } catch (e) {
+        console.log(e);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
+
 // API to get sensor data
 router.get("/api/sensor-data/:id", authenticate, (req, res) => {
     const sensorId = req.params.id;

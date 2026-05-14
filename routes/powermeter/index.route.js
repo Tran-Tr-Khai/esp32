@@ -5,7 +5,7 @@ import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend g
 import dotenv from 'dotenv';
 import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getAllLocationsSummary, getDetailedHistory, getPowerMeterStatuses } from '../../models/pm.model.js';
 import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
-import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy } from '../../models/evn.model.js';
+import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy, getEVNDetailedHistory } from '../../models/evn.model.js';
 import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 
@@ -394,7 +394,8 @@ router.get('/api/kpi/yearly_cost_history', async (req, res) => {
                     ? await getEVNMonthlyDailyCostBreakdown(ym)
                     : await getMonthlyDailyCostBreakdown(location, ym);
                 const monthTotal = (rows || []).reduce((s, r) => s + (r.cost || 0), 0);
-                out.push({ month: m, cost: Math.round(monthTotal) });
+                const monthKwh = (rows || []).reduce((s, r) => s + (r.kwh || 0), 0);
+                out.push({ month: m, cost: Math.round(monthTotal), kwh: Math.round(monthKwh * 10) / 10 });
             }
             return out;
         };
@@ -473,6 +474,24 @@ router.get('/api/report/detailed_history', async (req, res) => {
         res.json(result);
     } catch (err) {
         console.error('[Report] detailed_history error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.get('/api/report/evn_history', async (req, res) => {
+    try {
+        const filters = {
+            dateFrom: req.query.dateFrom,
+            dateTo:   req.query.dateTo,
+            timeFrom: req.query.timeFrom,
+            timeTo:   req.query.timeTo,
+            page:     parseInt(req.query.page)     || 1,
+            pageSize: parseInt(req.query.pageSize) || 50
+        };
+        const result = await getEVNDetailedHistory(filters);
+        res.json(result);
+    } catch (err) {
+        console.error('[Report] evn_history error:', err);
         res.status(500).json({ error: err.message });
     }
 });

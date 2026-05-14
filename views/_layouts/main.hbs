@@ -160,17 +160,35 @@
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/powermeter">
 									<i class="align-middle" data-feather="zap"></i> 
-									<span class="align-middle">Electric Diagram</span>
+									<span class="align-middle">Electric System</span>
 								</a>
 							</li>
 						{{/ifRole}}
 
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
-								<a class="sidebar-link" href="/water">
-									<i class="align-middle" data-feather="droplet"></i> 
-									<span class="align-middle">Water Diagram</span>
+								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="water-submenu" aria-expanded="false">
+									<i class="align-middle" data-feather="droplet"></i>
+									<span class="align-middle">Water System</span>
+									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
 								</a>
+								<ul id="water-submenu" class="sidebar-submenu">
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/water">
+											<span class="align-middle">Water Diagram</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/water/alarm">
+											<span class="align-middle">Waste Water Diagram</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/water/alarm2700">
+											<span class="align-middle">Circulation Water Diagram</span>
+										</a>
+									</li>
+								</ul>
 							</li>
 						{{/ifRole}}
 		

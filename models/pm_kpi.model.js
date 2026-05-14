@@ -98,8 +98,13 @@ export async function getCostSummary(location, fromDate, toDate, excludeDates = 
                     THEN Cost_VND 
                     ELSE 0 
                 END), 0) as today,
-                
-                ISNULL(SUM(Cost_VND), 0) as total 
+                ISNULL(SUM(CASE 
+                    WHEN CAST(timestamp AS DATE) = @toDate 
+                    THEN kWh_used 
+                    ELSE 0 
+                END), 0) as todayKwh,
+                ISNULL(SUM(Cost_VND), 0) as total,
+                ISNULL(SUM(kWh_used), 0) as totalKwh
             FROM CostCalculation;
         `;
 
@@ -111,10 +116,10 @@ export async function getCostSummary(location, fromDate, toDate, excludeDates = 
             .input('startBuffer', startBuffer);            // Buffer
 
         const result = await request.query(query);
-        return result.recordset[0] || { today: 0, total: 0 };
+        return result.recordset[0] || { today: 0, total: 0, todayKwh: 0, totalKwh: 0 };
     } catch (err) {
         console.error('getCostSummary error', err);
-        return { today: 0, total: 0 };
+        return { today: 0, total: 0, todayKwh: 0, totalKwh: 0 };
     }
 }
 
@@ -439,6 +444,7 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
                 CASE WHEN DateOnly = @targetDate THEN 'current' ELSE 'compare' END as dataset,
                 HourOfDay as hour,
                 Time_Frame as timeFrame,
+                CAST(kWh_used AS DECIMAL(10,3)) as kwh,
                 CAST(cost AS BIGINT) as cost
             FROM AggByHour
             ORDER BY dataset DESC, HourOfDay;
@@ -464,6 +470,7 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
             const item = {
                 hour: r.hour,
                 timeFrame: r.timeFrame || '',
+                kwh: parseFloat(r.kwh) || 0,
                 cost: parseFloat(r.cost) || 0
             };
             if (r.dataset === 'current') {
@@ -542,6 +549,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
                 SELECT
                     DateOnly,
                     Time_Frame as timeFrame,
+                    CAST(SUM(kWh_used) AS DECIMAL(10,2)) as kwh,
                     CAST(SUM(kWh_used * CASE 
                         WHEN Time_Frame = 'Rush Hour' THEN ${RATES.RUSH_HOUR}
                         WHEN Time_Frame = 'Off-peak' THEN ${RATES.OFF_PEAK}
@@ -553,6 +561,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
             SELECT
                 FORMAT(DateOnly, 'yyyy-MM-dd') as date,
                 timeFrame,
+                CAST(kwh AS DECIMAL(10,2)) as kwh,
                 CAST(cost AS BIGINT) as cost
             FROM DailyAgg
             ORDER BY DateOnly, timeFrame;
@@ -574,6 +583,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
         return raw.map(r => ({
             date: r.date,
             timeFrame: r.timeFrame || '',
+            kwh: parseFloat(r.kwh) || 0,
             cost: parseFloat(r.cost) || 0
         }));
     } catch (err) {

@@ -39,8 +39,7 @@
         const date = $date.value;
         try {
             await Promise.all([
-                loadKPI(date),
-                load5MinChart(date)
+                loadKPI(date)
             ]);
         } catch (e) {
             console.error('loadAll error:', e);
@@ -132,32 +131,30 @@
     }
 
     function renderKPICards(d) {
-        // --- Card 1 ---
-        const selfKwh = d.self_consumption_kwh || 0;
-        const escoCost = selfKwh * ESCO_PRICE_VND_PER_KWH;
-        setText('kpi-consumed-kwh', formatDecimal(selfKwh));
-        setText('kpi-esco-cost', formatNumber(Math.round(escoCost)));
+        const selfKwh    = d.self_consumption_kwh || 0;  // WS4 solar
+        const surplusKwh = d.evn_export_kwh || 0;        // solar to other workshops
+        const totalSolarKwh = selfKwh + surplusKwh;
 
-        // --- Card 2 ---
-        const saving = selfKwh * SAVING_PER_KWH;
-        setText('kpi-saving', formatNumber(Math.round(saving)));
+        // --- Card 1: Total Solar Used ---
+        setText('kpi-consumed-kwh', formatDecimal(totalSolarKwh));
 
-        // --- Card 3 ---
-        const ssr = d.self_sufficiency_pct || 0;
-        setText('kpi-ssr', formatDecimal(ssr));
+        // --- Card 2: ESCO Payment (on total solar) ---
+        setText('kpi-esco-cost', formatNumber(Math.round(totalSolarKwh * ESCO_PRICE_VND_PER_KWH)));
 
-        // --- Card 4: Surplus kWh ---
-        const wasted = d.evn_export_kwh || 0;
-        setText('kpi-wasted', formatDecimal(wasted));
+        // --- Card 3: Cost Savings (on total solar) ---
+        setText('kpi-saving', formatNumber(Math.round(totalSolarKwh * SAVING_PER_KWH)));
 
-        // --- Surplus Cost sub-text ---
-        const wastedCost = wasted * ESCO_PRICE_VND_PER_KWH * SURPLUS_WASTE_RATE;
-        setText('kpi-wasted-cost-sub', `Equivalent to ${formatNumber(Math.round(wastedCost))} VND`);
+        // --- Card 4: Workshop 4 ---
+        setText('kpi-ws4-kwh', formatDecimal(selfKwh));
+        setText('kpi-ws4-cost-sub', `Equivalent to ${formatNumber(Math.round(selfKwh * SAVING_PER_KWH))} VND saved`);
 
-        // Highlight wasted card nếu dư lớn
+        // --- Card 5: Other Workshops ---
+        setText('kpi-wasted', formatDecimal(surplusKwh));
+        setText('kpi-wasted-cost-sub', `Equivalent to ${formatNumber(Math.round(surplusKwh * SAVING_PER_KWH))} VND saved`);
+
         const wastedCard = document.querySelector('.solar-kpi-wasted');
         if (wastedCard) {
-            wastedCard.classList.toggle('kpi-wasted-alert', wasted > 50);
+            wastedCard.classList.toggle('kpi-wasted-alert', surplusKwh > 50);
         }
     }
 
@@ -165,9 +162,10 @@
         setText('kpi-consumed-kwh', '--');
         setText('kpi-esco-cost', '--');
         setText('kpi-saving', '--');
-        setText('kpi-ssr', '--');
+        setText('kpi-ws4-kwh', '--');
+        setText('kpi-ws4-cost-sub', 'Equivalent to -- VND saved');
         setText('kpi-wasted', '--');
-        setText('kpi-wasted-cost-sub', 'Equivalent to -- VND');
+        setText('kpi-wasted-cost-sub', 'Equivalent to -- VND saved');
     }
 
     // ============ Bar Chart Controls ============
@@ -249,7 +247,7 @@
                 labels,
                 datasets: [
                     {
-                        label: 'Used',
+                        label: 'Transformer 4',
                         data: solarUsed,
                         backgroundColor: 'rgba(255,193,7,0.45)',
                         borderColor: '#FFA726',
@@ -257,10 +255,10 @@
                         stack: 'solar'
                     },
                     {
-                        label: 'Surplus',
+                        label: 'Transformer 123',
                         data: surplus,
-                        backgroundColor: 'rgba(33,150,243,0.3)',
-                        borderColor: '#26C6DA',
+                        backgroundColor: 'rgba(148,163,184,0.35)',
+                        borderColor: '#94a3b8',
                         borderWidth: 1,
                         stack: 'solar'
                     }
@@ -324,127 +322,7 @@
         });
     }
 
-    // ============ 5-min Chart ============
-    async function load5MinChart(date) {
-        try {
-            const resp = await fetch(`/solar/api/chart-5min?date=${date}`);
-            const json = await resp.json();
-
-            if (!json.success || !json.data || json.data.length === 0) {
-                if (chartInstances.fiveMin) {
-                    chartInstances.fiveMin.destroy();
-                    chartInstances.fiveMin = null;
-                }
-                return;
-            }
-
-            render5MinChart(json.data);
-        } catch (e) {
-            console.error('load5MinChart error:', e);
-        }
-    }
-
-    function render5MinChart(records) {
-        const canvas = document.getElementById('solar-5min-chart');
-
-        if (chartInstances.fiveMin) {
-            chartInstances.fiveMin.destroy();
-        }
-
-        const labels = records.map(r => {
-            const s = r.record_datetime;
-            // Extract HH:MM directly from ISO string to avoid timezone conversion (+7h shift)
-            if (typeof s === 'string' && s.length >= 16) return s.substring(11, 16);
-            const dt = new Date(s);
-            return dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-        });
-
-        const solarData  = records.map(r => (r.total_solar_power || 0) / 1000); // W â†’ kW
-        const gridData   = records.map(r => (r.total_grid_power  || 0) / 1000);
-        const totalLoad  = records.map((_, i) => solarData[i] + gridData[i]);
-
-        chartInstances.fiveMin = new Chart(canvas, {
-            type: 'line',
-            data: {
-                labels,
-                datasets: [
-                    {
-                        label: 'PNS Chun',
-                        data: totalLoad,
-                        borderColor: '#4B4B4B',
-                        backgroundColor: 'rgba(75,75,75,0.08)',
-                        borderWidth: 2,
-                        fill: true,
-                        tension: 0.3,
-                        pointRadius: 0,
-                        pointHoverRadius: 4,
-                        order: 3
-                    },
-                    {
-                        label: 'Solar',
-                        data: solarData,
-                        borderColor: '#FFC107',
-                        backgroundColor: 'rgba(255,193,7,0.32)',
-                        borderWidth: 2.5,
-                        fill: true,
-                        tension: 0.3,
-                        pointRadius: 0,
-                        pointHoverRadius: 4,
-                        order: 1
-                    },
-                    {
-                        label: 'EVN',
-                        data: gridData,
-                        borderColor: '#2196F3',
-                        backgroundColor: 'rgba(33,150,243,0.15)',
-                        borderWidth: 1.5,
-                        fill: true,
-                        tension: 0.3,
-                        pointRadius: 0,
-                        pointHoverRadius: 4,
-                        order: 2
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { maxTicksLimit: 24, font: { size: 11 }, color: '#94a3b8' }
-                    },
-                    y: {
-                        beginAtZero: true,
-                        title: {
-                            display: true,
-                            text: 'Power (kW)',
-                            font: { size: 12, weight: '600' },
-                            color: '#64748b'
-                        },
-                        grid: { color: 'rgba(0,0,0,0.04)' },
-                        ticks: { font: { size: 11 }, color: '#94a3b8' }
-                    }
-                },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: 'rgba(30,41,59,0.92)',
-                        titleFont: { size: 13 },
-                        bodyFont: { size: 12 },
-                        padding: 12,
-                        cornerRadius: 8,
-                        callbacks: {
-                            label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} kW`
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    // ============ Tiá»‡n Ã­ch ============
+    // ============ Tiện ích ============
     function setText(id, val) {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
