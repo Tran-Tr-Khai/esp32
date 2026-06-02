@@ -18,7 +18,7 @@ benchmarks/graphs
 service-account.json
 
 sql/
-y
+y/
 y/pm2.pid
 *.pid
 *.log

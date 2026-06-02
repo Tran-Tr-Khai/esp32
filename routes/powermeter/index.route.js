@@ -7,6 +7,7 @@ import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, ge
 import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy, getEVNDetailedHistory } from '../../models/evn.model.js';
 import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
+import { getMonthlySummary as getSolarMonthlySummary } from '../../models/solar.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 
 dotenv.config();
@@ -439,8 +440,27 @@ router.get('/api/report/all_locations_summary', async (req, res) => {
             });
         }
 
-        // Sort by specific order
-        const order = ['EVN', 'Workshop 1', 'Workshop 2', 'Workshop 3', 'Workshop 4', 'boiler', 'dirty water', 'Domitory'];
+        // Add Solar totals (from solar model)
+        try {
+            const solarYear = reqYear || now.getFullYear();
+            const solarMonth = reqMonth || (now.getMonth() + 1);
+            const solarSummary = await getSolarMonthlySummary(solarYear, solarMonth);
+            if (solarSummary) {
+                const totalSolarKwh = Number(solarSummary.total_meter_kwh || 0);
+                const ESCO_PRICE = 1657.5;
+                const totalSolarCost = Math.round(totalSolarKwh * ESCO_PRICE);
+                summary.push({
+                    location: 'Solar',
+                    monthly_kwh: totalSolarKwh,
+                    monthly_cost: totalSolarCost
+                });
+            }
+        } catch (e) {
+            console.warn('[Report] failed to fetch solar monthly summary', e && e.message ? e.message : e);
+        }
+
+        // Sort by specific order (place EVN and Solar first)
+        const order = ['EVN', 'Solar', 'Workshop 1', 'Workshop 2', 'Workshop 3', 'Workshop 4', 'Circulation', 'boiler', 'dirty water', 'Domitory'];
         summary.sort((a, b) => {
             let indexA = order.indexOf(a.location);
             let indexB = order.indexOf(b.location);

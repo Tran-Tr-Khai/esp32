@@ -149,25 +149,38 @@
 
             if (data.locations && data.locations.length > 0) {
                 const evnLoc = data.locations.find(l => l.location && l.location.toString().toLowerCase().includes('evn'));
+                const solarLoc = data.locations.find(l => l.location && l.location.toString().toLowerCase().includes('solar'));
                 
-                // Compute Other if EVN exists
+                // Compute Other as EVN+Solar minus known sub-locations (exclude EVN & Solar from sum)
                 let otherCost = 0;
                 let otherKwh = 0;
-                if (evnLoc) {
+                if (evnLoc || solarLoc) {
                     const sumKnown = data.locations.reduce((acc, item) => {
                         if (!item || !item.location) return acc;
-                        if (item.location.toString().toLowerCase().includes('evn')) return acc;
+                        const name = item.location.toString().toLowerCase();
+                        if (name.includes('evn')) return acc;
+                        if (name.includes('solar')) return acc;
                         acc.cost += Number(item.monthly_cost || 0);
                         acc.kwh += Number(item.monthly_kwh || 0);
                         return acc;
                     }, { cost: 0, kwh: 0 });
-                    otherCost = Math.max(0, Math.round(Number(evnLoc.monthly_cost || 0) - sumKnown.cost));
-                    otherKwh = Math.max(0, (Number(evnLoc.monthly_kwh || 0) - sumKnown.kwh));
+                    const evnCost = Number(evnLoc ? evnLoc.monthly_cost : 0);
+                    const evnKwh = Number(evnLoc ? evnLoc.monthly_kwh : 0);
+                    const solarCost = Number(solarLoc ? solarLoc.monthly_cost : 0);
+                    const solarKwh = Number(solarLoc ? solarLoc.monthly_kwh : 0);
+                    // Other is portion of EVN+Solar not attributed to known sub-locations. Solar is included in total but not shown as a slice.
+                    otherCost = Math.max(0, Math.round((evnCost + solarCost) - sumKnown.cost));
+                    otherKwh = Math.max(0, (evnKwh + solarKwh) - sumKnown.kwh);
                 }
 
                 // Build location list with Other for chart
                 const locsWithOther = [...data.locations];
-                if (otherCost > 0 || otherKwh > 0) {
+                // Ensure 'Other' entry exists so the card is always shown (value may be 0)
+                const existingOther = locsWithOther.find(l => l && l.location && l.location.toString().toLowerCase() === 'other');
+                if (existingOther) {
+                    existingOther.monthly_cost = otherCost;
+                    existingOther.monthly_kwh = otherKwh;
+                } else {
                     locsWithOther.push({ location: 'Other', monthly_cost: otherCost, monthly_kwh: otherKwh });
                 }
 
@@ -181,17 +194,19 @@
                     container.appendChild(card);
                 });
 
-                // Add Other card with its assigned color
-                if (otherCost > 0 || otherKwh > 0) {
-                    const otherColor = colorMap['Other'] || '#95a5a6';
-                    const otherCard = createOtherCardComputed(otherCost, otherKwh, otherColor);
-                    container.appendChild(otherCard);
-                }
+                // Add Other card with its assigned color (always show)
+                const otherColor = colorMap['Other'] || '#95a5a6';
+                const otherCard = createOtherCardComputed(otherCost, otherKwh, otherColor);
+                container.appendChild(otherCard);
 
-                // Render donut with EVN total and color map
+                // Render donut with EVN+Solar total and color map (donut slices exclude EVN and Solar)
                 try {
                     const evnTotal = evnLoc ? Number(evnLoc.monthly_cost || 0) : 0;
-                    renderCostDistributionChart(locsWithOther, evnTotal, colorMap);
+                    const solarTotal = solarLoc ? Number(solarLoc.monthly_cost || 0) : 0;
+                    const donutTotal = evnTotal + solarTotal;
+                    // For donut display, exclude EVN and Solar entries (donut shows sub-locations + Other)
+                    const donutLocations = locsWithOther.filter(l => l && l.location && !l.location.toString().toLowerCase().includes('evn') && !l.location.toString().toLowerCase().includes('solar'));
+                    renderCostDistributionChart(donutLocations, donutTotal, colorMap);
                 } catch (e) {
                     console.warn('Cost distribution chart failed:', e);
                 }
@@ -233,7 +248,7 @@
     }
 
     /**
-     * Create an "Other" card using computed cost and kwh with assigned color
+     * Create an "Other" card using computed kWh only (no cost shown)
      */
     function createOtherCardComputed(monthlyCost, monthlyKwh, color) {
         const card = document.createElement('div');
@@ -247,12 +262,8 @@
             </div>
             <div class="location-card-body">
                 <div class="metric-row">
-                    <span class="metric-label">Monthly Cost</span>
-                    <span class="metric-value" style="color: ${color};">${formatNumber(monthlyCost, 0)}<span class="metric-unit">VND</span></span>
-                </div>
-                <div class="metric-row">
                     <span class="metric-label">Consumption</span>
-                    <span class="metric-value" style="color: ${color};">${formatNumber(monthlyKwh, 2)}<span class="metric-unit">kWh</span></span>
+                    <span class="metric-value" style="color: ${color};">${formatDecimal(monthlyKwh, 2)}<span class="metric-unit">kWh</span></span>
                 </div>
             </div>
         `;
@@ -283,16 +294,51 @@
         }
     }
 
-    // Generate color map for all locations (excluding EVN)
-    function generateLocationColorMap(locations) {
-        const palette = ['#2E86AB', '#F39C12', '#8E44AD', '#27AE60', '#E74C3C', '#5D6D7E', '#16A085', '#D35400', '#7D3C98', '#3498DB'];
-        const subs = (locations || []).filter(l => l && l.location && !l.location.toString().toLowerCase().includes('evn'));
-        const sorted = subs.map(l => ({ label: l.location, cost: Number(l.monthly_cost || 0) })).sort((a, b) => b.cost - a.cost);
-        
-        const colorMap = {};
-        sorted.forEach((item, idx) => {
-            colorMap[item.label] = palette[idx % palette.length];
+    function formatDecimal(num, digits = 1) {
+        if (num === null || num === undefined || isNaN(num)) return '--';
+        return Number(num).toLocaleString('vi-VN', {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits
         });
+    }
+
+    // Generate color map with predefined colors per user request
+    function generateLocationColorMap(locations) {
+        const predef = {
+            'evn': '#2C3E50',      // EVN (dark gray)
+            'solar': '#7F8C8D',    // Solar (gray)
+            'workshop 2': '#1F77B4',
+            'workshop 3': '#AEC7E8',
+            'boiler': '#2CA02C',
+            'dirty water': '#98DF8A',
+            'workshop 1': '#9467BD',
+            'circulation': '#C5B0D5',
+            'domitory': '#FF9896',
+            'workshop 4': '#DBDB8D',
+            'other': '#FF7F0E'
+        };
+
+        const fallback = ['#2E86AB', '#F39C12', '#8E44AD', '#27AE60', '#E74C3C', '#5D6D7E', '#16A085', '#D35400', '#7D3C98', '#3498DB'];
+
+        const colorMap = {};
+        // Assign predefined colors when label matches known keys (case-insensitive)
+        (locations || []).forEach(l => {
+            if (!l || !l.location) return;
+            const name = l.location.toString();
+            const key = name.toLowerCase();
+            if (predef[key]) {
+                colorMap[name] = predef[key];
+            }
+        });
+
+        // Assign fallback colors to any remaining labels, sorted by cost desc
+        const remaining = (locations || []).filter(l => l && l.location && !colorMap[l.location])
+            .map(l => ({ label: l.location, cost: Number(l.monthly_cost || 0) }));
+        remaining.sort((a, b) => b.cost - a.cost);
+        remaining.forEach((item, idx) => {
+            colorMap[item.label] = fallback[idx % fallback.length];
+        });
+
         return colorMap;
     }
 

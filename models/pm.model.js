@@ -138,7 +138,7 @@ export async function getAllLocationsSummary(month = null, year = null) {
                 INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
                 WHERE pmh.timestamp >= @fromDate 
                   AND pmh.timestamp <= @toDate
-                  AND pc.pm_location IN ('Workshop 1', 'Workshop 2', 'Workshop 3', 'Workshop 4', 'boiler', 'dirty water', 'Domitory')
+                  AND pc.pm_location IN ('Workshop 1', 'Workshop 2', 'Workshop 3', 'Workshop 4', 'Circulation', 'boiler', 'dirty water', 'Domitory')
             ),
             EnergyDeltas AS (
                 SELECT 
