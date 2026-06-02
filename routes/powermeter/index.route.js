@@ -7,7 +7,7 @@ import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, ge
 import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy, getEVNDetailedHistory } from '../../models/evn.model.js';
 import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
-import { getMonthlySummary as getSolarMonthlySummary } from '../../models/solar.model.js';
+import { getLatest5MinPower, getMonthlySummary as getSolarMonthlySummary } from '../../models/solar.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 
 dotenv.config();
@@ -188,6 +188,52 @@ router.get('/api/pm_locations', async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
+router.get('/api/solar-latest-power', async (req, res) => {
+    try {
+        const row = await getLatest5MinPower();
+        if (!row) {
+            return res.json({ success: false, data: null });
+        }
+
+        const solar = wattsToKilowatts(row.solar_power_w);
+        const total = wattsToKilowatts(row.total_power_w);
+        const evn = roundPower(total - solar);
+
+        res.json({
+            success: true,
+            data: {
+                total,
+                solar,
+                evn,
+                time_label: row.time_label || formatTimeLabel(row.record_datetime)
+            }
+        });
+    } catch (err) {
+        console.error('API /powermeter/api/solar-latest-power error', err);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+});
+
+function formatTimeLabel(value) {
+    const match = String(value).match(/(\d{2}):(\d{2})/);
+    if (match) return `${match[1]}:${match[2]}`;
+
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+        return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    return String(value);
+}
+
+function wattsToKilowatts(value) {
+    return roundPower((Number(value) || 0) / 1000);
+}
+
+function roundPower(value) {
+    return Math.round(value * 10) / 10;
+}
 
 // API: list devices (pm_id), optional filter by location
 router.get('/api/pm_devices', async (req, res) => {

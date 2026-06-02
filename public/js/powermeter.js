@@ -223,6 +223,42 @@ function createSolarButton() {
     g.appendChild(rect);
     g.appendChild(text);
 
+    const fontSize = 5.5;
+    const rowSpacing = 7;
+    const startY = top + h / 2 + 8;
+    const powerLabels = [
+        { id: 'solar-power-total', label: 'Total:', color: '#64748b' },
+        { id: 'solar-power-solar', label: 'Solar:', color: '#f57c00' },
+        { id: 'solar-power-evn', label: 'EVN:', color: '#2563eb' }
+    ];
+
+    powerLabels.forEach((item, i) => {
+        const y = startY + (i * rowSpacing);
+
+        const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        labelText.setAttribute('x', String(left - w / 2 + 2));
+        labelText.setAttribute('y', String(y));
+        labelText.setAttribute('text-anchor', 'start');
+        labelText.setAttribute('font-size', String(fontSize));
+        labelText.setAttribute('fill', '#333');
+        labelText.setAttribute('class', 'solar-power-label');
+        labelText.textContent = item.label;
+
+        const valueText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        valueText.setAttribute('id', item.id);
+        valueText.setAttribute('x', String(left + w / 2 - 2));
+        valueText.setAttribute('y', String(y));
+        valueText.setAttribute('text-anchor', 'end');
+        valueText.setAttribute('font-size', String(fontSize));
+        valueText.setAttribute('fill', item.color);
+        valueText.setAttribute('font-weight', 'bold');
+        valueText.setAttribute('class', 'solar-power-value');
+        valueText.textContent = '---';
+
+        g.appendChild(labelText);
+        g.appendChild(valueText);
+    });
+
     g.addEventListener('click', (e) => {
         e.stopPropagation();
         window.location.href = '/solar';
@@ -479,6 +515,24 @@ class PowerMeterMonitor {
             }
         } catch (error) {
             console.error('Lỗi API:', error);
+        }
+
+        await this.fetchSolarLatestPower();
+    }
+
+    async fetchSolarLatestPower() {
+        try {
+            const response = await fetch('/powermeter/api/solar-latest-power');
+            if (!response.ok) return;
+
+            const json = await response.json();
+            if (!json.success || !json.data) return;
+
+            this.updateText('solar-power-total', json.data.total, ' kW', 1, true);
+            this.updateText('solar-power-solar', json.data.solar, ' kW', 1, true);
+            this.updateText('solar-power-evn', json.data.evn, ' kW', 1, true);
+        } catch (error) {
+            console.error('Lỗi API solar latest:', error);
         }
     }
 
