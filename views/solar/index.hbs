@@ -162,6 +162,33 @@
         </div>
     </section>
 
+    <!-- ========== 5-Minute Power Line Chart ========== -->
+    <section class="solar-zone solar-zone-power">
+        <div class="solar-bar-card">
+            <div class="solar-bar-header">
+                <h3><i class="fas fa-chart-line"></i> 5-Minute Power</h3>
+            </div>
+            <div class="solar-chart-container solar-power-chart-container">
+                <canvas id="solar-power-5min-chart"></canvas>
+            </div>
+        </div>
+
+        <div class="solar-chart-legend" style="margin-top:12px;">
+            <span class="solar-legend-item">
+                <span class="solar-legend-color" style="background:rgba(148,163,184,0.35);"></span>
+                total
+            </span>
+            <span class="solar-legend-item">
+                <span class="solar-legend-color" style="background:rgba(255,193,7,0.45);"></span>
+                solar
+            </span>
+            <span class="solar-legend-item">
+                <span class="solar-legend-color" style="background:rgba(96,165,250,0.35);"></span>
+                evn
+            </span>
+        </div>
+    </section>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>

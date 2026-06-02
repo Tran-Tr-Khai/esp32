@@ -4,6 +4,20 @@
     const ESCO_PRICE_VND_PER_KWH = 1657.5;   
     const SAVING_PER_KWH = ESCO_PRICE_VND_PER_KWH / 3;   
     const SURPLUS_WASTE_RATE = 0.25;
+    const POWER_CHART_COLORS = {
+        total: {
+            border: '#94a3b8',
+            background: 'rgba(148,163,184,0.18)'
+        },
+        solar: {
+            border: '#FFA726',
+            background: 'rgba(255,193,7,0.22)'
+        },
+        evn: {
+            border: '#60a5fa',
+            background: 'rgba(96,165,250,0.18)'
+        }
+    };
 
     // ============ State ============
     let chartInstances = {};
@@ -39,7 +53,8 @@
         const date = $date.value;
         try {
             await Promise.all([
-                loadKPI(date)
+                loadKPI(date),
+                loadPower5MinChart(date)
             ]);
         } catch (e) {
             console.error('loadAll error:', e);
@@ -320,6 +335,112 @@
                 }
             }
         });
+    }
+
+    // ============ 5-Minute Power Line Chart ============
+    async function loadPower5MinChart(date) {
+        try {
+            const resp = await fetch(`/solar/api/chart-5min?date=${date}`);
+            const json = await resp.json();
+            if (!json.success) {
+                renderPower5MinChart({ labels: [], total: [], solar: [], evn: [] });
+                return;
+            }
+
+            renderPower5MinChart(json);
+        } catch (e) {
+            console.error('loadPower5MinChart error:', e);
+            renderPower5MinChart({ labels: [], total: [], solar: [], evn: [] });
+        }
+    }
+
+    function renderPower5MinChart({ labels = [], total = [], solar = [], evn = [] }) {
+        const canvas = document.getElementById('solar-power-5min-chart');
+        if (!canvas) return;
+
+        if (chartInstances.power5Min) {
+            chartInstances.power5Min.destroy();
+        }
+
+        chartInstances.power5Min = new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [
+                    createPowerDataset('total', total, POWER_CHART_COLORS.total, 2),
+                    createPowerDataset('solar', solar, POWER_CHART_COLORS.solar, 2),
+                    createPowerDataset('evn', evn, POWER_CHART_COLORS.evn, 2)
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                elements: {
+                    point: { radius: 0, hoverRadius: 4 }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: { size: 11 },
+                            maxTicksLimit: 16
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Power (kW)',
+                            font: { size: 12, weight: '600' },
+                            color: '#64748b'
+                        },
+                        grid: {
+                            color: ctx => ctx.tick.value === 0 ? 'rgba(15,23,42,0.28)' : 'rgba(0,0,0,0.05)',
+                            lineWidth: ctx => ctx.tick.value === 0 ? 1.4 : 1
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: { size: 11 },
+                            callback: value => formatDecimal(value, 0)
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            color: '#334155',
+                            font: { size: 12 },
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30,41,59,0.92)',
+                        titleFont: { size: 13 },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: ctx => ` ${ctx.dataset.label}: ${formatDecimal(ctx.parsed.y, 1)} kW`
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function createPowerDataset(label, data, colors, borderWidth) {
+        return {
+            label,
+            data,
+            borderColor: colors.border,
+            backgroundColor: colors.background,
+            borderWidth,
+            tension: 0.25,
+            fill: true
+        };
     }
 
     // ============ Tiện ích ============

@@ -83,8 +83,9 @@ export async function get5MinData(date) {
             .query(`
                 SELECT 
                     record_datetime,
-                    total_solar_power,
-                    total_grid_power
+                    CONVERT(char(5), record_datetime, 108) AS time_label,
+                    total_solar_power AS solar_power_w,
+                    total_grid_power AS total_power_w
                 FROM solar.fac_power_5min
                 WHERE CAST(record_datetime AS DATE) = @date
                 ORDER BY record_datetime ASC
@@ -93,6 +94,29 @@ export async function get5MinData(date) {
     } catch (err) {
         console.error('get5MinData error', err);
         return [];
+    }
+}
+
+/**
+ * Lấy bản ghi công suất 5 phút mới nhất
+ */
+export async function getLatest5MinPower() {
+    try {
+        const pool = await getConnection2();
+        const result = await pool.request()
+            .query(`
+                SELECT TOP 1
+                    record_datetime,
+                    CONVERT(char(5), record_datetime, 108) AS time_label,
+                    total_solar_power AS solar_power_w,
+                    total_grid_power AS total_power_w
+                FROM solar.fac_power_5min
+                ORDER BY record_datetime DESC
+            `);
+        return result.recordset[0] || null;
+    } catch (err) {
+        console.error('getLatest5MinPower error', err);
+        return null;
     }
 }
 

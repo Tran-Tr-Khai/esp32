@@ -92,13 +92,38 @@ router.get('/api/daily-range', authenticate, async (req, res) => {
 router.get('/api/chart-5min', authenticate, async (req, res) => {
     try {
         const date = req.query.date || new Date().toISOString().slice(0, 10);
-        const data = await get5MinData(date);
-        res.json({ success: true, data });
+        const rows = await get5MinData(date);
+        const labels = rows.map(row => row.time_label || formatTimeLabel(row.record_datetime));
+        const solar = rows.map(row => wattsToKilowatts(row.solar_power_w));
+        const total = rows.map(row => wattsToKilowatts(row.total_power_w));
+        const evn = total.map((value, index) => roundPower(value - solar[index]));
+
+        res.json({ success: true, labels, total, solar, evn });
     } catch (err) {
         console.error('API /solar/api/chart-5min error', err);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 });
+
+function formatTimeLabel(value) {
+    const match = String(value).match(/(\d{2}):(\d{2})/);
+    if (match) return `${match[1]}:${match[2]}`;
+
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+        return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    return String(value);
+}
+
+function wattsToKilowatts(value) {
+    return roundPower((Number(value) || 0) / 1000);
+}
+
+function roundPower(value) {
+    return Math.round(value * 10) / 10;
+}
 
 /**
  * GET /solar/api/monthly?year=YYYY&month=MM
