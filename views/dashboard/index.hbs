@@ -434,7 +434,7 @@
 
     function loadWeather() {
         $.ajax({
-            url: `/weather`,
+            url: `/api/env/weather`,
             method: "GET",
             dataType: "json",
             success: function (data) {
@@ -468,7 +468,7 @@
     let sensorChart;
     function getDataChart(factory, time) {
         $.ajax({
-            url: `/api/chart-data`,
+            url: `/api/env/chart-data`,
             method: 'GET',
             data: { factory, time },
             dataType: "json",
@@ -535,7 +535,7 @@
 
     function refreshFactoryStatus() {
         $.ajax({
-            url: '/api/factory-status',
+            url: '/api/env/factory-status',
             method: 'GET',
             dataType: 'json',
             success: function (response) {
