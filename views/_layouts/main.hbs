@@ -24,6 +24,9 @@
 	<link href="/css/machine.css" rel="stylesheet">
 	<link href="/css/machine_dashboard.css" rel="stylesheet">
 	<link href="/css/docs.css" rel="stylesheet">
+	{{#if isPopupPage}}
+	<link href="/css/popup_pre.css" rel="stylesheet">
+	{{/if}}
 	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
 
@@ -40,7 +43,7 @@
 	<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 </head>
 
-<body>
+<body class="{{#if isPopupPage}}popup-pre-page{{/if}}">
 	<div class="wrapper">
 		<nav id="sidebar" class="sidebar js-sidebar">
 			<div class="sidebar-content js-simplebar">
@@ -147,15 +150,6 @@
 							</li>
 						{{/ifRole}}
 
-						{{#ifRole "ADMIN, SYSADMIN"}}
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/solar">
-									<i class="align-middle" data-feather="sun"></i> 
-									<span class="align-middle">Solar Report</span>
-								</a>
-							</li>
-						{{/ifRole}}
-				
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/powermeter">
@@ -316,15 +310,20 @@
 
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
-								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="report-submenu" aria-expanded="false">
+								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="popup-submenu" aria-expanded="false">
 									<i class="align-middle" data-feather="bar-chart-2"></i>
-									<span class="align-middle">Report</span>
+									<span class="align-middle">Pop Up</span>
 									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
 								</a>
-								<ul id="report-submenu" class="sidebar-submenu">
+								<ul id="popup-submenu" class="sidebar-submenu">
 									<li class="sidebar-item">
-										<a class="sidebar-link" href="/report/factory-environment">
+										<a class="sidebar-link" href="/popup/env">
 											<span class="align-middle">Factory Environment</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/popup/sol">
+											<span class="align-middle">Solar</span>
 										</a>
 									</li>
 								</ul>
@@ -337,6 +336,24 @@
 		</nav>
 
 		<div class="main">
+			{{#if isPopupPage}}
+			<div class="popup-pre-controls" id="popup-pre-controls">
+				<a class="sidebar-toggle js-sidebar-toggle popup-pre-control"
+					href="javascript:void(0)"
+					title="Open navigation"
+					aria-label="Open navigation">
+					<i class="hamburger align-self-center"></i>
+				</a>
+				<button type="button"
+					class="popup-pre-control"
+					id="popup-pre-auto-rotate"
+					title="Start fullscreen Pop Up rotation"
+					aria-label="Start fullscreen Pop Up rotation">
+					<i class="bi bi-play-fill"></i>
+				</button>
+				<span class="popup-pre-rotation-progress" id="popup-pre-rotation-progress" aria-hidden="true"></span>
+			</div>
+			{{else}}
 			<nav class="navbar navbar-expand navbar-light navbar-bg">
 				<a class="sidebar-toggle js-sidebar-toggle">
 					<i class="hamburger align-self-center"></i>
@@ -508,17 +525,29 @@
 					</ul>
 				</div>
 			</nav>
+			{{/if}}
 
 			{{{body}}}
 
+			{{#unless isPopupPage}}
 			<footer class="footer">
 				<p class="footer-branding">&copy; 2026 <span class="footer-brand-highlight">PNS Chun</span> &mdash; Industrial IoT Monitoring System</p>
 				<p class="footer-meta">v1.0 &bull; <span class="status-dot-online">●</span> System Online</p>
 			</footer>
+			{{/unless}}
 		</div>
 	</div>
 
 	<script src="/js/app.js"></script>
+	{{#if isPopupPage}}
+	<script>
+		window.popupPreConfig = {
+			pages: {{{json popupPages}}},
+			rotationMs: {{popupRotationMs}}
+		};
+	</script>
+	<script src="/js/popup_pre.js"></script>
+	{{/if}}
 	<!-- Ensure Chart.js v4 is loaded after the app bundle (override older Chart.js if present) -->
 	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>

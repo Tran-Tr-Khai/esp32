@@ -121,7 +121,7 @@ export async function getLatest5MinPower() {
 }
 
 /**
- * Lấy daily metrics theo tháng (cho bar chart mode=monthly)
+ * Lấy daily metrics theo tháng (cho bar chart mode=daily)
  */
 export async function getDailyMetricsForMonth(year, month) {
     try {
@@ -146,7 +146,7 @@ export async function getDailyMetricsForMonth(year, month) {
 }
 
 /**
- * Lấy monthly aggregated metrics theo năm (cho bar chart mode=yearly)
+ * Lấy monthly aggregated metrics theo năm (cho bar chart mode=monthly)
  */
 export async function getMonthlyMetricsForYear(year) {
     try {

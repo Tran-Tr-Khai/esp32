@@ -4,9 +4,9 @@ import moment from 'moment-timezone';
 import { authenticate, authorize } from '../../middlewares/middleware.js';
 import { getLastDataEachFactory } from '../../models/sensor_data.model.js';
 import {
-    environmentReportCameras,
-    environmentReportFactories
-} from '../../config/environment_report.js';
+    popupEnvCameras,
+    popupEnvFactories
+} from '../../config/popup_env.js';
 
 const router = express.Router();
 
@@ -47,7 +47,7 @@ function mapFactoryLastData(results) {
 }
 
 router.use((req, res, next) => {
-    if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+    if (req.method === 'GET') {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
@@ -55,26 +55,31 @@ router.use((req, res, next) => {
     next();
 });
 
-const reportAccess = [authenticate, authorize(['ADMIN', 'SYSADMIN'])];
+router.use(authenticate, authorize(['ADMIN', 'SYSADMIN']));
 
-router.get('/', reportAccess, (req, res) => {
-    res.redirect('/report/factory-environment');
+router.get('/', (req, res) => {
+    res.redirect('/popup/env');
 });
 
-router.get('/factory-environment', reportAccess, async (req, res) => {
+router.get('/env', async (req, res) => {
     try {
         const factoryLastData = mapFactoryLastData(await getLastDataEachFactory());
 
-        res.locals.pageTitle = 'Environment Report';
-        res.render('report/index', {
+        res.locals.pageTitle = 'Factory Environment';
+        res.render('popup/popup_env', {
             factoryLastData,
-            reportFactories: environmentReportFactories,
-            reportCameras: environmentReportCameras
+            popupEnvFactories,
+            popupEnvCameras
         });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
+});
+
+router.get('/sol', (req, res) => {
+    res.locals.pageTitle = 'Solar';
+    res.render('popup/popup_sol');
 });
 
 export default router;

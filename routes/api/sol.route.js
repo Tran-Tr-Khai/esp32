@@ -1,40 +1,16 @@
 import express from 'express';
-import { authenticate } from '../../middlewares/middleware.js';
+import { authenticate, authorize } from '../../middlewares/middleware.js';
 import { getDailyMetrics, getDailyMetricsRange, get5MinData, getMonthlySummary, getDailyMetricsForMonth, getMonthlyMetricsForYear, getYearlySummary } from '../../models/solar.model.js';
 
 const router = express.Router();
 
-// Disable caching for GET HTML views
-router.use((req, res, next) => {
-    if (req.method === 'GET') {
-        const isApiRequest = req.path.startsWith('/api/');
-        if (!isApiRequest) {
-            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-            res.setHeader('Pragma', 'no-cache');
-            res.setHeader('Expires', '0');
-        }
-    }
-    next();
-});
-
-// ============== PAGE RENDER ==============
-
-router.get('/', authenticate, (req, res) => {
-    try {
-        res.render('solar/index.hbs');
-    } catch (e) {
-        console.error('Render solar view error', e);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// ============== API ENDPOINTS ==============
+router.use(authenticate, authorize(['ADMIN', 'SYSADMIN']));
 
 /**
- * GET /solar/api/daily?date=YYYY-MM-DD
+ * GET /api/sol/daily?date=YYYY-MM-DD
  * Lấy daily metrics cho dashboard KPI
  */
-router.get('/api/daily', authenticate, async (req, res) => {
+router.get('/daily', async (req, res) => {
     try {
         const date = req.query.date || new Date().toISOString().slice(0, 10);
         const data = await getDailyMetrics(date);
@@ -61,16 +37,16 @@ router.get('/api/daily', authenticate, async (req, res) => {
             }
         });
     } catch (err) {
-        console.error('API /solar/api/daily error', err);
+        console.error('API /api/sol/daily error', err);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 });
 
 /**
- * GET /solar/api/daily-range?from=YYYY-MM-DD&to=YYYY-MM-DD
+ * GET /api/sol/daily-range?from=YYYY-MM-DD&to=YYYY-MM-DD
  * Lấy daily metrics theo khoảng thời gian
  */
-router.get('/api/daily-range', authenticate, async (req, res) => {
+router.get('/daily-range', async (req, res) => {
     try {
         const from = req.query.from;
         const to = req.query.to;
@@ -80,16 +56,16 @@ router.get('/api/daily-range', authenticate, async (req, res) => {
         const data = await getDailyMetricsRange(from, to);
         res.json({ success: true, data });
     } catch (err) {
-        console.error('API /solar/api/daily-range error', err);
+        console.error('API /api/sol/daily-range error', err);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 });
 
 /**
- * GET /solar/api/chart-5min?date=YYYY-MM-DD
+ * GET /api/sol/chart-5min?date=YYYY-MM-DD
  * Lấy dữ liệu 5 phút cho Area Chart
  */
-router.get('/api/chart-5min', authenticate, async (req, res) => {
+router.get('/chart-5min', async (req, res) => {
     try {
         const date = req.query.date || new Date().toISOString().slice(0, 10);
         const rows = await get5MinData(date);
@@ -100,7 +76,7 @@ router.get('/api/chart-5min', authenticate, async (req, res) => {
 
         res.json({ success: true, labels, total, solar, evn });
     } catch (err) {
-        console.error('API /solar/api/chart-5min error', err);
+        console.error('API /api/sol/chart-5min error', err);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 });
@@ -126,10 +102,10 @@ function roundPower(value) {
 }
 
 /**
- * GET /solar/api/monthly?year=YYYY&month=MM
+ * GET /api/sol/monthly?year=YYYY&month=MM
  * Lấy tổng hợp tháng
  */
-router.get('/api/monthly', authenticate, async (req, res) => {
+router.get('/monthly', async (req, res) => {
     try {
         const now = new Date();
         const year = parseInt(req.query.year) || now.getFullYear();
@@ -137,24 +113,23 @@ router.get('/api/monthly', authenticate, async (req, res) => {
         const data = await getMonthlySummary(year, month);
         res.json({ success: true, data });
     } catch (err) {
-        console.error('API /solar/api/monthly error', err);
+        console.error('API /api/sol/monthly error', err);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 });
 
 /**
- * GET /solar/api/bar-chart?mode=monthly&year=YYYY&month=MM
- * GET /solar/api/bar-chart?mode=yearly&year=YYYY
+ * GET /api/sol/bar-chart?mode=daily&year=YYYY&month=MM
+ * GET /api/sol/bar-chart?mode=monthly&year=YYYY
  * Lấy dữ liệu cho stacked bar chart (solar used + surplus solar)
  */
-router.get('/api/bar-chart', authenticate, async (req, res) => {
+router.get('/bar-chart', async (req, res) => {
     try {
         const now = new Date();
-        const mode = req.query.mode || 'monthly';
+        const mode = req.query.mode || 'daily';
         const year = parseInt(req.query.year) || now.getFullYear();
-        const ESCO_PRICE = 1657.5;
 
-        if (mode === 'yearly') {
+        if (mode === 'monthly') {
             const rows = await getMonthlyMetricsForYear(year);
             const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
             const labels = rows.map(r => MONTH_NAMES[(r.month || 1) - 1]);
@@ -164,7 +139,7 @@ router.get('/api/bar-chart', authenticate, async (req, res) => {
             return res.json({ success: true, mode, labels, solarUsed, surplus, solarTotal });
         }
 
-        // mode === 'monthly'
+        // mode === 'daily'
         const month = parseInt(req.query.month) || (now.getMonth() + 1);
         const rows = await getDailyMetricsForMonth(year, month);
         const labels    = rows.map(r => new Date(r.record_date).getDate().toString());
@@ -173,16 +148,16 @@ router.get('/api/bar-chart', authenticate, async (req, res) => {
         const solarTotal = rows.map((_, i) => Math.round((solarUsed[i] + surplus[i]) * 100) / 100);
         return res.json({ success: true, mode, labels, solarUsed, surplus, solarTotal });
     } catch (err) {
-        console.error('API /solar/api/bar-chart error', err);
+        console.error('API /api/sol/bar-chart error', err);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 });
 
 /**
- * GET /solar/api/yearly?year=YYYY
+ * GET /api/sol/yearly?year=YYYY
  * Lấy tổng hợp KPI cho cả năm
  */
-router.get('/api/yearly', authenticate, async (req, res) => {
+router.get('/yearly', async (req, res) => {
     try {
         const now = new Date();
         const year = parseInt(req.query.year) || now.getFullYear();
@@ -207,7 +182,7 @@ router.get('/api/yearly', authenticate, async (req, res) => {
             }
         });
     } catch (err) {
-        console.error('API /solar/api/yearly error', err);
+        console.error('API /api/sol/yearly error', err);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 });

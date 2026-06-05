@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/css/solar.css">
+<link rel="stylesheet" href="/css/popup_sol.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 <div class="solar-dashboard">
@@ -107,7 +107,7 @@
 
             <!-- Toolbar Overlay (top-right) -->
             <div class="solar-bar-toolbar-overlay">
-                <div class="solar-bar-filter-group" id="bar-filter-monthly-wrap">
+                <div class="solar-bar-filter-group" id="bar-filter-daily-wrap">
                     <label>Month</label>
                     <select id="bar-month" class="form-control" style="width:120px;">
                         <option value="1">January</option>
@@ -128,16 +128,16 @@
                     <label>Year</label>
                     <select id="bar-year" class="form-control" style="width:90px;"></select>
                 </div>
-                <div class="solar-bar-filter-group" id="bar-filter-yearly-wrap" style="display:none;">
+                <div class="solar-bar-filter-group" id="bar-filter-monthly-wrap" style="display:none;">
                     <label>Year</label>
-                    <select id="bar-year-yearly" class="form-control" style="width:90px;"></select>
+                    <select id="bar-year-monthly" class="form-control" style="width:90px;"></select>
                 </div>
                 <div class="solar-bar-btn-group">
-                    <button id="bar-btn-monthly" class="btn solar-bar-btn active">
-                        <i class="fas fa-calendar-day"></i> Monthly
+                    <button id="bar-btn-daily" class="btn solar-bar-btn active">
+                        <i class="fas fa-calendar-day"></i> Daily
                     </button>
-                    <button id="bar-btn-yearly" class="btn solar-bar-btn">
-                        <i class="fas fa-calendar-alt"></i> Yearly
+                    <button id="bar-btn-monthly" class="btn solar-bar-btn">
+                        <i class="fas fa-calendar-alt"></i> Monthly
                     </button>
                 </div>
             </div>
@@ -192,4 +192,4 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="/js/solar.js"></script>
+<script src="/js/popup_sol.js"></script>

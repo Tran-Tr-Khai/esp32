@@ -1,9 +1,84 @@
 (function () {
-    const reportData = window.environmentReportData || {};
-    const factories = Array.isArray(reportData.factories) ? reportData.factories : [];
-    const cameras = Array.isArray(reportData.cameras) ? reportData.cameras : [];
+    const popupData = window.popupEnvData || {};
+    const factories = Array.isArray(popupData.factories) ? popupData.factories : [];
+    const cameras = Array.isArray(popupData.cameras) ? popupData.cameras : [];
     const charts = new Map();
     const players = new Map();
+    let chartDisplayResizeTimer = null;
+
+    function getChartDisplaySettings() {
+        const isPresentation = document.body.classList.contains('popup-pre-page');
+
+        if (isPresentation && window.innerWidth >= 1400 && window.innerHeight >= 900) {
+            return {
+                mode: 'large-presentation',
+                borderWidth: 3,
+                pointHoverRadius: 6,
+                legendBoxSize: 12,
+                legendFontSize: 13,
+                legendPadding: 14,
+                tickFontSize: 12,
+                tickPadding: 7
+            };
+        }
+
+        if (isPresentation) {
+            return {
+                mode: 'presentation',
+                borderWidth: 2.5,
+                pointHoverRadius: 5,
+                legendBoxSize: 10,
+                legendFontSize: 11,
+                legendPadding: 10,
+                tickFontSize: 11,
+                tickPadding: 5
+            };
+        }
+
+        return {
+            mode: 'standard',
+            borderWidth: 2,
+            pointHoverRadius: 4,
+            legendBoxSize: 8,
+            legendFontSize: 10,
+            legendPadding: 8,
+            tickFontSize: 10,
+            tickPadding: 4
+        };
+    }
+
+    function applyChartDisplaySettings(chart, settings) {
+        if (!chart || chart.$popupEnvDisplayMode === settings.mode) {
+            return;
+        }
+
+        chart.data.datasets.forEach((dataset) => {
+            dataset.borderWidth = settings.borderWidth;
+            dataset.pointHoverRadius = settings.pointHoverRadius;
+        });
+
+        const legendLabels = chart.options.plugins.legend.labels;
+        legendLabels.boxWidth = settings.legendBoxSize;
+        legendLabels.boxHeight = settings.legendBoxSize;
+        legendLabels.font.size = settings.legendFontSize;
+        legendLabels.padding = settings.legendPadding;
+
+        chart.options.scales.x.ticks.font.size = settings.tickFontSize;
+        chart.options.scales.x.ticks.padding = settings.tickPadding;
+        chart.options.scales.y.ticks.font.size = settings.tickFontSize;
+        chart.options.scales.y.ticks.padding = settings.tickPadding;
+
+        chart.$popupEnvDisplayMode = settings.mode;
+        chart.update('none');
+    }
+
+    function refreshChartDisplaySettings() {
+        window.clearTimeout(chartDisplayResizeTimer);
+        chartDisplayResizeTimer = window.setTimeout(() => {
+            const settings = getChartDisplaySettings();
+            charts.forEach((chart) => applyChartDisplaySettings(chart, settings));
+        }, 120);
+    }
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -19,11 +94,11 @@
     }
 
     function getSelectedDate() {
-        return $('#environment-report-date').val() || new Date().toLocaleDateString('en-GB');
+        return $('#popup-env-date').val() || new Date().toLocaleDateString('en-GB');
     }
 
     function updateClock() {
-        const clock = document.getElementById('environment-report-clock');
+        const clock = document.getElementById('popup-env-clock');
         if (!clock) {
             return;
         }
@@ -77,7 +152,7 @@
     }
 
     function renderFactoryStatus(factoryLastData) {
-        const grid = document.getElementById('environment-report-factory-grid');
+        const grid = document.getElementById('popup-env-factory-grid');
         if (!grid) {
             return;
         }
@@ -89,7 +164,7 @@
 
     function refreshFactoryStatus() {
         return $.ajax({
-            url: '/api/factory-status',
+            url: '/api/env/factory-status',
             method: 'GET',
             dataType: 'json',
             success(response) {
@@ -100,7 +175,7 @@
 
     function loadWeather() {
         $.ajax({
-            url: '/weather',
+            url: '/api/env/weather',
             method: 'GET',
             dataType: 'json',
             success(data) {
@@ -138,6 +213,7 @@
             return null;
         }
 
+        const displaySettings = getChartDisplaySettings();
         const oldChart = charts.get(chartId);
         if (oldChart) {
             oldChart.destroy();
@@ -146,9 +222,9 @@
         const commonDatasetOptions = {
             fill: true,
             tension: 0.35,
-            borderWidth: 2,
+            borderWidth: displaySettings.borderWidth,
             pointRadius: 0,
-            pointHoverRadius: 4
+            pointHoverRadius: displaySettings.pointHoverRadius
         };
 
         const labels = (response.labels || []).map((hour) => {
@@ -200,11 +276,11 @@
                         display: true,
                         position: 'top',
                         labels: {
-                            boxWidth: 8,
-                            boxHeight: 8,
+                            boxWidth: displaySettings.legendBoxSize,
+                            boxHeight: displaySettings.legendBoxSize,
                             color: '#6b7280',
-                            font: { size: 10, weight: '600' },
-                            padding: 8
+                            font: { size: displaySettings.legendFontSize, weight: '600' },
+                            padding: displaySettings.legendPadding
                         }
                     },
                     tooltip: {
@@ -218,24 +294,34 @@
                 scales: {
                     x: {
                         grid: { display: false },
-                        ticks: { color: '#9ca3af', font: { size: 10 }, maxRotation: 0 }
+                        ticks: {
+                            color: '#6b7280',
+                            font: { size: displaySettings.tickFontSize, weight: '600' },
+                            maxRotation: 0,
+                            padding: displaySettings.tickPadding
+                        }
                     },
                     y: {
                         beginAtZero: true,
                         grid: { color: 'rgba(148, 163, 184, 0.18)' },
-                        ticks: { color: '#9ca3af', font: { size: 10 }, padding: 4 }
+                        ticks: {
+                            color: '#6b7280',
+                            font: { size: displaySettings.tickFontSize, weight: '600' },
+                            padding: displaySettings.tickPadding
+                        }
                     }
                 }
             }
         });
 
+        chart.$popupEnvDisplayMode = displaySettings.mode;
         charts.set(chartId, chart);
         return chart;
     }
 
     function loadFactoryChart(factory, date) {
         return $.ajax({
-            url: '/api/chart-data',
+            url: '/api/env/chart-data',
             method: 'GET',
             data: { factory: factory.factory, time: date },
             dataType: 'json',
@@ -250,7 +336,7 @@
         factories.forEach((factory) => loadFactoryChart(factory, date));
     }
 
-    function refreshReportData() {
+    function refreshPopupData() {
         refreshFactoryStatus();
         loadAllCharts();
     }
@@ -319,32 +405,32 @@
             players.set(camera.canvasId, player);
             setCameraState(camera.canvasId, '', true);
         } catch (error) {
-            console.error('Failed to load report camera', camera, error);
+            console.error('Failed to load popup camera', camera, error);
             setCameraState(camera.canvasId, 'Camera stream unavailable');
         }
     }
 
-    async function loadReportCameras() {
+    async function loadPopupCameras() {
         for (const camera of cameras) {
             await loadCamera(camera);
         }
     }
 
-    function destroyReportCameras() {
+    function destroyPopupCameras() {
         players.forEach((player) => {
             try {
                 player.destroy?.();
             } catch (error) {
-                console.warn('Failed to destroy report camera player', error);
+                console.warn('Failed to destroy popup camera player', error);
             }
         });
         players.clear();
     }
 
     $(document).ready(function () {
-        renderFactoryStatus(reportData.factoryLastData || []);
+        renderFactoryStatus(popupData.factoryLastData || []);
 
-        $('#environment-report-date')
+        $('#popup-env-date')
             .datepicker({
                 format: 'dd/mm/yyyy',
                 autoclose: true,
@@ -352,16 +438,17 @@
             })
             .datepicker('setDate', new Date());
 
-        $('#environment-report-refresh').on('click', refreshReportData);
+        $('#popup-env-refresh').on('click', refreshPopupData);
 
         updateClock();
         setInterval(updateClock, 1000);
-        setInterval(refreshReportData, 300000);
+        setInterval(refreshPopupData, 300000);
 
         loadWeather();
         loadAllCharts();
-        loadReportCameras();
+        loadPopupCameras();
     });
 
-    window.addEventListener('beforeunload', destroyReportCameras);
+    window.addEventListener('beforeunload', destroyPopupCameras);
+    window.addEventListener('resize', refreshChartDisplaySettings);
 })();

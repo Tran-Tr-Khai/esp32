@@ -7,7 +7,9 @@ import rtspRelay from 'rtsp-relay';
 import expressWs from 'express-ws';
 
 import dashboardRoute from './routes/dashboard/index.route.js';
-import reportRoute from './routes/report/index.route.js';
+import popupRoute from './routes/popup/popup.route.js';
+import envApiRoute from './routes/api/env.route.js';
+import solApiRoute from './routes/api/sol.route.js';
 import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
@@ -17,11 +19,11 @@ import waterRoute from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import cmsRoute from './routes/cms/index.route.js';
 import managementRoute from './routes/management/index.route.js';
-import solarRoute from './routes/solar/index.route.js';
 import docsRoute from './routes/docs/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 import { getTeams } from './models/docs.model.js';
+import { getPopupRotationMs, popupPages } from './config/popup_pre.js';
 
 dotenv.config();
 const PORT = process.env.PORT || 10000;
@@ -54,6 +56,9 @@ app.use(async (req, res, next) => {
         try { res.locals.docTeams = await getTeams(); } catch (_) { res.locals.docTeams = []; }
     }
     res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
+    res.locals.isPopupPage = req.path === '/popup' || req.path.startsWith('/popup/');
+    res.locals.popupPages = popupPages;
+    res.locals.popupRotationMs = getPopupRotationMs(process.env.POPUP_ROTATION_SECONDS);
     next();
 });
 
@@ -61,7 +66,9 @@ app.set('views', './views');
 
 // Routes
 app.use('/', dashboardRoute);
-app.use('/report', reportRoute);
+app.use('/api/env', envApiRoute);
+app.use('/api/sol', solApiRoute);
+app.use('/popup', popupRoute);
 app.use('/sensors', sensorsRoute);
 
 // Truyền proxy vào route camera như cũ
@@ -74,7 +81,6 @@ app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/cms', cmsRoute);
 app.use('/management', managementRoute);
-app.use('/solar', solarRoute);
 app.use('/docs', docsRoute);
 app.get('/mes', (req, res) => {
     res.render('mes');

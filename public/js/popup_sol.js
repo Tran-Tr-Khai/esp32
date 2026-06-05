@@ -4,6 +4,7 @@
     const ESCO_PRICE_VND_PER_KWH = 1657.5;   
     const SAVING_PER_KWH = ESCO_PRICE_VND_PER_KWH / 3;   
     const SURPLUS_WASTE_RATE = 0.25;
+    const SOLAR_API_BASE = '/api/sol';
     const POWER_CHART_COLORS = {
         total: {
             border: '#94a3b8',
@@ -23,7 +24,7 @@
     let chartInstances = {};
     let kpiMode = 'day'; // 'day' | 'month' | 'year'
     let barState = {
-        mode: 'monthly',
+        mode: 'daily',
         month: new Date().getMonth() + 1,
         year:  new Date().getFullYear()
     };
@@ -101,7 +102,7 @@
     // ============ KPI Cards ============
     async function loadDailyKPI(date) {
         try {
-            const resp = await fetch(`/solar/api/daily?date=${date}`);
+            const resp = await fetch(`${SOLAR_API_BASE}/daily?date=${date}`);
             const json = await resp.json();
             if (!json.success || !json.data) { setKPIEmpty(); return; }
             renderKPICards(json.data);
@@ -113,7 +114,7 @@
 
     async function loadMonthlyKPI(year, month) {
         try {
-            const resp = await fetch(`/solar/api/monthly?year=${year}&month=${month}`);
+            const resp = await fetch(`${SOLAR_API_BASE}/monthly?year=${year}&month=${month}`);
             const json = await resp.json();
             if (!json.success || !json.data) { setKPIEmpty(); return; }
             const d = json.data;
@@ -135,7 +136,7 @@
 
     async function loadYearlyKPI(year) {
         try {
-            const resp = await fetch(`/solar/api/yearly?year=${year}`);
+            const resp = await fetch(`${SOLAR_API_BASE}/yearly?year=${year}`);
             const json = await resp.json();
             if (!json.success || !json.data) { setKPIEmpty(); return; }
             renderKPICards(json.data);
@@ -195,9 +196,9 @@
             yearOpts.push(`<option value="${y}"${y === currentYear ? ' selected' : ''}>${y}</option>`);
         }
         const $barYear = document.getElementById('bar-year');
-        const $barYearYearly = document.getElementById('bar-year-yearly');
+        const $barYearMonthly = document.getElementById('bar-year-monthly');
         if ($barYear)       $barYear.innerHTML       = yearOpts.join('');
-        if ($barYearYearly) $barYearYearly.innerHTML = yearOpts.join('');
+        if ($barYearMonthly) $barYearMonthly.innerHTML = yearOpts.join('');
 
         // Set current month
         const $barMonth = document.getElementById('bar-month');
@@ -207,37 +208,48 @@
         barState.year  = currentYear;
 
         // Toggle mode buttons
+        document.getElementById('bar-btn-daily').addEventListener('click', () => setBarMode('daily'));
         document.getElementById('bar-btn-monthly').addEventListener('click', () => setBarMode('monthly'));
-        document.getElementById('bar-btn-yearly').addEventListener('click',  () => setBarMode('yearly'));
 
         // Filter changes
         if ($barMonth) $barMonth.addEventListener('change', () => { barState.month = +$barMonth.value; loadBarChart(); });
         if ($barYear)  $barYear.addEventListener('change',  () => { barState.year  = +$barYear.value;  loadBarChart(); });
-        if ($barYearYearly) $barYearYearly.addEventListener('change', () => { barState.year = +$barYearYearly.value; loadBarChart(); });
+        if ($barYearMonthly) $barYearMonthly.addEventListener('change', () => { barState.year = +$barYearMonthly.value; loadBarChart(); });
 
         loadBarChart();
     }
 
     function setBarMode(mode) {
         barState.mode = mode;
+        const $barMonth = document.getElementById('bar-month');
+        const $barYear = document.getElementById('bar-year');
+        const $barYearMonthly = document.getElementById('bar-year-monthly');
+
+        if (mode === 'monthly') {
+            barState.year = +$barYearMonthly.value;
+        } else {
+            barState.month = +$barMonth.value;
+            barState.year = +$barYear.value;
+        }
+
+        document.getElementById('bar-btn-daily').classList.toggle('active', mode === 'daily');
         document.getElementById('bar-btn-monthly').classList.toggle('active', mode === 'monthly');
-        document.getElementById('bar-btn-yearly').classList.toggle('active',  mode === 'yearly');
-        const $monthWrap = document.getElementById('bar-filter-monthly-wrap');
-        const $yearlyWrap = document.getElementById('bar-filter-yearly-wrap');
+        const $dailyWrap = document.getElementById('bar-filter-daily-wrap');
+        const $monthlyWrap = document.getElementById('bar-filter-monthly-wrap');
         const $yearGroup = document.getElementById('bar-year').closest('.solar-bar-filter-group');
-        if ($monthWrap)  $monthWrap.style.display  = (mode === 'monthly') ? '' : 'none';
-        if ($yearGroup)  $yearGroup.style.display   = (mode === 'monthly') ? '' : 'none';
-        if ($yearlyWrap) $yearlyWrap.style.display  = (mode === 'yearly')  ? '' : 'none';
+        if ($dailyWrap)   $dailyWrap.style.display   = (mode === 'daily') ? '' : 'none';
+        if ($yearGroup)   $yearGroup.style.display   = (mode === 'daily') ? '' : 'none';
+        if ($monthlyWrap) $monthlyWrap.style.display = (mode === 'monthly') ? '' : 'none';
         loadBarChart();
     }
 
     async function loadBarChart() {
         try {
             let url;
-            if (barState.mode === 'yearly') {
-                url = `/solar/api/bar-chart?mode=yearly&year=${barState.year}`;
+            if (barState.mode === 'monthly') {
+                url = `${SOLAR_API_BASE}/bar-chart?mode=monthly&year=${barState.year}`;
             } else {
-                url = `/solar/api/bar-chart?mode=monthly&year=${barState.year}&month=${barState.month}`;
+                url = `${SOLAR_API_BASE}/bar-chart?mode=daily&year=${barState.year}&month=${barState.month}`;
             }
             const resp = await fetch(url);
             const json = await resp.json();
@@ -340,7 +352,7 @@
     // ============ 5-Minute Power Line Chart ============
     async function loadPower5MinChart(date) {
         try {
-            const resp = await fetch(`/solar/api/chart-5min?date=${date}`);
+            const resp = await fetch(`${SOLAR_API_BASE}/chart-5min?date=${date}`);
             const json = await resp.json();
             if (!json.success) {
                 renderPower5MinChart({ labels: [], total: [], solar: [], evn: [] });
