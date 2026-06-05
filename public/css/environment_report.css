@@ -1,0 +1,208 @@
+.environment-report-content {
+    padding: 0;
+}
+
+.environment-report {
+    min-height: calc(100vh - 56px);
+}
+
+.environment-report-header {
+    position: relative;
+}
+
+.environment-report-clock {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    min-width: 230px;
+    padding: 8px 18px;
+    border: 2px solid #111827;
+    color: #111827;
+    background: #fff;
+    text-align: center;
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0;
+}
+
+.environment-report-status {
+    margin-bottom: 18px;
+}
+
+.environment-report .env-factory-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.environment-report-section {
+    margin-bottom: 18px;
+}
+
+.environment-report-section-title {
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.environment-report-section-title > div:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.environment-report-section-title > div:first-child i {
+    color: #ea580c;
+    font-size: 1rem;
+}
+
+.environment-report-tools {
+    flex: 0 0 auto;
+}
+
+.environment-report-tools .input-group {
+    width: 260px;
+}
+
+.environment-report .btn-primary {
+    --bs-btn-bg: #f97316;
+    --bs-btn-border-color: #f97316;
+    --bs-btn-hover-bg: #ea580c;
+    --bs-btn-hover-border-color: #ea580c;
+    --bs-btn-active-bg: #c2410c;
+    --bs-btn-active-border-color: #c2410c;
+}
+
+.environment-report-chart-grid,
+.environment-report-camera-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.environment-report-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.05);
+}
+
+.environment-report-card header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 9px 12px;
+    border-bottom: 1px solid #edf0f2;
+    background: #fafafa;
+}
+
+.environment-report-card h3 {
+    margin: 0;
+    color: #111827;
+    font-size: 0.95rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.environment-report-card p {
+    margin: 2px 0 0;
+    color: #7a716a;
+    font-size: 0.72rem;
+}
+
+.environment-report-card header span {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #fff1e8;
+    color: #c2410c;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+.environment-report-chart-frame {
+    position: relative;
+    height: 230px;
+    padding: 8px;
+}
+
+.environment-report-chart-frame canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.environment-report-camera-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    overflow: hidden;
+    background: #111827;
+}
+
+.environment-report-camera-frame canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+    background: #111827;
+}
+
+.environment-report-camera-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    color: #f9fafb;
+    background: rgba(17, 24, 39, 0.78);
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.environment-report-camera-state.is-hidden {
+    display: none;
+}
+
+@media (max-width: 1200px) {
+    .environment-report .env-factory-grid,
+    .environment-report-chart-grid,
+    .environment-report-camera-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 992px) {
+    .environment-report-clock {
+        position: static;
+        order: 3;
+        transform: none;
+        width: 100%;
+    }
+
+    .environment-report-section-title {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .environment-report-tools .input-group {
+        width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .environment-report .env-factory-grid,
+    .environment-report-chart-grid,
+    .environment-report-camera-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .environment-report-chart-frame {
+        height: 220px;
+    }
+}

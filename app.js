@@ -7,6 +7,7 @@ import rtspRelay from 'rtsp-relay';
 import expressWs from 'express-ws';
 
 import dashboardRoute from './routes/dashboard/index.route.js';
+import reportRoute from './routes/report/index.route.js';
 import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
@@ -60,6 +61,7 @@ app.set('views', './views');
 
 // Routes
 app.use('/', dashboardRoute);
+app.use('/report', reportRoute);
 app.use('/sensors', sensorsRoute);
 
 // Truyền proxy vào route camera như cũ

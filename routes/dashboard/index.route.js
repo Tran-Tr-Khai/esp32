@@ -26,8 +26,7 @@ router.use((req, res, next) => {
 });
 
 
-// trang chu
-router.get('/', authenticate, async (req, res, next) => {
+const renderEnvironmentDashboard = async (req, res, next) => {
     try {
         var now = new Date();
 
@@ -89,7 +88,11 @@ router.get('/', authenticate, async (req, res, next) => {
         console.log(e);
         res.status(500).json({ error: "Internal Server Error" });
     }
-});
+};
+
+// trang chu dashboard moi truong
+router.get('/', authenticate, renderEnvironmentDashboard);
+router.get('/dashboard', authenticate, renderEnvironmentDashboard);
 
 router.get('/weather', async (req, res) => {
     try {

@@ -1,0 +1,109 @@
+<link rel="stylesheet" href="/css/dashboard.css">
+<link rel="stylesheet" href="/css/environment_report.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<main class="content environment-report-content">
+    <div class="env-dashboard environment-report">
+        <header class="env-header environment-report-header">
+            <div class="env-header-left">
+                <div class="env-header-icon">
+                    <i class="fas fa-industry"></i>
+                </div>
+                <div>
+                    <h1 class="env-title">Factory Environment</h1>
+                </div>
+            </div>
+
+            <div class="environment-report-clock" id="environment-report-clock">--:--:--</div>
+
+            <div id="weather-result">
+                <span class="env-weather-loading">
+                    <i class="fas fa-spinner fa-spin"></i> Loading weather...
+                </span>
+            </div>
+        </header>
+
+        <section class="env-zone environment-report-status">
+            <div class="env-zone-title">
+                <i class="fas fa-broadcast-tower"></i>
+                Factory Status
+            </div>
+            <div class="env-factory-grid" id="environment-report-factory-grid"></div>
+        </section>
+
+        <section class="env-zone environment-report-section">
+            <div class="env-zone-title environment-report-section-title">
+                <div>
+                    <i class="fas fa-chart-line"></i>
+                    Sensor Trend
+                </div>
+                <div class="environment-report-tools">
+                    <div class="input-group input-group-sm date">
+                        <input type="text" id="environment-report-date" class="form-control" placeholder="Date">
+                        <button type="button" class="btn btn-primary btn-sm" id="environment-report-refresh">
+                            <i class="fas fa-rotate"></i>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="environment-report-chart-grid">
+                {{#each reportFactories}}
+                <article class="environment-report-card environment-report-chart-card">
+                    <header>
+                        <div>
+                            <h3>{{title}}</h3>
+                            <p>{{factory}}</p>
+                        </div>
+                        <span>00-24</span>
+                    </header>
+                    <div class="environment-report-chart-frame">
+                        <canvas id="{{chartId}}"></canvas>
+                    </div>
+                </article>
+                {{/each}}
+            </div>
+        </section>
+
+        <section class="env-zone environment-report-section">
+            <div class="env-zone-title environment-report-section-title">
+                <div>
+                    <i class="fas fa-video"></i>
+                    Live Camera
+                </div>
+            </div>
+
+            <div class="environment-report-camera-grid">
+                {{#each reportCameras}}
+                <article class="environment-report-card environment-report-camera-card">
+                    <header>
+                        <div>
+                            <h3>{{workshop}}</h3>
+                            <p>{{label}} - {{cameraKey}}</p>
+                        </div>
+                        <span>Live</span>
+                    </header>
+                    <div class="environment-report-camera-frame">
+                        <canvas id="{{canvasId}}" aria-label="{{workshop}} {{label}} live camera"></canvas>
+                        <div class="environment-report-camera-state" data-camera-state="{{canvasId}}">
+                            Connecting...
+                        </div>
+                    </div>
+                </article>
+                {{/each}}
+            </div>
+        </section>
+    </div>
+</main>
+
+<script>
+    window.environmentReportData = {
+        factories: {{{json reportFactories}}},
+        cameras: {{{json reportCameras}}},
+        factoryLastData: {{{json factoryLastData}}}
+    };
+</script>
+<script src="/js/chart.js"></script>
+<script src="/js/rtsp-relay.js"></script>
+<script src="/js/environment_report.js"></script>

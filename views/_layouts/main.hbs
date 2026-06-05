@@ -313,6 +313,24 @@
 							</ul>
 						</li>
 
+
+						{{#ifRole "ADMIN, SYSADMIN"}}
+							<li class="sidebar-item">
+								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="report-submenu" aria-expanded="false">
+									<i class="align-middle" data-feather="bar-chart-2"></i>
+									<span class="align-middle">Report</span>
+									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
+								</a>
+								<ul id="report-submenu" class="sidebar-submenu">
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/report/factory-environment">
+											<span class="align-middle">Factory Environment</span>
+										</a>
+									</li>
+								</ul>
+							</li>
+						{{/ifRole}}
+
 					</ul>
 				{{/if}}
 			</div>
@@ -640,7 +658,8 @@
 				'water': 'Water', 'boiler': 'Boiler', 'camera': 'Camera',
 				'management': 'Management', 'mes': 'MES PNS',
 				'account': 'Account', 'cms': 'Records', 'dashboard': 'Dashboard',
-				'docs': 'Documents'
+				'docs': 'Documents', 'report': 'Report',
+				'factory-environment': 'Factory Environment'
 			};
 			var segments = window.location.pathname.split('/').filter(Boolean);
 			var items = [{ label: 'MRO', current: false }];
