@@ -103,6 +103,16 @@ unique content such as legends or error states. Templates keep both shared
 `popup-dashboard__*` classes and feature-prefixed classes where a feature-specific
 style hook is required.
 
+## Shared Browser Assets
+
+The global layout owns the pinned Chart.js runtime and date adapter. Feature
+templates must not load a second Chart.js CDN script. Feature modules may assume
+the global `Chart` constructor is available when their ES Module entry point
+executes.
+
+Pages that still contain their own Chart.js tags are migration candidates and
+must be verified separately before those tags are removed.
+
 ## Chart Foundation
 
 ### `chart-registry.js`
