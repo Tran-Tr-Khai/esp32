@@ -5,7 +5,7 @@
   "main": "app.js",
   "scripts": {
     "check": "npm run lint && npm run format:check && npm test",
-    "format:check": "prettier --check \"docs/architecture/**/*.md\" \"public/js/core/**/*.js\" \"public/js/charts/**/*.js\" \"test/**/*.js\" \"eslint.config.js\" \"prettier.config.js\"",
+    "format:check": "prettier --check \"docs/architecture/**/*.md\" \"public/js/core/**/*.js\" \"public/js/charts/**/*.js\" \"public/js/features/**/*.js\" \"test/**/*.js\" \"eslint.config.js\" \"prettier.config.js\"",
     "lint": "eslint app.js config middlewares models routes utils public/js test --quiet",
     "test": "node --test",
     "start": "node app.js"
