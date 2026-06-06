@@ -14,6 +14,14 @@ Status: documented
 
 ## Phase 2: Shared Frontend Foundations
 
+Progress:
+
+- [x] Add conservative ESLint and Prettier quality gates without rewriting legacy source.
+- [ ] Add shared `apiClient`, number/date formatters, and script loader.
+- [ ] Add shared poller with start, stop, and page-unload cleanup.
+- [ ] Add a chart registry with create, update, resize, and destroy lifecycle.
+- [ ] Centralize chart colors, typography, tooltip, and empty-state defaults.
+
 Recommended PR sequence:
 
 1. Add linting and formatting without rewriting existing files.
@@ -84,4 +92,3 @@ Suggested PR order:
 - Manual verification of affected pages
 - Chart total comparison with the previous implementation
 - No unrelated formatting or metadata churn
-

@@ -12,21 +12,21 @@ manual page verification.
 
 ## High-Confidence Candidates
 
-| Candidate | Evidence | Required verification |
-| --- | --- | --- |
-| `public/js/sensor.js` | No template or repository reference found outside the file | Verify all camera modals and sensor pages |
-| `public/css/management.css` | No template or repository reference found | Verify all `/management/*` pages visually |
+| Candidate                   | Evidence                                                   | Required verification                     |
+| --------------------------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `public/js/sensor.js`       | No template or repository reference found outside the file | Verify all camera modals and sensor pages |
+| `public/css/management.css` | No template or repository reference found                  | Verify all `/management/*` pages visually |
 
 ## Medium-Confidence Candidates
 
-| Candidate | Evidence | Required verification |
-| --- | --- | --- |
-| `public/js/modules/wastewater.js` | Only reference is inside a Handlebars comment | Confirm feature is abandoned with owner |
-| `public/js/modules/cost_energy.js` | Only reference is inside a Handlebars comment | Confirm feature is abandoned with owner |
-| Repeated `loadScript()` helpers | Same responsibility exists in multiple files | Replace with shared loader before deletion |
-| Page-level Chart.js CDN tags | Chart.js is also loaded by the global layout | Verify each page after centralizing version |
-| Duplicate Bootstrap camera-page script tags | Bootstrap is loaded globally | Verify camera modal and controls |
-| Feature CSS loaded globally | Most pages do not use these selectors | Move to feature templates before removing global loads |
+| Candidate                                   | Evidence                                      | Required verification                                  |
+| ------------------------------------------- | --------------------------------------------- | ------------------------------------------------------ |
+| `public/js/modules/wastewater.js`           | Only reference is inside a Handlebars comment | Confirm feature is abandoned with owner                |
+| `public/js/modules/cost_energy.js`          | Only reference is inside a Handlebars comment | Confirm feature is abandoned with owner                |
+| Repeated `loadScript()` helpers             | Same responsibility exists in multiple files  | Replace with shared loader before deletion             |
+| Page-level Chart.js CDN tags                | Chart.js is also loaded by the global layout  | Verify each page after centralizing version            |
+| Duplicate Bootstrap camera-page script tags | Bootstrap is loaded globally                  | Verify camera modal and controls                       |
+| Feature CSS loaded globally                 | Most pages do not use these selectors         | Move to feature templates before removing global loads |
 
 ## Migration-Protected Items
 
@@ -50,4 +50,3 @@ For every candidate:
 4. Remove one logical group per PR.
 5. Verify affected pages manually.
 6. Keep deletion PRs separate from architecture refactors.
-

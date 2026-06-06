@@ -9,13 +9,13 @@ Phase 1 does not remove runtime code or change application behavior.
 
 ## Current Size
 
-| Area | Count | Approximate size |
-| --- | ---: | ---: |
-| JavaScript files under `public/js` | 27 | 1.29 MB |
-| CSS files under `public/css` | 21 | 493 KB |
-| Route files | 15 | - |
-| Handlebars templates | 42 | - |
-| Express route declarations | 157 | - |
+| Area                               | Count | Approximate size |
+| ---------------------------------- | ----: | ---------------: |
+| JavaScript files under `public/js` |    27 |          1.29 MB |
+| CSS files under `public/css`       |    21 |           493 KB |
+| Route files                        |    15 |                - |
+| Handlebars templates               |    42 |                - |
+| Express route declarations         |   157 |                - |
 
 Generated bundles and source maps are excluded from architectural decisions:
 
@@ -128,4 +128,3 @@ Current patterns include:
 - Dead-code candidates registered with evidence and confidence.
 - Migration roadmap divided into reversible PRs.
 - No runtime behavior changed.
-

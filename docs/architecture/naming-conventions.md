@@ -7,13 +7,13 @@ feature; do not perform repository-wide renames in one change.
 
 Use one canonical domain name:
 
-| Avoid | Use |
-| --- | --- |
-| `sol` | `solar` |
+| Avoid                                              | Use           |
+| -------------------------------------------------- | ------------- |
+| `sol`                                              | `solar`       |
 | `electric`, `powermeter` for consumption analytics | `electricity` |
-| `env` | `environment` |
-| `monthlyDaily` | `monthDaily` |
-| `hourly` when specifically representing today | `todayHourly` |
+| `env`                                              | `environment` |
+| `monthlyDaily`                                     | `monthDaily`  |
+| `hourly` when specifically representing today      | `todayHourly` |
 
 `powermeter` remains valid only for physical meter monitoring and meter-specific
 operations.
@@ -43,9 +43,12 @@ Avoid abbreviations unless they are established business terms such as `kWh`,
 All feature selectors must use a feature prefix:
 
 ```css
-.solar-popup {}
-.solar-popup__chart {}
-.solar-popup__total {}
+.solar-popup {
+}
+.solar-popup__chart {
+}
+.solar-popup__total {
+}
 ```
 
 Do not introduce unscoped selectors such as `.card`, `.btn-primary`, or
@@ -70,4 +73,3 @@ Examples:
 
 API JSON uses `camelCase`. Database naming is converted inside the model or
 repository layer and must not leak into frontend code.
-

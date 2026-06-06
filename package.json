@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "main": "app.js",
   "scripts": {
+    "check": "npm run lint && npm run format:check",
+    "format:check": "prettier --check \"docs/architecture/**/*.md\" \"eslint.config.js\" \"prettier.config.js\"",
+    "lint": "eslint app.js config middlewares models routes utils public/js --quiet",
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node app.js"
   },
@@ -36,5 +39,10 @@
     "rtsp-relay": "^1.9.0",
     "tedious": "^18.6.1",
     "ws": "^8.18.1"
+  },
+  "devDependencies": {
+    "eslint": "^10.4.1",
+    "globals": "^17.6.0",
+    "prettier": "^3.8.3"
   }
 }
