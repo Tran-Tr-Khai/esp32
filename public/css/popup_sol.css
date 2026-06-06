@@ -1,513 +1,307 @@
-/* ===================================================
-   SOLAR DASHBOARD - Dedicated Stylesheet
-   =================================================== */
-
-/* ---------- Global Layout ---------- */
-.solar-dashboard {
-    padding: 16px 24px 32px;
-    max-width: 100%;
+.popup-sol {
+    min-height: 100vh;
+    padding: 18px 24px 28px;
+    background: #f3f5f7;
     font-family: 'Inter', sans-serif;
 }
 
-/* ---------- Header ---------- */
-.solar-header {
+.popup-sol-header {
+    position: relative;
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 20px;
-    padding-bottom: 16px;
-    border-bottom: 2px solid #f0f0f0;
+    min-height: 62px;
+    margin-bottom: 14px;
+    padding: 12px 18px;
+    overflow: hidden;
+    border: 1px solid rgba(245, 158, 11, 0.2);
+    border-radius: 12px;
+    background:
+        radial-gradient(circle at 8% 50%, rgba(251, 191, 36, 0.13), transparent 24%),
+        linear-gradient(100deg, #fffdf7 0%, #fff 54%, #fffbeb 100%);
+    box-shadow: 0 3px 14px rgba(120, 53, 15, 0.06);
 }
 
-.solar-header-left {
+.popup-sol-header::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #f59e0b, #fbbf24 42%, rgba(251, 191, 36, 0.08) 80%);
+    content: '';
+}
+
+.popup-sol-brand {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
 }
 
-.solar-header-icon {
-    font-size: 2rem;
+.popup-sol-brand-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    place-items: center;
+    border: 1px solid rgba(245, 158, 11, 0.22);
+    border-radius: 11px;
+    background: linear-gradient(145deg, #fff7d6, #fef3c7);
     color: #f59e0b;
-    background: linear-gradient(135deg, #fef3c7, #fde68a);
-    border-radius: 12px;
-    padding: 12px;
+    box-shadow: 0 4px 10px rgba(245, 158, 11, 0.16);
+    font-size: 1.35rem;
 }
 
-.solar-title {
+.popup-sol-header h1 {
+    margin: 0;
+    color: #1e293b;
     font-size: 1.5rem;
     font-weight: 700;
-    color: #1e293b;
-    margin: 0;
     line-height: 1.2;
 }
 
-.solar-subtitle {
-    font-size: 0.82rem;
-    color: #94a3b8;
-    margin: 2px 0 0;
-}
-
-.solar-header-right {
+.popup-sol-header p {
     display: flex;
-    align-items: flex-end;
-    gap: 10px;
-}
-
-.solar-date-picker {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.solar-date-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.solar-date-input {
-    width: 170px;
-    font-size: 0.85rem;
-    border-radius: 8px;
-    border: 1px solid #e2e8f0;
-    padding: 6px 10px;
-}
-
-.solar-btn-refresh {
-    background: linear-gradient(135deg, #f59e0b, #d97706);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 0.9rem;
-    transition: all 0.2s;
-}
-
-.solar-btn-eris {
-    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    background: linear-gradient(135deg, #e9780e, #f57a07);
-    color: #fff;
-    border: none;
+    gap: 5px;
+    margin: 3px 0 0;
+    color: #8492a6;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.popup-sol-header p i {
+    color: #f59e0b;
+    font-size: 0.68rem;
+}
+
+.popup-sol-clock {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 270px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 8px 18px;
+    transform: translate(-50%, -50%);
+    border: 1px solid #e7d8b5;
     border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    text-decoration: none;
-    transition: all 0.2s;
+    background: rgba(255, 255, 255, 0.88);
+    color: #1e293b;
+    box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(120, 53, 15, 0.06);
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-.solar-btn-eris:hover {
-    background: linear-gradient(135deg, #e9660e, #e7640c);
-    transform: scale(1.04);
-    color: #fff;
-    text-decoration: none;
+.popup-sol-clock i {
+    color: #d97706;
+    font-size: 0.95rem;
 }
 
-.solar-btn-refresh:hover {
-    background: linear-gradient(135deg, #d97706, #b45309);
-    transform: scale(1.05);
-    color: #fff;
-}
-
-.solar-btn-refresh.spinning i {
-    animation: spin-anim 0.8s linear infinite;
-}
-
-@keyframes spin-anim {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}
-
-/* ---------- Zone (Section) ---------- */
-.solar-zone {
-    background: #fff;
-    border-radius: 14px;
-    padding: 20px 24px;
-    margin-bottom: 20px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 2px 12px rgba(0,0,0,0.03);
-    border: 1px solid #f1f5f9;
-}
-
-.solar-zone-title {
-    font-size: 1rem;
+.popup-sol-live {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border: 1px solid rgba(16, 185, 129, 0.18);
+    border-radius: 999px;
+    background: rgba(236, 253, 245, 0.8);
+    color: #047857;
+    font-size: 0.7rem;
     font-weight: 700;
-    color: #334155;
-    margin-bottom: 16px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.popup-sol-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+    animation: popup-sol-live-pulse 2s ease-out infinite;
+}
+
+@keyframes popup-sol-live-pulse {
+    50% {
+        box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+    }
+}
+
+.popup-sol-zone {
+    margin-bottom: 18px;
+    padding: 18px 22px 14px;
+    border: 1px solid #f1f5f9;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 2px 12px rgba(0, 0, 0, 0.03);
+}
+
+.popup-sol-zone-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 28px;
+    margin-bottom: 4px;
+}
+
+.popup-sol-zone-header h2 {
     display: flex;
     align-items: center;
     gap: 8px;
+    margin: 0;
+    color: #334155;
+    font-size: 1rem;
+    font-weight: 700;
 }
 
-.solar-zone-title i {
+.popup-sol-zone-header h2 i {
     color: #f59e0b;
     font-size: 1.05rem;
 }
 
-.solar-zone-hint {
-    font-size: 0.75rem;
-    font-weight: 400;
-    color: #94a3b8;
-    margin-left: auto;
-}
-
-/* --- KPI Period Buttons (Day / Month / Year) --- */
-.kpi-period-label {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #64748b;
-    background: #f1f5f9;
-    border-radius: 6px;
+.popup-sol-zone-header h2 span {
     padding: 2px 8px;
-}
-
-.kpi-period-btns {
-    margin-left: auto;
-    display: flex;
-    gap: 4px;
-}
-
-.kpi-period-btn {
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 3px 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 20px;
-    background: #fff;
-    color: #64748b;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s, border-color 0.15s;
-    line-height: 1.6;
-}
-
-.kpi-period-btn:hover {
+    border-radius: 5px;
     background: #f1f5f9;
-    color: #334155;
-}
-
-.kpi-period-btn.active {
-    background: #f59e0b;
-    color: #fff;
-    border-color: #f59e0b;
-}
-
-/* ---------- Zone 1: KPI Grid ---------- */
-.solar-kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 14px;
-}
-
-.solar-kpi-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px 18px;
-    border-radius: 12px;
-    border: 1px solid #f1f5f9;
-    transition: transform 0.18s, box-shadow 0.18s;
-    position: relative;
-    overflow: hidden;
-}
-
-.solar-kpi-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0;
-    width: 4px;
-    height: 100%;
-    border-radius: 12px 0 0 12px;
-}
-
-.solar-kpi-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-}
-
-/* Card accent colors — 5 cards */
-.solar-kpi-consumed::before { background: #f59e0b; }
-.solar-kpi-consumed .solar-kpi-icon { color: #f59e0b; background: #fffbeb; }
-
-.solar-kpi-esco::before { background: #f97316; }
-.solar-kpi-esco .solar-kpi-icon { color: #f97316; background: #fff7ed; }
-
-.solar-kpi-saving::before { background: #10b981; }
-.solar-kpi-saving .solar-kpi-icon { color: #10b981; background: #ecfdf5; }
-
-.solar-kpi-ssr::before { background: #6366f1; }
-.solar-kpi-ssr .solar-kpi-icon { color: #6366f1; background: #eef2ff; }
-
-.solar-kpi-wasted::before { background: #94a3b8; }
-.solar-kpi-wasted .solar-kpi-icon { color: #94a3b8; background: #f8fafc; }
-
-/* Alert when surplus is large */
-.solar-kpi-wasted.kpi-wasted-alert::before { background: #ef4444; }
-.solar-kpi-wasted.kpi-wasted-alert .solar-kpi-icon { color: #ef4444; background: #fef2f2; }
-
-.solar-kpi-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.15rem;
-    flex-shrink: 0;
-}
-
-.solar-kpi-body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.solar-kpi-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    white-space: nowrap;
-}
-
-.solar-kpi-value {
-    font-size: 1.55rem;
-    font-weight: 800;
-    color: #1e293b;
-    line-height: 1.15;
-}
-
-.solar-kpi-unit {
-    font-size: 0.72rem;
     color: #64748b;
-    font-weight: 500;
-}
-
-.solar-kpi-sub {
-    font-size: 0.71rem;
-    color: #94a3b8;
-    font-weight: 400;
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.solar-kpi-sub-vnd {
-    color: #ef4444;
-    font-weight: 600;
     font-size: 0.72rem;
-    margin-top: 1px;
+    font-weight: 600;
 }
 
-/* ---------- Chart Section ---------- */
-.solar-chart-container {
+.popup-sol-total {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.popup-sol-total strong {
+    color: #b45309;
+    font-size: 1.18rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.popup-sol-total small {
+    color: #64748b;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.popup-sol-chart {
     position: relative;
-    width: 100%;
-    height: 380px;
+    height: clamp(250px, 32vh, 350px);
 }
 
-.solar-chart-container canvas {
+.popup-sol-chart canvas {
     width: 100% !important;
     height: 100% !important;
 }
 
-.solar-chart-legend {
-    display: flex;
-    justify-content: center;
-    gap: 24px;
-    margin-top: 10px;
-    flex-wrap: wrap;
-}
-
-.solar-legend-item {
+.popup-sol-legend {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    font-size: 0.78rem;
+    margin-top: 6px;
     color: #475569;
+    font-size: 0.76rem;
     font-weight: 500;
 }
 
-.solar-legend-color {
-    display: inline-block;
+.popup-sol-legend-color {
     width: 16px;
-    height: 12px;
+    height: 11px;
+    border: 1px solid #f59e0b;
     border-radius: 3px;
+    background: rgba(255, 193, 7, 0.45);
 }
 
-/* ---------- No Data State ---------- */
-.solar-no-data {
-    text-align: center;
-    padding: 40px 20px;
-    color: #94a3b8;
-}
-
-.solar-no-data i {
-    font-size: 2.5rem;
-    margin-bottom: 12px;
-    display: block;
-}
-
-.solar-no-data span {
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-
-/* ---------- Loading Skeleton ---------- */
-.solar-skeleton {
-    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
-    background-size: 200% 100%;
-    animation: skeleton-shimmer 1.5s ease infinite;
-    border-radius: 6px;
-    display: inline-block;
-}
-
-@keyframes skeleton-shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-}
-
-/* ---------- Responsive ---------- */
-@media (max-width: 1400px) {
-    .solar-kpi-grid {
-        grid-template-columns: repeat(3, 1fr);
+@media (min-width: 1400px) and (min-height: 900px) {
+    .popup-sol {
+        padding: 20px 28px 30px;
     }
-}
 
-@media (max-width: 1200px) {
-    .solar-kpi-grid {
-        grid-template-columns: repeat(3, 1fr);
+    .popup-sol-header {
+        min-height: 66px;
+        margin-bottom: 16px;
+        padding: 13px 20px;
+    }
+
+    .popup-sol-header h1 {
+        font-size: 1.65rem;
+    }
+
+    .popup-sol-clock {
+        min-width: 290px;
+        font-size: 1.35rem;
+    }
+
+    .popup-sol-zone {
+        margin-bottom: 18px;
+        padding: 20px 24px 15px;
+    }
+
+    .popup-sol-zone-header h2 {
+        font-size: 1.08rem;
+    }
+
+    .popup-sol-total strong {
+        font-size: 1.3rem;
+    }
+
+    .popup-sol-chart {
+        height: clamp(290px, 31vh, 350px);
     }
 }
 
 @media (max-width: 768px) {
-    .solar-dashboard {
-        padding: 12px 14px 24px;
+    .popup-sol {
+        padding: 12px;
     }
 
-    .solar-header {
-        flex-direction: column;
+    .popup-sol-header {
         align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
     }
 
-    .solar-kpi-grid {
-        grid-template-columns: 1fr 1fr;
+    .popup-sol-clock {
+        position: static;
+        width: 100%;
+        min-width: 0;
+        order: 3;
+        transform: none;
     }
 
-    .solar-chart-container {
-        height: 280px;
-    }
-}
-
-@media (max-width: 480px) {
-    .solar-kpi-grid {
-        grid-template-columns: 1fr;
+    .popup-sol-live {
+        position: absolute;
+        top: 18px;
+        right: 14px;
     }
 
-    .solar-kpi-value {
-        font-size: 1.3rem;
+    .popup-sol-zone {
+        padding: 14px 12px 12px;
     }
-}
 
-/* ---------- Bar Chart Card & Overlay Toolbar ---------- */
-.solar-bar-card {
-    position: relative;
-}
+    .popup-sol-zone-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 
-.solar-bar-toolbar-overlay {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 10;
-    background: rgba(255,255,255,0.95);
-    backdrop-filter: blur(8px);
-    padding: 8px 12px;
-    border-radius: 8px;
-    display: flex;
-    gap: 10px;
-    align-items: flex-end;
-    flex-wrap: wrap;
-}
+    .popup-sol-zone-header h2 {
+        flex-wrap: wrap;
+    }
 
-.solar-bar-header {
-    margin-bottom: 14px;
-    padding-top: 4px;
-}
-
-.solar-bar-header h3 {
-    font-size: 1rem;
-    font-weight: 700;
-    color: #334155;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.solar-bar-header h3 i {
-    color: #f59e0b;
-}
-
-.solar-bar-btn-group {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-}
-
-.solar-bar-btn {
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 6px 12px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.18s;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    line-height: 1;
-}
-
-.solar-bar-btn i { font-size: 0.75rem; }
-
-.solar-bar-btn.active,
-.solar-bar-btn:hover {
-    background: linear-gradient(135deg, #f59e0b, #d97706); 
-    color: #ffffff;
-    border-color: transparent;
-    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25); 
-    transform: translateY(-1px); 
-}
-
-.solar-bar-filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.solar-bar-filter-group label {
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 0;
-}
-
-.solar-bar-filter-group select {
-    font-size: 0.82rem;
-    padding: 5px 8px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    color: #334155;
-    background: #fff;
+    .popup-sol-chart {
+        height: 260px;
+    }
 }

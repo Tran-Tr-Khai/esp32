@@ -82,4 +82,9 @@ router.get('/sol', (req, res) => {
     res.render('popup/popup_sol');
 });
 
+router.get('/electric', (req, res) => {
+    res.locals.pageTitle = 'Electricity Consumption';
+    res.render('popup/popup_electric');
+});
+
 export default router;

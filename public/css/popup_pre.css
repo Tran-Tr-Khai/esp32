@@ -128,44 +128,6 @@
     height: clamp(170px, 22vh, 240px);
 }
 
-.popup-pre-page .solar-dashboard {
-    min-height: 100vh;
-    padding: 12px 16px 18px;
-}
-
-.popup-pre-page .solar-header {
-    margin-bottom: 10px;
-    padding-left: 126px;
-    padding-bottom: 10px;
-}
-
-.popup-pre-page .solar-zone {
-    margin-bottom: 10px;
-    padding: 12px 16px;
-}
-
-.popup-pre-page .solar-zone-title {
-    margin-bottom: 8px;
-}
-
-.popup-pre-page .solar-kpi-card {
-    padding: 10px 12px;
-}
-
-.popup-pre-page .solar-kpi-value {
-    font-size: 1.25rem;
-}
-
-.popup-pre-page .solar-chart-container {
-    height: clamp(210px, 25vh, 285px) !important;
-}
-
-@media (min-width: 1400px) {
-    .popup-pre-page .solar-kpi-grid {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-}
-
 @media (min-width: 1400px) and (min-height: 900px) {
     .popup-pre-page .popup-env {
         padding: 14px 18px 20px;
@@ -270,8 +232,7 @@
 }
 
 @media (max-width: 640px) {
-    .popup-pre-page .popup-env .env-header,
-    .popup-pre-page .solar-header {
+    .popup-pre-page .popup-env .env-header {
         padding-top: 52px;
         padding-left: 0;
     }

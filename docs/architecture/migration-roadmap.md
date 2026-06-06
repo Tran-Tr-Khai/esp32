@@ -1,0 +1,87 @@
+# Maintainability Migration Roadmap
+
+Each item below should be delivered as a small, reversible PR. Do not combine
+visual redesign, API migration, and dead-code deletion in the same PR.
+
+## Phase 1: Baseline and Guardrails
+
+Status: documented
+
+- Record route, asset, dependency, and chart inventory.
+- Register dead-code candidates with confidence levels.
+- Adopt naming rules for new code.
+- Protect the active Solar/Popup route migration from accidental cleanup.
+
+## Phase 2: Shared Frontend Foundations
+
+Recommended PR sequence:
+
+1. Add linting and formatting without rewriting existing files.
+2. Add shared `apiClient`, number/date formatters, and script loader.
+3. Add shared poller with start, stop, and page-unload cleanup.
+4. Add a chart registry with create, update, resize, and destroy lifecycle.
+5. Centralize chart colors, typography, tooltip, and empty-state defaults.
+
+Exit criteria:
+
+- New features do not call raw `fetch()` or implement local `loadScript()`.
+- New chart code does not manage lifecycle independently.
+
+## Phase 3: Solar and Electricity Reference Migration
+
+Recommended PR sequence:
+
+1. Define shared today/month response contracts.
+2. Add backend Electricity aggregation so the frontend does not know station names.
+3. Move Electricity popup from ApexCharts to the selected standard chart engine.
+4. Move Solar and Electricity popup layout to shared popup components.
+5. Remove duplicate chart CDN loads from these pages.
+
+Exit criteria:
+
+- Both popups use one chart engine, one theme, and one data contract.
+- Totals and data labels are implemented through shared helpers.
+
+## Phase 4: Backend API Separation
+
+Recommended PR sequence:
+
+1. Introduce `/api/v1` routes while keeping old endpoints operational.
+2. Split page routes from API routes.
+3. Split large Power Meter and Water routes by responsibility.
+4. Add compatibility adapters and deprecation logs.
+5. Remove old endpoints only after frontend migration.
+
+## Phase 5: Remaining Feature Migration
+
+Suggested order:
+
+1. Environment popup
+2. Solar dashboard
+3. KPI cost dashboard
+4. Power meter report
+5. Flowmeter report
+6. Sensor charts
+7. CMS charts
+
+## Phase 6: Dead-Code Removal
+
+Delete only after affected features have migrated and smoke tests exist.
+
+Suggested PR order:
+
+1. High-confidence orphan assets
+2. Commented-out feature modules confirmed by owners
+3. Duplicate library loaders and CDN tags
+4. Deprecated routes and compatibility adapters
+5. Unused global CSS
+
+## Verification Required Per PR
+
+- Syntax and lint checks
+- Route smoke test
+- API response comparison where applicable
+- Manual verification of affected pages
+- Chart total comparison with the previous implementation
+- No unrelated formatting or metadata churn
+

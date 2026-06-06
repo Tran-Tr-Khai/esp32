@@ -310,6 +310,13 @@
 
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
+								<a class="sidebar-link" href="/solar">
+									<i class="align-middle" data-feather="sun"></i>
+									<span class="align-middle">Solar Dashboard</span>
+								</a>
+							</li>
+
+							<li class="sidebar-item">
 								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="popup-submenu" aria-expanded="false">
 									<i class="align-middle" data-feather="bar-chart-2"></i>
 									<span class="align-middle">Pop Up</span>
@@ -323,7 +330,12 @@
 									</li>
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/popup/sol">
-											<span class="align-middle">Solar</span>
+											<span class="align-middle">Solar Generation</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/popup/electric">
+											<span class="align-middle">Electricity Consumption</span>
 										</a>
 									</li>
 								</ul>

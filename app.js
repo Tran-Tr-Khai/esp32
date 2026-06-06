@@ -7,9 +7,10 @@ import rtspRelay from 'rtsp-relay';
 import expressWs from 'express-ws';
 
 import dashboardRoute from './routes/dashboard/index.route.js';
-import popupRoute from './routes/popup/popup.route.js';
-import envApiRoute from './routes/api/env.route.js';
-import solApiRoute from './routes/api/sol.route.js';
+import popupRoute from './routes/popup/index.route.js';
+import environmentApiRoute from './routes/environment/api.route.js';
+import solarApiRoute from './routes/solar/api.route.js';
+import solarRoute from './routes/solar/index.route.js';
 import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
@@ -66,9 +67,10 @@ app.set('views', './views');
 
 // Routes
 app.use('/', dashboardRoute);
-app.use('/api/env', envApiRoute);
-app.use('/api/sol', solApiRoute);
+app.use('/api/env', environmentApiRoute);
+app.use('/api/sol', solarApiRoute);
 app.use('/popup', popupRoute);
+app.use('/solar', solarRoute);
 app.use('/sensors', sensorsRoute);
 
 // Truyền proxy vào route camera như cũ

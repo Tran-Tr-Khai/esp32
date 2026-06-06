@@ -222,7 +222,7 @@
         const commonDatasetOptions = {
             fill: true,
             tension: 0.35,
-            borderWidth: displaySettings.borderWidth,
+            borderWidth: 1,
             pointRadius: 0,
             pointHoverRadius: displaySettings.pointHoverRadius
         };
@@ -243,27 +243,6 @@
                         data: response.temperatures || [],
                         borderColor: '#ef4444',
                         backgroundColor: 'rgba(239, 68, 68, 0.08)'
-                    },
-                    {
-                        ...commonDatasetOptions,
-                        label: 'Humidity',
-                        data: response.humidities || [],
-                        borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.09)'
-                    },
-                    {
-                        ...commonDatasetOptions,
-                        label: 'Sound',
-                        data: response.sounds || [],
-                        borderColor: '#f97316',
-                        backgroundColor: 'rgba(249, 115, 22, 0.08)'
-                    },
-                    {
-                        ...commonDatasetOptions,
-                        label: 'Light',
-                        data: response.lights || [],
-                        borderColor: '#eab308',
-                        backgroundColor: 'rgba(234, 179, 8, 0.1)'
                     }
                 ]
             },

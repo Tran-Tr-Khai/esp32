@@ -6,6 +6,10 @@ export const popupPages = [
     {
         path: '/popup/sol',
         label: 'Solar'
+    },
+    {
+        path: '/popup/electric',
+        label: 'Electricity'
     }
 ];
 

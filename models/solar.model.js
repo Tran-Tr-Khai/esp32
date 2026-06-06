@@ -98,6 +98,30 @@ export async function get5MinData(date) {
 }
 
 /**
+ * Aggregate 5-minute Solar power samples into hourly generation (kWh).
+ */
+export async function getHourlyGeneration(date) {
+    try {
+        const pool = await getConnection2();
+        const result = await pool.request()
+            .input('date', date)
+            .query(`
+                SELECT
+                    DATEPART(HOUR, record_datetime) AS hour,
+                    SUM(CAST(total_solar_power AS FLOAT)) / 1000.0 / 12.0 AS generation_kwh
+                FROM solar.fac_power_5min
+                WHERE CAST(record_datetime AS DATE) = @date
+                GROUP BY DATEPART(HOUR, record_datetime)
+                ORDER BY DATEPART(HOUR, record_datetime)
+            `);
+        return result.recordset;
+    } catch (err) {
+        console.error('getHourlyGeneration error', err);
+        return [];
+    }
+}
+
+/**
  * Lấy bản ghi công suất 5 phút mới nhất
  */
 export async function getLatest5MinPower() {
@@ -132,6 +156,7 @@ export async function getDailyMetricsForMonth(year, month) {
             .query(`
                 SELECT 
                     record_date,
+                    inverter_production_kwh,
                     meter_production_kwh,
                     evn_export_kwh
                 FROM solar.daily_metrics

@@ -1,0 +1,195 @@
+<link rel="stylesheet" href="/css/solar.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="solar-dashboard">
+
+    <!-- Header -->
+    <div class="solar-header">
+        <div class="solar-header-left">
+            <i class="fas fa-solar-panel solar-header-icon"></i>
+            <div>
+                <h1 class="solar-title">Solar Energy Dashboard</h1>
+                <p class="solar-subtitle">Solar power usage report — PNS CHUN</p>
+            </div>
+        </div>
+        <div class="solar-header-right">
+            <a href="https://eris.solarbk.vn/detail/49A7040ABD29447F8662C21FBAFDB7F7"
+               target="_blank" rel="noopener noreferrer"
+               class="btn solar-btn-eris" title="Open ERIS Portal">
+                <i class="fas fa-external-link-alt"></i> ERIS Portal
+            </a>
+            <div class="solar-date-picker">
+                <label for="solar-date" class="solar-date-label">Report Date</label>
+                <input type="date" id="solar-date" class="form-control solar-date-input">
+            </div>
+            <button id="solar-refresh-btn" class="btn solar-btn-refresh" title="Refresh">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== KPI: 4 Cards ========== -->
+    <section class="solar-zone solar-zone-kpi">
+        <div class="solar-zone-title">
+            <i class="fas fa-tachometer-alt"></i> KPIs
+            <span id="kpi-period-label" class="kpi-period-label"></span>
+            <div class="kpi-period-btns">
+                <button id="kpi-btn-day"   class="kpi-period-btn active">Day</button>
+                <button id="kpi-btn-month" class="kpi-period-btn">Month</button>
+                <button id="kpi-btn-year"  class="kpi-period-btn">Year</button>
+            </div>
+        </div>
+        <div class="solar-kpi-grid">
+
+            <!-- Card 1: Solar Used (kWh) -->
+            <div class="solar-kpi-card solar-kpi-consumed">
+                <div class="solar-kpi-icon"><i class="fas fa-plug"></i></div>
+                <div class="solar-kpi-body">
+                    <span class="solar-kpi-label">Solar Used</span>
+                    <span class="solar-kpi-value" id="kpi-consumed-kwh">--</span>
+                    <span class="solar-kpi-unit">kWh</span>
+                    <span class="solar-kpi-sub">used across all workshops</span>
+                </div>
+            </div>
+
+            <!-- Card 2: ESCO Payment (VND) -->
+            <div class="solar-kpi-card solar-kpi-esco">
+                <div class="solar-kpi-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                <div class="solar-kpi-body">
+                    <span class="solar-kpi-label">Payment</span>
+                    <span class="solar-kpi-value" id="kpi-esco-cost">--</span>
+                    <span class="solar-kpi-unit">VND</span>
+                    <span class="solar-kpi-sub">@ 1,657.5 VND/kWh</span>
+                </div>
+            </div>
+
+            <!-- Card 3: Cost Savings (VND) -->
+            <div class="solar-kpi-card solar-kpi-saving">
+                <div class="solar-kpi-icon"><i class="fas fa-coins"></i></div>
+                <div class="solar-kpi-body">
+                    <span class="solar-kpi-label">Cost Savings</span>
+                    <span class="solar-kpi-value" id="kpi-saving">--</span>
+                    <span class="solar-kpi-unit">VND</span>
+                    <span class="solar-kpi-sub">vs. buying from EVN grid</span>
+                </div>
+            </div>
+
+            <!-- Card 4: Workshop 4 -->
+            <div class="solar-kpi-card solar-kpi-ws4">
+                <div class="solar-kpi-icon"><i class="fas fa-solar-panel"></i></div>
+                <div class="solar-kpi-body">
+                    <span class="solar-kpi-label">Transformer 4</span>
+                    <span class="solar-kpi-value" id="kpi-ws4-kwh">--</span>
+                    <span class="solar-kpi-unit">kWh</span>
+                    <span class="solar-kpi-sub">solar consumed in WS4</span>
+                    <span class="solar-kpi-sub solar-kpi-sub-vnd" id="kpi-ws4-cost-sub">Equivalent to -- VND saved</span>
+                </div>
+            </div>
+
+            <!-- Card 5: Other Workshops -->
+            <div class="solar-kpi-card solar-kpi-wasted">
+                <div class="solar-kpi-icon"><i class="fas fa-share-alt"></i></div>
+                <div class="solar-kpi-body">
+                    <span class="solar-kpi-label">Transformer 123</span>
+                    <span class="solar-kpi-value" id="kpi-wasted">--</span>
+                    <span class="solar-kpi-unit">kWh</span>
+                    <span class="solar-kpi-sub">solar distributed to other buildings</span>
+                    <span class="solar-kpi-sub solar-kpi-sub-vnd" id="kpi-wasted-cost-sub">Equivalent to -- VND saved</span>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ========== Stacked Bar Chart: Solar Used + Surplus ========== -->
+    <section class="solar-zone solar-zone-bar">
+        <div class="solar-bar-card">
+
+            <!-- Toolbar Overlay (top-right) -->
+            <div class="solar-bar-toolbar-overlay">
+                <div class="solar-bar-filter-group" id="bar-filter-daily-wrap">
+                    <label>Month</label>
+                    <select id="bar-month" class="form-control" style="width:120px;">
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+                <div class="solar-bar-filter-group">
+                    <label>Year</label>
+                    <select id="bar-year" class="form-control" style="width:90px;"></select>
+                </div>
+                <div class="solar-bar-filter-group" id="bar-filter-monthly-wrap" style="display:none;">
+                    <label>Year</label>
+                    <select id="bar-year-monthly" class="form-control" style="width:90px;"></select>
+                </div>
+                <div class="solar-bar-btn-group">
+                    <button id="bar-btn-daily" class="btn solar-bar-btn active">
+                        <i class="fas fa-calendar-day"></i> Daily
+                    </button>
+                    <button id="bar-btn-monthly" class="btn solar-bar-btn">
+                        <i class="fas fa-calendar-alt"></i> Monthly
+                    </button>
+                </div>
+            </div>
+
+            <div class="solar-bar-header">
+                <h3><i class="fas fa-chart-bar"></i> Solar Production</h3>
+            </div>
+            <div class="solar-chart-container" style="height:360px;">
+                <canvas id="solar-bar-chart"></canvas>
+            </div>
+        </div>
+
+        <div class="solar-chart-legend" style="margin-top:12px;">
+            <span class="solar-legend-item">
+                <span class="solar-legend-color" style="background:rgba(255,193,7,0.45);"></span>
+                Transformer 4 (kWh)
+            </span>
+            <span class="solar-legend-item">
+                <span class="solar-legend-color" style="background:rgba(148,163,184,0.35);"></span>
+                Transformer 123 (kWh)
+            </span>
+        </div>
+    </section>
+
+    <!-- ========== 5-Minute Power Line Chart ========== -->
+    <section class="solar-zone solar-zone-power">
+        <div class="solar-bar-card">
+            <div class="solar-bar-header">
+                <h3><i class="fas fa-chart-line"></i> 5-Minute Power</h3>
+            </div>
+            <div class="solar-chart-container solar-power-chart-container">
+                <canvas id="solar-power-5min-chart"></canvas>
+            </div>
+        </div>
+
+        <div class="solar-chart-legend" style="margin-top:12px;">
+            <span class="solar-legend-item">
+                <span class="solar-legend-color" style="background:rgba(148,163,184,0.35);"></span>
+                total
+            </span>
+            <span class="solar-legend-item">
+                <span class="solar-legend-color" style="background:rgba(255,193,7,0.45);"></span>
+                solar
+            </span>
+            <span class="solar-legend-item">
+                <span class="solar-legend-color" style="background:rgba(96,165,250,0.35);"></span>
+                evn
+            </span>
+        </div>
+    </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/js/solar.js"></script>
