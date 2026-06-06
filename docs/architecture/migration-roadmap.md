@@ -42,8 +42,8 @@ Exit criteria:
 Progress:
 
 - [x] Migrate Solar popup to ES Modules and shared frontend foundation.
-- [ ] Define shared today/month response contracts.
-- [ ] Add backend Electricity aggregation so the frontend does not know station names.
+- [x] Define shared today/month response contracts.
+- [x] Add backend Electricity aggregation so the frontend does not know station names.
 - [ ] Move Electricity popup from ApexCharts to the selected standard chart engine.
 - [ ] Move Solar and Electricity popup layout to shared popup components.
 - [ ] Remove duplicate chart CDN loads from these pages.

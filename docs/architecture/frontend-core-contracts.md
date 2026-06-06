@@ -66,6 +66,32 @@ Responsibilities:
 This loader is transitional. The target state is to serve pinned dependencies
 through one controlled asset-loading path.
 
+## Feature Data Contracts
+
+Today and month chart endpoints should return chart-ready JSON so page scripts do
+not know database locations, station names, or tariff grouping details.
+
+The common consumption/generation shape is:
+
+```json
+{
+    "period": { "type": "today", "date": "2026-06-06", "compareDate": "2026-06-05" },
+    "source": { "scope": "companyElectricity" },
+    "unit": "kWh",
+    "total": 1234.5,
+    "labels": ["00:00", "01:00"],
+    "series": [
+        { "key": "offPeak", "label": "Off-peak", "type": "bar", "values": [0, 12.3] },
+        { "key": "yesterday", "label": "Yesterday", "type": "line", "values": [1.2, 10.1] }
+    ]
+}
+```
+
+Monthly endpoints use the same top-level fields, with
+`period: { "type": "month", "yearMonth": "2026-06" }` and day-of-month labels.
+Frontend chart modules may change display style, but should not re-aggregate raw
+station data after the feature has migrated.
+
 ## Chart Foundation
 
 ### `chart-registry.js`
