@@ -19,8 +19,8 @@ Progress:
 - [x] Add conservative ESLint and Prettier quality gates without rewriting legacy source.
 - [x] Add shared `apiClient`, number/date formatters, and script loader.
 - [x] Add shared poller with start, stop, and page-unload cleanup.
-- [ ] Add a chart registry with create, update, resize, and destroy lifecycle.
-- [ ] Centralize chart colors, typography, tooltip, and empty-state defaults.
+- [x] Add a chart registry with create, update, resize, and destroy lifecycle.
+- [x] Centralize chart colors, typography, tooltip, and empty-state defaults.
 
 Core module contracts are documented in `frontend-core-contracts.md`.
 

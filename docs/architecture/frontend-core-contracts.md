@@ -65,3 +65,26 @@ Responsibilities:
 
 This loader is transitional. The target state is to serve pinned dependencies
 through one controlled asset-loading path.
+
+## Chart Foundation
+
+### `chart-registry.js`
+
+Owns chart instance replacement, lookup, resize, and destruction. Feature modules
+must not maintain independent chart maps after migration.
+
+### `chart-theme.js`
+
+Defines shared colors and base Cartesian Chart.js options. Feature chart modules
+may extend these options but must not mutate shared constants.
+
+### `chart-factory.js`
+
+Creates Chart.js instances and registers them with the shared lifecycle registry.
+The factory accepts an injected Chart.js constructor so its lifecycle can be tested
+without a browser canvas.
+
+### `chart-formatters.js`
+
+Provides chart-specific axis, badge, and tooltip formatting built on the shared
+number formatters.
