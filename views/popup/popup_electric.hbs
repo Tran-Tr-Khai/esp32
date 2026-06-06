@@ -36,7 +36,12 @@
                 <small>kWh</small>
             </div>
         </header>
-        <div class="popup-electric-chart" id="popup-electric-today-chart"></div>
+        <div class="popup-electric-chart">
+            <canvas id="popup-electric-today-chart"></canvas>
+            <div class="popup-electric-no-data" id="popup-electric-today-error" hidden>
+                Unable to load electricity data
+            </div>
+        </div>
     </section>
 
     <section class="popup-electric-zone">
@@ -51,9 +56,14 @@
                 <small>kWh</small>
             </div>
         </header>
-        <div class="popup-electric-chart" id="popup-electric-month-chart"></div>
+        <div class="popup-electric-chart">
+            <canvas id="popup-electric-month-chart"></canvas>
+            <div class="popup-electric-no-data" id="popup-electric-month-error" hidden>
+                Unable to load electricity data
+            </div>
+        </div>
     </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-<script src="/js/popup_electric.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script type="module" src="/js/features/electricity/electricity-popup-page.js"></script>

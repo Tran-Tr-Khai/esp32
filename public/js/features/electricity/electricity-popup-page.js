@@ -1,0 +1,134 @@
+import {
+    formatDate,
+    formatDateTime,
+    toLocalDateKey,
+    toLocalMonthKey
+} from '../../core/date-formatters.js';
+import { onReady, setHidden, setText } from '../../core/dom-utils.js';
+import { formatEnergy } from '../../core/number-formatters.js';
+import { createPoller } from '../../core/poller.js';
+import { createElectricityApiClient } from './electricity-api-client.js';
+import { createElectricityCharts } from './electricity-charts.js';
+
+const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
+
+function getCurrentPeriod(now = new Date()) {
+    return {
+        now,
+        date: toLocalDateKey(now),
+        yearMonth: toLocalMonthKey(now)
+    };
+}
+
+function isLargePresentation() {
+    return (
+        document.body.classList.contains('popup-pre-page') &&
+        window.innerWidth >= 1400 &&
+        window.innerHeight >= 900
+    );
+}
+
+function updateClock() {
+    setText('popup-electric-clock', formatDateTime(new Date()));
+}
+
+function updatePeriodLabels(period) {
+    setText('popup-electric-today-label', formatDate(period.now));
+    setText(
+        'popup-electric-month-label',
+        formatDate(period.now, {
+            locale: 'en-US',
+            options: { month: 'long', year: 'numeric' }
+        })
+    );
+}
+
+function setChartState(chartId, errorId, isError) {
+    setHidden(chartId, isError);
+    setHidden(errorId, !isError);
+}
+
+export function createElectricityPopupPage({
+    api = createElectricityApiClient(),
+    charts = createElectricityCharts(),
+    intervalMs = REFRESH_INTERVAL_MS
+} = {}) {
+    async function loadTodayConsumption(period) {
+        const data = await api.getToday(period.date);
+
+        setChartState('popup-electric-today-chart', 'popup-electric-today-error', false);
+        charts.renderToday({
+            labels: data.labels || [],
+            series: data.series || [],
+            isLargePresentation: isLargePresentation()
+        });
+        setText('popup-electric-today-total', formatEnergy(data.total));
+    }
+
+    async function loadMonthConsumption(period) {
+        const data = await api.getMonth(period.yearMonth);
+
+        setChartState('popup-electric-month-chart', 'popup-electric-month-error', false);
+        charts.renderMonth({
+            labels: data.labels || [],
+            series: data.series || [],
+            isLargePresentation: isLargePresentation()
+        });
+        setText('popup-electric-month-total', formatEnergy(data.total));
+    }
+
+    async function refresh() {
+        const period = getCurrentPeriod();
+        updatePeriodLabels(period);
+
+        const results = await Promise.allSettled([
+            loadTodayConsumption(period),
+            loadMonthConsumption(period)
+        ]);
+
+        if (results[0].status === 'rejected') {
+            console.error('Failed to refresh Electric Today Pop Up', results[0].reason);
+            setChartState('popup-electric-today-chart', 'popup-electric-today-error', true);
+            setText('popup-electric-today-total', '--');
+        }
+
+        if (results[1].status === 'rejected') {
+            console.error('Failed to refresh Electric Month Pop Up', results[1].reason);
+            setChartState('popup-electric-month-chart', 'popup-electric-month-error', true);
+            setText('popup-electric-month-total', '--');
+        }
+    }
+
+    const dataPoller = createPoller(refresh, {
+        intervalMs,
+        runImmediately: true,
+        onError: (error) => console.error('Failed to refresh Electric Pop Up', error)
+    });
+    const clockPoller = createPoller(updateClock, {
+        intervalMs: 1000,
+        runImmediately: true
+    });
+
+    function start() {
+        dataPoller.start();
+        clockPoller.start();
+        dataPoller.bindToPageLifecycle();
+        clockPoller.bindToPageLifecycle();
+        window.addEventListener('pagehide', charts.destroyAll);
+        window.addEventListener('beforeunload', charts.destroyAll);
+    }
+
+    return {
+        refresh,
+        start,
+        stop() {
+            dataPoller.stop();
+            clockPoller.stop();
+            charts.destroyAll();
+        }
+    };
+}
+
+onReady(() => {
+    createElectricityPopupPage().start();
+});
