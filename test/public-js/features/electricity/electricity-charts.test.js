@@ -36,6 +36,7 @@ test('electricity month chart config enables total labels', () => {
     });
 
     assert.equal(config.plugins[0].id, 'electricityBarTotalLabels');
-    assert.equal(config.options.plugins.electricityBarTotalLabels.fontSize, 12);
+    assert.equal(config.options.plugins.electricityBarTotalLabels.fontSize, 11);
+    assert.equal(config.options.plugins.electricityBarTotalLabels.paddingX, 4);
     assert.equal(config.options.plugins.legend.position, 'bottom');
 });

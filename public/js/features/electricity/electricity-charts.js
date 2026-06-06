@@ -5,6 +5,7 @@ import {
     formatEnergyTooltip
 } from '../../charts/chart-formatters.js';
 import { CHART_COLORS, createCartesianChartOptions } from '../../charts/chart-theme.js';
+import { formatCompactNumber } from '../../core/number-formatters.js';
 
 const SERIES_COLORS = Object.freeze({
     average: CHART_COLORS.average,
@@ -15,6 +16,15 @@ const SERIES_COLORS = Object.freeze({
 });
 
 const LINE_SERIES = new Set(['average', 'yesterday']);
+
+function getFittingBadgeLabel(value, measureText, maxTextWidth) {
+    const labels = [
+        formatChartBadge(value),
+        formatCompactNumber(value, { maximumFractionDigits: 0 })
+    ];
+
+    return labels.find((label) => measureText(label) <= maxTextWidth) || labels[labels.length - 1];
+}
 
 export const electricityBarTotalLabelsPlugin = {
     id: 'electricityBarTotalLabels',
@@ -33,7 +43,7 @@ export const electricityBarTotalLabelsPlugin = {
         }
 
         context.save();
-        context.font = `700 ${options.fontSize || 11}px Inter, sans-serif`;
+        context.font = `700 ${options.fontSize || 10}px Inter, sans-serif`;
         context.textAlign = 'center';
         context.textBaseline = 'middle';
 
@@ -57,13 +67,20 @@ export const electricityBarTotalLabelsPlugin = {
                 return;
             }
 
-            const label = formatChartBadge(total);
             const anchor = bars[0].element;
-            const paddingX = 6;
-            const badgeHeight = 18;
+            const barWidth = Math.max(...bars.map(({ element }) => element.width || 0));
+            const paddingX = options.paddingX || 4;
+            const badgeHeight = options.badgeHeight || 16;
+            const maxBadgeWidth = barWidth ? Math.max(barWidth - 2, 0) : Infinity;
+            const maxTextWidth = maxBadgeWidth - paddingX * 2;
+            const label = getFittingBadgeLabel(
+                total,
+                (text) => context.measureText(text).width,
+                maxTextWidth
+            );
             const badgeWidth = context.measureText(label).width + paddingX * 2;
             const badgeX = anchor.x - badgeWidth / 2;
-            const badgeY = Math.max(chartArea.top + 4, topY + 5);
+            const badgeY = Math.max(chartArea.top + 4, topY + 4);
 
             context.fillStyle = 'rgba(100, 116, 139, 0.82)';
             context.beginPath();
@@ -143,7 +160,9 @@ export function buildElectricityChartConfig({
         label: (context) => ` ${context.dataset.label}: ${formatEnergyTooltip(context.parsed.y)}`
     };
     options.plugins.electricityBarTotalLabels = {
-        fontSize: isLargePresentation ? 12 : 11
+        badgeHeight: 16,
+        fontSize: isLargePresentation ? 11 : 10,
+        paddingX: 4
     };
 
     return {
