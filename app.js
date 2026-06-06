@@ -10,6 +10,8 @@ import dashboardRoute from './routes/dashboard/index.route.js';
 import popupRoute from './routes/popup/index.route.js';
 import environmentApiRoute from './routes/environment/api.route.js';
 import solarApiRoute from './routes/solar/api.route.js';
+import electricityV1ApiRoute from './routes/api/v1/electricity.route.js';
+import solarV1ApiRoute from './routes/api/v1/solar.route.js';
 import solarRoute from './routes/solar/index.route.js';
 import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
@@ -67,6 +69,8 @@ app.set('views', './views');
 
 // Routes
 app.use('/', dashboardRoute);
+app.use('/api/v1/electricity', electricityV1ApiRoute);
+app.use('/api/v1/solar', solarV1ApiRoute);
 app.use('/api/env', environmentApiRoute);
 app.use('/api/sol', solarApiRoute);
 app.use('/popup', popupRoute);
