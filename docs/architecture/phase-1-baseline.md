@@ -29,7 +29,7 @@ Generated bundles and source maps are excluded from architectural decisions:
 The worktree currently contains an unfinished route and feature migration:
 
 - Old routes under `routes/api` and `routes/popup/popup.route.js` are deleted.
-- New routes under `routes/environment`, `routes/solar`, and `routes/popup/index.route.js` are untracked.
+- New routes under `routes/environment`, `routes/solar`, and `routes/popup/page.route.js` are untracked.
 - Solar, popup, and layout files contain active changes.
 
 These files must not be classified as dead code until the migration is committed and

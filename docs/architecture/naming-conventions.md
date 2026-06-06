@@ -21,7 +21,8 @@ operations.
 ## Files and Folders
 
 - Files and folders: `kebab-case`
-- Route files: `<feature>.route.js` or `index.route.js`
+- Page route files: `page.route.js` inside the domain folder
+- Versioned API route files: `<domain>.route.js` inside `routes/api/v<version>`
 - API modules: `<feature>.api.js`
 - Page controllers: `<feature>.page.js`
 - Chart modules: `<feature>.charts.js`

@@ -7,17 +7,18 @@ import rtspRelay from 'rtsp-relay';
 import expressWs from 'express-ws';
 
 import dashboardRoute from './routes/dashboard/index.route.js';
-import popupRoute from './routes/popup/index.route.js';
+import popupPageRoute from './routes/popup/page.route.js';
 import environmentApiRoute from './routes/environment/api.route.js';
 import solarApiRoute from './routes/solar/api.route.js';
 import electricityV1ApiRoute from './routes/api/v1/electricity.route.js';
 import solarV1ApiRoute from './routes/api/v1/solar.route.js';
-import solarRoute from './routes/solar/index.route.js';
+import solarPageRoute from './routes/solar/page.route.js';
 import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
-import powermeterRoute from './routes/powermeter/index.route.js';
+import powermeterLegacyRoute from './routes/powermeter/index.route.js';
+import powermeterPageRoute from './routes/powermeter/page.route.js';
 import waterRoute from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import cmsRoute from './routes/cms/index.route.js';
@@ -73,8 +74,8 @@ app.use('/api/v1/electricity', electricityV1ApiRoute);
 app.use('/api/v1/solar', solarV1ApiRoute);
 app.use('/api/env', environmentApiRoute);
 app.use('/api/sol', solarApiRoute);
-app.use('/popup', popupRoute);
-app.use('/solar', solarRoute);
+app.use('/popup', popupPageRoute);
+app.use('/solar', solarPageRoute);
 app.use('/sensors', sensorsRoute);
 
 // Truyền proxy vào route camera như cũ
@@ -82,7 +83,8 @@ app.use('/camera', cameraRoute({ proxy, scriptUrl }));
 
 app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
-app.use('/powermeter', powermeterRoute);
+app.use('/powermeter', powermeterPageRoute);
+app.use('/powermeter', powermeterLegacyRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/cms', cmsRoute);

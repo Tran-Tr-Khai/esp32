@@ -66,7 +66,7 @@ Exit criteria:
 Progress:
 
 - [x] Introduce `/api/v1` Solar and Electricity routes while keeping old endpoints operational.
-- [ ] Split page routes from API routes.
+- [x] Split page routes from API routes.
 - [ ] Split large Power Meter and Water routes by responsibility.
 - [ ] Add compatibility adapters and deprecation logs.
 - [ ] Remove old endpoints only after frontend migration.

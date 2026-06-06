@@ -3,10 +3,7 @@ import moment from 'moment-timezone';
 
 import { authenticate, authorize } from '../../middlewares/middleware.js';
 import { getLastDataEachFactory } from '../../models/sensor_data.model.js';
-import {
-    popupEnvCameras,
-    popupEnvFactories
-} from '../../config/popup_env.js';
+import { popupEnvCameras, popupEnvFactories } from '../../config/popup_env.js';
 
 const router = express.Router();
 
@@ -41,7 +38,9 @@ function mapFactoryLastData(results) {
 
         return {
             ...data,
-            max_timestamp: data.max_timestamp ? formatTimestamp(data.max_timestamp) : data.max_timestamp
+            max_timestamp: data.max_timestamp
+                ? formatTimestamp(data.max_timestamp)
+                : data.max_timestamp
         };
     });
 }

@@ -134,21 +134,6 @@ router.use((req, res, next) => {
     next();
 });
 
-// Trang chủ
-router.get('/', authenticate, (req, res) => {
-    res.render('powermeter/index'); // Giả sử bạn dùng view engine
-});
-
-// Trang KPI & Cost
-router.get('/kpi', authenticate, (req, res) => {
-    res.render('powermeter/kpi_cost');
-});
-
-// Trang Report & Data
-router.get('/report', authenticate, (req, res) => {
-    res.render('powermeter/report');
-});
-
 // API lấy dữ liệu realtime (cho Frontend polling nếu không dùng WS)
 router.get('/powermeter_data', authenticate, async (req, res) => {
     try {

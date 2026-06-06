@@ -37,7 +37,7 @@ Do not delete until the current route migration is committed and verified:
 - Deleted `routes/popup/popup.route.js`
 - New `routes/environment/api.route.js`
 - New `routes/solar/*`
-- New `routes/popup/index.route.js`
+- New `routes/popup/page.route.js`
 - New Solar and popup assets
 
 ## Cleanup Procedure
