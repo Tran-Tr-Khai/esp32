@@ -1,9 +1,10 @@
+<link rel="stylesheet" href="/css/popup-dashboard.css">
 <link rel="stylesheet" href="/css/popup_electric.css">
 
-<main class="content popup-electric">
-    <header class="popup-electric-header">
-        <div class="popup-electric-brand">
-            <div class="popup-electric-brand-icon" aria-hidden="true">
+<main class="content popup-dashboard popup-electric">
+    <header class="popup-dashboard__header popup-electric-header">
+        <div class="popup-dashboard__brand">
+            <div class="popup-dashboard__brand-icon popup-electric-brand-icon" aria-hidden="true">
                 <i class="bi bi-lightning-charge-fill"></i>
             </div>
             <div>
@@ -14,29 +15,29 @@
                 </p>
             </div>
         </div>
-        <time class="popup-electric-clock">
+        <time class="popup-dashboard__clock popup-electric-clock">
             <i class="bi bi-clock" aria-hidden="true"></i>
             <span id="popup-electric-clock">--:--:--</span>
         </time>
-        <div class="popup-electric-status">
-            <span class="popup-electric-status-dot"></span>
+        <div class="popup-dashboard__status">
+            <span class="popup-dashboard__status-dot"></span>
             Auto refresh
         </div>
     </header>
 
-    <section class="popup-electric-zone">
-        <header class="popup-electric-zone-header">
+    <section class="popup-dashboard__zone popup-electric-zone">
+        <header class="popup-dashboard__zone-header popup-electric-zone-header">
             <h2>
                 <i class="bi bi-bar-chart-fill"></i>
                 Today Consumption
                 <span id="popup-electric-today-label">--</span>
             </h2>
-            <div class="popup-electric-total">
+            <div class="popup-dashboard__total popup-electric-total">
                 <strong id="popup-electric-today-total">--</strong>
                 <small>kWh</small>
             </div>
         </header>
-        <div class="popup-electric-chart">
+        <div class="popup-dashboard__chart popup-electric-chart">
             <canvas id="popup-electric-today-chart"></canvas>
             <div class="popup-electric-no-data" id="popup-electric-today-error" hidden>
                 Unable to load electricity data
@@ -44,19 +45,19 @@
         </div>
     </section>
 
-    <section class="popup-electric-zone">
-        <header class="popup-electric-zone-header">
+    <section class="popup-dashboard__zone popup-electric-zone">
+        <header class="popup-dashboard__zone-header popup-electric-zone-header">
             <h2>
                 <i class="bi bi-calendar3"></i>
                 Monthly Consumption
                 <span id="popup-electric-month-label">--</span>
             </h2>
-            <div class="popup-electric-total">
+            <div class="popup-dashboard__total popup-electric-total">
                 <strong id="popup-electric-month-total">--</strong>
                 <small>kWh</small>
             </div>
         </header>
-        <div class="popup-electric-chart">
+        <div class="popup-dashboard__chart popup-electric-chart">
             <canvas id="popup-electric-month-chart"></canvas>
             <div class="popup-electric-no-data" id="popup-electric-month-error" hidden>
                 Unable to load electricity data

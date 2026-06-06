@@ -1,9 +1,10 @@
+<link rel="stylesheet" href="/css/popup-dashboard.css">
 <link rel="stylesheet" href="/css/popup_sol.css">
 
-<main class="content popup-sol">
-    <header class="popup-sol-header">
-        <div class="popup-sol-brand">
-            <div class="popup-sol-brand-icon" aria-hidden="true">
+<main class="content popup-dashboard popup-sol">
+    <header class="popup-dashboard__header popup-sol-header">
+        <div class="popup-dashboard__brand">
+            <div class="popup-dashboard__brand-icon popup-sol-brand-icon" aria-hidden="true">
                 <i class="bi bi-sun-fill"></i>
             </div>
             <div>
@@ -14,29 +15,29 @@
                 </p>
             </div>
         </div>
-        <time class="popup-sol-clock">
+        <time class="popup-dashboard__clock popup-sol-clock">
             <i class="bi bi-clock" aria-hidden="true"></i>
             <span id="popup-sol-clock">--:--:--</span>
         </time>
-        <div class="popup-sol-live">
-            <span class="popup-sol-live-dot"></span>
+        <div class="popup-dashboard__status">
+            <span class="popup-dashboard__status-dot"></span>
             Auto refresh
         </div>
     </header>
 
-    <section class="popup-sol-zone">
-        <header class="popup-sol-zone-header">
+    <section class="popup-dashboard__zone popup-sol-zone">
+        <header class="popup-dashboard__zone-header popup-sol-zone-header">
             <h2>
                 <i class="bi bi-graph-up"></i>
                 Today Generation
                 <span>00:00 - 24:00</span>
             </h2>
-            <div class="popup-sol-total">
+            <div class="popup-dashboard__total popup-sol-total">
                 <strong id="popup-sol-today-total">--</strong>
                 <small>kWh</small>
             </div>
         </header>
-        <div class="popup-sol-chart">
+        <div class="popup-dashboard__chart popup-sol-chart">
             <canvas id="popup-sol-today-chart"></canvas>
         </div>
         <div class="popup-sol-legend">
@@ -45,19 +46,19 @@
         </div>
     </section>
 
-    <section class="popup-sol-zone">
-        <header class="popup-sol-zone-header">
+    <section class="popup-dashboard__zone popup-sol-zone">
+        <header class="popup-dashboard__zone-header popup-sol-zone-header">
             <h2>
                 <i class="bi bi-bar-chart-fill"></i>
                 Monthly Generation
                 <span id="popup-sol-month-label">--</span>
             </h2>
-            <div class="popup-sol-total">
+            <div class="popup-dashboard__total popup-sol-total">
                 <strong id="popup-sol-month-total">--</strong>
                 <small>kWh</small>
             </div>
         </header>
-        <div class="popup-sol-chart">
+        <div class="popup-dashboard__chart popup-sol-chart">
             <canvas id="popup-sol-month-chart"></canvas>
         </div>
         <div class="popup-sol-legend">

@@ -92,6 +92,17 @@ Monthly endpoints use the same top-level fields, with
 Frontend chart modules may change display style, but should not re-aggregate raw
 station data after the feature has migrated.
 
+## Popup Dashboard Layout
+
+`public/css/popup-dashboard.css` owns the shared structural layout for popup
+dashboard headers, clocks, status indicators, chart cards, totals, and responsive
+behavior.
+
+Feature popup stylesheets own only domain-specific colors, chart dimensions, and
+unique content such as legends or error states. Templates keep both shared
+`popup-dashboard__*` classes and feature-prefixed classes where a feature-specific
+style hook is required.
+
 ## Chart Foundation
 
 ### `chart-registry.js`
