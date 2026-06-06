@@ -29,6 +29,9 @@ operations.
 
 ## JavaScript
 
+- New browser modules use ES Modules and are loaded with `type="module"`.
+- Shared browser modules live under `public/js/core` and `public/js/charts`.
+- Feature browser modules live under `public/js/features/<feature>`.
 - Variables and functions: `camelCase`
 - Classes: `PascalCase`
 - Constants: `UPPER_SNAKE_CASE` only for immutable configuration
@@ -37,6 +40,9 @@ operations.
 
 Avoid abbreviations unless they are established business terms such as `kWh`,
 `EVN`, or `KPI`.
+
+Feature API clients use the `<feature>-api-client.js` suffix to distinguish them
+from backend API route files.
 
 ## CSS
 
