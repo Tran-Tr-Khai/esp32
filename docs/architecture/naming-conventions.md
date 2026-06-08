@@ -22,7 +22,7 @@ operations.
 
 - Files and folders: `kebab-case`
 - Page route files: `page.route.js` inside the domain folder
-- Versioned API route files: `<domain>.route.js` inside `routes/api/v<version>`
+- API route files: `<domain>.route.js` inside `routes/api`
 - API modules: `<feature>.api.js`
 - Page controllers: `<feature>.page.js`
 - Chart modules: `<feature>.charts.js`
@@ -66,16 +66,16 @@ Do not introduce unscoped selectors such as `.card`, `.btn-primary`, or
 Target API naming:
 
 ```text
-/api/v1/<domain>/<resource>/<period>
+/api/<domain>/<resource>/<period>
 ```
 
 Examples:
 
 ```text
-/api/v1/solar/generation/today
-/api/v1/solar/generation/month
-/api/v1/electricity/consumption/today
-/api/v1/electricity/consumption/month
+/api/solar/generation/today
+/api/solar/generation/month
+/api/electricity/consumption/today
+/api/electricity/consumption/month
 ```
 
 API JSON uses `camelCase`. Database naming is converted inside the model or

@@ -1,11 +1,11 @@
 import express from 'express';
 
-import { authenticate, authorize } from '../../../middlewares/middleware.js';
-import { getDailyMetricsForMonth, getHourlyGeneration } from '../../../models/solar.model.js';
+import { authenticate, authorize } from '../../middlewares/middleware.js';
+import { getDailyMetricsForMonth, getHourlyGeneration } from '../../models/solar.model.js';
 import {
     getSolarGenerationMonth,
     getSolarGenerationToday
-} from '../../../models/solar/solar-generation.service.js';
+} from '../../models/solar/solar-generation.service.js';
 
 const router = express.Router();
 
@@ -19,7 +19,7 @@ router.get('/generation/today', async (req, res) => {
         });
         res.json(data);
     } catch (err) {
-        console.error('[Solar v1] generation/today error', err);
+        console.error('[Solar API] generation/today error', err);
         res.status(500).json({ error: err.message });
     }
 });
@@ -32,7 +32,7 @@ router.get('/generation/month', async (req, res) => {
         });
         res.json(data);
     } catch (err) {
-        console.error('[Solar v1] generation/month error', err);
+        console.error('[Solar API] generation/month error', err);
         res.status(500).json({ error: err.message });
     }
 });

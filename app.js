@@ -9,9 +9,9 @@ import expressWs from 'express-ws';
 import dashboardRoute from './routes/dashboard/index.route.js';
 import popupPageRoute from './routes/popup/page.route.js';
 import environmentApiRoute from './routes/environment/api.route.js';
-import solarApiRoute from './routes/solar/api.route.js';
-import electricityV1ApiRoute from './routes/api/v1/electricity.route.js';
-import solarV1ApiRoute from './routes/api/v1/solar.route.js';
+import legacySolarApiRoute from './routes/solar/api.route.js';
+import electricityApiRoute from './routes/api/electricity.route.js';
+import solarApiRoute from './routes/api/solar.route.js';
 import solarPageRoute from './routes/solar/page.route.js';
 import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
@@ -70,10 +70,10 @@ app.set('views', './views');
 
 // Routes
 app.use('/', dashboardRoute);
-app.use('/api/v1/electricity', electricityV1ApiRoute);
-app.use('/api/v1/solar', solarV1ApiRoute);
+app.use('/api/electricity', electricityApiRoute);
+app.use('/api/solar', solarApiRoute);
 app.use('/api/env', environmentApiRoute);
-app.use('/api/sol', solarApiRoute);
+app.use('/api/sol', legacySolarApiRoute);
 app.use('/popup', popupPageRoute);
 app.use('/solar', solarPageRoute);
 app.use('/sensors', sensorsRoute);

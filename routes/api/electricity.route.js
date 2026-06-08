@@ -1,15 +1,15 @@
 import express from 'express';
 
-import { authenticate } from '../../../middlewares/middleware.js';
+import { authenticate } from '../../middlewares/middleware.js';
 import {
     getCompanyElectricityConsumptionMonth,
     getCompanyElectricityConsumptionToday
-} from '../../../models/electricity/electricity.service.js';
-import { getLocations } from '../../../models/pm.model.js';
+} from '../../models/electricity/electricity.service.js';
+import { getLocations } from '../../models/pm.model.js';
 import {
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown
-} from '../../../models/pm_kpi.model.js';
+} from '../../models/pm_kpi.model.js';
 
 const router = express.Router();
 
@@ -25,7 +25,7 @@ router.get('/consumption/today', async (req, res) => {
         });
         res.json(data);
     } catch (err) {
-        console.error('[Electricity v1] consumption/today error', err);
+        console.error('[Electricity API] consumption/today error', err);
         res.status(500).json({ error: err.message });
     }
 });
@@ -39,7 +39,7 @@ router.get('/consumption/month', async (req, res) => {
         });
         res.json(data);
     } catch (err) {
-        console.error('[Electricity v1] consumption/month error', err);
+        console.error('[Electricity API] consumption/month error', err);
         res.status(500).json({ error: err.message });
     }
 });

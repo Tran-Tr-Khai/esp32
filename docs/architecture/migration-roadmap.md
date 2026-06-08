@@ -65,7 +65,7 @@ Exit criteria:
 
 Progress:
 
-- [x] Introduce `/api/v1` Solar and Electricity routes while keeping old endpoints operational.
+- [x] Introduce canonical Solar and Electricity API routes while keeping old endpoints operational.
 - [x] Split page routes from API routes.
 - [ ] Split large Power Meter and Water routes by responsibility.
 - [ ] Add compatibility adapters and deprecation logs.
@@ -73,7 +73,7 @@ Progress:
 
 Recommended PR sequence:
 
-1. Introduce `/api/v1` routes while keeping old endpoints operational.
+1. Introduce canonical API routes while keeping old endpoints operational.
 2. Split page routes from API routes.
 3. Split large Power Meter and Water routes by responsibility.
 4. Add compatibility adapters and deprecation logs.
