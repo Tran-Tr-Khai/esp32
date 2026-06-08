@@ -71,6 +71,7 @@ app.set('views', './views');
 // Routes
 app.use('/', dashboardRoute);
 app.use('/api/electricity', electricityApiRoute);
+app.use('/powermeter/api/electricity', electricityApiRoute);
 app.use('/api/solar', solarApiRoute);
 app.use('/api/env', environmentApiRoute);
 app.use('/api/sol', legacySolarApiRoute);

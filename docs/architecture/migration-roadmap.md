@@ -70,6 +70,7 @@ Progress:
 - [x] Extract Power Meter KPI cost endpoints into a dedicated API router.
 - [x] Extract Power Meter report endpoints into a dedicated API router.
 - [x] Extract Power Meter meter catalog and history endpoints into a dedicated API router.
+- [x] Reuse the canonical Electricity API router for the legacy Power Meter URL.
 - [ ] Split large Power Meter and Water routes by responsibility.
 - [ ] Add compatibility adapters and deprecation logs.
 - [ ] Remove old endpoints only after frontend migration.

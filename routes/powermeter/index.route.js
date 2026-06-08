@@ -3,9 +3,7 @@ import expressWs from 'express-ws';
 import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
-import { getLocations, getPowerMeterStatuses } from '../../models/pm.model.js';
-import { getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
-import { getCompanyElectricityConsumptionMonth, getCompanyElectricityConsumptionToday } from '../../models/electricity/electricity.service.js';
+import { getPowerMeterStatuses } from '../../models/pm.model.js';
 import { getLatestEVNEnergy } from '../../models/evn.model.js';
 import { getLatest5MinPower } from '../../models/solar.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
@@ -210,36 +208,6 @@ function wattsToKilowatts(value) {
 function roundPower(value) {
     return Math.round(value * 10) / 10;
 }
-
-// API: company electricity consumption, aggregated from Electric Station 1 + 2.
-router.get('/api/electricity/consumption/today', async (req, res) => {
-    try {
-        const data = await getCompanyElectricityConsumptionToday({
-            date: req.query.date || undefined,
-            compareDate: req.query.compareDate || undefined,
-            locationsProvider: getLocations,
-            hourlyBreakdownProvider: getHourlyCostBreakdown
-        });
-        res.json(data);
-    } catch (err) {
-        console.error('[Electricity] consumption/today error', err);
-        res.status(500).json({ error: err.message });
-    }
-});
-
-router.get('/api/electricity/consumption/month', async (req, res) => {
-    try {
-        const data = await getCompanyElectricityConsumptionMonth({
-            yearMonth: req.query.yearMonth || undefined,
-            locationsProvider: getLocations,
-            monthDailyBreakdownProvider: getMonthlyDailyCostBreakdown
-        });
-        res.json(data);
-    } catch (err) {
-        console.error('[Electricity] consumption/month error', err);
-        res.status(500).json({ error: err.message });
-    }
-});
 
 // --- QUAN TRỌNG: KHỞI ĐỘNG ---
 // Chạy hàm đồng bộ config khi server start
