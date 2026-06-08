@@ -33,6 +33,7 @@ manual page verification.
 | Removed item                                                                      | Evidence                                                       | Verification    |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------- |
 | `/api/sol/daily-range`, `/api/sol/hourly-generation`, `/api/sol/daily-generation` | No active frontend callers after popup canonical API migration | `npm run check` |
+| `/powermeter/api/solar-latest-power` compatibility route                          | Power Meter dashboard now calls `/api/solar/latest-power`      | `npm run check` |
 
 ## Migration-Protected Items
 

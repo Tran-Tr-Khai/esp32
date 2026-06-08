@@ -10,7 +10,6 @@ import kpiApiRoute from './kpi-api.route.js';
 import meterApiRoute from './meter-api.route.js';
 import { createPowerMeterRealtimeRoute } from './realtime.route.js';
 import reportApiRoute from './report-api.route.js';
-import solarCompatApiRoute from './solar-compat-api.route.js';
 
 dotenv.config();
 
@@ -56,6 +55,5 @@ router.use('/api', authenticate);
 router.use('/api', meterApiRoute);
 router.use('/api/kpi', kpiApiRoute);
 router.use('/api/report', reportApiRoute);
-router.use('/api', solarCompatApiRoute);
 
 export default router;

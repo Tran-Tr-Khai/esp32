@@ -522,7 +522,7 @@ class PowerMeterMonitor {
 
     async fetchSolarLatestPower() {
         try {
-            const response = await fetch('/powermeter/api/solar-latest-power');
+            const response = await fetch('/api/solar/latest-power');
             if (!response.ok) return;
 
             const json = await response.json();

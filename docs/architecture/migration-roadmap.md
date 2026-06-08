@@ -81,6 +81,7 @@ Progress:
 - [x] Migrate Solar and Electricity popup API clients to canonical APIs.
 - [x] Remove the unused `/powermeter/api/electricity/*` compatibility alias.
 - [x] Remove unused legacy Solar dashboard endpoints with no frontend callers.
+- [x] Remove the unused `/powermeter/api/solar-latest-power` compatibility alias.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -90,16 +91,14 @@ Current Power Meter route map:
 - `/powermeter/api/pm_locations`, `/powermeter/api/pm_devices`, `/powermeter/api/pm_params`, `/powermeter/api/history`: `routes/powermeter/meter-api.route.js`
 - `/powermeter/api/kpi/*`: `routes/powermeter/kpi-api.route.js`
 - `/powermeter/api/report/*`: `routes/powermeter/report-api.route.js`
-- `/powermeter/api/solar-latest-power`: compatibility alias to `routes/api/solar.route.js` through `routes/powermeter/solar-compat-api.route.js`
 
 Compatibility aliases are intentionally retained until the affected frontend modules migrate to canonical APIs.
 
 Compatibility API map:
 
-| Legacy endpoint                      | Canonical endpoint        | Status                                                       |
-| ------------------------------------ | ------------------------- | ------------------------------------------------------------ |
-| `/powermeter/api/solar-latest-power` | `/api/solar/latest-power` | Logs once per process runtime                                |
-| `/api/sol/*`                         | `/api/solar/*`            | Logs once per process runtime; dashboard-only subset remains |
+| Legacy endpoint | Canonical endpoint | Status                                                       |
+| --------------- | ------------------ | ------------------------------------------------------------ |
+| `/api/sol/*`    | `/api/solar/*`     | Logs once per process runtime; dashboard-only subset remains |
 
 Current Water route map:
 
