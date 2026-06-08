@@ -4,12 +4,13 @@ import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
 import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getAllLocationsSummary, getDetailedHistory, getPowerMeterStatuses } from '../../models/pm.model.js';
-import { getCostSummary, getDailyCostBreakdown, getPeriodCostBreakdown, getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
+import { getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 import { getCompanyElectricityConsumptionMonth, getCompanyElectricityConsumptionToday } from '../../models/electricity/electricity.service.js';
 import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy, getEVNDetailedHistory } from '../../models/evn.model.js';
-import { getEVNCostSummary, getEVNDailyCostBreakdown, getEVNPeriodCostBreakdown, getEVNHourlyCostBreakdown, getEVNMonthlyDailyCostBreakdown } from '../../models/evn_kpi.model.js';
+import { getEVNPeriodCostBreakdown } from '../../models/evn_kpi.model.js';
 import { getLatest5MinPower, getMonthlySummary as getSolarMonthlySummary } from '../../models/solar.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
+import kpiApiRoute from './kpi-api.route.js';
 
 dotenv.config();
 
@@ -159,6 +160,7 @@ router.get('/powermeter_config', authenticate, (req, res) => {
 });
 
 router.use('/api', authenticate);
+router.use('/api/kpi', kpiApiRoute);
 
 // API: list pm locations
 router.get('/api/pm_locations', async (req, res) => {
@@ -308,108 +310,6 @@ router.get('/api/history', async (req, res) => {
     }
 });
 
-// API: KPI cost summary
-router.get('/api/kpi/cost_summary', async (req, res) => {
-    try {
-        const location = req.query.location;
-        // If client doesn't provide dates, default to current month range server-side
-        if (!location) return res.status(400).json({ error: 'location is required' });
-
-        const today = new Date();
-        const toDate = req.query.date || req.query.to || today.toISOString().slice(0, 10);
-        const fromDate = req.query.from || new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
-        const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
-
-        // Route to EVN or IoT based on location
-        const summary = location.includes('EVN') 
-            ? await getEVNCostSummary(fromDate, toDate, excludeDates)
-            : await getCostSummary(location, fromDate, toDate, excludeDates);
-        res.json(summary);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: KPI daily cost breakdown
-router.get('/api/kpi/daily_breakdown', async (req, res) => {
-    try {
-        const location = req.query.location;
-        // Default to today if date not provided
-        if (!location) return res.status(400).json({ error: 'location is required' });
-        const today = new Date().toISOString().slice(0, 10);
-        const targetDate = req.query.date || today;
-
-        // Route to EVN or IoT based on location
-        const breakdown = location.includes('EVN')
-            ? await getEVNDailyCostBreakdown(targetDate)
-            : await getDailyCostBreakdown(location, targetDate);
-        console.log('[KPI] daily_breakdown', { location, targetDate, rows: breakdown ? breakdown.length : 0 });
-        res.json({ breakdown });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: KPI period cost breakdown
-router.get('/api/kpi/period_breakdown', async (req, res) => {
-    try {
-        const location = req.query.location;
-        if (!location) return res.status(400).json({ error: 'location is required' });
-        const today = new Date();
-        const toDate = req.query.to || today.toISOString().slice(0, 10);
-        const fromDate = req.query.from || new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
-        const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
-
-        // Route to EVN or IoT based on location
-        const breakdown = location.includes('EVN')
-            ? await getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates)
-            : await getPeriodCostBreakdown(location, fromDate, toDate, excludeDates);
-        console.log('[KPI] period_breakdown', { location, fromDate, toDate, excludeDates, rows: breakdown ? breakdown.length : 0 });
-        res.json({ breakdown });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: KPI hourly cost breakdown (with comparison)
-router.get('/api/kpi/hourly_breakdown', async (req, res) => {
-    try {
-        const location = req.query.location;
-        if (!location) return res.status(400).json({ error: 'location is required' });
-        const today = new Date().toISOString().slice(0, 10);
-        const targetDate = req.query.date || today;
-        const compareDate = req.query.compareDate || null;
-
-        // Route to EVN or IoT based on location
-        const breakdown = location.includes('EVN')
-            ? await getEVNHourlyCostBreakdown(targetDate, compareDate)
-            : await getHourlyCostBreakdown(location, targetDate, compareDate);
-        console.log('[KPI] hourly_breakdown', { location, targetDate, compareDate, currentRows: breakdown.current.length, compareRows: breakdown.compare.length });
-        res.json(breakdown);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: KPI monthly daily cost breakdown
-router.get('/api/kpi/monthly_daily_breakdown', async (req, res) => {
-    try {
-        const location = req.query.location;
-        if (!location) return res.status(400).json({ error: 'location is required' });
-        const today = new Date();
-        const yearMonth = req.query.yearMonth || `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}`;
-
-        // Route to EVN or IoT based on location
-        const breakdown = location.includes('EVN')
-            ? await getEVNMonthlyDailyCostBreakdown(yearMonth)
-            : await getMonthlyDailyCostBreakdown(location, yearMonth);
-        console.log('[KPI] monthly_daily_breakdown', { location, yearMonth, rows: breakdown.length });
-        res.json({ breakdown });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
 // API: company electricity consumption, aggregated from Electric Station 1 + 2.
 router.get('/api/electricity/consumption/today', async (req, res) => {
     try {
@@ -436,41 +336,6 @@ router.get('/api/electricity/consumption/month', async (req, res) => {
         res.json(data);
     } catch (err) {
         console.error('[Electricity] consumption/month error', err);
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: KPI yearly cost history (monthly totals for last year and current year)
-router.get('/api/kpi/yearly_cost_history', async (req, res) => {
-    try {
-        const location = req.query.location;
-        if (!location) return res.status(400).json({ error: 'location is required' });
-
-        const requestedYear = parseInt(req.query.year) || new Date().getFullYear();
-        const prevYear = requestedYear - 1;
-
-        const monthlySumForYear = async (year) => {
-            const out = [];
-            for (let m = 1; m <= 12; m++) {
-                const ym = `${year}-${m.toString().padStart(2, '0')}`;
-                const rows = location.includes('EVN')
-                    ? await getEVNMonthlyDailyCostBreakdown(ym)
-                    : await getMonthlyDailyCostBreakdown(location, ym);
-                const monthTotal = (rows || []).reduce((s, r) => s + (r.cost || 0), 0);
-                const monthKwh = (rows || []).reduce((s, r) => s + (r.kwh || 0), 0);
-                out.push({ month: m, cost: Math.round(monthTotal), kwh: Math.round(monthKwh * 10) / 10 });
-            }
-            return out;
-        };
-
-        const [lastYearArr, currYearArr] = await Promise.all([
-            monthlySumForYear(prevYear),
-            monthlySumForYear(requestedYear)
-        ]);
-
-        res.json({ lastYear: lastYearArr, currentYear: currYearArr, lastYearLabel: prevYear.toString(), currentYearLabel: requestedYear.toString() });
-    } catch (err) {
-        console.error('[KPI] yearly_cost_history error', err);
         res.status(500).json({ error: err.message });
     }
 });

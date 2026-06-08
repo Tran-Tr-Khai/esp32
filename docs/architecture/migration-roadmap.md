@@ -67,6 +67,7 @@ Progress:
 
 - [x] Introduce canonical Solar and Electricity API routes while keeping old endpoints operational.
 - [x] Split page routes from API routes.
+- [x] Extract Power Meter KPI cost endpoints into a dedicated API router.
 - [ ] Split large Power Meter and Water routes by responsibility.
 - [ ] Add compatibility adapters and deprecation logs.
 - [ ] Remove old endpoints only after frontend migration.
