@@ -1,13 +1,18 @@
 import { createApiClient } from '../../core/api-client.js';
 
-export function createSolarApiClient(client = createApiClient({ baseUrl: '/api/sol' })) {
+export function createSolarApiClient(clientOrOptions) {
+    const client =
+        clientOrOptions && typeof clientOrOptions.get === 'function'
+            ? clientOrOptions
+            : createApiClient({
+                  baseUrl: '/api/solar',
+                  ...clientOrOptions
+              });
+
     return {
-        getDaily: (date) => client.get(`/daily?date=${encodeURIComponent(date)}`),
-        getDailyGeneration: ({ year, month }) =>
-            client.get(
-                `/daily-generation?year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}`
-            ),
-        getHourlyGeneration: (date) =>
-            client.get(`/hourly-generation?date=${encodeURIComponent(date)}`)
+        getGenerationMonth: (yearMonth) =>
+            client.get(`/generation/month?yearMonth=${encodeURIComponent(yearMonth)}`),
+        getGenerationToday: (date) =>
+            client.get(`/generation/today?date=${encodeURIComponent(date)}`)
     };
 }

@@ -78,6 +78,7 @@ Progress:
 - [x] Split Water routes by responsibility.
 - [x] Extract Water realtime state, polling, and WebSocket transport into a lifecycle-managed service.
 - [x] Add compatibility adapters and deprecation logs.
+- [x] Migrate Solar and Electricity popup API clients to canonical APIs.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -94,11 +95,11 @@ Compatibility aliases are intentionally retained until the affected frontend mod
 
 Compatibility API map:
 
-| Legacy endpoint                      | Canonical endpoint        | Status                                                          |
-| ------------------------------------ | ------------------------- | --------------------------------------------------------------- |
-| `/powermeter/api/electricity/*`      | `/api/electricity/*`      | Logs once per process runtime                                   |
-| `/powermeter/api/solar-latest-power` | `/api/solar/latest-power` | Logs once per process runtime                                   |
-| `/api/sol/*`                         | `/api/solar/*`            | Logs once per process runtime; frontend migration still pending |
+| Legacy endpoint                      | Canonical endpoint        | Status                                                           |
+| ------------------------------------ | ------------------------- | ---------------------------------------------------------------- |
+| `/powermeter/api/electricity/*`      | `/api/electricity/*`      | Logs once per process runtime; popup migrated                    |
+| `/powermeter/api/solar-latest-power` | `/api/solar/latest-power` | Logs once per process runtime                                    |
+| `/api/sol/*`                         | `/api/solar/*`            | Logs once per process runtime; popup migrated, dashboard pending |
 
 Current Water route map:
 

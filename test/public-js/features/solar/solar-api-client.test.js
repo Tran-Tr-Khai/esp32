@@ -12,13 +12,28 @@ test('solar api client builds generation endpoints', async () => {
         }
     });
 
-    await api.getDaily('2026-06-06');
-    await api.getHourlyGeneration('2026-06-06');
-    await api.getDailyGeneration({ year: 2026, month: 6 });
+    await api.getGenerationToday('2026-06-06');
+    await api.getGenerationMonth('2026-06');
 
     assert.deepEqual(paths, [
-        '/daily?date=2026-06-06',
-        '/hourly-generation?date=2026-06-06',
-        '/daily-generation?year=2026&month=6'
+        '/generation/today?date=2026-06-06',
+        '/generation/month?yearMonth=2026-06'
     ]);
+});
+
+test('solar api client uses the canonical generation base URL', async () => {
+    const urls = [];
+    const api = createSolarApiClient({
+        fetchImpl: async (url) => {
+            urls.push(url);
+            return new Response(JSON.stringify({}), {
+                status: 200,
+                headers: { 'content-type': 'application/json' }
+            });
+        }
+    });
+
+    await api.getGenerationToday('2026-06-06');
+
+    assert.deepEqual(urls, ['/api/solar/generation/today?date=2026-06-06']);
 });

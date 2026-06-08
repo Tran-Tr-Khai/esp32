@@ -1,6 +1,11 @@
 import { createPoller } from '../../core/poller.js';
-import { formatDate, formatDateTime, toLocalDateKey } from '../../core/date-formatters.js';
-import { formatEnergy, sumNumbers } from '../../core/number-formatters.js';
+import {
+    formatDate,
+    formatDateTime,
+    toLocalDateKey,
+    toLocalMonthKey
+} from '../../core/date-formatters.js';
+import { formatEnergy } from '../../core/number-formatters.js';
 import { onReady, setText } from '../../core/dom-utils.js';
 import { createSolarApiClient } from './solar-api-client.js';
 import { createSolarCharts } from './solar-charts.js';
@@ -11,8 +16,7 @@ function getCurrentPeriod(now = new Date()) {
     return {
         now,
         date: toLocalDateKey(now),
-        year: now.getFullYear(),
-        month: now.getMonth() + 1
+        yearMonth: toLocalMonthKey(now)
     };
 }
 
@@ -45,33 +49,27 @@ export function createSolarPopupPage({
     intervalMs = REFRESH_INTERVAL_MS
 } = {}) {
     async function loadTodayGeneration(period) {
-        const [hourly, daily] = await Promise.all([
-            api.getHourlyGeneration(period.date),
-            api.getDaily(period.date)
-        ]);
-        const chartTotal = sumNumbers(hourly.generation || []);
-        const dailyTotal = daily.data?.inverter_production_kwh;
+        const data = await api.getGenerationToday(period.date);
+        const generation = data.series?.[0]?.values || [];
 
         charts.renderToday({
-            labels: hourly.labels || [],
-            generation: hourly.generation || [],
+            labels: data.labels || [],
+            generation,
             isLargePresentation: isLargePresentation()
         });
-        setText('popup-sol-today-total', formatEnergy(dailyTotal ?? chartTotal));
+        setText('popup-sol-today-total', formatEnergy(data.total));
     }
 
     async function loadMonthGeneration(period) {
-        const data = await api.getDailyGeneration({
-            year: period.year,
-            month: period.month
-        });
+        const data = await api.getGenerationMonth(period.yearMonth);
+        const generation = data.series?.[0]?.values || [];
 
         charts.renderMonth({
             labels: data.labels || [],
-            generation: data.generation || [],
+            generation,
             isLargePresentation: isLargePresentation()
         });
-        setText('popup-sol-month-total', formatEnergy(sumNumbers(data.generation || [])));
+        setText('popup-sol-month-total', formatEnergy(data.total));
     }
 
     async function refresh() {

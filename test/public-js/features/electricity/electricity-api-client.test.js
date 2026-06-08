@@ -17,3 +17,20 @@ test('electricity api client builds aggregate consumption endpoints', async () =
 
     assert.deepEqual(paths, ['/today?date=2026-06-06', '/month?yearMonth=2026-06']);
 });
+
+test('electricity api client uses the canonical aggregate consumption base URL', async () => {
+    const urls = [];
+    const api = createElectricityApiClient({
+        fetchImpl: async (url) => {
+            urls.push(url);
+            return new Response(JSON.stringify({}), {
+                status: 200,
+                headers: { 'content-type': 'application/json' }
+            });
+        }
+    });
+
+    await api.getToday('2026-06-06');
+
+    assert.deepEqual(urls, ['/api/electricity/consumption/today?date=2026-06-06']);
+});
