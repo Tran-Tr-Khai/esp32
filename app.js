@@ -17,7 +17,9 @@ import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
-import powermeterLegacyRoute from './routes/powermeter/index.route.js';
+import powermeterLegacyRoute, {
+    powermeterRealtimeService
+} from './routes/powermeter/index.route.js';
 import powermeterPageRoute from './routes/powermeter/page.route.js';
 import waterRoute from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
@@ -97,6 +99,7 @@ app.get('/mes', (req, res) => {
 
 // 5. Lắng nghe server (thay vì app.listen)
 server.listen(PORT, () => {
+    powermeterRealtimeService.start();
     console.log("Server is Successfully Running on port " + PORT);
 });
 
@@ -112,6 +115,9 @@ const shutdownServer = async () => {
     }, 5000);
 
     try {
+        console.log('Stopping Power Meter realtime service...');
+        powermeterRealtimeService.stop();
+
         // 2. Đóng kết nối Database trước
         console.log('Đang đóng kết nối Database...');
         if (typeof closeConnection === 'function') {

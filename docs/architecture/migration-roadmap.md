@@ -72,6 +72,7 @@ Progress:
 - [x] Extract Power Meter meter catalog and history endpoints into a dedicated API router.
 - [x] Reuse the canonical Electricity API router for the legacy Power Meter URL.
 - [x] Extract Power Meter realtime state, polling, and WebSocket transport from the legacy router.
+- [x] Move Power Meter realtime lifecycle ownership to application startup and shutdown.
 - [ ] Split large Power Meter and Water routes by responsibility.
 - [ ] Add compatibility adapters and deprecation logs.
 - [ ] Remove old endpoints only after frontend migration.

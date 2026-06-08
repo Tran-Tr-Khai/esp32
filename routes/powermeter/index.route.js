@@ -24,7 +24,7 @@ router.use(cors({
 const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://localhost:5001';
 const POLL_INTERVAL_MS = parseInt(process.env.POLL_INTERVAL_MS || '2000', 10);
 
-const realtimeService = createPowerMeterRealtimeService({
+export const powermeterRealtimeService = createPowerMeterRealtimeService({
     configProvider: async () => {
         console.log(`[Startup] Fetching config from Python (${PYTHON_API_URL})...`);
         const response = await axios.get(`${PYTHON_API_URL}/powermeter_config`, { timeout: 5000 });
@@ -38,7 +38,7 @@ const realtimeService = createPowerMeterRealtimeService({
     intervalMs: POLL_INTERVAL_MS
 });
 const realtimeRoute = createPowerMeterRealtimeRoute({
-    realtimeService,
+    realtimeService: powermeterRealtimeService,
     evnEnergyProvider: getLatestEVNEnergy
 });
 
@@ -102,8 +102,5 @@ function wattsToKilowatts(value) {
 function roundPower(value) {
     return Math.round(value * 10) / 10;
 }
-
-// --- QUAN TRỌNG: KHỞI ĐỘNG ---
-realtimeService.start();
 
 export default router;
