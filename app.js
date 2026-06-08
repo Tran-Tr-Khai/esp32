@@ -21,7 +21,7 @@ import powermeterLegacyRoute, {
     powermeterRealtimeService
 } from './routes/powermeter/index.route.js';
 import powermeterPageRoute from './routes/powermeter/page.route.js';
-import waterRoute from './routes/water/index.route.js';
+import waterRoute, { waterRealtimeService } from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import cmsRoute from './routes/cms/index.route.js';
 import managementRoute from './routes/management/index.route.js';
@@ -100,6 +100,7 @@ app.get('/mes', (req, res) => {
 // 5. Lắng nghe server (thay vì app.listen)
 server.listen(PORT, () => {
     powermeterRealtimeService.start();
+    waterRealtimeService.start();
     console.log("Server is Successfully Running on port " + PORT);
 });
 
@@ -117,6 +118,8 @@ const shutdownServer = async () => {
     try {
         console.log('Stopping Power Meter realtime service...');
         powermeterRealtimeService.stop();
+        console.log('Stopping Water realtime service...');
+        waterRealtimeService.stop();
 
         // 2. Đóng kết nối Database trước
         console.log('Đang đóng kết nối Database...');

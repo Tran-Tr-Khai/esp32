@@ -76,6 +76,7 @@ Progress:
 - [x] Move Solar latest power logic to the Solar API while keeping the Power Meter legacy URL.
 - [x] Split Power Meter routes by responsibility.
 - [x] Split Water routes by responsibility.
+- [x] Extract Water realtime state, polling, and WebSocket transport into a lifecycle-managed service.
 - [ ] Add compatibility adapters and deprecation logs.
 - [ ] Remove old endpoints only after frontend migration.
 
