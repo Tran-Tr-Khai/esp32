@@ -75,7 +75,7 @@ Progress:
 - [x] Move Power Meter realtime lifecycle ownership to application startup and shutdown.
 - [x] Move Solar latest power logic to the Solar API while keeping the Power Meter legacy URL.
 - [x] Split Power Meter routes by responsibility.
-- [ ] Split large Water routes by responsibility.
+- [x] Split Water routes by responsibility.
 - [ ] Add compatibility adapters and deprecation logs.
 - [ ] Remove old endpoints only after frontend migration.
 
@@ -90,6 +90,14 @@ Current Power Meter route map:
 - `/powermeter/api/solar-latest-power`: compatibility alias to `routes/api/solar.route.js` through `routes/powermeter/solar-compat-api.route.js`
 
 Compatibility aliases are intentionally retained until the affected frontend modules migrate to canonical APIs.
+
+Current Water route map:
+
+- `/water` pages: `routes/water/page.route.js`
+- `/water/ws`, `/water/flowmeter_config`, `/water/flowmeter_data`: `routes/water/realtime.route.js`
+- `/water/api/wateralarm/*`: `routes/water/alarm-api.route.js`
+- `/water/api/fm_location`, `/water/api/params`, `/water/api/history`: `routes/water/meter-api.route.js`
+- `/water/api/report/*`: `routes/water/report-api.route.js`
 
 Recommended PR sequence:
 
