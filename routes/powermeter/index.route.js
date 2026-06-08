@@ -3,14 +3,14 @@ import expressWs from 'express-ws';
 import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
-import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getAllLocationsSummary, getDetailedHistory, getPowerMeterStatuses } from '../../models/pm.model.js';
+import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getPowerMeterStatuses } from '../../models/pm.model.js';
 import { getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 import { getCompanyElectricityConsumptionMonth, getCompanyElectricityConsumptionToday } from '../../models/electricity/electricity.service.js';
-import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy, getEVNDetailedHistory } from '../../models/evn.model.js';
-import { getEVNPeriodCostBreakdown } from '../../models/evn_kpi.model.js';
-import { getLatest5MinPower, getMonthlySummary as getSolarMonthlySummary } from '../../models/solar.model.js';
+import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy } from '../../models/evn.model.js';
+import { getLatest5MinPower } from '../../models/solar.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 import kpiApiRoute from './kpi-api.route.js';
+import reportApiRoute from './report-api.route.js';
 
 dotenv.config();
 
@@ -161,6 +161,7 @@ router.get('/powermeter_config', authenticate, (req, res) => {
 
 router.use('/api', authenticate);
 router.use('/api/kpi', kpiApiRoute);
+router.use('/api/report', reportApiRoute);
 
 // API: list pm locations
 router.get('/api/pm_locations', async (req, res) => {
@@ -336,109 +337,6 @@ router.get('/api/electricity/consumption/month', async (req, res) => {
         res.json(data);
     } catch (err) {
         console.error('[Electricity] consumption/month error', err);
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: Report - Get all locations summary
-router.get('/api/report/all_locations_summary', async (req, res) => {
-    try {
-        const reqMonth = req.query.month ? parseInt(req.query.month) : null;
-        const reqYear = req.query.year ? parseInt(req.query.year) : null;
-
-        const summary = await getAllLocationsSummary(reqMonth, reqYear);
-        
-        // Determine date range for EVN based on requested month/year
-        const now = new Date();
-        const targetYear = reqYear || now.getFullYear();
-        const targetMonth = reqMonth ? reqMonth - 1 : now.getMonth(); // JS months 0-based
-        const firstDay = new Date(targetYear, targetMonth, 1).toISOString().split('T')[0];
-        const lastDay = new Date(targetYear, targetMonth + 1, 0).toISOString().split('T')[0];
-        
-        const evnBreakdown = await getEVNPeriodCostBreakdown(firstDay, lastDay);
-        if (evnBreakdown && evnBreakdown.length > 0) {
-            const totalCost = evnBreakdown.reduce((sum, item) => sum + (item.cost || 0), 0);
-            const totalKwh = evnBreakdown.reduce((sum, item) => sum + (item.mwh * 1000 || 0), 0);
-            
-            summary.push({
-                location: 'EVN',
-                monthly_kwh: totalKwh,
-                monthly_cost: totalCost
-            });
-        }
-
-        // Add Solar totals (from solar model)
-        try {
-            const solarYear = reqYear || now.getFullYear();
-            const solarMonth = reqMonth || (now.getMonth() + 1);
-            const solarSummary = await getSolarMonthlySummary(solarYear, solarMonth);
-            if (solarSummary) {
-                const totalSolarKwh = Number(solarSummary.total_meter_kwh || 0);
-                const ESCO_PRICE = 1657.5;
-                const totalSolarCost = Math.round(totalSolarKwh * ESCO_PRICE);
-                summary.push({
-                    location: 'Solar',
-                    monthly_kwh: totalSolarKwh,
-                    monthly_cost: totalSolarCost
-                });
-            }
-        } catch (e) {
-            console.warn('[Report] failed to fetch solar monthly summary', e && e.message ? e.message : e);
-        }
-
-        // Sort by specific order (place EVN and Solar first)
-        const order = ['EVN', 'Solar', 'Workshop 1', 'Workshop 2', 'Workshop 3', 'Workshop 4', 'Circulation', 'boiler', 'dirty water', 'Domitory'];
-        summary.sort((a, b) => {
-            let indexA = order.indexOf(a.location);
-            let indexB = order.indexOf(b.location);
-            if (indexA === -1) indexA = 999;
-            if (indexB === -1) indexB = 999;
-            return indexA - indexB;
-        });
-
-        res.json({ locations: summary });
-    } catch (err) {
-        console.error('[Report] all_locations_summary error:', err);
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: Report - Get detailed history with JOIN
-router.get('/api/report/detailed_history', async (req, res) => {
-    try {
-        const filters = {
-            dateFrom: req.query.dateFrom,
-            dateTo: req.query.dateTo,
-            timeFrom: req.query.timeFrom,
-            timeTo: req.query.timeTo,
-            location: req.query.location || null,
-            name: req.query.name || null,
-            page: parseInt(req.query.page) || 1,
-            pageSize: parseInt(req.query.pageSize) || 50
-        };
-
-        const result = await getDetailedHistory(filters);
-        res.json(result);
-    } catch (err) {
-        console.error('[Report] detailed_history error:', err);
-        res.status(500).json({ error: err.message });
-    }
-});
-
-router.get('/api/report/evn_history', async (req, res) => {
-    try {
-        const filters = {
-            dateFrom: req.query.dateFrom,
-            dateTo:   req.query.dateTo,
-            timeFrom: req.query.timeFrom,
-            timeTo:   req.query.timeTo,
-            page:     parseInt(req.query.page)     || 1,
-            pageSize: parseInt(req.query.pageSize) || 50
-        };
-        const result = await getEVNDetailedHistory(filters);
-        res.json(result);
-    } catch (err) {
-        console.error('[Report] evn_history error:', err);
         res.status(500).json({ error: err.message });
     }
 });
