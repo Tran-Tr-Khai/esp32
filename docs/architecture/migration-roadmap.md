@@ -69,6 +69,7 @@ Progress:
 - [x] Split page routes from API routes.
 - [x] Extract Power Meter KPI cost endpoints into a dedicated API router.
 - [x] Extract Power Meter report endpoints into a dedicated API router.
+- [x] Extract Power Meter meter catalog and history endpoints into a dedicated API router.
 - [ ] Split large Power Meter and Water routes by responsibility.
 - [ ] Add compatibility adapters and deprecation logs.
 - [ ] Remove old endpoints only after frontend migration.

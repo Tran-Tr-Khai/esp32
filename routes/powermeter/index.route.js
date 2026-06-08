@@ -3,13 +3,14 @@ import expressWs from 'express-ws';
 import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
-import { getLocations, queryHourly, getAvailableParams, getDevices, queryRaw, getPowerMeterStatuses } from '../../models/pm.model.js';
+import { getLocations, getPowerMeterStatuses } from '../../models/pm.model.js';
 import { getHourlyCostBreakdown, getMonthlyDailyCostBreakdown } from '../../models/pm_kpi.model.js';
 import { getCompanyElectricityConsumptionMonth, getCompanyElectricityConsumptionToday } from '../../models/electricity/electricity.service.js';
-import { getEVNParams, queryEVNHourly, queryEVNRaw, getLatestEVNEnergy } from '../../models/evn.model.js';
+import { getLatestEVNEnergy } from '../../models/evn.model.js';
 import { getLatest5MinPower } from '../../models/solar.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 import kpiApiRoute from './kpi-api.route.js';
+import meterApiRoute from './meter-api.route.js';
 import reportApiRoute from './report-api.route.js';
 
 dotenv.config();
@@ -160,23 +161,9 @@ router.get('/powermeter_config', authenticate, (req, res) => {
 });
 
 router.use('/api', authenticate);
+router.use('/api', meterApiRoute);
 router.use('/api/kpi', kpiApiRoute);
 router.use('/api/report', reportApiRoute);
-
-// API: list pm locations
-router.get('/api/pm_locations', async (req, res) => {
-    try {
-        const list = await getLocations();
-        // Add EVN as a special location
-        const evnLocation = 'EVN (Electricity Company)';
-        if (!list.includes(evnLocation)) {
-            list.push(evnLocation);
-        }
-        res.json({ locations: list });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
 
 router.get('/api/solar-latest-power', async (req, res) => {
     try {
@@ -223,93 +210,6 @@ function wattsToKilowatts(value) {
 function roundPower(value) {
     return Math.round(value * 10) / 10;
 }
-
-// API: list devices (pm_id), optional filter by location
-router.get('/api/pm_devices', async (req, res) => {
-    try {
-        const location = req.query.location || null;
-        const list = await getDevices(location);
-        res.json({ devices: list });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: list available parameters
-router.get('/api/pm_params', async (req, res) => {
-    try {
-        const location = req.query.location || '';
-        // Return EVN-specific params if EVN location is selected
-        if (location.includes('EVN')) {
-            const params = await getEVNParams();
-            return res.json({ params });
-        }
-        const params = await getAvailableParams();
-        res.json({ params });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// API: hourly timeseries aggregated by hour (00..23)
-// query params: pm_id (preferred), pm_location, param, from (YYYY-MM-DD), to (YYYY-MM-DD)
-router.get('/api/history', async (req, res) => {
-    try {
-        const pm_id = req.query.pm_id || null;
-        const pm_location = req.query.pm_location || req.query.location || null;
-        const param = req.query.param || 'power_total';
-        let from = req.query.from;
-        let to = req.query.to;
-
-        if (!pm_id && !pm_location) return res.status(400).json({ error: 'pm_id or pm_location is required' });
-        // default to today
-        const today = new Date();
-        const todayStr = today.toISOString().slice(0,10);
-        from = from || todayStr;
-        to = to || todayStr;
-
-        // Handle EVN data source
-        if (pm_location && pm_location.includes('EVN')) {
-            const gran = (req.query.granularity || req.query.interval || '').toString().toLowerCase();
-            const wantRaw = (gran === 'raw' || gran === '15' || gran === '15m') && param !== 'energy_kWh';
-            
-            if (wantRaw) {
-                const rows = await queryEVNRaw(param, from, to);
-                if (!rows || rows.length === 0) {
-                    const fallback = await queryEVNHourly(param, from, to);
-                    return res.json({ series: fallback });
-                }
-                return res.json({ series: rows });
-            } else {
-                const rows = await queryEVNHourly(param, from, to);
-                return res.json({ series: rows });
-            }
-        }
-
-        // build inclusive datetime range for the dates
-        const fromDate = `${from} 00:00:00`;
-        const toDate = `${to} 23:59:59`;
-
-        // support raw timestamped data when client requests granularity=raw
-        // However, if the requested parameter is cumulative energy ('energy_kWh'),
-        // always use the specialized hourly energy delta aggregation (queryEnergyHourly)
-        const gran = (req.query.granularity || req.query.interval || '').toString().toLowerCase();
-        const wantRaw = (gran === 'raw' || gran === '15' || gran === '15m') && param !== 'energy_kWh';
-        if (wantRaw) {
-            const rows = await queryRaw(pm_id, pm_location, param, fromDate, toDate);
-            if (!rows || rows.length === 0) {
-                const fallback = await queryHourly(pm_id, pm_location, param, fromDate, toDate);
-                return res.json({ series: fallback });
-            }
-            return res.json({ series: rows });
-        } else {
-            const rows = await queryHourly(pm_id, pm_location, param, fromDate, toDate);
-            res.json({ series: rows });
-        }
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
 
 // API: company electricity consumption, aggregated from Electric Station 1 + 2.
 router.get('/api/electricity/consumption/today', async (req, res) => {
