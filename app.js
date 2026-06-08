@@ -30,6 +30,7 @@ import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 import { getTeams } from './models/docs.model.js';
 import { getPopupRotationMs, popupPages } from './config/popup_pre.js';
+import { createDeprecatedApiMiddleware } from './utils/deprecation-log.js';
 
 dotenv.config();
 const PORT = process.env.PORT || 10000;
@@ -73,9 +74,23 @@ app.set('views', './views');
 // Routes
 app.use('/', dashboardRoute);
 app.use('/api/electricity', electricityApiRoute);
+app.use(
+    '/powermeter/api/electricity',
+    createDeprecatedApiMiddleware({
+        legacyPath: '/powermeter/api/electricity/*',
+        canonicalPath: '/api/electricity/*',
+    }),
+);
 app.use('/powermeter/api/electricity', electricityApiRoute);
 app.use('/api/solar', solarApiRoute);
 app.use('/api/env', environmentApiRoute);
+app.use(
+    '/api/sol',
+    createDeprecatedApiMiddleware({
+        legacyPath: '/api/sol/*',
+        canonicalPath: '/api/solar/*',
+    }),
+);
 app.use('/api/sol', legacySolarApiRoute);
 app.use('/popup', popupPageRoute);
 app.use('/solar', solarPageRoute);

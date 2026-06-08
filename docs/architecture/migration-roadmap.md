@@ -77,7 +77,7 @@ Progress:
 - [x] Split Power Meter routes by responsibility.
 - [x] Split Water routes by responsibility.
 - [x] Extract Water realtime state, polling, and WebSocket transport into a lifecycle-managed service.
-- [ ] Add compatibility adapters and deprecation logs.
+- [x] Add compatibility adapters and deprecation logs.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -91,6 +91,14 @@ Current Power Meter route map:
 - `/powermeter/api/solar-latest-power`: compatibility alias to `routes/api/solar.route.js` through `routes/powermeter/solar-compat-api.route.js`
 
 Compatibility aliases are intentionally retained until the affected frontend modules migrate to canonical APIs.
+
+Compatibility API map:
+
+| Legacy endpoint                      | Canonical endpoint        | Status                                                          |
+| ------------------------------------ | ------------------------- | --------------------------------------------------------------- |
+| `/powermeter/api/electricity/*`      | `/api/electricity/*`      | Logs once per process runtime                                   |
+| `/powermeter/api/solar-latest-power` | `/api/solar/latest-power` | Logs once per process runtime                                   |
+| `/api/sol/*`                         | `/api/solar/*`            | Logs once per process runtime; frontend migration still pending |
 
 Current Water route map:
 
