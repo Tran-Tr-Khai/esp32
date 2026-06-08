@@ -80,6 +80,7 @@ Progress:
 - [x] Add compatibility adapters and deprecation logs.
 - [x] Migrate Solar and Electricity popup API clients to canonical APIs.
 - [x] Remove the unused `/powermeter/api/electricity/*` compatibility alias.
+- [x] Remove unused legacy Solar dashboard endpoints with no frontend callers.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -95,10 +96,10 @@ Compatibility aliases are intentionally retained until the affected frontend mod
 
 Compatibility API map:
 
-| Legacy endpoint                      | Canonical endpoint        | Status                                                           |
-| ------------------------------------ | ------------------------- | ---------------------------------------------------------------- |
-| `/powermeter/api/solar-latest-power` | `/api/solar/latest-power` | Logs once per process runtime                                    |
-| `/api/sol/*`                         | `/api/solar/*`            | Logs once per process runtime; popup migrated, dashboard pending |
+| Legacy endpoint                      | Canonical endpoint        | Status                                                       |
+| ------------------------------------ | ------------------------- | ------------------------------------------------------------ |
+| `/powermeter/api/solar-latest-power` | `/api/solar/latest-power` | Logs once per process runtime                                |
+| `/api/sol/*`                         | `/api/solar/*`            | Logs once per process runtime; dashboard-only subset remains |
 
 Current Water route map:
 

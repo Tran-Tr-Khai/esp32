@@ -1,6 +1,6 @@
 import express from 'express';
 import { authenticate, authorize } from '../../middlewares/middleware.js';
-import { getDailyMetrics, getDailyMetricsRange, get5MinData, getHourlyGeneration, getMonthlySummary, getDailyMetricsForMonth, getMonthlyMetricsForYear, getYearlySummary } from '../../models/solar.model.js';
+import { getDailyMetrics, get5MinData, getMonthlySummary, getDailyMetricsForMonth, getMonthlyMetricsForYear, getYearlySummary } from '../../models/solar.model.js';
 
 const router = express.Router();
 
@@ -43,25 +43,6 @@ router.get('/daily', async (req, res) => {
 });
 
 /**
- * GET /api/sol/daily-range?from=YYYY-MM-DD&to=YYYY-MM-DD
- * Lấy daily metrics theo khoảng thời gian
- */
-router.get('/daily-range', async (req, res) => {
-    try {
-        const from = req.query.from;
-        const to = req.query.to;
-        if (!from || !to) {
-            return res.status(400).json({ success: false, message: 'Missing from/to params' });
-        }
-        const data = await getDailyMetricsRange(from, to);
-        res.json({ success: true, data });
-    } catch (err) {
-        console.error('API /api/sol/daily-range error', err);
-        res.status(500).json({ success: false, message: 'Server error' });
-    }
-});
-
-/**
  * GET /api/sol/chart-5min?date=YYYY-MM-DD
  * Lấy dữ liệu 5 phút cho Area Chart
  */
@@ -77,50 +58,6 @@ router.get('/chart-5min', async (req, res) => {
         res.json({ success: true, labels, total, solar, evn });
     } catch (err) {
         console.error('API /api/sol/chart-5min error', err);
-        res.status(500).json({ success: false, message: 'Server error' });
-    }
-});
-
-router.get('/hourly-generation', async (req, res) => {
-    try {
-        const date = req.query.date || new Date().toISOString().slice(0, 10);
-        const rows = await getHourlyGeneration(date);
-        const generationByHour = new Map(
-            rows.map((row) => [Number(row.hour), roundEnergy(row.generation_kwh)])
-        );
-
-        res.json({
-            success: true,
-            date,
-            labels: Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`),
-            generation: Array.from({ length: 24 }, (_, hour) => generationByHour.get(hour) ?? 0)
-        });
-    } catch (err) {
-        console.error('API /api/sol/hourly-generation error', err);
-        res.status(500).json({ success: false, message: 'Server error' });
-    }
-});
-
-router.get('/daily-generation', async (req, res) => {
-    try {
-        const now = new Date();
-        const year = parseInt(req.query.year) || now.getFullYear();
-        const month = parseInt(req.query.month) || (now.getMonth() + 1);
-        const rows = await getDailyMetricsForMonth(year, month);
-        const generationByDay = new Map(
-            rows.map((row) => [new Date(row.record_date).getUTCDate(), roundEnergy(row.inverter_production_kwh)])
-        );
-        const totalDays = new Date(year, month, 0).getDate();
-
-        res.json({
-            success: true,
-            year,
-            month,
-            labels: Array.from({ length: totalDays }, (_, index) => String(index + 1)),
-            generation: Array.from({ length: totalDays }, (_, index) => generationByDay.get(index + 1) ?? 0)
-        });
-    } catch (err) {
-        console.error('API /api/sol/daily-generation error', err);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 });
@@ -143,10 +80,6 @@ function wattsToKilowatts(value) {
 
 function roundPower(value) {
     return Math.round(value * 10) / 10;
-}
-
-function roundEnergy(value) {
-    return Math.round((Number(value) || 0) * 100) / 100;
 }
 
 /**

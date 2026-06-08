@@ -28,6 +28,12 @@ manual page verification.
 | Duplicate Bootstrap camera-page script tags | Bootstrap is loaded globally                  | Verify camera modal and controls                       |
 | Feature CSS loaded globally                 | Most pages do not use these selectors         | Move to feature templates before removing global loads |
 
+## Completed Cleanup
+
+| Removed item                                                                      | Evidence                                                       | Verification    |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------- |
+| `/api/sol/daily-range`, `/api/sol/hourly-generation`, `/api/sol/daily-generation` | No active frontend callers after popup canonical API migration | `npm run check` |
+
 ## Migration-Protected Items
 
 Do not delete until the current route migration is committed and verified:
