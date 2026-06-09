@@ -84,6 +84,7 @@ Progress:
 - [x] Remove the unused `/powermeter/api/solar-latest-power` compatibility alias.
 - [x] Stabilize SQL pool timeout and startup failure handling for display APIs.
 - [x] Migrate Solar dashboard frontend to the canonical Solar API.
+- [x] Remove the unused `/api/sol/*` compatibility alias.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -95,12 +96,6 @@ Current Power Meter route map:
 - `/powermeter/api/report/*`: `routes/powermeter/report-api.route.js`
 
 Compatibility aliases are intentionally retained until the affected frontend modules migrate to canonical APIs.
-
-Compatibility API map:
-
-| Legacy endpoint | Canonical endpoint | Status                                                       |
-| --------------- | ------------------ | ------------------------------------------------------------ |
-| `/api/sol/*`    | `/api/solar/*`     | Logs once per process runtime; dashboard-only subset remains |
 
 Current Water route map:
 
