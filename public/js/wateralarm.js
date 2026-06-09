@@ -28,6 +28,8 @@
  *   anything else  → SENSOR FAULT
  */
 
+import { createApiClient } from './core/api-client.js';
+
 'use strict';
 
 (function () {
@@ -40,6 +42,7 @@
         systemFilter : null,
         apiUrl       : '/water/api/wateralarm/status',
     };
+    const api = createApiClient();
 
     const POLL_INTERVAL_MS = 5000;
 
@@ -416,9 +419,7 @@
                 data    = debugSnapshot.data;
                 history = debugSnapshot.history;
             } else {
-                const res  = await fetch(CONFIG.apiUrl, { cache: 'no-store' });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const json = await res.json();
+                const json = await api.get(CONFIG.apiUrl, { cache: 'no-store' });
                 data = json.data || {};
             }
 
@@ -455,8 +456,12 @@
                 if (elLog) elLog.innerHTML = buildStatusLog(state, history);
             } else {
                 const historyUrl = CONFIG.apiUrl.replace('/status', '/history');
-                const histRes    = await fetch(`${historyUrl}?system_id=${encodeURIComponent(matchKey)}&limit=10`, { cache: 'no-store' });
-                const histJson   = histRes.ok ? await histRes.json() : { data: [] };
+                let histJson;
+                try {
+                    histJson = await api.get(`${historyUrl}?system_id=${encodeURIComponent(matchKey)}&limit=10`, { cache: 'no-store' });
+                } catch (historyError) {
+                    histJson = { data: [] };
+                }
                 if (elLog) elLog.innerHTML = buildStatusLog(state, histJson.data || []);
             }
 

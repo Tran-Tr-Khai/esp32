@@ -93,8 +93,9 @@
 
 <script src="/js/diagram-zoom.js"></script>
 <script src="/js/legacy-dashboard-charts.js"></script>
-<script src="/js/flowmeter.js"></script>
-<script>
+<script type="module">
+import { UniversalMonitor } from '/js/flowmeter.js';
+
 document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('water-timeseries-chart-wrapper')) {
         const waterDashboard = new UniversalDashboard({
@@ -159,7 +160,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 </script>
-
-
 
 

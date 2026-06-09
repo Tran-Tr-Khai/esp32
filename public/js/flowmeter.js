@@ -1,4 +1,8 @@
-class UniversalMonitor {
+import { createApiClient } from './core/api-client.js';
+
+const api = createApiClient();
+
+export class UniversalMonitor {
     /**
      * @param {Object} config - Cấu hình thiết bị & tọa độ { 'UI_KEY': { serverId, position } }
      * @param {Array} fields - Định nghĩa các dòng hiển thị [{ key, dataProp, unit, decimals }]
@@ -222,11 +226,8 @@ class UniversalMonitor {
         if (this.pollInterval) return;
         const fetchData = async () => {
             try {
-                const res = await fetch(this.apiEndpoint);
-                if (res.ok) {
-                    const data = await res.json();
-                    this.handleIncomingData(data);
-                }
+                const data = await api.get(this.apiEndpoint);
+                this.handleIncomingData(data);
             } catch (e) {}
         };
         fetchData(); // Gọi ngay lần đầu
@@ -240,3 +241,5 @@ class UniversalMonitor {
         }
     }
 }
+
+window.UniversalMonitor = UniversalMonitor;

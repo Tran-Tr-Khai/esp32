@@ -1,3 +1,4 @@
+import { createApiClient } from './core/api-client.js';
 
 // 1. CẤU HÌNH (Giữ nguyên tọa độ của bạn)
 const powerMeters = {
@@ -60,6 +61,8 @@ const solarButtonConfig = {
     labelColor: '#111',
     url: 'http://pnsmro.site/solar'
 };
+
+const api = createApiClient();
 
 function createEvnButton() {
     const svg = document.getElementById('power-diagram-svg');
@@ -507,12 +510,9 @@ class PowerMeterMonitor {
 
     async fetchPowerData() {
         try {
-            const response = await fetch('/powermeter/powermeter_data'); 
-            if (response.ok) {
-                const serverData = await response.json();
-                // Dùng chung hàm xử lý với WebSocket
-                this.handleIncomingStates(serverData); 
-            }
+            const serverData = await api.get('/powermeter/powermeter_data');
+            // Dùng chung hàm xử lý với WebSocket
+            this.handleIncomingStates(serverData);
         } catch (error) {
             console.error('Lỗi API:', error);
         }
@@ -522,10 +522,7 @@ class PowerMeterMonitor {
 
     async fetchSolarLatestPower() {
         try {
-            const response = await fetch('/api/solar/latest-power');
-            if (!response.ok) return;
-
-            const json = await response.json();
+            const json = await api.get('/api/solar/latest-power');
             if (!json.success || !json.data) return;
 
             this.updateText('solar-power-total', json.data.total, ' kW', 1, true);
