@@ -41,7 +41,7 @@ export function createCartesianChartOptions({
                 grid: { display: false },
                 ticks: {
                     color: CHART_COLORS.text,
-                    font: { size: fontSize, weight: '400' },
+                    font: { size: fontSize, weight: '350' },
                     maxRotation: 0,
                     padding: 8
                 }
@@ -54,11 +54,11 @@ export function createCartesianChartOptions({
                     display: Boolean(yTitle),
                     text: yTitle,
                     color: CHART_COLORS.text,
-                    font: { size: fontSize, weight: '400' }
+                    font: { size: fontSize, weight: '350' }
                 },
                 ticks: {
                     color: CHART_COLORS.text,
-                    font: { size: fontSize, weight: '600' }
+                    font: { size: fontSize, weight: '350' }
                 }
             }
         },
