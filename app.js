@@ -22,7 +22,6 @@ import powermeterLegacyRoute, {
 import powermeterPageRoute from './routes/powermeter/page.route.js';
 import waterRoute, { waterRealtimeService } from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
-import cmsRoute from './routes/cms/index.route.js';
 import managementRoute from './routes/management/index.route.js';
 import docsRoute from './routes/docs/index.route.js';
 import { closeConnection } from './db.js';
@@ -87,7 +86,6 @@ app.use('/powermeter', powermeterPageRoute);
 app.use('/powermeter', powermeterLegacyRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
-app.use('/cms', cmsRoute);
 app.use('/management', managementRoute);
 app.use('/docs', docsRoute);
 app.get('/mes', (req, res) => {
