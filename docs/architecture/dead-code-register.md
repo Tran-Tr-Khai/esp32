@@ -37,6 +37,8 @@ manual page verification.
 | `/api/sol/*` legacy Solar dashboard API                                           | Solar dashboard now calls `/api/solar/*`                       | `npm run check` |
 | `/powermeter/api/kpi/daily_breakdown`                                             | No active frontend caller found                                | `npm run check` |
 | `/powermeter/api/kpi/period_breakdown`                                            | No active frontend caller found                                | `npm run check` |
+| Experimental CMS route/assets                                                     | Feature removed from application mount                         | `npm run check` |
+| Legacy Water analytics and RO module assets                                       | No active repository reference found                           | `npm run check` |
 
 ## Migration-Protected Items
 

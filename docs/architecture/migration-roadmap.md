@@ -87,6 +87,7 @@ Progress:
 - [x] Remove the unused `/api/sol/*` compatibility alias.
 - [x] Audit active Power Meter API callers before removing more legacy endpoints.
 - [x] Remove unused Power Meter KPI breakdown endpoints with no frontend callers.
+- [x] Remove experimental CMS surface and orphan Water analytics/RO assets.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:

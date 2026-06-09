@@ -18,8 +18,8 @@ class SecondaryAuthManager {
         // Set up event listeners
         this.setupEventListeners();
         
-        // Intercept CMS links
-        this.interceptCMSLinks();
+        // Intercept Management links
+        this.interceptManagementLinks();
     }
 
     createModal() {
@@ -99,10 +99,10 @@ class SecondaryAuthManager {
         });
     }
 
-    interceptCMSLinks() {
-        // Find all CMS and Management links and add click handler
+    interceptManagementLinks() {
+        // Find all Management links and add click handler
         document.addEventListener('click', (e) => {
-            const link = e.target.closest('a[href*="/cms"], a[href*="/management"]');
+            const link = e.target.closest('a[href*="/management"]');
             
             if (link) {
                 e.preventDefault();

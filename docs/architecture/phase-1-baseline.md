@@ -81,7 +81,6 @@ Known loading paths:
 
 The global layout currently loads multiple feature-specific styles on every page:
 
-- `cms.css`
 - `secondary_auth.css`
 - `machine.css`
 - `machine_dashboard.css`
@@ -92,7 +91,7 @@ Other duplicated or inconsistent dependencies include:
 - Bootstrap JavaScript `5.3.0` globally and `5.3.2` on camera pages.
 - Bootstrap CSS `5.3.2` globally, while error pages use Bootstrap `4.3.1`.
 - Several Font Awesome versions.
-- Chart.js adapter loaded globally and again in CMS.
+- Chart.js adapter loaded globally.
 
 ## Route Inventory
 
@@ -104,7 +103,6 @@ API prefixes are inconsistent:
 - `/api/sol`
 - `/powermeter/api`
 - `/water/api`
-- `/cms/api`
 - Feature routes that also contain API endpoints
 
 The Power Meter and Water route files combine page rendering, API endpoints,

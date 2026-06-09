@@ -19,7 +19,7 @@ router.get('/', authenticate, (req, res) => {
 router.get('/energy-kpi', authenticate, (req, res) => {
     const sheetId = process.env.GOOGLE_SHEET_ID2 || '';
     // Allow specifying a sheet tab by gid via query string or env var
-    // e.g. /cms?gid=123456789
+    // e.g. /management/energy-kpi?gid=123456789
     const gid = req.query.gid || process.env.GOOGLE_SHEET_GID || '';
     // Optional range like A1, A1:B20 or named range via query
     const range = req.query.range || '';
