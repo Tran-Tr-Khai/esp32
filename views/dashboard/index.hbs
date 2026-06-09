@@ -1,4 +1,4 @@
-ï»¿<link rel="stylesheet" href="/css/dashboard.css">
+<link rel="stylesheet" href="/css/dashboard.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 <div class="env-dashboard">
@@ -24,7 +24,7 @@
         <div class="env-zone-title">
             <i class="fas fa-broadcast-tower"></i>
             Factory Status
-            <span class="env-zone-hint">â€” Last measurement per factory</span>
+            <span class="env-zone-hint">— Last measurement per factory</span>
         </div>
         <div class="env-factory-grid" id="factory-grid">
             {{#each factoryLastData}}
@@ -44,7 +44,7 @@
                         <div class="env-metric-row">
                             <i class="fas fa-thermometer-half env-m-temp"></i>
                             <span class="env-metric-val">{{avg_temperature}}</span>
-                            <span class="env-metric-u">Â°C</span>
+                            <span class="env-metric-u">°C</span>
                         </div>
                         <div class="env-metric-lbl">Temperature</div>
                     </div>
@@ -94,7 +94,7 @@
                         <div class="env-metric-row">
                             <i class="fas fa-thermometer-half env-m-temp"></i>
                             <span class="env-metric-val">--</span>
-                            <span class="env-metric-u">Â°C</span>
+                            <span class="env-metric-u">°C</span>
                         </div>
                         <div class="env-metric-lbl">Temperature</div>
                     </div>
@@ -280,7 +280,7 @@
 
 </div>
 
-<script src="/js/sensor_chart.js"></script>
+<script src="/js/sensor-charts.js"></script>
 <script src="/js/pagination.js"></script>
 
 <script>
@@ -509,7 +509,7 @@
                         <span class="env-status-badge env-status-offline"><i class="fas fa-circle"></i> Offline</span>
                     </div>
                     <div class="env-metrics-grid">
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">--</span><span class="env-metric-u">Â°C</span></div><div class="env-metric-lbl">Temperature</div></div>
+                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">--</span><span class="env-metric-u">°C</span></div><div class="env-metric-lbl">Temperature</div></div>
                         <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">--</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
                         <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">--</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
                         <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">--</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
@@ -524,7 +524,7 @@
                     <span class="env-status-badge env-status-online"><i class="fas fa-circle"></i> Online</span>
                 </div>
                 <div class="env-metrics-grid">
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">${data.avg_temperature}</span><span class="env-metric-u">Â°C</span></div><div class="env-metric-lbl">Temperature</div></div>
+                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">${data.avg_temperature}</span><span class="env-metric-u">°C</span></div><div class="env-metric-lbl">Temperature</div></div>
                     <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">${data.avg_humidity}</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
                     <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">${data.avg_sound}</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
                     <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">${data.avg_light}</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>

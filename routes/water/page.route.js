@@ -14,7 +14,7 @@ router.get('/', authenticate, (req, res) => {
 });
 
 router.get('/report', authenticate, (req, res) => {
-    res.render('water/fm_report');
+    res.render('water/flowmeter-report');
 });
 
 router.get('/alarm', authenticate, (req, res) => {

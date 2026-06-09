@@ -3,7 +3,7 @@ import moment from 'moment-timezone';
 
 import { authenticate, authorize } from '../../middlewares/middleware.js';
 import { getLastDataEachFactory } from '../../models/sensor_data.model.js';
-import { popupEnvCameras, popupEnvFactories } from '../../config/popup_env.js';
+import { popupEnvCameras, popupEnvFactories } from '../../config/popup-environment.js';
 
 const router = express.Router();
 
@@ -65,7 +65,7 @@ router.get('/env', async (req, res) => {
         const factoryLastData = mapFactoryLastData(await getLastDataEachFactory());
 
         res.locals.pageTitle = 'Factory Environment';
-        res.render('popup/popup_env', {
+        res.render('popup/popup-environment', {
             factoryLastData,
             popupEnvFactories,
             popupEnvCameras
@@ -78,12 +78,12 @@ router.get('/env', async (req, res) => {
 
 router.get('/sol', (req, res) => {
     res.locals.pageTitle = 'Solar';
-    res.render('popup/popup_sol');
+    res.render('popup/popup-solar');
 });
 
 router.get('/electric', (req, res) => {
     res.locals.pageTitle = 'Electricity Consumption';
-    res.render('popup/popup_electric');
+    res.render('popup/popup-electric');
 });
 
 export default router;

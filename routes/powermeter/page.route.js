@@ -14,7 +14,7 @@ router.get('/', disableCache, authenticate, (req, res) => {
 });
 
 router.get('/kpi', disableCache, authenticate, (req, res) => {
-    res.render('powermeter/kpi_cost');
+    res.render('powermeter/kpi-cost');
 });
 
 router.get('/report', disableCache, authenticate, (req, res) => {

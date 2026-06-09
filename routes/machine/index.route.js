@@ -41,7 +41,7 @@ router.get('/', authenticate, (req, res, next) => {
 
 router.get('/workshop-report', authenticate, (req, res, next) => {
     try {
-        res.render('machine/workshop_report.hbs');
+        res.render('machine/workshop-report.hbs');
     }
     catch (e) {
         console.log(e);
@@ -101,7 +101,7 @@ router.get('/ws2', authenticate, async (req, res, next) => {
 router.get('/ws2-fullscreen', authenticate, async (req, res, next) => {
     try {
         let machines = MACHINES_DATA;
-        res.render('machine/workshop_fullscreen.hbs', {
+        res.render('machine/workshop-fullscreen.hbs', {
             machines,
             layout: false
         });
@@ -136,7 +136,7 @@ async function getMachineWorkingTimeByStatus(machineId, fromDate, toDate) {
 router.get('/machine-dashboard/:machine_id', authenticate, async (req, res, next) => {
     try {
         const machine_id = req.params.machine_id;
-        res.render('machine/machine_dashboard.hbs', { machine_id });
+        res.render('machine/machine-dashboard.hbs', { machine_id });
     }
     catch (e) {
         console.log(e);
@@ -264,7 +264,7 @@ router.get("/api/workshop2-month", async (req, res) => {
 
 router.get('/workshop-dashboard',authenticate, async (req, res, next) => {
     try {
-        res.render('machine/workshop_dashboard.hbs');
+        res.render('machine/workshop-dashboard.hbs');
     }
     catch (e) {
         console.log(e);
@@ -274,7 +274,7 @@ router.get('/workshop-dashboard',authenticate, async (req, res, next) => {
 
 router.get('/workshop-heatmap', authenticate, async (req, res, next) => {
     try {
-        res.render('machine/workshop_overview.hbs');
+        res.render('machine/workshop-overview.hbs');
     }
     catch (e) {
         console.log(e);
@@ -303,7 +303,7 @@ router.get('/api/workshop-heatmap', authenticate, async (req, res, next) => {
 router.get('/sensor-config', authenticate, async (req, res, next) => {
     try {
 
-        res.render('machine/sensor_config.hbs');
+        res.render('machine/sensor-config.hbs');
     }
     catch (e) {
         console.log(e);

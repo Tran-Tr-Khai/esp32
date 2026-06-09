@@ -90,6 +90,7 @@ Progress:
 - [x] Remove experimental CMS surface and orphan Water analytics/RO assets.
 - [x] Remove high-confidence orphan frontend assets.
 - [x] Remove duplicate page-level Chart.js and Bootstrap CDN tags.
+- [x] Rename legacy abbreviated assets and templates to descriptive kebab-case names.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -104,7 +105,7 @@ Power Meter audit result:
 
 - Keep `/powermeter/powermeter_data` and `/powermeter/ws`; `public/js/powermeter.js` uses them for realtime display.
 - Keep `/powermeter/api/pm_locations`, `/powermeter/api/pm_devices`, `/powermeter/api/pm_params`, and `/powermeter/api/history`; the main Power Meter view and reports still use them.
-- Keep `/powermeter/api/kpi/cost_summary`, `/powermeter/api/kpi/hourly_breakdown`, `/powermeter/api/kpi/monthly_daily_breakdown`, and `/powermeter/api/kpi/yearly_cost_history`; `public/js/kpi_cost.js` uses them.
+- Keep `/powermeter/api/kpi/cost_summary`, `/powermeter/api/kpi/hourly_breakdown`, `/powermeter/api/kpi/monthly_daily_breakdown`, and `/powermeter/api/kpi/yearly_cost_history`; `public/js/powermeter-kpi-cost.js` uses them.
 - Keep `/powermeter/api/report/all_locations_summary`, `/powermeter/api/report/detailed_history`, and `/powermeter/api/report/evn_history`; `public/js/report.js` uses them.
 - Removed unused KPI endpoints: `/powermeter/api/kpi/daily_breakdown` and `/powermeter/api/kpi/period_breakdown`.
 
@@ -131,12 +132,10 @@ Recommended PR sequence:
 Suggested order:
 
 1. Environment popup
-2. Solar dashboard
-3. KPI cost dashboard
-4. Power meter report
-5. Flowmeter report
-6. Sensor charts
-7. CMS charts
+2. KPI cost dashboard
+3. Power meter report
+4. Flowmeter report
+5. Sensor charts
 
 ## Phase 6: Dead-Code Removal
 
@@ -144,11 +143,9 @@ Delete only after affected features have migrated and smoke tests exist.
 
 Suggested PR order:
 
-1. High-confidence orphan assets
-2. Commented-out feature modules confirmed by owners
-3. Duplicate library loaders and CDN tags
-4. Deprecated routes and compatibility adapters
-5. Unused global CSS
+1. Deprecated routes and compatibility adapters with no active frontend callers
+2. Unused global CSS
+3. Remaining commented-out feature modules confirmed by owners
 
 ## Verification Required Per PR
 

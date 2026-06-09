@@ -55,7 +55,7 @@ router.get('/pns2', authenticate, (req, res) => {
 
 router.get('/maintenance-bom', authenticate, (req, res) => {
     const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID || '';
-    res.render('management/drive_folder', { folderId, title: 'Maintenance BOM' });
+    res.render('management/drive-folder', { folderId, title: 'Maintenance BOM' });
 });
 
 // API endpoint to get files from Google Drive folder

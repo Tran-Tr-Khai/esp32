@@ -6,7 +6,7 @@ import {
     getLocations as getReportLocations,
     getMonthlyVolumeByLocation,
     getYearlyLocationsSummary,
-} from '../../models/fm_report.model.js';
+} from '../../models/flowmeter-report.model.js';
 
 const router = express.Router();
 

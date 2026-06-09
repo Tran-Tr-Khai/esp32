@@ -78,9 +78,9 @@ Known loading paths:
 
 The global layout currently loads multiple feature-specific styles on every page:
 
-- `secondary_auth.css`
+- `secondary-auth.css`
 - `machine.css`
-- `machine_dashboard.css`
+- `machine-dashboard.css`
 - `docs.css`
 
 Other duplicated or inconsistent dependencies include:

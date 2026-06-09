@@ -27,7 +27,7 @@ import docsRoute from './routes/docs/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 import { getTeams } from './models/docs.model.js';
-import { getPopupRotationMs, popupPages } from './config/popup_pre.js';
+import { getPopupRotationMs, popupPages } from './config/popup-rotation.js';
 
 dotenv.config();
 const PORT = process.env.PORT || 10000;
