@@ -91,6 +91,7 @@ Progress:
 - [x] Remove high-confidence orphan frontend assets.
 - [x] Remove duplicate page-level Chart.js and Bootstrap CDN tags.
 - [x] Rename legacy abbreviated assets and templates to descriptive kebab-case names.
+- [x] Rename remaining backend model and helper files to descriptive kebab-case names.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -129,6 +130,10 @@ Recommended PR sequence:
 
 ## Phase 5: Remaining Feature Migration
 
+Progress:
+
+- [x] Move Environment popup frontend data refresh to shared `apiClient` and poller helpers.
+
 Suggested order:
 
 1. Environment popup
@@ -155,3 +160,8 @@ Suggested PR order:
 - Manual verification of affected pages
 - Chart total comparison with the previous implementation
 - No unrelated formatting or metadata churn
+
+Latest local rename batch note:
+
+- Backend model/helper kebab-case rename completed locally; `npm run check` is pending on a machine with Node/npm available.
+- Environment popup shared-helper migration completed locally; `npm run check` and manual popup smoke test are pending on a machine with `.env` and Node/npm available.

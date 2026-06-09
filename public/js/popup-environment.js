@@ -1,4 +1,9 @@
+import { createApiClient } from './core/api-client.js';
+import { createPoller } from './core/poller.js';
+
 (function () {
+    const api = createApiClient({ baseUrl: '/api/env' });
+    const $ = window.jQuery || window.$;
     const popupData = window.popupEnvData || {};
     const factories = Array.isArray(popupData.factories) ? popupData.factories : [];
     const cameras = Array.isArray(popupData.cameras) ? popupData.cameras : [];
@@ -162,54 +167,44 @@
             .join('');
     }
 
-    function refreshFactoryStatus() {
-        return $.ajax({
-            url: '/api/env/factory-status',
-            method: 'GET',
-            dataType: 'json',
-            success(response) {
-                renderFactoryStatus(response.factoryLastData || []);
-            }
-        });
+    async function refreshFactoryStatus() {
+        const response = await api.get('/factory-status');
+        renderFactoryStatus(response.factoryLastData || []);
     }
 
-    function loadWeather() {
-        $.ajax({
-            url: '/api/env/weather',
-            method: 'GET',
-            dataType: 'json',
-            success(data) {
-                if (!data) {
-                    return;
-                }
-
-                const temp = Math.round(data.main.temp);
-                const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
-                const windSpeed = Math.round(data.wind.speed * 3.6);
-
-                $('#weather-result').html(`
-                    <div class="env-weather-widget">
-                        <img src="${iconUrl}" alt="Weather Icon">
-                        <div>
-                            <h1>${temp}&deg;C</h1>
-                            <p>${escapeHtml(data.weather[0].main)}</p>
-                        </div>
-                        <div>
-                            <p><i class="fas fa-tint"></i> ${metricValue(data.main.humidity)}%</p>
-                            <p><i class="fas fa-wind"></i> ${windSpeed} km/h</p>
-                        </div>
-                    </div>
-                `);
-            },
-            error() {
-                $('#weather-result').html('<span class="env-weather-loading">Weather unavailable</span>');
+    async function loadWeather() {
+        try {
+            const data = await api.get('/weather');
+            if (!data) {
+                return;
             }
-        });
+
+            const temp = Math.round(data.main.temp);
+            const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+            const windSpeed = Math.round(data.wind.speed * 3.6);
+
+            $('#weather-result').html(`
+                <div class="env-weather-widget">
+                    <img src="${iconUrl}" alt="Weather Icon">
+                    <div>
+                        <h1>${temp}&deg;C</h1>
+                        <p>${escapeHtml(data.weather[0].main)}</p>
+                    </div>
+                    <div>
+                        <p><i class="fas fa-tint"></i> ${metricValue(data.main.humidity)}%</p>
+                        <p><i class="fas fa-wind"></i> ${windSpeed} km/h</p>
+                    </div>
+                </div>
+            `);
+        } catch (error) {
+            console.error('Failed to load popup weather', error);
+            $('#weather-result').html('<span class="env-weather-loading">Weather unavailable</span>');
+        }
     }
 
     function createSensorTrendChart(chartId, response) {
         const canvas = document.getElementById(chartId);
-        if (!canvas || typeof Chart === 'undefined') {
+        if (!canvas || typeof window.Chart === 'undefined') {
             return null;
         }
 
@@ -232,7 +227,7 @@
             return `${normalizedHour}:00`;
         });
 
-        const chart = new Chart(canvas, {
+        const chart = new window.Chart(canvas, {
             type: 'line',
             data: {
                 labels,
@@ -298,26 +293,22 @@
         return chart;
     }
 
-    function loadFactoryChart(factory, date) {
-        return $.ajax({
-            url: '/api/env/chart-data',
-            method: 'GET',
-            data: { factory: factory.factory, time: date },
-            dataType: 'json',
-            success(response) {
-                createSensorTrendChart(factory.chartId, response);
-            }
+    async function loadFactoryChart(factory, date) {
+        const params = new URLSearchParams({
+            factory: factory.factory,
+            time: date
         });
+        const response = await api.get(`/chart-data?${params.toString()}`);
+        createSensorTrendChart(factory.chartId, response);
     }
 
     function loadAllCharts() {
         const date = getSelectedDate();
-        factories.forEach((factory) => loadFactoryChart(factory, date));
+        return Promise.allSettled(factories.map((factory) => loadFactoryChart(factory, date)));
     }
 
     function refreshPopupData() {
-        refreshFactoryStatus();
-        loadAllCharts();
+        return Promise.allSettled([refreshFactoryStatus(), loadAllCharts()]);
     }
 
     function getCameraHost() {
@@ -406,6 +397,16 @@
         players.clear();
     }
 
+    const clockPoller = createPoller(updateClock, {
+        intervalMs: 1000,
+        runImmediately: true
+    });
+    const dataPoller = createPoller(refreshPopupData, {
+        intervalMs: 300000,
+        runImmediately: false,
+        onError: (error) => console.error('Failed to refresh Environment Pop Up', error)
+    });
+
     $(document).ready(function () {
         renderFactoryStatus(popupData.factoryLastData || []);
 
@@ -419,9 +420,10 @@
 
         $('#popup-env-refresh').on('click', refreshPopupData);
 
-        updateClock();
-        setInterval(updateClock, 1000);
-        setInterval(refreshPopupData, 300000);
+        clockPoller.start();
+        dataPoller.start();
+        clockPoller.bindToPageLifecycle();
+        dataPoller.bindToPageLifecycle();
 
         loadWeather();
         loadAllCharts();
@@ -429,5 +431,6 @@
     });
 
     window.addEventListener('beforeunload', destroyPopupCameras);
+    window.addEventListener('pagehide', destroyPopupCameras);
     window.addEventListener('resize', refreshChartDisplaySettings);
 })();
