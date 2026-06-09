@@ -35,6 +35,7 @@ export function createWaterRealtimeService({
     let intervalHandle = null;
     let configRetryHandle = null;
     let isStarted = false;
+    let statusErrorLogged = false;
 
     function getSnapshot() {
         return {
@@ -56,6 +57,20 @@ export function createWaterRealtimeService({
                 client.send(message);
             }
         });
+    }
+
+    async function getSnapshotWithStatuses() {
+        const payload = getSnapshot();
+        try {
+            payload.device_statuses = await loadStatuses();
+            statusErrorLogged = false;
+        } catch (error) {
+            if (!statusErrorLogged) {
+                logger.error('Failed to load Water device statuses', error.message);
+                statusErrorLogged = true;
+            }
+        }
+        return payload;
     }
 
     async function syncConfig() {
@@ -83,12 +98,8 @@ export function createWaterRealtimeService({
 
             state.flowmeterData = flowmeterData;
             state.lastUpdated = nowProvider();
-            const deviceStatuses = await loadStatuses();
 
-            broadcast('flowmeter_states', {
-                ...getSnapshot(),
-                device_statuses: deviceStatuses,
-            });
+            broadcast('flowmeter_states', await getSnapshotWithStatuses());
         } catch (error) {
             logger.error('Failed to poll data from Python server', error.message);
         }

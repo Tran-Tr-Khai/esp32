@@ -3,6 +3,7 @@ import { getConnection2 } from "../db.js";
 const HISTORY_TABLE = 'fm_status_history'; 
 const REALTIME_TABLE = 'fm_status_realtime';
 const CONFIG_TABLE = 'fm_config';
+let hasLoggedFlowMeterStatusError = false;
 
 export async function getLocations() {
     try {
@@ -89,10 +90,14 @@ export async function getFlowMeterStatuses() {
                 last_seen: row.last_seen
             };
         });
-        
+
+        hasLoggedFlowMeterStatusError = false;
         return statusMap;
     } catch (err) {
-        console.error('getFlowMeterStatuses error', err);
+        if (!hasLoggedFlowMeterStatusError) {
+            console.error('getFlowMeterStatuses error', err);
+            hasLoggedFlowMeterStatusError = true;
+        }
         return {};
     }
 }

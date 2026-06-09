@@ -2,6 +2,7 @@ import { getConnection2 } from "../db.js";
 
 const HISTORY_TABLE = 'pm_status_history';
 const CONFIG_TABLE = 'pm_config';
+let hasLoggedPowerMeterStatusError = false;
 
 export async function getLocations() {
     try {
@@ -396,10 +397,14 @@ export async function getPowerMeterStatuses() {
                 last_seen: row.last_seen
             };
         });
-        
+
+        hasLoggedPowerMeterStatusError = false;
         return statusMap;
     } catch (err) {
-        console.error('getPowerMeterStatuses error', err);
+        if (!hasLoggedPowerMeterStatusError) {
+            console.error('getPowerMeterStatuses error', err);
+            hasLoggedPowerMeterStatusError = true;
+        }
         return {};
     }
 }

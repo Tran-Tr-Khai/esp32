@@ -35,6 +35,7 @@ export function createPowerMeterRealtimeService({
     let intervalHandle = null;
     let configRetryHandle = null;
     let isStarted = false;
+    let statusErrorLogged = false;
 
     function getSnapshot() {
         return {
@@ -56,6 +57,20 @@ export function createPowerMeterRealtimeService({
                 client.send(message);
             }
         });
+    }
+
+    async function getSnapshotWithStatuses() {
+        const payload = getSnapshot();
+        try {
+            payload.device_statuses = await loadStatuses();
+            statusErrorLogged = false;
+        } catch (error) {
+            if (!statusErrorLogged) {
+                logger.error('Failed to load Power Meter device statuses', error.message);
+                statusErrorLogged = true;
+            }
+        }
+        return payload;
     }
 
     async function syncConfig() {
@@ -86,12 +101,8 @@ export function createPowerMeterRealtimeService({
 
             state.powermeterData = powermeterData;
             state.lastUpdated = nowProvider();
-            const deviceStatuses = await loadStatuses();
 
-            broadcast('powermeter_update', {
-                ...getSnapshot(),
-                device_statuses: deviceStatuses
-            });
+            broadcast('powermeter_update', await getSnapshotWithStatuses());
         } catch (_) {
             // The next interval retries transient collector or database failures.
         }

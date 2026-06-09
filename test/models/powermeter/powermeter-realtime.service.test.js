@@ -86,6 +86,37 @@ test('sends a snapshot without statuses when the status provider fails', async (
     });
 });
 
+test('poll broadcasts powermeter data without statuses when the status provider fails', async () => {
+    const messages = [];
+    const errors = [];
+    const client = {
+        OPEN: 1,
+        readyState: 1,
+        send: (message) => messages.push(JSON.parse(message))
+    };
+    const service = createService({
+        nowProvider: () => '2026-06-08T01:02:03.000Z',
+        statusProvider: async () => {
+            throw new Error('status unavailable');
+        },
+        logger: { log() {}, error: (...args) => errors.push(args) }
+    });
+
+    service.addClient(client);
+    await service.poll();
+    await service.poll();
+
+    assert.deepEqual(messages[0], {
+        type: 'powermeter_update',
+        payload: {
+            current_time: '2026-06-08T01:02:03.000Z',
+            powermeter_states: { meter1: { power: 10 } }
+        }
+    });
+    assert.equal(messages.length, 2);
+    assert.equal(errors.length, 1);
+});
+
 test('syncs collector configuration into its snapshot', async () => {
     const service = createService();
 
