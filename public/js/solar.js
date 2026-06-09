@@ -1,10 +1,12 @@
-﻿(function () {
+﻿import { createApiClient } from './core/api-client.js';
+
+(function () {
     'use strict';
 
     const ESCO_PRICE_VND_PER_KWH = 1657.5;   
     const SAVING_PER_KWH = ESCO_PRICE_VND_PER_KWH / 3;   
     const SURPLUS_WASTE_RATE = 0.25;
-    const SOLAR_API_BASE = '/api/solar';
+    const solarApi = createApiClient({ baseUrl: '/api/solar' });
     const POWER_CHART_COLORS = {
         total: {
             border: '#94a3b8',
@@ -102,8 +104,7 @@
     // ============ KPI Cards ============
     async function loadDailyKPI(date) {
         try {
-            const resp = await fetch(`${SOLAR_API_BASE}/daily?date=${date}`);
-            const json = await resp.json();
+            const json = await solarApi.get(`/daily?date=${encodeURIComponent(date)}`);
             if (!json.success || !json.data) { setKPIEmpty(); return; }
             renderKPICards(json.data);
         } catch (e) {
@@ -114,8 +115,7 @@
 
     async function loadMonthlyKPI(year, month) {
         try {
-            const resp = await fetch(`${SOLAR_API_BASE}/monthly?year=${year}&month=${month}`);
-            const json = await resp.json();
+            const json = await solarApi.get(`/monthly?year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}`);
             if (!json.success || !json.data) { setKPIEmpty(); return; }
             const d = json.data;
             const meterProd = d.total_meter_kwh || 0;
@@ -136,8 +136,7 @@
 
     async function loadYearlyKPI(year) {
         try {
-            const resp = await fetch(`${SOLAR_API_BASE}/yearly?year=${year}`);
-            const json = await resp.json();
+            const json = await solarApi.get(`/yearly?year=${encodeURIComponent(year)}`);
             if (!json.success || !json.data) { setKPIEmpty(); return; }
             renderKPICards(json.data);
         } catch (e) {
@@ -245,14 +244,13 @@
 
     async function loadBarChart() {
         try {
-            let url;
+            let path;
             if (barState.mode === 'monthly') {
-                url = `${SOLAR_API_BASE}/bar-chart?mode=monthly&year=${barState.year}`;
+                path = `/bar-chart?mode=monthly&year=${encodeURIComponent(barState.year)}`;
             } else {
-                url = `${SOLAR_API_BASE}/bar-chart?mode=daily&year=${barState.year}&month=${barState.month}`;
+                path = `/bar-chart?mode=daily&year=${encodeURIComponent(barState.year)}&month=${encodeURIComponent(barState.month)}`;
             }
-            const resp = await fetch(url);
-            const json = await resp.json();
+            const json = await solarApi.get(path);
             if (!json.success) return;
             renderBarChart(json);
         } catch (e) {
@@ -352,8 +350,7 @@
     // ============ 5-Minute Power Line Chart ============
     async function loadPower5MinChart(date) {
         try {
-            const resp = await fetch(`${SOLAR_API_BASE}/chart-5min?date=${date}`);
-            const json = await resp.json();
+            const json = await solarApi.get(`/chart-5min?date=${encodeURIComponent(date)}`);
             if (!json.success) {
                 renderPower5MinChart({ labels: [], total: [], solar: [], evn: [] });
                 return;

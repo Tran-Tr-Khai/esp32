@@ -144,6 +144,7 @@ Progress:
 - [x] Move Dashboard Sensor/Environment data calls to shared `apiClient`.
 - [x] Clarify Environment dashboard naming while keeping legacy Dashboard routes operational.
 - [x] Move Management Drive folder page data calls to shared `apiClient`.
+- [x] Move Solar dashboard data calls to shared `apiClient`.
 
 Suggested order:
 
@@ -187,3 +188,4 @@ Latest local rename batch note:
 - Dashboard Sensor/Environment API client migration completed locally; `npm run check` and manual dashboard smoke test are pending on a machine with `.env` and Node/npm available.
 - Environment dashboard naming cleanup completed locally; `/environment` routes and labels are active while legacy `/dashboard` routes remain for compatibility. `npm run check` and manual route smoke tests are pending on a machine with `.env` and Node/npm available.
 - Management Drive folder API client migration completed locally; `npm run check` and manual management Drive page smoke test are pending on a machine with `.env` and Node/npm available.
+- Solar dashboard API client migration completed locally; `npm run check` and manual solar dashboard smoke test are pending on a machine with `.env` and Node/npm available.
