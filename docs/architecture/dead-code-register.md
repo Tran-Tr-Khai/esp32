@@ -23,6 +23,7 @@ manual page verification.
 | ------------------------------------------- | --------------------------------------------- | ------------------------------------------------------ |
 | `public/js/modules/wastewater.js`           | Only reference is inside a Handlebars comment | Confirm feature is abandoned with owner                |
 | `public/js/modules/cost_energy.js`          | Only reference is inside a Handlebars comment | Confirm feature is abandoned with owner                |
+| `/api/sol/*` legacy Solar dashboard API     | Solar dashboard now calls `/api/solar/*`      | Verify `/solar` page, then remove compatibility alias  |
 | Repeated `loadScript()` helpers             | Same responsibility exists in multiple files  | Replace with shared loader before deletion             |
 | Page-level Chart.js CDN tags                | Chart.js is also loaded by the global layout  | Verify each page after centralizing version            |
 | Duplicate Bootstrap camera-page script tags | Bootstrap is loaded globally                  | Verify camera modal and controls                       |

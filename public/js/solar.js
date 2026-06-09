@@ -4,7 +4,7 @@
     const ESCO_PRICE_VND_PER_KWH = 1657.5;   
     const SAVING_PER_KWH = ESCO_PRICE_VND_PER_KWH / 3;   
     const SURPLUS_WASTE_RATE = 0.25;
-    const SOLAR_API_BASE = '/api/sol';
+    const SOLAR_API_BASE = '/api/solar';
     const POWER_CHART_COLORS = {
         total: {
             border: '#94a3b8',
