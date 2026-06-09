@@ -82,6 +82,7 @@ Progress:
 - [x] Remove the unused `/powermeter/api/electricity/*` compatibility alias.
 - [x] Remove unused legacy Solar dashboard endpoints with no frontend callers.
 - [x] Remove the unused `/powermeter/api/solar-latest-power` compatibility alias.
+- [x] Stabilize SQL pool timeout and startup failure handling for display APIs.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
