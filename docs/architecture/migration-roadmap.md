@@ -138,6 +138,7 @@ Progress:
 - [x] Move Power Meter report cost distribution chart from ApexCharts to shared Chart.js foundation.
 - [x] Move Power Meter report API calls to shared `apiClient`.
 - [x] Move Flowmeter report chart from ApexCharts to shared Chart.js foundation.
+- [x] Move Flowmeter report API calls to shared `apiClient`.
 
 Suggested order:
 
@@ -175,3 +176,4 @@ Latest local rename batch note:
 - Power Meter report cost distribution Chart.js migration completed locally; `npm run check` and manual report smoke test are pending on a machine with `.env` and Node/npm available.
 - Power Meter report API client migration completed locally; `npm run check` and manual report smoke test are pending on a machine with `.env` and Node/npm available.
 - Flowmeter report Chart.js migration completed locally; `npm run check` and manual flowmeter report smoke test are pending on a machine with `.env` and Node/npm available.
+- Flowmeter report API client migration completed locally; `npm run check` and manual flowmeter report smoke test are pending on a machine with `.env` and Node/npm available.

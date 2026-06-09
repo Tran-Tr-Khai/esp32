@@ -3,6 +3,7 @@
  */
 import { createChartJsFactory } from './charts/chart-factory.js';
 import { createCartesianChartOptions } from './charts/chart-theme.js';
+import { createApiClient } from './core/api-client.js';
 
 (function () {
     'use strict';
@@ -45,6 +46,7 @@ import { createCartesianChartOptions } from './charts/chart-theme.js';
         viewMode: 'daily',
         colorMap: {}
     };
+    const api = createApiClient();
     const charts = createChartJsFactory();
 
     // ── Bootstrap ────────────────────────────────────────────────────────────
@@ -111,12 +113,10 @@ import { createCartesianChartOptions } from './charts/chart-theme.js';
         showSpinner(grid);
 
         try {
-            const [summaryRes, yearlyRes] = await Promise.all([
-                fetch(`${API.locationsSummary}?month=${state.month}&year=${state.year}`),
-                fetch(`${API.yearlySummary}?year=${state.year}`)
+            const [summaryData, yearlyData] = await Promise.all([
+                api.get(`${API.locationsSummary}?month=${state.month}&year=${state.year}`),
+                api.get(`${API.yearlySummary}?year=${state.year}`)
             ]);
-            const summaryData = await summaryRes.json();
-            const yearlyData  = await yearlyRes.json();
 
             // Build yearly consumption map: DB value + manual invoice offset for new meters
             const yearlyMap = {};
@@ -197,8 +197,7 @@ import { createCartesianChartOptions } from './charts/chart-theme.js';
     // ── Location Filter ───────────────────────────────────────────────────
     async function loadLocationFilter() {
         try {
-            const res  = await fetch(API.locations);
-            const data = await res.json();
+            const data = await api.get(API.locations);
             const locs = data.locations || [];
             const sel  = el('filter-location');
             if (!sel) return;
@@ -237,12 +236,10 @@ import { createCartesianChartOptions } from './charts/chart-theme.js';
             const locParam = state.locations.includes('all') ? 'all' : state.locations.join(',');
 
             if (state.viewMode === 'daily') {
-                const res  = await fetch(`${API.dailyVolume}?month=${state.month}&year=${state.year}&locations=${locParam}`);
-                const data = (await res.json()).data || [];
+                const data = (await api.get(`${API.dailyVolume}?month=${state.month}&year=${state.year}&locations=${locParam}`)).data || [];
                 renderDailyChart(chartDiv, data);
             } else {
-                const res  = await fetch(`${API.monthlyVolume}?year=${state.year}&locations=${locParam}`);
-                const data = (await res.json()).data || [];
+                const data = (await api.get(`${API.monthlyVolume}?year=${state.year}&locations=${locParam}`)).data || [];
                 renderMonthlyChart(chartDiv, data);
             }
         } catch (err) {
