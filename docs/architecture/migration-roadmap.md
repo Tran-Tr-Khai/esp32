@@ -85,6 +85,7 @@ Progress:
 - [x] Stabilize SQL pool timeout and startup failure handling for display APIs.
 - [x] Migrate Solar dashboard frontend to the canonical Solar API.
 - [x] Remove the unused `/api/sol/*` compatibility alias.
+- [x] Audit active Power Meter API callers before removing more legacy endpoints.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -94,6 +95,14 @@ Current Power Meter route map:
 - `/powermeter/api/pm_locations`, `/powermeter/api/pm_devices`, `/powermeter/api/pm_params`, `/powermeter/api/history`: `routes/powermeter/meter-api.route.js`
 - `/powermeter/api/kpi/*`: `routes/powermeter/kpi-api.route.js`
 - `/powermeter/api/report/*`: `routes/powermeter/report-api.route.js`
+
+Power Meter audit result:
+
+- Keep `/powermeter/powermeter_data` and `/powermeter/ws`; `public/js/powermeter.js` uses them for realtime display.
+- Keep `/powermeter/api/pm_locations`, `/powermeter/api/pm_devices`, `/powermeter/api/pm_params`, and `/powermeter/api/history`; the main Power Meter view and reports still use them.
+- Keep `/powermeter/api/kpi/cost_summary`, `/powermeter/api/kpi/hourly_breakdown`, `/powermeter/api/kpi/monthly_daily_breakdown`, and `/powermeter/api/kpi/yearly_cost_history`; `public/js/kpi_cost.js` uses them.
+- Keep `/powermeter/api/report/all_locations_summary`, `/powermeter/api/report/detailed_history`, and `/powermeter/api/report/evn_history`; `public/js/report.js` uses them.
+- Candidate for a separate cleanup checkpoint: `/powermeter/api/kpi/daily_breakdown` and `/powermeter/api/kpi/period_breakdown`.
 
 Compatibility aliases are intentionally retained until the affected frontend modules migrate to canonical APIs.
 
