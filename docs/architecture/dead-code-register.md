@@ -16,12 +16,10 @@ No current high-confidence candidates.
 
 ## Medium-Confidence Candidates
 
-| Candidate                                   | Evidence                                     | Required verification                                  |
-| ------------------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
-| Repeated `loadScript()` helpers             | Same responsibility exists in multiple files | Replace with shared loader before deletion             |
-| Page-level Chart.js CDN tags                | Chart.js is also loaded by the global layout | Verify each page after centralizing version            |
-| Duplicate Bootstrap camera-page script tags | Bootstrap is loaded globally                 | Verify camera modal and controls                       |
-| Feature CSS loaded globally                 | Most pages do not use these selectors        | Move to feature templates before removing global loads |
+| Candidate                       | Evidence                                     | Required verification                                  |
+| ------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
+| Repeated `loadScript()` helpers | Same responsibility exists in multiple files | Replace with shared loader before deletion             |
+| Feature CSS loaded globally     | Most pages do not use these selectors        | Move to feature templates before removing global loads |
 
 ## Completed Cleanup
 
@@ -38,6 +36,8 @@ No current high-confidence candidates.
 | `public/css/management.css`                                                       | No active repository reference found                           | `npm run check` |
 | `public/js/modules/wastewater.js`                                                 | Feature module already removed during water analytics cleanup  | `npm run check` |
 | `public/js/modules/cost_energy.js`                                                | Feature module already removed during water analytics cleanup  | `npm run check` |
+| Solar dashboard page-level Chart.js CDN tag                                       | Chart.js is loaded by the global layout                        | `npm run check` |
+| Duplicate Bootstrap camera-page script tags                                       | Bootstrap bundle is loaded by the global layout                | `npm run check` |
 
 ## Migration-Protected Items
 

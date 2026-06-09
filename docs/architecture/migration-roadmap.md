@@ -89,6 +89,7 @@ Progress:
 - [x] Remove unused Power Meter KPI breakdown endpoints with no frontend callers.
 - [x] Remove experimental CMS surface and orphan Water analytics/RO assets.
 - [x] Remove high-confidence orphan frontend assets.
+- [x] Remove duplicate page-level Chart.js and Bootstrap CDN tags.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:

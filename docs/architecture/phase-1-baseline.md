@@ -49,8 +49,7 @@ Chart.js is used by:
 
 Known loading paths:
 
-- Global layout loads Chart.js `4.4.0`.
-- Solar dashboard loads Chart.js `4.4.1`.
+- Global layout loads Chart.js `4.4.1`.
 - Solar popup loads Chart.js `4.4.1`.
 
 ### ApexCharts
