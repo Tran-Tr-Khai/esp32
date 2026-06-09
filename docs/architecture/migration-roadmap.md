@@ -135,6 +135,7 @@ Progress:
 - [x] Move Environment popup frontend data refresh to shared `apiClient` and poller helpers.
 - [x] Move Environment popup script into the feature module structure.
 - [x] Move KPI cost dashboard charts from ApexCharts to shared Chart.js foundation.
+- [x] Move Power Meter report cost distribution chart from ApexCharts to shared Chart.js foundation.
 
 Suggested order:
 
@@ -169,3 +170,4 @@ Latest local rename batch note:
 - Environment popup shared-helper migration completed locally; `npm run check` and manual popup smoke test are pending on a machine with `.env` and Node/npm available.
 - Environment popup feature-module move completed locally; `npm run check` and manual popup smoke test are pending on a machine with `.env` and Node/npm available.
 - KPI cost dashboard Chart.js migration completed locally; `npm run check` and manual KPI dashboard smoke test are pending on a machine with `.env` and Node/npm available.
+- Power Meter report cost distribution Chart.js migration completed locally; `npm run check` and manual report smoke test are pending on a machine with `.env` and Node/npm available.

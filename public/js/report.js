@@ -1,6 +1,11 @@
+import { createChartJsFactory } from './charts/chart-factory.js';
+import { CHART_COLORS } from './charts/chart-theme.js';
+
 // Report & Data - Frontend Controller (Redesigned)
 (function() {
     'use strict';
+
+    const charts = createChartJsFactory();
 
     // State
     let currentPage = 1;
@@ -271,20 +276,6 @@
         return card;
     }
 
-    // --- Cost Distribution Chart (Donut) ---
-    let costDistributionChart = null;
-
-    // Load script helper
-    function loadScript(src) {
-        return new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.onload = resolve;
-            s.onerror = reject;
-            document.head.appendChild(s);
-        });
-    }
-
     // Format currency VND
     function formatCurrencyVND(value) {
         try {
@@ -342,8 +333,39 @@
         return colorMap;
     }
 
-    // Render donut using ApexCharts; expects array with Other included, EVN total, and color map
-    async function renderCostDistributionChart(locations, evnTotal, colorMap) {
+    function setCostDistributionNoData(container, message) {
+        charts.destroy('cost-distribution');
+        container.innerHTML = `<div class="no-data">${message}</div>`;
+    }
+
+    function prepareCostDistributionCanvas(container) {
+        container.innerHTML = '<canvas id="cost-distribution-chart-canvas"></canvas>';
+    }
+
+    const costDistributionTotalPlugin = {
+        id: 'costDistributionTotal',
+        afterDraw(chart, _args, options) {
+            const { ctx, chartArea } = chart;
+            if (!chartArea) return;
+
+            const centerX = (chartArea.left + chartArea.right) / 2;
+            const centerY = (chartArea.top + chartArea.bottom) / 2;
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = CHART_COLORS.text;
+            ctx.font = '600 13px Inter, sans-serif';
+            ctx.fillText(options.label || 'Total', centerX, centerY - 10);
+            ctx.fillStyle = '#111827';
+            ctx.font = '700 15px Inter, sans-serif';
+            ctx.fillText(options.value || '--', centerX, centerY + 12);
+            ctx.restore();
+        }
+    };
+
+    // Render donut using Chart.js; expects array with Other included, EVN total, and color map
+    function renderCostDistributionChart(locations, evnTotal, colorMap) {
         const container = document.getElementById('cost-distribution-chart');
         if (!container) return;
 
@@ -351,14 +373,14 @@
         const subs = (locations || []).filter(l => l && l.location && !l.location.toString().toLowerCase().includes('evn'));
 
         if (subs.length === 0) {
-            container.innerHTML = '<div class="no-data">No sub-location data available</div>';
+            setCostDistributionNoData(container, 'No sub-location data available');
             return;
         }
 
         // Prepare {label, cost} and sort descending
         const items = subs.map(l => ({ label: l.location, cost: Number(l.monthly_cost || 0) })).filter(i => i.cost > 0);
         if (items.length === 0) {
-            container.innerHTML = '<div class="no-data">No cost data available</div>';
+            setCostDistributionNoData(container, 'No cost data available');
             return;
         }
 
@@ -370,76 +392,63 @@
         // Use color map
         const colors = labels.map(label => colorMap[label] || '#95a5a6');
 
-        // Load ApexCharts if needed
-        if (typeof ApexCharts === 'undefined') {
-            await loadScript('https://cdn.jsdelivr.net/npm/apexcharts');
-        }
-
-        const options = {
-            series: series,
-            chart: {
-                type: 'donut',
-                height: 420,
-                fontFamily: 'Nunito, sans-serif'
+        prepareCostDistributionCanvas(container);
+        charts.create('cost-distribution', 'cost-distribution-chart-canvas', {
+            type: 'doughnut',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        data: series,
+                        backgroundColor: colors,
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        hoverOffset: 8
+                    }
+                ]
             },
-            labels: labels,
-            colors: colors,
-            legend: {
-                position: 'bottom',
-                horizontalAlign: 'center',
-                floating: false,
-                offsetY: 8,
-                itemMargin: { horizontal: 8, vertical: 6 },
-                formatter: function(label, opts) {
-                    const val = series[opts.seriesIndex] || 0;
-                    return label + ' — ' + formatCurrencyVND(val);
-                }
-            },
-            plotOptions: {
-                pie: {
-                    donut: {
-                        size: '70%',
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
                         labels: {
-                            show: true,
-                            name: {
-                                show: true,
-                                fontSize: '14px'
+                            boxHeight: 10,
+                            boxWidth: 18,
+                            color: CHART_COLORS.text,
+                            font: { size: 12, weight: '600' },
+                            generateLabels(chart) {
+                                const defaultLabels = globalThis.Chart.defaults.plugins.legend.labels.generateLabels(chart);
+                                return defaultLabels.map((label) => ({
+                                    ...label,
+                                    text: `${label.text} - ${formatCurrencyVND(series[label.index] || 0)}`
+                                }));
                             },
-                            value: {
-                                show: true,
-                                formatter: function(val) {
-                                    return formatCurrencyVND(val);
-                                }
-                            },
-                            total: {
-                                show: true,
-                                label: 'Total',
-                                formatter: function(w) {
-                                    return formatCurrencyVND(evnTotal);
-                                }
-                            }
+                            padding: 14,
+                            usePointStyle: true
                         }
+                    },
+                    tooltip: {
+                        backgroundColor: CHART_COLORS.tooltip,
+                        callbacks: {
+                            label(context) {
+                                const val = Number(context.parsed) || 0;
+                                const pct = evnTotal > 0 ? ((val / evnTotal) * 100) : 0;
+                                return ` ${context.label}: ${formatCurrencyVND(val)} (${pct.toFixed(1)}%)`;
+                            }
+                        },
+                        padding: 12
+                    },
+                    costDistributionTotal: {
+                        label: 'Total',
+                        value: formatCurrencyVND(evnTotal)
                     }
                 }
             },
-            dataLabels: {
-                enabled: false
-            },
-            tooltip: {
-                y: {
-                    formatter: function(val, opts) {
-                        const pct = evnTotal > 0 ? ((val / evnTotal) * 100) : 0;
-                        return formatCurrencyVND(val) + ' (' + pct.toFixed(1) + '%)';
-                    }
-                }
-            }
-        };
-
-        // Destroy previous
-        if (costDistributionChart) costDistributionChart.destroy();
-
-        costDistributionChart = new ApexCharts(container, options);
-        costDistributionChart.render();
+            plugins: [costDistributionTotalPlugin]
+        });
     }
 
     /**
