@@ -45,13 +45,11 @@ Chart.js is used by:
 - Environment popup
 - Solar dashboard
 - Solar popup
-- CMS RO system
 - Inline sensor management chart
 
 Known loading paths:
 
 - Global layout loads Chart.js `4.4.0`.
-- CMS loads Chart.js `4.4.0` again.
 - Solar dashboard loads Chart.js `4.4.1`.
 - Solar popup loads Chart.js `4.4.1`.
 

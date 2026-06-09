@@ -88,6 +88,7 @@ Progress:
 - [x] Audit active Power Meter API callers before removing more legacy endpoints.
 - [x] Remove unused Power Meter KPI breakdown endpoints with no frontend callers.
 - [x] Remove experimental CMS surface and orphan Water analytics/RO assets.
+- [x] Remove high-confidence orphan frontend assets.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
