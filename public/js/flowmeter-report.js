@@ -1,6 +1,9 @@
 /**
  * Water Report & Analytics - Frontend Controller
  */
+import { createChartJsFactory } from './charts/chart-factory.js';
+import { createCartesianChartOptions } from './charts/chart-theme.js';
+
 (function () {
     'use strict';
 
@@ -40,9 +43,9 @@
         year:  new Date().getFullYear(),
         locations: ['all'],
         viewMode: 'daily',
-        colorMap: {},
-        chart: null
+        colorMap: {}
     };
+    const charts = createChartJsFactory();
 
     // ── Bootstrap ────────────────────────────────────────────────────────────
     document.addEventListener('DOMContentLoaded', async () => {
@@ -227,10 +230,6 @@
 
     // ── Chart ────────────────────────────────────────────────────────────────
     async function loadChart() {
-        if (typeof ApexCharts === 'undefined') {
-            await loadScript('https://cdn.jsdelivr.net/npm/apexcharts');
-        }
-
         const chartDiv = el('volume-chart');
         if (!chartDiv) return;
 
@@ -252,25 +251,50 @@
         }
     }
 
-    function buildChartOptions(categories, series, xTitle) {
+    function buildChartConfig(categories, series, xTitle) {
+        const options = createCartesianChartOptions({
+            showLegend: true,
+            yTitle: 'Volume (m\u00b3)'
+        });
+
+        options.scales.x.title = {
+            display: true,
+            text: xTitle
+        };
+        options.scales.y.ticks.callback = (value) => formatNum(value);
+        options.plugins.legend.position = 'top';
+        options.plugins.legend.align = 'start';
+        options.plugins.legend.labels = {
+            boxHeight: 10,
+            boxWidth: 18,
+            font: { size: 12, weight: '600' },
+            usePointStyle: true
+        };
+        options.plugins.tooltip.callbacks = {
+            label: (context) => ` ${context.dataset.label}: ${formatNum(context.parsed.y)} m\u00b3`
+        };
+
         return {
-            series,
-            chart: {
-                type: 'bar',
-                height: 400,
-                fontFamily: 'Nunito, sans-serif',
-                toolbar: { show: true, tools: { download: true, zoom: false, zoomin: true, zoomout: true, reset: true, selection: false, pan: false } }
+            type: 'bar',
+            data: {
+                labels: categories,
+                datasets: series.map((item) => {
+                    const key = item.name === 'VSIP' ? VSIP_LOCATION : item.name;
+                    const color = state.colorMap[key] || COLORS[0];
+
+                    return {
+                        label: item.name,
+                        data: item.data,
+                        backgroundColor: color,
+                        borderColor: color,
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        borderWidth: 0,
+                        maxBarThickness: 42
+                    };
+                })
             },
-            plotOptions: { bar: { columnWidth: '70%', borderRadius: 4 } },
-            dataLabels: { enabled: false },
-            colors: series.map(s => {
-                const key = s.name === 'VSIP' ? VSIP_LOCATION : s.name;
-                return state.colorMap[key] || COLORS[0];
-            }),
-            xaxis: { categories, title: { text: xTitle } },
-            yaxis: { title: { text: 'Volume (m\u00b3)' }, labels: { formatter: v => formatNum(v) } },
-            tooltip: { shared: true, intersect: false, y: { formatter: v => formatNum(v) + ' m\u00b3' } },
-            legend: { position: 'top', horizontalAlign: 'left' }
+            options
         };
     }
 
@@ -303,7 +327,7 @@
             return `${dt.toLocaleString('en-US', { month: 'short' })} ${String(dt.getDate()).padStart(2, '0')}`;
         });
 
-        applyChart(chartDiv, buildChartOptions(cats, series, 'Date'));
+        applyChart(chartDiv, buildChartConfig(cats, series, 'Date'));
     }
 
     function renderMonthlyChart(chartDiv, data) {
@@ -334,17 +358,12 @@
             return `${MONTH_NAMES[parseInt(mo) - 1].slice(0, 3)} ${y}`;
         });
 
-        applyChart(chartDiv, buildChartOptions(cats, series, 'Month'));
+        applyChart(chartDiv, buildChartConfig(cats, series, 'Month'));
     }
 
-    function applyChart(chartDiv, options) {
-        if (state.chart) {
-            state.chart.updateOptions(options, true);
-        } else {
-            chartDiv.innerHTML = '';
-            state.chart = new ApexCharts(chartDiv, options);
-            state.chart.render();
-        }
+    function applyChart(chartDiv, config) {
+        chartDiv.innerHTML = '<canvas id="volume-chart-canvas"></canvas>';
+        charts.create('volume-chart', 'volume-chart-canvas', config);
     }
 
     // ── Utilities ────────────────────────────────────────────────────────────
@@ -372,13 +391,4 @@
     function showError(container) {
         container.innerHTML = '<div class="error-message">Failed to load data</div>';
     }
-
-    function loadScript(src) {
-        return new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src; s.onload = resolve; s.onerror = reject;
-            document.head.appendChild(s);
-        });
-    }
-
 })();
