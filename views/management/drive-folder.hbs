@@ -154,8 +154,11 @@
 }
 </style>
 
-<script>
+<script type="module">
+import { createApiClient } from '/js/core/api-client.js';
+
 document.addEventListener('DOMContentLoaded', function() {
+    const api = createApiClient();
     let allFiles = [];
     let currentFileIndex = -1;
 
@@ -181,12 +184,7 @@ document.addEventListener('DOMContentLoaded', function() {
         filesContainer.classList.add('d-none');
 
         try {
-            const response = await fetch('/management/api/drive-files');
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || 'Failed to load files');
-            }
+            const data = await api.get('/management/api/drive-files');
 
             allFiles = data.files;
             displayFiles(allFiles);
