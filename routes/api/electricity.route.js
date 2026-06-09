@@ -5,11 +5,11 @@ import {
     getCompanyElectricityConsumptionMonth,
     getCompanyElectricityConsumptionToday
 } from '../../models/electricity/electricity.service.js';
-import { getLocations } from '../../models/pm.model.js';
+import { getLocations } from '../../models/powermeter.model.js';
 import {
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown
-} from '../../models/pm_kpi.model.js';
+} from '../../models/powermeter-kpi.model.js';
 
 const router = express.Router();
 

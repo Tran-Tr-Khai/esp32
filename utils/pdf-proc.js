@@ -1,5 +1,5 @@
 /**
- * pdf_proc.js — Server-side PDF page manipulation utilities
+ * pdf-proc.js — Server-side PDF page manipulation utilities
  * Uses pdf-lib to insert/delete pages without any external process.
  */
 

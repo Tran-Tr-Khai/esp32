@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import express from 'express';
-import { getUserByUserName, getUserById } from '../../models/user_data.model.js';
+import { getUserByUserName, getUserById } from '../../models/user-data.model.js';
 
 let router = express.Router();
 router.use((req, res, next) => {

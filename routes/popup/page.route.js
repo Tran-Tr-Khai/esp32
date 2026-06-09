@@ -2,7 +2,7 @@ import express from 'express';
 import moment from 'moment-timezone';
 
 import { authenticate, authorize } from '../../middlewares/middleware.js';
-import { getLastDataEachFactory } from '../../models/sensor_data.model.js';
+import { getLastDataEachFactory } from '../../models/sensor-data.model.js';
 import { popupEnvCameras, popupEnvFactories } from '../../config/popup-environment.js';
 
 const router = express.Router();

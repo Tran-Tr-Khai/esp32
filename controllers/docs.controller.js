@@ -14,7 +14,7 @@ import {
     getPdfPageCount,
     insertPdfPages,
     deletePdfPages,
-} from '../utils/pdf_proc.js';
+} from '../utils/pdf-proc.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

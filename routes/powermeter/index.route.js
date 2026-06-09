@@ -2,7 +2,7 @@ import express from 'express';
 import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
-import { getPowerMeterStatuses } from '../../models/pm.model.js';
+import { getPowerMeterStatuses } from '../../models/powermeter.model.js';
 import { createPowerMeterRealtimeService } from '../../models/powermeter/powermeter-realtime.service.js';
 import { getLatestEVNEnergy } from '../../models/evn.model.js';
 import { authenticate } from '../../middlewares/middleware.js';

@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { getAvailableParams, getDevices, getHistoryData, getLocations } from '../../models/fm.model.js';
+import { getAvailableParams, getDevices, getHistoryData, getLocations } from '../../models/flowmeter.model.js';
 
 const router = express.Router();
 

@@ -1,5 +1,5 @@
 /**
- * waterAlarm.model.js
+ * water-alarm.model.js
  * Reads water alarm history from SQL Server (waterAlarm schema).
  *
  * Real-time status is served by the Python Ingestion Service from its RAM cache.

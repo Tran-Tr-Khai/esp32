@@ -4,12 +4,12 @@ import {
     getCostSummary,
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown
-} from '../../models/pm_kpi.model.js';
+} from '../../models/powermeter-kpi.model.js';
 import {
     getEVNCostSummary,
     getEVNHourlyCostBreakdown,
     getEVNMonthlyDailyCostBreakdown
-} from '../../models/evn_kpi.model.js';
+} from '../../models/evn-kpi.model.js';
 
 const router = express.Router();
 

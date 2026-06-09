@@ -6,7 +6,7 @@ import { authenticate } from '../../middlewares/middleware.js';
 import {
     getDataChartByFactoryAndDate,
     getLastDataEachFactory
-} from '../../models/sensor_data.model.js';
+} from '../../models/sensor-data.model.js';
 import { convertDateFormat } from '../../utils/helpers.js';
 
 const router = express.Router();

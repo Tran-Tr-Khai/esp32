@@ -5,7 +5,7 @@ import { getConnection } from '../db.js';
 const [,, username, password] = process.argv;
 
 if (!username || !password) {
-    console.error('Usage: node scripts/set_secondary_password.js <username> <password>');
+    console.error('Usage: node scripts/set-secondary-password.js <username> <password>');
     process.exit(1);
 }
 

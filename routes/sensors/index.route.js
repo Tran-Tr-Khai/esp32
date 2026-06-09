@@ -1,6 +1,6 @@
 import express from 'express';
 var router = express.Router();
-import { getDataByDate, getLastDataEachFactory, getLastDataSensorsInDate, getSensorsByFactory } from '../../models/sensor_data.model.js';
+import { getDataByDate, getLastDataEachFactory, getLastDataSensorsInDate, getSensorsByFactory } from '../../models/sensor-data.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 import { convertDateFormat, createWorkBookSensorData, formatTimestamp, formatToTime, sendResponseExcelDownload } from '../../utils/helpers.js';
 

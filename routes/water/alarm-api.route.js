@@ -1,7 +1,7 @@
 import express from 'express';
 import axios from 'axios';
 
-import { getWaterAlarmHistory } from '../../models/waterAlarm.model.js';
+import { getWaterAlarmHistory } from '../../models/water-alarm.model.js';
 
 const router = express.Router();
 

@@ -1,7 +1,7 @@
 import express from 'express';
 var router = express.Router();
 import moment from "moment-timezone";
-import { getDataByDate, getLastDataEachFactory } from '../../models/sensor_data.model.js';
+import { getDataByDate, getLastDataEachFactory } from '../../models/sensor-data.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
 import { convertDateFormat, createWorkBookSensorData, sendResponseExcelDownload } from '../../utils/helpers.js';
 

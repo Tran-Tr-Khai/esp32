@@ -1,6 +1,6 @@
 import express from 'express';
 import { authenticate, requireSecondaryAuth } from '../../middlewares/middleware.js';
-import { listFilesInFolder, getFileIcon, formatFileSize, isPreviewable } from '../../utils/google_drive.js';
+import { listFilesInFolder, getFileIcon, formatFileSize, isPreviewable } from '../../utils/google-drive.js';
 
 
 const router = express.Router();

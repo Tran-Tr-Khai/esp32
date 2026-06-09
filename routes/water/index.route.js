@@ -4,7 +4,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 
 import { authenticate } from '../../middlewares/middleware.js';
-import { getFlowMeterStatuses } from '../../models/fm.model.js';
+import { getFlowMeterStatuses } from '../../models/flowmeter.model.js';
 import { createWaterRealtimeService } from '../../models/water/water-realtime.service.js';
 import alarmApiRoute from './alarm-api.route.js';
 import meterApiRoute from './meter-api.route.js';
