@@ -141,6 +141,8 @@ Progress:
 - [x] Move Flowmeter report API calls to shared `apiClient`.
 - [x] Move Workshop average Sensor chart page data calls to shared `apiClient`.
 - [x] Move Sensor detail chart page data calls to shared `apiClient`.
+- [x] Move Dashboard Sensor/Environment data calls to shared `apiClient`.
+- [x] Clarify Environment dashboard naming while keeping legacy Dashboard routes operational.
 
 Suggested order:
 
@@ -181,3 +183,5 @@ Latest local rename batch note:
 - Flowmeter report API client migration completed locally; `npm run check` and manual flowmeter report smoke test are pending on a machine with `.env` and Node/npm available.
 - Workshop average Sensor chart API client migration completed locally; `npm run check` and manual sensor chart smoke test are pending on a machine with `.env` and Node/npm available.
 - Sensor detail chart API client migration completed locally; `npm run check` and manual sensor chart smoke test are pending on a machine with `.env` and Node/npm available.
+- Dashboard Sensor/Environment API client migration completed locally; `npm run check` and manual dashboard smoke test are pending on a machine with `.env` and Node/npm available.
+- Environment dashboard naming cleanup completed locally; `/environment` routes and labels are active while legacy `/dashboard` routes remain for compatibility. `npm run check` and manual route smoke tests are pending on a machine with `.env` and Node/npm available.

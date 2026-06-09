@@ -283,7 +283,11 @@
 <script src="/js/sensor-charts.js"></script>
 <script src="/js/pagination.js"></script>
 
-<script>
+<script type="module">
+    import { createApiClient } from '/js/core/api-client.js';
+
+    const api = createApiClient();
+
     $(document).ready(function () {
         $("#factory").change(function () {
             let factory = $(this).val();
@@ -296,12 +300,10 @@
             $("#location").html('<option value="">All</option>');
             $("#sensor-select").html('<option value="">All</option>');
 
-            $.ajax({
-                url: "/sensors/search",
-                type: "GET",
-                data: { factory: factory },
-                dataType: "json",
-                success: function (response) {
+            const params = new URLSearchParams({ factory });
+
+            api.get(`/sensors/search?${params.toString()}`)
+                .then(function (response) {
                     if (response.sensors) {
                         $.each(response.sensors, function (index, sensor) {
                             $("#sensor-select").append(
@@ -309,11 +311,10 @@
                             );
                         });
                     }
-                },
-                error: function () {
-                    console.error("Error fetching sensor list.");
-                }
-            });
+                })
+                .catch(function (error) {
+                    console.error("Error fetching sensor list.", error);
+                });
         }
 
         $('#time').datepicker({
@@ -333,12 +334,10 @@
             let sensor_id = $("#sensor-select").val();
             let time     = $("#time").val();
 
-            $.ajax({
-                url: `/dashboard/filter`,
-                method: "GET",
-                data: { factory, location, sensor_id, time, page },
-                dataType: "json",
-                success: function (response) {
+            const params = new URLSearchParams({ factory, location, sensor_id, time, page });
+
+            api.get(`/environment/filter?${params.toString()}`)
+                .then(function (response) {
                     let tableBody  = $("#tableBody");
                     let pagination = $("#pagination");
 
@@ -361,7 +360,7 @@
                         `);
                     });
 
-                    createPageNumber('pagination', response.currentPage, response.totalPages);
+                    window.createPageNumber("pagination", response.currentPage, response.totalPages);
 
                     $(document).off("click", ".page-link").on("click", ".page-link", function (event) {
                         event.preventDefault();
@@ -380,8 +379,10 @@
                             }
                         }
                     });
-                }
-            });
+                })
+                .catch(function (error) {
+                    console.error("Error loading dashboard table data.", error);
+                });
         }
 
         $(document).off("click", ".page-link").on("click", ".page-link", function (event) {
@@ -403,151 +404,14 @@
         });
     });
 
-    function exportExcel() {
+    window.exportExcel = function exportExcel() {
         let factory   = $("#factory").val();
         let location  = $("#location").val();
         let sensor_id = $("#sensor-select").val();
         let time      = $("#time").val();
         let queryString = $.param({ factory, location, sensor_id, time });
-        window.location.href = `/dashboard/export-excel?${queryString}`;
-    }
+        window.location.href = `/environment/export-excel?${queryString}`;
+    };
 </script>
 
-<script>
-    $(document).ready(function () {
-        $('#chart-time').datepicker({
-            format: 'dd/mm/yyyy',
-            autoclose: true,
-            todayHighlight: true
-        }).datepicker('setDate', new Date());
-
-        $("#btnViewChart").click(function (e) {
-            e.preventDefault();
-            let selectedFactory = document.querySelector('input[name="options-outlined"]:checked').id;
-            let factory = selectedFactory.replace('factory', 'F').replace('-chart', '');
-            let time = $("#chart-time").val() || new Date().toLocaleDateString("en-GB");
-            getDataChart(factory, time);
-        });
-
-        loadWeather();
-    });
-
-    function loadWeather() {
-        $.ajax({
-            url: `/api/env/weather`,
-            method: "GET",
-            dataType: "json",
-            success: function (data) {
-                if (data) {
-                    let temp      = Math.round(data.main.temp);
-                    let icon      = data.weather[0].icon;
-                    let iconUrl   = `https://openweathermap.org/img/wn/${icon}@2x.png`;
-                    let windSpeed = Math.round(data.wind.speed * 3.6);
-
-                    $("#weather-result").html(`
-                        <div class="env-weather-widget">
-                            <img src="${iconUrl}" alt="Weather Icon">
-                            <div>
-                                <h1>${temp}&deg;C</h1>
-                                <p>${data.weather[0].main}</p>
-                            </div>
-                            <div>
-                                <p><i class="fas fa-tint"></i> ${data.main.humidity}%</p>
-                                <p><i class="fas fa-wind"></i> ${windSpeed} km/h</p>
-                            </div>
-                        </div>
-                    `);
-                }
-            },
-            error: function () {
-                $("#weather-result").html('<span class="env-weather-loading">Weather unavailable</span>');
-            }
-        });
-    }
-
-    let sensorChart;
-    function getDataChart(factory, time) {
-        $.ajax({
-            url: `/api/env/chart-data`,
-            method: 'GET',
-            data: { factory, time },
-            dataType: "json",
-            success: function (response) {
-                const { labels, temperatures, humidities, sounds, lights } = response;
-                if (sensorChart) {
-                    sensorChart.destroy();
-                }
-                sensorChart = createDashboardSensorDataLineChart(
-                    "chartjs-dashboard-line",
-                    labels, temperatures, humidities, sounds, lights
-                );
-            }
-        });
-    }
-
-    document.querySelectorAll('input[name="options-outlined"]').forEach((radio) => {
-        radio.addEventListener('change', function () {
-            let factory = this.id.replace('factory', 'F').replace('-chart', '');
-            let time    = $("#chart-time").val();
-            getDataChart(factory, time);
-        });
-    });
-
-    // Fire initial chart load for the checked radio
-    document.querySelector('input[name="options-outlined"]:checked').dispatchEvent(new Event('change'));
-</script>
-
-<script>
-    // Auto-refresh factory status cards every 2 minutes
-    function renderFactoryCard(data, index) {
-        const factoryNum = index + 1;
-        if (!data) {
-            return `
-                <div class="env-factory-card env-factory-offline">
-                    <div class="env-factory-header">
-                        <div class="env-factory-name"><i class="fas fa-industry"></i> Factory ${factoryNum}</div>
-                        <span class="env-status-badge env-status-offline"><i class="fas fa-circle"></i> Offline</span>
-                    </div>
-                    <div class="env-metrics-grid">
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">--</span><span class="env-metric-u">°C</span></div><div class="env-metric-lbl">Temperature</div></div>
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">--</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">--</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">--</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
-                    </div>
-                    <div class="env-factory-foot"><i class="fas fa-clock"></i> No data available</div>
-                </div>`;
-        }
-        return `
-            <div class="env-factory-card">
-                <div class="env-factory-header">
-                    <div class="env-factory-name"><i class="fas fa-industry"></i> Factory ${factoryNum}</div>
-                    <span class="env-status-badge env-status-online"><i class="fas fa-circle"></i> Online</span>
-                </div>
-                <div class="env-metrics-grid">
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">${data.avg_temperature}</span><span class="env-metric-u">°C</span></div><div class="env-metric-lbl">Temperature</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">${data.avg_humidity}</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">${data.avg_sound}</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">${data.avg_light}</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
-                </div>
-                <div class="env-factory-foot"><i class="fas fa-clock"></i> ${data.max_timestamp}</div>
-            </div>`;
-    }
-
-    function refreshFactoryStatus() {
-        $.ajax({
-            url: '/api/env/factory-status',
-            method: 'GET',
-            dataType: 'json',
-            success: function (response) {
-                const grid = $('#factory-grid');
-                grid.empty();
-                response.factoryLastData.forEach(function (data, index) {
-                    grid.append(renderFactoryCard(data, index));
-                });
-            }
-        });
-    }
-
-    // Refresh every 5 minutes (300000 ms)
-    setInterval(refreshFactoryStatus, 300000);
-</script>
+<script type="module" src="/js/features/dashboard/dashboard-environment.js"></script>

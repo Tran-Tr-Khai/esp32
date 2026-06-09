@@ -259,7 +259,7 @@
             let time = $("#time").val();
 
             $.ajax({
-                url: `/dashboard/filter`,
+                url: `/environment/filter`,
                 method: "GET",
                 data: { factory, location, time, page },
                 dataType: "json",
@@ -350,7 +350,7 @@
         let queryString = $.param({ factory, location, time });
 
         // Trigger file download
-        window.location.href = `/dashboard/export-excel?${queryString}`;
+        window.location.href = `/environment/export-excel?${queryString}`;
     }
 </script>
 <script>

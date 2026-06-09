@@ -27,7 +27,7 @@ const renderEnvironmentDashboard = async (req, res, next) => {
 
         res.locals.isHomepage = true;
 
-        res.locals.pageTitle = 'Trang chủ';
+        res.locals.pageTitle = 'Environment';
 
         // get data for 4 factory
         const results = await getLastDataEachFactory();
@@ -88,10 +88,10 @@ const renderEnvironmentDashboard = async (req, res, next) => {
 // trang chu dashboard moi truong
 router.get('/', authenticate, renderEnvironmentDashboard);
 router.get('/dashboard', authenticate, renderEnvironmentDashboard);
+router.get('/environment', authenticate, renderEnvironmentDashboard);
 
-router.get("/dashboard/filter", authenticate, async (req, res) => {
+const filterEnvironmentDashboard = async (req, res) => {
     let { factory, location, sensor_id, time } = req.query;
-    // console.log('/dashboard/filter', factory, location, sensor_id, time);
 
     let page = parseInt(req.query.page) || 1; // Get the current page
     let limit = 10; // Number of items per page
@@ -117,12 +117,15 @@ router.get("/dashboard/filter", authenticate, async (req, res) => {
         limit,
         totalPages: Math.ceil(filteredData.length / limit)
     });
-});
+};
 
-router.get("/dashboard/export-excel", authenticate, async (req, res) => {
+router.get("/dashboard/filter", authenticate, filterEnvironmentDashboard);
+router.get("/environment/filter", authenticate, filterEnvironmentDashboard);
+
+const exportEnvironmentDashboardExcel = async (req, res) => {
     let { factory, location, sensor_id, time } = req.query;
 
-    console.log("dashboard/export-excel", factory, location, time);
+    console.log("environment/export-excel", factory, location, time);
 
     // get data today
     let date = new Date().toISOString().split('T')[0];
@@ -132,7 +135,10 @@ router.get("/dashboard/export-excel", authenticate, async (req, res) => {
     let sampleData = await getDataByDate(date, factory, location, sensor_id);
 
     await sendResponseExcelDownload(res, createWorkBookSensorData(sampleData), `SensorData_${factory}_${location}_${date}.xlsx`);
-});
+};
+
+router.get("/dashboard/export-excel", authenticate, exportEnvironmentDashboardExcel);
+router.get("/environment/export-excel", authenticate, exportEnvironmentDashboardExcel);
 
 // API to get sensor data
 router.get("/api/sensor-data/:id", authenticate, (req, res) => {

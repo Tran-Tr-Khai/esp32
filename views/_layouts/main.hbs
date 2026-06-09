@@ -66,8 +66,8 @@
 								</a>
 								<ul id="esp32-submenu" class="sidebar-submenu">
 									<li class="sidebar-item">
-										<a class="sidebar-link" href="/">
-											<span class="align-middle">Dashboard</span>
+										<a class="sidebar-link" href="/environment">
+											<span class="align-middle">Overview</span>
 										</a>
 									</li>
 									{{!-- <li class="sidebar-item">
@@ -684,11 +684,11 @@
 			var bc = document.getElementById('topbar-breadcrumb');
 			if (!bc) return;
 			var labelMap = {
-				'': 'Dashboard', 'sensors': 'Diagrams', 'machine': 'Machine',
+				'': 'Environment', 'environment': 'Environment', 'sensors': 'Environment Data', 'machine': 'Machine',
 				'solar': 'Solar Report', 'powermeter': 'Electric Diagram',
 				'water': 'Water', 'boiler': 'Boiler', 'camera': 'Camera',
 				'management': 'Management', 'mes': 'MES PNS',
-				'account': 'Account', 'dashboard': 'Dashboard',
+				'account': 'Account', 'dashboard': 'Environment',
 				'docs': 'Documents', 'report': 'Report',
 				'factory-environment': 'Factory Environment'
 			};
@@ -696,7 +696,7 @@
 			var items = [{ label: 'MRO', current: false }];
 			if (segments.length === 0) {
 				items.push({ label: 'Environment', current: false });
-				items.push({ label: 'Dashboard', current: true });
+				items.push({ label: 'Overview', current: true });
 			} else {
 				var mod = labelMap[segments[0]] || (segments[0].charAt(0).toUpperCase() + segments[0].slice(1));
 				if (segments.length === 1) {

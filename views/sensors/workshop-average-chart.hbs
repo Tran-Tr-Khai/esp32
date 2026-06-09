@@ -97,7 +97,10 @@
 </main>
 <script src="/js/sensor-charts.js"></script>
 <script src="/js/pagination.js"></script>
-<script>
+<script type="module">
+    import { createApiClient } from '/js/core/api-client.js';
+
+    const api = createApiClient();
     let sensorChart;
     $(document).ready(function () {
         $('#time').datepicker({
@@ -144,12 +147,10 @@
 
         function getDataChart(type, time) {
             console.log("getDataChart", type, time);
-            $.ajax({
-                url: `/sensors/workshop-chart-data`,
-                method: 'GET',
-                data: { type, time },
-                dataType: "json",
-                success: function (response) {
+            const params = new URLSearchParams({ type, time });
+
+            api.get(`/sensors/workshop-chart-data?${params.toString()}`)
+                .then(function (response) {
                     const { labels, F1, F2, F3, F4 } = response;
 
                     console.log("Filter type: ", type);
@@ -157,18 +158,18 @@
                     if (sensorChart) {
                         sensorChart.destroy();
                     }
-                    sensorChart = createFactoryLineChart("chartjs-dashboard-line", labels, F1[type], F2[type], F3[type], F4[type]);
-                }
-            });
+                    sensorChart = window.createFactoryLineChart("chartjs-dashboard-line", labels, F1[type], F2[type], F3[type], F4[type]);
+                })
+                .catch(function (error) {
+                    console.error("Error loading workshop chart data.", error);
+                });
         }
 
         function getDataSheet(time, page) {
-            $.ajax({
-                url: `/sensors/workshop-chart/page`,
-                method: "GET",
-                data: { time, page },
-                dataType: "json",
-                success: function (response) {
+            const params = new URLSearchParams({ time, page });
+
+            api.get(`/sensors/workshop-chart/page?${params.toString()}`)
+                .then(function (response) {
                     let tableBody = $("#tableBody");
                     let pagination = $("#pagination");
 
@@ -193,7 +194,7 @@
                     });
 
                     // Create pagination buttons
-                    createPageNumber('pagination', response.currentPage, response.totalPages);
+                    window.createPageNumber('pagination', response.currentPage, response.totalPages);
                     // Handle Pagination Clicks
                     $(document).off("click", ".page-link").on("click", ".page-link", function (event) {
                         event.preventDefault();
@@ -214,8 +215,10 @@
                             }
                         }
                     });
-                }
-            });
+                })
+                .catch(function (error) {
+                    console.error("Error loading workshop table data.", error);
+                });
         }
 
         function loadPage(page) {
@@ -245,7 +248,7 @@
         });
         loadPage(1);
     });
-    function exportExcel() {
+    window.exportExcel = function exportExcel() {
         let time = $("#time").val();
 
         console.log("Exporting...");
@@ -255,7 +258,7 @@
 
         // Trigger file download
         window.location.href = `/sensors/workshop-chart/export-excel?${queryString}`;
-    }
+    };
 </script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
