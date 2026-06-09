@@ -1,5 +1,5 @@
-import { createApiClient } from './core/api-client.js';
-import { createPoller } from './core/poller.js';
+import { createApiClient } from '../../core/api-client.js';
+import { createPoller } from '../../core/poller.js';
 
 (function () {
     const api = createApiClient({ baseUrl: '/api/env' });
