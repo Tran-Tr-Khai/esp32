@@ -86,6 +86,7 @@ Progress:
 - [x] Migrate Solar dashboard frontend to the canonical Solar API.
 - [x] Remove the unused `/api/sol/*` compatibility alias.
 - [x] Audit active Power Meter API callers before removing more legacy endpoints.
+- [x] Remove unused Power Meter KPI breakdown endpoints with no frontend callers.
 - [ ] Remove old endpoints only after frontend migration.
 
 Current Power Meter route map:
@@ -102,7 +103,7 @@ Power Meter audit result:
 - Keep `/powermeter/api/pm_locations`, `/powermeter/api/pm_devices`, `/powermeter/api/pm_params`, and `/powermeter/api/history`; the main Power Meter view and reports still use them.
 - Keep `/powermeter/api/kpi/cost_summary`, `/powermeter/api/kpi/hourly_breakdown`, `/powermeter/api/kpi/monthly_daily_breakdown`, and `/powermeter/api/kpi/yearly_cost_history`; `public/js/kpi_cost.js` uses them.
 - Keep `/powermeter/api/report/all_locations_summary`, `/powermeter/api/report/detailed_history`, and `/powermeter/api/report/evn_history`; `public/js/report.js` uses them.
-- Candidate for a separate cleanup checkpoint: `/powermeter/api/kpi/daily_breakdown` and `/powermeter/api/kpi/period_breakdown`.
+- Removed unused KPI endpoints: `/powermeter/api/kpi/daily_breakdown` and `/powermeter/api/kpi/period_breakdown`.
 
 Compatibility aliases are intentionally retained until the affected frontend modules migrate to canonical APIs.
 

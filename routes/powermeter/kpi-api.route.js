@@ -2,17 +2,13 @@ import express from 'express';
 
 import {
     getCostSummary,
-    getDailyCostBreakdown,
     getHourlyCostBreakdown,
-    getMonthlyDailyCostBreakdown,
-    getPeriodCostBreakdown
+    getMonthlyDailyCostBreakdown
 } from '../../models/pm_kpi.model.js';
 import {
     getEVNCostSummary,
-    getEVNDailyCostBreakdown,
     getEVNHourlyCostBreakdown,
-    getEVNMonthlyDailyCostBreakdown,
-    getEVNPeriodCostBreakdown
+    getEVNMonthlyDailyCostBreakdown
 } from '../../models/evn_kpi.model.js';
 
 const router = express.Router();
@@ -33,56 +29,6 @@ router.get('/cost_summary', async (req, res) => {
             ? await getEVNCostSummary(fromDate, toDate, excludeDates)
             : await getCostSummary(location, fromDate, toDate, excludeDates);
         res.json(summary);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-router.get('/daily_breakdown', async (req, res) => {
-    try {
-        const location = req.query.location;
-        if (!location) return res.status(400).json({ error: 'location is required' });
-
-        const targetDate = req.query.date || new Date().toISOString().slice(0, 10);
-        const breakdown = location.includes('EVN')
-            ? await getEVNDailyCostBreakdown(targetDate)
-            : await getDailyCostBreakdown(location, targetDate);
-
-        console.log('[KPI] daily_breakdown', {
-            location,
-            targetDate,
-            rows: breakdown ? breakdown.length : 0
-        });
-        res.json({ breakdown });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-router.get('/period_breakdown', async (req, res) => {
-    try {
-        const location = req.query.location;
-        if (!location) return res.status(400).json({ error: 'location is required' });
-
-        const today = new Date();
-        const toDate = req.query.to || today.toISOString().slice(0, 10);
-        const fromDate =
-            req.query.from ||
-            new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
-        const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
-
-        const breakdown = location.includes('EVN')
-            ? await getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates)
-            : await getPeriodCostBreakdown(location, fromDate, toDate, excludeDates);
-
-        console.log('[KPI] period_breakdown', {
-            location,
-            fromDate,
-            toDate,
-            excludeDates,
-            rows: breakdown ? breakdown.length : 0
-        });
-        res.json({ breakdown });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
