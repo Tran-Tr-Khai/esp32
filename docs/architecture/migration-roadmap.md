@@ -139,6 +139,8 @@ Progress:
 - [x] Move Power Meter report API calls to shared `apiClient`.
 - [x] Move Flowmeter report chart from ApexCharts to shared Chart.js foundation.
 - [x] Move Flowmeter report API calls to shared `apiClient`.
+- [x] Move Workshop average Sensor chart page data calls to shared `apiClient`.
+- [x] Move Sensor detail chart page data calls to shared `apiClient`.
 
 Suggested order:
 
@@ -177,3 +179,5 @@ Latest local rename batch note:
 - Power Meter report API client migration completed locally; `npm run check` and manual report smoke test are pending on a machine with `.env` and Node/npm available.
 - Flowmeter report Chart.js migration completed locally; `npm run check` and manual flowmeter report smoke test are pending on a machine with `.env` and Node/npm available.
 - Flowmeter report API client migration completed locally; `npm run check` and manual flowmeter report smoke test are pending on a machine with `.env` and Node/npm available.
+- Workshop average Sensor chart API client migration completed locally; `npm run check` and manual sensor chart smoke test are pending on a machine with `.env` and Node/npm available.
+- Sensor detail chart API client migration completed locally; `npm run check` and manual sensor chart smoke test are pending on a machine with `.env` and Node/npm available.

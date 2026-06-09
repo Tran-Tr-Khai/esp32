@@ -164,7 +164,10 @@
 </main>
 <script src="/js/sensor-charts.js"></script>
 <script src="/js/pagination.js"></script>
-<script>
+<script type="module">
+    import { createApiClient } from '/js/core/api-client.js';
+
+    const api = createApiClient();
     let sensorChart;
     $(document).ready(function () {
 
@@ -179,22 +182,19 @@
             $("#location").html('<option value="">All</option>'); // Reset locations
             $("#sensor-select").html('<option value="">All</option>'); // Reset sensors
 
-            $.ajax({
-                url: "/sensors/search",
-                type: "GET",
-                data: { factory: factory },
-                dataType: "json",
-                success: function (response) {
+            const params = new URLSearchParams({ factory });
+
+            api.get(`/sensors/search?${params.toString()}`)
+                .then(function (response) {
                     if (response.sensors) {
                         $.each(response.sensors, function (index, sensor) {
                             $("#sensor-select").append(`<option value="${sensor.sensor_id}">${sensor.sensor_id}</option>`);
                         });
                     }
-                },
-                error: function () {
-                    console.error("Error fetching locations.");
-                }
-            });
+                })
+                .catch(function (error) {
+                    console.error("Error fetching locations.", error);
+                });
         }
 
         $('#time').datepicker({
@@ -216,28 +216,26 @@
         });
 
         function getDataChart(factory, location, sensor_id, time) {
-            $.ajax({
-                url: `/sensors/chart-data`,
-                method: 'GET',
-                data: { factory, location, sensor_id, time },
-                dataType: "json",
-                success: function (response) {
+            const params = new URLSearchParams({ factory, location, sensor_id, time });
+
+            api.get(`/sensors/chart-data?${params.toString()}`)
+                .then(function (response) {
                     const { labels, temperatures, humidities, sounds, lights } = response;
                     if (sensorChart) {
                         sensorChart.destroy();
                     }
-                    sensorChart = createSensorDataLineChart("chartjs-dashboard-line", labels, temperatures, humidities, sounds, lights);
-                }
-            });
+                    sensorChart = window.createSensorDataLineChart("chartjs-dashboard-line", labels, temperatures, humidities, sounds, lights);
+                })
+                .catch(function (error) {
+                    console.error("Error loading sensor chart data.", error);
+                });
         }
 
         function getDataSheet(factory, location, sensor_id, time, page) {
-            $.ajax({
-                url: `/sensors/filter`,
-                method: "GET",
-                data: { factory, location, sensor_id, time, page },
-                dataType: "json",
-                success: function (response) {
+            const params = new URLSearchParams({ factory, location, sensor_id, time, page });
+
+            api.get(`/sensors/filter?${params.toString()}`)
+                .then(function (response) {
                     let tableBody = $("#tableBody");
                     let pagination = $("#pagination");
 
@@ -263,7 +261,7 @@
                     });
 
                     // Create pagination buttons
-                    createPageNumber('pagination', response.currentPage, response.totalPages);
+                    window.createPageNumber('pagination', response.currentPage, response.totalPages);
 
                     // Handle Pagination Clicks
                     $(document).off("click", ".page-link").on("click", ".page-link", function (event) {
@@ -285,8 +283,10 @@
                             }
                         }
                     });
-                }
-            });
+                })
+                .catch(function (error) {
+                    console.error("Error loading sensor table data.", error);
+                });
         }
 
         function loadPage(page) {
@@ -328,7 +328,7 @@
         getDataSheet(factory, location, sensor_id, time, 1);
         getDataChart(factory, location, sensor_id, time);
     });
-    function exportExcel() {
+    window.exportExcel = function exportExcel() {
         let factory = $("#factory").val();
         let location = $("#location").val();
         let sensor_id = $("#sensor-select").val();
@@ -341,7 +341,7 @@
 
         // Trigger file download
         window.location.href = `/sensors/export-excel?${queryString}`;
-    }
+    };
 </script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
