@@ -2,6 +2,10 @@
  * KPI & Cost Dashboard - Frontend Controller
  */
 
+import { createChartJsFactory } from './charts/chart-factory.js';
+import { createCartesianChartOptions, CHART_COLORS } from './charts/chart-theme.js';
+import { createApiClient } from './core/api-client.js';
+
 const KPI_CONFIG = {
     api: {
         locations: '/powermeter/api/pm_locations',
@@ -17,9 +21,8 @@ const KPI_CONFIG = {
     }
 };
 
-let hourlyChart = null;
-let monthlyDailyChart = null;
-let yearlyChart = null;
+const api = createApiClient();
+const charts = createChartJsFactory();
 let currentUnit = 'vnd';
 
 // Utility: Format number with commas
@@ -39,19 +42,12 @@ function formatCurrencyVND(value) {
 
 // Utility: Fetch JSON
 async function fetchJson(url) {
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`API Error: ${resp.statusText}`);
-    return resp.json();
+    return api.get(url);
 }
 
 // Initialize dashboard
 async function initKPIDashboard() {
     try {
-        // Load ApexCharts if needed
-        if (typeof ApexCharts === 'undefined') {
-            await loadScript('https://cdn.jsdelivr.net/npm/apexcharts');
-        }
-
         // Populate location dropdown
         const locResp = await fetchJson(KPI_CONFIG.api.locations);
         const locSelect = document.getElementById('kpi-location');
@@ -114,12 +110,7 @@ async function refreshData() {
         let yearlyHistory = null;
         if (KPI_CONFIG.api.yearlyCostHistory) {
             try {
-                const resp = await fetch(`${KPI_CONFIG.api.yearlyCostHistory}?location=${encodeURIComponent(location)}`);
-                if (resp.ok) {
-                    yearlyHistory = await resp.json();
-                } else {
-                    console.warn('Yearly cost history fetch failed:', resp.status);
-                }
+                yearlyHistory = await fetchJson(`${KPI_CONFIG.api.yearlyCostHistory}?location=${encodeURIComponent(location)}`);
             } catch (err) {
                 console.warn('Yearly cost history fetch error:', err.message);
             }
@@ -166,12 +157,87 @@ async function refreshData() {
     }
 }
 
+function setNoData(chartKey, container) {
+    charts.destroy(chartKey);
+    container.innerHTML = '<div class="no-data">No data available</div>';
+}
+
+function prepareCanvas(container, canvasId) {
+    container.innerHTML = `<canvas id="${canvasId}"></canvas>`;
+    return container.querySelector('canvas');
+}
+
+function createChartOptions({ yTitle, valueFormatter, xTitle = '', stacked = true }) {
+    const options = createCartesianChartOptions({
+        showLegend: true,
+        yTitle
+    });
+
+    options.scales.x.stacked = stacked;
+    options.scales.x.title = {
+        display: Boolean(xTitle),
+        text: xTitle,
+        color: CHART_COLORS.text
+    };
+    options.scales.y.stacked = stacked;
+    options.scales.y.ticks.callback = (value) => valueFormatter(value).replace(/\s?(VND|kWh|₫)$/u, '');
+    options.plugins.legend.position = 'top';
+    options.plugins.legend.align = 'start';
+    options.plugins.legend.labels = {
+        boxHeight: 10,
+        boxWidth: 18,
+        color: CHART_COLORS.text,
+        font: { size: 12, weight: '600' },
+        usePointStyle: true
+    };
+    options.plugins.tooltip.callbacks = {
+        label: (context) => ` ${context.dataset.label}: ${valueFormatter(context.parsed.y)}`
+    };
+
+    return options;
+}
+
+function createBarDataset(label, data, color, stack = 'usage') {
+    return {
+        type: 'bar',
+        label,
+        data,
+        backgroundColor: color,
+        borderColor: color,
+        borderRadius: 2,
+        borderSkipped: false,
+        borderWidth: 0,
+        categoryPercentage: 0.8,
+        maxBarThickness: 38,
+        order: 1,
+        stack
+    };
+}
+
+function createLineDataset(label, data, color, { dashed = false } = {}) {
+    return {
+        type: 'line',
+        label,
+        data,
+        borderColor: color,
+        backgroundColor: color,
+        borderDash: dashed ? [6, 5] : [],
+        borderWidth: 3,
+        fill: false,
+        order: 0,
+        pointHoverRadius: 5,
+        pointRadius: 0,
+        stack: `line-${label}`,
+        tension: 0.35
+    };
+}
+
 // Render hourly cost breakdown chart (stacked bar + line)
 function renderHourlyChart(data) {
     const container = document.getElementById('hourly-chart');
 
     if (!data || !data.current || data.current.length === 0) {
-        container.innerHTML = '<div class="no-data">No data available</div>';
+        setNoData('hourly-chart', container);
         return;
     }
 
@@ -210,90 +276,26 @@ function renderHourlyChart(data) {
         });
     }
 
-    const options = {
-        series: [
-            { name: 'Off-peak', type: 'column', data: offPeakData },
-            { name: 'Normal', type: 'column', data: normalData },
-            { name: 'Rush Hour', type: 'column', data: rushHourData },
-            { name: 'Yesterday', type: 'line', data: compareLineData }
-        ],
-        chart: {
-            height: 350,
-            type: 'line',
-            stacked: true,
-            fontFamily: 'Nunito, sans-serif',
-            toolbar: {
-                show: true,
-                tools: {
-                    download: true,
-                    selection: false,
-                    zoom: false,
-                    zoomin: false,
-                    zoomout: false,
-                    pan: false,
-                    reset: true,
-                    customIcons: []
-                }
-            },
-            zoom: {
-                enabled: false,
-                type: 'x'
-            }
+    prepareCanvas(container, 'hourly-chart-canvas');
+    const config = {
+        type: 'bar',
+        data: {
+            labels: hours.map(h => h.toString().padStart(2, '0') + ':00'),
+            datasets: [
+                createBarDataset('Off-peak', offPeakData, KPI_CONFIG.colors.offPeak),
+                createBarDataset('Normal', normalData, KPI_CONFIG.colors.normal),
+                createBarDataset('Rush Hour', rushHourData, KPI_CONFIG.colors.rushHour),
+                createLineDataset('Yesterday', compareLineData, '#95a5a6')
+            ]
         },
-        stroke: {
-            width: [0, 0, 0, 3],
-            curve: 'smooth'
-        },
-        plotOptions: {
-            bar: {
-                columnWidth: '80%'
-            }
-        },
-        colors: [KPI_CONFIG.colors.offPeak, KPI_CONFIG.colors.normal, KPI_CONFIG.colors.rushHour, '#95a5a6'],
-        xaxis: {
-            categories: hours.map(h => h.toString().padStart(2, '0') + ':00'),
-            title: {
-                text: 'Hour of Day'
-            },
-            labels: {
-                rotate: -45,
-                rotateAlways: true,
-                style: {
-                    fontSize: '11px'
-                }
-            }
-        },
-        yaxis: {
-            title: {
-                text: yTitle
-            },
-            labels: {
-                formatter: function(val) {
-                    return isKwh
-                        ? val.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
-                        : formatNumber(val);
-                }
-            }
-        },
-        tooltip: {
-            shared: true,
-            intersect: false,
-            y: {
-                formatter: formatter
-            }
-        },
-        legend: {
-            position: 'top',
-            horizontalAlign: 'left'
-        }
+        options: createChartOptions({
+            valueFormatter: formatter,
+            xTitle: 'Hour of Day',
+            yTitle
+        })
     };
 
-    if (hourlyChart) {
-        hourlyChart.destroy();
-    }
-
-    hourlyChart = new ApexCharts(container, options);
-    hourlyChart.render();
+    charts.create('hourly-chart', 'hourly-chart-canvas', config);
 }
 
 // Render monthly daily cost breakdown chart (stacked bar + optional target line)
@@ -301,7 +303,7 @@ function renderMonthlyDailyChart(data) {
     const container = document.getElementById('monthly-daily-chart');
 
     if (!data || data.length === 0) {
-        container.innerHTML = '<div class="no-data">No data available</div>';
+        setNoData('monthly-daily-chart', container);
         return;
     }
 
@@ -340,84 +342,26 @@ function renderMonthlyDailyChart(data) {
     const avgVal = dailyTotals.reduce((a, b) => a + b, 0) / dailyTotals.length;
     const targetLine = Array(dates.length).fill(avgVal);
 
-    const options = {
-        series: [
-            { name: 'Off-peak', type: 'column', data: offPeakData },
-            { name: 'Normal', type: 'column', data: normalData },
-            { name: 'Rush Hour', type: 'column', data: rushHourData },
-            { name: 'Average', type: 'line', data: targetLine }
-        ],
-        chart: {
-            height: 350,
-            type: 'line',
-            stacked: true,
-            fontFamily: 'Nunito, sans-serif',
-            toolbar: {
-                show: true,
-                tools: {
-                    download: true,
-                    selection: false,
-                    zoom: false,
-                    zoomin: false,
-                    zoomout: false,
-                    pan: false,
-                    reset: true,
-                    customIcons: []
-                }
-            },
-            zoom: {
-                enabled: false,
-                type: 'x'
-            }
+    prepareCanvas(container, 'monthly-daily-chart-canvas');
+    const config = {
+        type: 'bar',
+        data: {
+            labels: dates.map(d => d.split('-')[2]),
+            datasets: [
+                createBarDataset('Off-peak', offPeakData, KPI_CONFIG.colors.offPeak),
+                createBarDataset('Normal', normalData, KPI_CONFIG.colors.normal),
+                createBarDataset('Rush Hour', rushHourData, KPI_CONFIG.colors.rushHour),
+                createLineDataset('Average', targetLine, CHART_COLORS.average, { dashed: true })
+            ]
         },
-        stroke: {
-            width: [0, 0, 0, 3],
-            curve: 'smooth',
-            dashArray: [0, 0, 0, 5]
-        },
-        plotOptions: {
-            bar: {
-                columnWidth: '70%'
-            }
-        },
-        colors: [KPI_CONFIG.colors.offPeak, KPI_CONFIG.colors.normal, KPI_CONFIG.colors.rushHour, '#e67e22'],
-        xaxis: {
-            categories: dates.map(d => d.split('-')[2]),
-            title: {
-                text: 'Day of Month'
-            }
-        },
-        yaxis: {
-            title: {
-                text: yTitle
-            },
-            labels: {
-                formatter: function(val) {
-                    return isKwh
-                        ? val.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
-                        : formatNumber(val);
-                }
-            }
-        },
-        tooltip: {
-            shared: true,
-            intersect: false,
-            y: {
-                formatter: formatter
-            }
-        },
-        legend: {
-            position: 'top',
-            horizontalAlign: 'left'
-        }
+        options: createChartOptions({
+            valueFormatter: formatter,
+            xTitle: 'Day of Month',
+            yTitle
+        })
     };
 
-    if (monthlyDailyChart) {
-        monthlyDailyChart.destroy();
-    }
-
-    monthlyDailyChart = new ApexCharts(container, options);
-    monthlyDailyChart.render();
+    charts.create('monthly-daily-chart', 'monthly-daily-chart-canvas', config);
 }
 
 // Render Yearly Cost History (Grouped Bar: Last Year vs Current Year)
@@ -432,10 +376,6 @@ function renderYearlyCostHistory(response) {
     const tooltipFormatter = isKwh
         ? (val) => val.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' kWh'
         : (val) => formatCurrencyVND(val);
-    const axisFormatter = isKwh
-        ? (val) => val.toLocaleString('vi-VN', { maximumFractionDigits: 0 })
-        : (val) => formatCurrencyVND(val);
-
     // Normalize response shapes
     let lastYearArr = [];
     let currYearArr = [];
@@ -454,7 +394,7 @@ function renderYearlyCostHistory(response) {
                 currentYearLabel: (new Date().getFullYear()).toString()
             };
         } else {
-            container.innerHTML = '<div class="no-data">No data available</div>';
+            setNoData('yearly-cost-history-chart', container);
             return;
         }
     }
@@ -485,64 +425,25 @@ function renderYearlyCostHistory(response) {
 
     const labels = Array.from({ length: 12 }, (_, i) => 'T' + (i + 1));
 
-    const options = {
-        series: [
-            { name: lastLabel, data: lastVals },
-            { name: currLabel, data: currVals }
-        ],
-        chart: {
-            type: 'bar',
-            height: 360,
-            fontFamily: 'Nunito, sans-serif',
-            toolbar: { show: true }
+    prepareCanvas(container, 'yearly-cost-history-chart-canvas');
+    const config = {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                createBarDataset(lastLabel, lastVals, '#afb4bbff', lastLabel),
+                createBarDataset(currLabel, currVals, '#3b82f6', currLabel)
+            ]
         },
-        plotOptions: {
-            bar: {
-                horizontal: false,
-                columnWidth: '45%',
-                borderRadius: 6
-            }
-        },
-        colors: ['#afb4bbff', '#3b82f6'],
-        dataLabels: { enabled: false },
-        xaxis: {
-            categories: labels,
-            title: { text: 'Month' }
-        },
-        yaxis: {
-            title: { text: yTitle },
-            labels: {
-                formatter: axisFormatter
-            }
-        },
-        tooltip: {
-            y: {
-                formatter: tooltipFormatter
-            }
-        },
-        legend: {
-            position: 'top',
-            horizontalAlign: 'left'
-        }
+        options: createChartOptions({
+            stacked: false,
+            valueFormatter: tooltipFormatter,
+            xTitle: 'Month',
+            yTitle
+        })
     };
 
-    if (yearlyChart) {
-        yearlyChart.destroy();
-    }
-
-    yearlyChart = new ApexCharts(container, options);
-    yearlyChart.render();
-}
-
-// Load external script
-function loadScript(src) {
-    return new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = src;
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.appendChild(script);
-    });
+    charts.create('yearly-cost-history-chart', 'yearly-cost-history-chart-canvas', config);
 }
 
 // Initialize on page load
