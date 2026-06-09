@@ -1,11 +1,13 @@
 import { createChartJsFactory } from './charts/chart-factory.js';
 import { CHART_COLORS } from './charts/chart-theme.js';
+import { createApiClient } from './core/api-client.js';
 
 // Report & Data - Frontend Controller (Redesigned)
 (function() {
     'use strict';
 
     const charts = createChartJsFactory();
+    const api = createApiClient();
 
     // State
     let currentPage = 1;
@@ -149,8 +151,7 @@ import { CHART_COLORS } from './charts/chart-theme.js';
             if (cardsMonth) cardParams.set('month', cardsMonth);
             if (cardsYear) cardParams.set('year', cardsYear);
             const cardUrl = '/powermeter/api/report/all_locations_summary' + (cardParams.toString() ? '?' + cardParams.toString() : '');
-            const response = await fetch(cardUrl);
-            const data = await response.json();
+            const data = await api.get(cardUrl);
 
             if (data.locations && data.locations.length > 0) {
                 const evnLoc = data.locations.find(l => l.location && l.location.toString().toLowerCase().includes('evn'));
@@ -456,8 +457,7 @@ import { CHART_COLORS } from './charts/chart-theme.js';
      */
     async function loadLocationFilter() {
         try {
-            const response = await fetch('/powermeter/api/pm_locations');
-            const data = await response.json();
+            const data = await api.get('/powermeter/api/pm_locations');
             
             const select = document.getElementById('filter-location');
             select.innerHTML = '<option value="">All Locations</option>';
@@ -486,8 +486,7 @@ import { CHART_COLORS } from './charts/chart-theme.js';
             const location = document.getElementById('filter-location').value || '';
             const url = location ? `/powermeter/api/pm_devices?location=${encodeURIComponent(location)}` : '/powermeter/api/pm_devices';
 
-            const response = await fetch(url);
-            const data = await response.json();
+            const data = await api.get(url);
 
             select.innerHTML = '<option value="">All Names</option>';
             if (Array.isArray(data.devices)) {
@@ -576,8 +575,7 @@ import { CHART_COLORS } from './charts/chart-theme.js';
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
 
-            const response = await fetch(`/powermeter/api/report/detailed_history?${params}`);
-            const result = await response.json();
+            const result = await api.get(`/powermeter/api/report/detailed_history?${params}`);
 
             tableLoading.style.display = 'none';
             tableContent.style.display = 'block';
@@ -728,8 +726,7 @@ import { CHART_COLORS } from './charts/chart-theme.js';
 
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
-            const response = await fetch(`/powermeter/api/report/detailed_history?${params}`);
-            const result = await response.json();
+            const result = await api.get(`/powermeter/api/report/detailed_history?${params}`);
 
             if (!result.data || result.data.length === 0) {
                 alert('No data to export');
@@ -893,8 +890,7 @@ import { CHART_COLORS } from './charts/chart-theme.js';
                 page:     evnPage,
                 pageSize: evnPageSize
             });
-            const resp = await fetch(`/powermeter/api/report/evn_history?${params}`);
-            const result = await resp.json();
+            const result = await api.get(`/powermeter/api/report/evn_history?${params}`);
             loading.style.display = 'none';
             content.style.display = 'block';
             if (result.data && result.data.length > 0) {
@@ -968,8 +964,7 @@ import { CHART_COLORS } from './charts/chart-theme.js';
                 page: 1,
                 pageSize: 100000
             });
-            const resp = await fetch(`/powermeter/api/report/evn_history?${params}`);
-            const result = await resp.json();
+            const result = await api.get(`/powermeter/api/report/evn_history?${params}`);
             if (!result.data || result.data.length === 0) { alert('No EVN data to export'); return; }
 
             const ws_data = [
