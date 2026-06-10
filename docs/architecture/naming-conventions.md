@@ -18,6 +18,37 @@ Use one canonical domain name:
 `powermeter` remains valid only for physical meter monitoring and meter-specific
 operations.
 
+## Electricity Domain Vocabulary
+
+`electricity` is the canonical parent domain for all electrical energy data and
+new electrical-energy features.
+
+Use these names with strict meanings:
+
+| Name          | Meaning                                                                 |
+| ------------- | ----------------------------------------------------------------------- |
+| `electricity` | Parent domain for electrical energy pages, APIs, services, and UI code. |
+| `powermeter`  | IoT data from internal physical power meters only.                      |
+| `evn`         | Data imported from the EVN website or EVN provider systems only.        |
+
+Do not use `powermeter` or `evn` as the parent domain for new features. New
+features related to electrical energy must live under `electricity`, even when
+they combine internal meter data and EVN provider data.
+
+Examples:
+
+| Feature intent                         | Use                                      | Avoid                         |
+| -------------------------------------- | ---------------------------------------- | ----------------------------- |
+| Electricity dashboard page             | `electricity-dashboard`                  | `powermeter-dashboard`        |
+| Electricity KPI/cost page              | `electricity-kpi-cost`                   | `powermeter-kpi-cost`         |
+| Internal meter realtime feed           | `electricity-powermeter-realtime`        | `electricity-realtime`        |
+| EVN bill/import data                   | `electricity-evn-bill`                   | `electricity-bill`            |
+| Combined EVN and internal meter report | `electricity-consumption-report`         | `evn-report`, `meter-report`  |
+
+Existing `powermeter` and `evn` files are legacy aliases unless they specifically
+represent those data sources. Migrate them incrementally; do not rename routes,
+views, browser scripts, models, and tests in one repository-wide change.
+
 ## Files and Folders
 
 - Files and folders: `kebab-case`
