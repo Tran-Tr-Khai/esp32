@@ -1,10 +1,11 @@
 import express from 'express';
 
-import {
-    getCostSummary,
-    getHourlyCostBreakdown,
-    getMonthlyDailyCostBreakdown
-} from '../../models/powermeter-kpi.model.js';
+import { 
+    getCostSummary, 
+    getHourlyCostBreakdown, 
+    getMonthlyDailyCostBreakdown 
+} from '../../models/electricity/electricity-powermeter-kpi.model.js';
+
 import {
     getEVNCostSummary,
     getEVNHourlyCostBreakdown,
