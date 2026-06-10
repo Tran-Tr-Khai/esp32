@@ -1,6 +1,6 @@
-import { createChartJsFactory } from './charts/chart-factory.js';
-import { CHART_COLORS } from './charts/chart-theme.js';
-import { createApiClient } from './core/api-client.js';
+import { createChartJsFactory } from '/js/charts/chart-factory.js';
+import { CHART_COLORS } from '/js/charts/chart-theme.js';
+import { createApiClient } from '/js/core/api-client.js';
 
 // Report & Data - Frontend Controller (Redesigned)
 (function() {
@@ -150,7 +150,7 @@ import { createApiClient } from './core/api-client.js';
             const cardParams = new URLSearchParams();
             if (cardsMonth) cardParams.set('month', cardsMonth);
             if (cardsYear) cardParams.set('year', cardsYear);
-            const cardUrl = '/powermeter/api/report/all_locations_summary' + (cardParams.toString() ? '?' + cardParams.toString() : '');
+            const cardUrl = '/electricity/api/report/all_locations_summary' + (cardParams.toString() ? '?' + cardParams.toString() : '');
             const data = await api.get(cardUrl);
 
             if (data.locations && data.locations.length > 0) {
@@ -457,7 +457,7 @@ import { createApiClient } from './core/api-client.js';
      */
     async function loadLocationFilter() {
         try {
-            const data = await api.get('/powermeter/api/pm_locations');
+            const data = await api.get('/electricity/api/pm_locations');
             
             const select = document.getElementById('filter-location');
             select.innerHTML = '<option value="">All Locations</option>';
@@ -484,7 +484,7 @@ import { createApiClient } from './core/api-client.js';
         try {
             const select = document.getElementById('filter-name');
             const location = document.getElementById('filter-location').value || '';
-            const url = location ? `/powermeter/api/pm_devices?location=${encodeURIComponent(location)}` : '/powermeter/api/pm_devices';
+            const url = location ? `/electricity/api/pm_devices?location=${encodeURIComponent(location)}` : '/electricity/api/pm_devices';
 
             const data = await api.get(url);
 
@@ -575,7 +575,7 @@ import { createApiClient } from './core/api-client.js';
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
 
-            const result = await api.get(`/powermeter/api/report/detailed_history?${params}`);
+            const result = await api.get(`/electricity/api/report/detailed_history?${params}`);
 
             tableLoading.style.display = 'none';
             tableContent.style.display = 'block';
@@ -726,7 +726,7 @@ import { createApiClient } from './core/api-client.js';
 
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
-            const result = await api.get(`/powermeter/api/report/detailed_history?${params}`);
+            const result = await api.get(`/electricity/api/report/detailed_history?${params}`);
 
             if (!result.data || result.data.length === 0) {
                 alert('No data to export');
@@ -890,7 +890,7 @@ import { createApiClient } from './core/api-client.js';
                 page:     evnPage,
                 pageSize: evnPageSize
             });
-            const result = await api.get(`/powermeter/api/report/evn_history?${params}`);
+            const result = await api.get(`/electricity/api/report/evn_history?${params}`);
             loading.style.display = 'none';
             content.style.display = 'block';
             if (result.data && result.data.length > 0) {
@@ -964,7 +964,7 @@ import { createApiClient } from './core/api-client.js';
                 page: 1,
                 pageSize: 100000
             });
-            const result = await api.get(`/powermeter/api/report/evn_history?${params}`);
+            const result = await api.get(`/electricity/api/report/evn_history?${params}`);
             if (!result.data || result.data.length === 0) { alert('No EVN data to export'); return; }
 
             const ws_data = [

@@ -2,14 +2,15 @@ import express from 'express';
 import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
-import { getPowerMeterStatuses } from '../../models/powermeter.model.js';
-import { createPowerMeterRealtimeService } from '../../models/powermeter/powermeter-realtime.service.js';
-import { getLatestEVNEnergy } from '../../models/evn.model.js';
+import { getPowerMeterStatuses } from '../../models/electricity/powermeter.model.js';
+import { createPowerMeterRealtimeService } from '../../models/electricity/powermeter-realtime.service.js';
+import { getLatestEVNEnergy } from '../../models/electricity/evn.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
-import kpiApiRoute from './kpi-api.route.js';
-import meterApiRoute from './meter-api.route.js';
+import kpiApiRoute from './api-kpi.route.js';
+import meterApiRoute from './api-meter.route.js';
+import pageRoute from './page.route.js';
 import { createPowerMeterRealtimeRoute } from './realtime.route.js';
-import reportApiRoute from './report-api.route.js';
+import reportApiRoute from './api-report.route.js';
 
 dotenv.config();
 
@@ -49,6 +50,7 @@ router.use((req, res, next) => {
     next();
 });
 
+router.use('/', pageRoute);
 router.use('/', realtimeRoute);
 
 router.use('/api', authenticate);

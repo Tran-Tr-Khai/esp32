@@ -10,7 +10,7 @@ import {
     getEVNCostSummary,
     getEVNHourlyCostBreakdown,
     getEVNMonthlyDailyCostBreakdown
-} from '../../models/evn-kpi.model.js';
+} from '../../models/electricity/evn-kpi.model.js';
 
 const router = express.Router();
 

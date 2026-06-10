@@ -6,8 +6,8 @@ import {
     getLocations,
     queryHourly,
     queryRaw
-} from '../../models/powermeter.model.js';
-import { getEVNParams, queryEVNHourly, queryEVNRaw } from '../../models/evn.model.js';
+} from '../../models/electricity/powermeter.model.js';
+import { getEVNParams, queryEVNHourly, queryEVNRaw } from '../../models/electricity/evn.model.js';
 
 const router = express.Router();
 

@@ -10,15 +10,15 @@ function disableCache(req, res, next) {
 }
 
 router.get('/', disableCache, authenticate, (req, res) => {
-    res.render('powermeter/index');
+    res.render('electricity/index');
 });
 
 router.get('/kpi', disableCache, authenticate, (req, res) => {
-    res.render('powermeter/kpi-cost');
+    res.render('electricity/kpi-cost');
 });
 
 router.get('/report', disableCache, authenticate, (req, res) => {
-    res.render('powermeter/report');
+    res.render('electricity/report');
 });
 
 export default router;

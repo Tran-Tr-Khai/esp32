@@ -9,17 +9,16 @@ import expressWs from 'express-ws';
 import dashboardRoute from './routes/dashboard/index.route.js';
 import popupPageRoute from './routes/popup/page.route.js';
 import environmentApiRoute from './routes/environment/api.route.js';
-import electricityApiRoute from './routes/api/electricity.route.js';
+import electricityApiRoute from './routes/popup/electric-consumption.route.js';
 import solarApiRoute from './routes/api/solar.route.js';
 import solarPageRoute from './routes/solar/page.route.js';
 import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
-import powermeterLegacyRoute, {
+import electricityRoute, {
     powermeterRealtimeService
-} from './routes/powermeter/index.route.js';
-import powermeterPageRoute from './routes/powermeter/page.route.js';
+} from './routes/electricity/index.route.js';
 import waterRoute, { waterRealtimeService } from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import managementRoute from './routes/management/index.route.js';
@@ -82,8 +81,7 @@ app.use('/camera', cameraRoute({ proxy, scriptUrl }));
 
 app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
-app.use('/powermeter', powermeterPageRoute);
-app.use('/powermeter', powermeterLegacyRoute);
+app.use('/electricity', electricityRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/management', managementRoute);

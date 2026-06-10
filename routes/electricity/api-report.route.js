@@ -1,8 +1,8 @@
 import express from 'express';
 
-import { getAllLocationsSummary, getDetailedHistory } from '../../models/powermeter.model.js';
-import { getEVNDetailedHistory } from '../../models/evn.model.js';
-import { getEVNPeriodCostBreakdown } from '../../models/evn-kpi.model.js';
+import { getAllLocationsSummary, getDetailedHistory } from '../../models/electricity/powermeter.model.js';
+import { getEVNDetailedHistory } from '../../models/electricity/evn.model.js';
+import { getEVNPeriodCostBreakdown } from '../../models/electricity/evn-kpi.model.js';
 import { getMonthlySummary as getSolarMonthlySummary } from '../../models/solar.model.js';
 
 const router = express.Router();

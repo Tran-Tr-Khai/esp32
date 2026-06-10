@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/css/powermeter.css">
+<link rel="stylesheet" href="/css/system-monitor.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 <div class="pm-dashboard">
@@ -13,13 +13,13 @@
             </div>
         </div>
         <nav class="pm-nav">
-            <a href="/powermeter" class="nav-tab active">
+            <a href="/electricity" class="nav-tab active">
                 <i class="fas fa-chart-line"></i> Operational
             </a>
-            <a href="/powermeter/report" class="nav-tab">
+            <a href="/electricity/report" class="nav-tab">
                 <i class="fas fa-file-alt"></i> Report
             </a>
-            <a href="/powermeter/kpi" class="nav-tab">
+            <a href="/electricity/kpi" class="nav-tab">
                 <i class="fas fa-chart-bar"></i> Cost Analytics
             </a>
         </nav>
@@ -115,10 +115,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const powerDashboard = new UniversalDashboard({
             chartId: 'power-timeseries-chart',
             api: {
-                locations: '/powermeter/api/pm_locations',
-                params: '/powermeter/api/pm_params',
-                history: '/powermeter/api/history',
-                devices: '/powermeter/api/pm_devices'
+                locations: '/electricity/api/pm_locations',
+                params: '/electricity/api/pm_params',
+                history: '/electricity/api/history',
+                devices: '/electricity/api/pm_devices'
             },
             selectors: {
                 locationSelect: 'pm-loc',

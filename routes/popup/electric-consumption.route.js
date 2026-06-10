@@ -5,7 +5,7 @@ import {
     getCompanyElectricityConsumptionMonth,
     getCompanyElectricityConsumptionToday
 } from '../../models/electricity/electricity.service.js';
-import { getLocations } from '../../models/powermeter.model.js';
+import { getLocations } from '../../models/electricity/powermeter.model.js';
 import {
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown

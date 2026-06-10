@@ -1,4 +1,4 @@
-import { getConnection2 } from "../db.js";
+import { getConnection2 } from "../../db.js";
 
 const EVN_TABLE = 'evncpc_final_2';
 

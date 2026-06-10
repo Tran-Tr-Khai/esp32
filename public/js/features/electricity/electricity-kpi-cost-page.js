@@ -8,11 +8,11 @@ import { createApiClient } from '../../core/api-client.js';
 
 const KPI_CONFIG = {
     api: {
-        locations: '/powermeter/api/pm_locations',
-        costSummary: '/powermeter/api/kpi/cost_summary',
-        hourlyBreakdown: '/powermeter/api/kpi/hourly_breakdown',
-        monthlyDailyBreakdown: '/powermeter/api/kpi/monthly_daily_breakdown',
-        yearlyCostHistory: '/powermeter/api/kpi/yearly_cost_history'
+        locations: '/electricity/api/pm_locations',
+        costSummary: '/electricity/api/kpi/cost_summary',
+        hourlyBreakdown: '/electricity/api/kpi/hourly_breakdown',
+        monthlyDailyBreakdown: '/electricity/api/kpi/monthly_daily_breakdown',
+        yearlyCostHistory: '/electricity/api/kpi/yearly_cost_history'
     },
     colors: {
         rushHour: '#C0392B', // Đỏ trầm (Brick Red) - Cảnh báo nhưng không chói

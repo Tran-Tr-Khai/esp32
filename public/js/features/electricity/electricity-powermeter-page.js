@@ -148,7 +148,7 @@ function createEvnButton() {
 
     g.addEventListener('click', (e) => {
         e.stopPropagation();
-        window.location.href = '/powermeter/kpi?location=' + encodeURIComponent('EVN (Electricity Company)');
+        window.location.href = '/electricity/kpi?location=' + encodeURIComponent('EVN (Electricity Company)');
     });
 
     svg.appendChild(g);
@@ -510,7 +510,7 @@ class PowerMeterMonitor {
 
     async fetchPowerData() {
         try {
-            const serverData = await api.get('/powermeter/powermeter_data');
+            const serverData = await api.get('/electricity/powermeter_data');
             // Dùng chung hàm xử lý với WebSocket
             this.handleIncomingStates(serverData);
         } catch (error) {
@@ -535,7 +535,7 @@ class PowerMeterMonitor {
 
     startWebSocket() {
         const scheme = (location.protocol === 'https:') ? 'wss://' : 'ws://';
-        const wsUrl = scheme + location.host + '/powermeter/ws';
+        const wsUrl = scheme + location.host + '/electricity/ws';
         let ws;
 
         const connect = () => {
