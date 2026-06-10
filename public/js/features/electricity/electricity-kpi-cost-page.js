@@ -2,9 +2,9 @@
  * KPI & Cost Dashboard - Frontend Controller
  */
 
-import { createChartJsFactory } from './charts/chart-factory.js';
-import { createCartesianChartOptions, CHART_COLORS } from './charts/chart-theme.js';
-import { createApiClient } from './core/api-client.js';
+import { createChartJsFactory } from '../../charts/chart-factory.js';
+import { createCartesianChartOptions, CHART_COLORS } from '../../charts/chart-theme.js';
+import { createApiClient } from '../../core/api-client.js';
 
 const KPI_CONFIG = {
     api: {
