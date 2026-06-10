@@ -104,9 +104,9 @@ Current Power Meter route map:
 
 Power Meter audit result:
 
-- Keep `/powermeter/powermeter_data` and `/powermeter/ws`; `public/js/powermeter.js` uses them for realtime display.
+- Keep `/powermeter/powermeter_data` and `/powermeter/ws`; `public/js/features/electricity/electricity-powermeter-page.js` uses them for realtime display.
 - Keep `/powermeter/api/pm_locations`, `/powermeter/api/pm_devices`, `/powermeter/api/pm_params`, and `/powermeter/api/history`; the main Power Meter view and reports still use them.
-- Keep `/powermeter/api/kpi/cost_summary`, `/powermeter/api/kpi/hourly_breakdown`, `/powermeter/api/kpi/monthly_daily_breakdown`, and `/powermeter/api/kpi/yearly_cost_history`; `public/js/powermeter-kpi-cost.js` uses them.
+- Keep `/powermeter/api/kpi/cost_summary`, `/powermeter/api/kpi/hourly_breakdown`, `/powermeter/api/kpi/monthly_daily_breakdown`, and `/powermeter/api/kpi/yearly_cost_history`; `public/js/features/electricity/electricity-kpi-cost-page.js` uses them.
 - Keep `/powermeter/api/report/all_locations_summary`, `/powermeter/api/report/detailed_history`, and `/powermeter/api/report/evn_history`; `public/js/report.js` uses them.
 - Removed unused KPI endpoints: `/powermeter/api/kpi/daily_breakdown` and `/powermeter/api/kpi/period_breakdown`.
 
