@@ -17,9 +17,13 @@ benchmarks/graphs
 
 service-account.json
 
-sql/
-y/
+public/hls/*.m3u8
+public/hls/*.ts
+y/dump.pm2
+y/dump.pm2.bak
 y/pm2.pid
+y/touch
+sql/*_log.txt
 *.pid
 *.log
 setup_powermeter.sql
