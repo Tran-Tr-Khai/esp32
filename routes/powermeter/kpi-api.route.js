@@ -4,7 +4,7 @@ import {
     getCostSummary, 
     getHourlyCostBreakdown, 
     getMonthlyDailyCostBreakdown 
-} from '../../models/electricity/electricity-powermeter-kpi.model.js';
+} from '../../models/electricity/powermeter-kpi.model.js';
 
 import {
     getEVNCostSummary,

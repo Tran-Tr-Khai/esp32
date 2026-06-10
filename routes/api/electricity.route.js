@@ -9,7 +9,7 @@ import { getLocations } from '../../models/powermeter.model.js';
 import {
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown
-} from '../../models/electricity/electricity-powermeter-kpi.model.js';
+} from '../../models/electricity/powermeter-kpi.model.js';
 
 const router = express.Router();
 
