@@ -1,9 +1,10 @@
 <link rel="stylesheet" href="/css/system-monitor.css">
 <link rel="stylesheet" href="/css/system-report.css">
+<link rel="stylesheet" href="/css/popup-electric-report.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
-<div class="report-dashboard">
+<div class="report-dashboard electricity-report-page">
     <!-- Page Header -->
     <div class="pm-header">
         <div class="pm-header-left">
@@ -39,7 +40,7 @@
         </div>
     </div>
 
-    <!-- Overview Section: Location Cards + Chart Side by Side -->
+    <!-- Overview Section: Location Cards + Donut -->
     <div class="overview-section">
         <div class="overview-cards">
             <div id="location-cards-grid" class="location-cards-grid">
@@ -50,10 +51,17 @@
             </div>
         </div>
         <div class="overview-chart">
-            <div class="kpi-chart-card card">
-                <div class="chart-body">
-                    <div id="cost-distribution-chart" class="chart-container"></div>
-                </div>
+            <div class="report-donut-card">
+                <header class="report-donut-header">
+                    <div>
+                        <h3 class="report-donut-title">
+                            <i class="fas fa-chart-pie"></i>
+                            Cost Distribution
+                        </h3>
+                        <div class="report-donut-note">Share by location</div>
+                    </div>
+                </header>
+                <div id="cost-distribution-chart" class="chart-container popup-electric-report__chart"></div>
             </div>
         </div>
     </div>

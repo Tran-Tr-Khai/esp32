@@ -1,6 +1,14 @@
 import { createChartJsFactory } from '/js/charts/chart-factory.js';
 import { CHART_COLORS } from '/js/charts/chart-theme.js';
 import { createApiClient } from '/js/core/api-client.js';
+import {
+    buildLocationColorMap,
+    createDonutLegendMarkup,
+    createElectricityReportCardElement,
+    createKwhDonutConfig,
+    formatKwh,
+    donutCenterTextPlugin
+} from './electricity-report-shared.js';
 
 // Report & Data - Frontend Controller (Redesigned)
 (function() {
@@ -154,12 +162,21 @@ import { createApiClient } from '/js/core/api-client.js';
             const data = await api.get(cardUrl);
 
             if (data.locations && data.locations.length > 0) {
-                const evnLoc = data.locations.find(l => l.location && l.location.toString().toLowerCase().includes('evn'));
-                const solarLoc = data.locations.find(l => l.location && l.location.toString().toLowerCase().includes('solar'));
+                const todayDate = new Date().toISOString().slice(0, 10);
+                const solarTodayKwh = await loadSolarTodayKwh(todayDate);
+                const todaySummaryResults = await Promise.all(
+                    data.locations.map((loc) => {
+                        const location = loc.location || '';
+                        return api.get(`/electricity/api/kpi/cost_summary?location=${encodeURIComponent(location)}&date=${todayDate}`);
+                    })
+                );
                 
                 // Compute Other as EVN+Solar minus known sub-locations (exclude EVN & Solar from sum)
                 let otherCost = 0;
                 let otherKwh = 0;
+                let otherTodayKwh = 0;
+                const evnLoc = data.locations.find(l => l.location && l.location.toString().toLowerCase().includes('evn'));
+                const solarLoc = data.locations.find(l => l.location && l.location.toString().toLowerCase().includes('solar'));
                 if (evnLoc || solarLoc) {
                     const sumKnown = data.locations.reduce((acc, item) => {
                         if (!item || !item.location) return acc;
@@ -174,41 +191,60 @@ import { createApiClient } from '/js/core/api-client.js';
                     const evnKwh = Number(evnLoc ? evnLoc.monthly_kwh : 0);
                     const solarCost = Number(solarLoc ? solarLoc.monthly_cost : 0);
                     const solarKwh = Number(solarLoc ? solarLoc.monthly_kwh : 0);
+                    const evnTodayKwh = Number(
+                        todaySummaryResults[data.locations.findIndex((item) => item?.location && item.location.toString().toLowerCase().includes('evn'))]?.todayKwh || 0
+                    );
+                    const otherTodayBase = evnTodayKwh + solarTodayKwh;
+                    const otherTodayUsed = data.locations.reduce((acc, item, index) => {
+                        if (!item || !item.location) return acc;
+                        const name = item.location.toString().toLowerCase();
+                        if (name.includes('evn')) return acc;
+                        if (name.includes('solar')) return acc;
+                        return acc + Number(todaySummaryResults[index]?.todayKwh || 0);
+                    }, 0);
                     // Other is portion of EVN+Solar not attributed to known sub-locations. Solar is included in total but not shown as a slice.
                     otherCost = Math.max(0, Math.round((evnCost + solarCost) - sumKnown.cost));
                     otherKwh = Math.max(0, (evnKwh + solarKwh) - sumKnown.kwh);
+                    otherTodayKwh = Math.max(0, otherTodayBase - otherTodayUsed);
                 }
 
                 // Build location list with Other for chart
-                const locsWithOther = [...data.locations];
+                const locsWithOther = data.locations.map((item, index) => ({
+                    ...item,
+                    today_kwh: Number(todaySummaryResults[index]?.todayKwh || 0)
+                }));
                 // Ensure 'Other' entry exists so the card is always shown (value may be 0)
                 const existingOther = locsWithOther.find(l => l && l.location && l.location.toString().toLowerCase() === 'other');
                 if (existingOther) {
                     existingOther.monthly_cost = otherCost;
                     existingOther.monthly_kwh = otherKwh;
+                    existingOther.today_kwh = otherTodayKwh;
                 } else {
-                    locsWithOther.push({ location: 'Other', monthly_cost: otherCost, monthly_kwh: otherKwh });
+                    locsWithOther.push({ location: 'Other', monthly_cost: otherCost, monthly_kwh: otherKwh, today_kwh: otherTodayKwh });
                 }
 
                 // Generate color map for all locations (including Other)
-                const colorMap = generateLocationColorMap(locsWithOther);
+                const colorMap = buildLocationColorMap(locsWithOther);
 
                 container.innerHTML = '';
-                data.locations.forEach(loc => {
+                data.locations.forEach((loc, index) => {
                     const color = colorMap[loc.location] || '#95a5a6';
-                    const card = createLocationCard(loc, color);
+                    const card = createLocationCard({
+                        ...loc,
+                        today_kwh: Number(todaySummaryResults[index]?.todayKwh || 0)
+                    }, color);
                     container.appendChild(card);
                 });
 
                 // Add Other card with its assigned color (always show)
                 const otherColor = colorMap['Other'] || '#95a5a6';
-                const otherCard = createOtherCardComputed(otherCost, otherKwh, otherColor);
+                const otherCard = createOtherCardComputed(otherCost, otherKwh, otherTodayKwh, otherColor);
                 container.appendChild(otherCard);
 
-                // Render donut with EVN+Solar total and color map (donut slices exclude EVN and Solar)
+                // Render donut with kWh total and color map (donut slices exclude EVN and Solar)
                 try {
-                    const evnTotal = evnLoc ? Number(evnLoc.monthly_cost || 0) : 0;
-                    const solarTotal = solarLoc ? Number(solarLoc.monthly_cost || 0) : 0;
+                    const evnTotal = evnLoc ? Number(evnLoc.monthly_kwh || 0) : 0;
+                    const solarTotal = solarLoc ? Number(solarLoc.monthly_kwh || 0) : 0;
                     const donutTotal = evnTotal + solarTotal;
                     // For donut display, exclude EVN and Solar entries (donut shows sub-locations + Other)
                     const donutLocations = locsWithOther.filter(l => l && l.location && !l.location.toString().toLowerCase().includes('evn') && !l.location.toString().toLowerCase().includes('solar'));
@@ -229,61 +265,48 @@ import { createApiClient } from '/js/core/api-client.js';
      * Create a location card element with assigned color
      */
     function createLocationCard(location, color) {
-        const card = document.createElement('div');
-        card.className = 'location-card';
-        card.style.borderLeft = `4px solid ${color}`;
-        
-        card.innerHTML = `
-            <div class="location-card-header">
-                <i class="fas fa-map-marker-alt location-icon" style="color: ${color};"></i>
-                <div class="location-name" style="color: ${color}; font-weight: 700;">${escapeHtml(location.location)}</div>
-            </div>
-            <div class="location-card-body">
-                <div class="metric-row">
-                    <span class="metric-label">Monthly Cost</span>
-                    <span class="metric-value" style="color: ${color};">${formatNumber(location.monthly_cost, 0)}<span class="metric-unit">VND</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Consumption</span>
-                    <span class="metric-value" style="color: ${color};">${formatNumber(location.monthly_kwh, 2)}<span class="metric-unit">kWh</span></span>
-                </div>
-            </div>
-        `;
-        
-        return card;
+        return createElectricityReportCardElement({
+            location: escapeHtml(location.location),
+            color,
+            rank: '',
+            monthValue: location.monthly_kwh,
+            todayValue: location.today_kwh
+        });
+    }
+
+    async function loadSolarTodayKwh(date) {
+        try {
+            const json = await api.get(`/api/solar/daily?date=${encodeURIComponent(date)}`);
+            if (json && json.success !== false && json.data) {
+                const selfKwh = Number(json.data.self_consumption_kwh || 0);
+                const surplusKwh = Number(json.data.evn_export_kwh || 0);
+                const total = selfKwh + surplusKwh;
+                if (total > 0) return total;
+            }
+
+            const generation = await api.get(`/api/solar/generation/today?date=${encodeURIComponent(date)}`);
+            if (generation && generation.total !== undefined) {
+                return Math.max(0, Number(generation.total || 0));
+            }
+
+            return 0;
+        } catch (err) {
+            console.warn('Error loading solar today kWh:', err);
+            return 0;
+        }
     }
 
     /**
      * Create an "Other" card using computed kWh only (no cost shown)
      */
-    function createOtherCardComputed(monthlyCost, monthlyKwh, color) {
-        const card = document.createElement('div');
-        card.className = 'location-card other-card';
-        card.style.borderLeft = `4px solid ${color}`;
-
-        card.innerHTML = `
-            <div class="location-card-header">
-                <i class="fas fa-map-marker-alt location-icon" style="color: ${color};"></i>
-                <div class="location-name" style="color: ${color}; font-weight: 700;">Other</div>
-            </div>
-            <div class="location-card-body">
-                <div class="metric-row">
-                    <span class="metric-label">Consumption</span>
-                    <span class="metric-value" style="color: ${color};">${formatDecimal(monthlyKwh, 2)}<span class="metric-unit">kWh</span></span>
-                </div>
-            </div>
-        `;
-
-        return card;
-    }
-
-    // Format currency VND
-    function formatCurrencyVND(value) {
-        try {
-            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Math.round(value));
-        } catch (err) {
-            return formatNumber(value, 0) + ' ₫';
-        }
+    function createOtherCardComputed(monthlyCost, monthlyKwh, todayKwh, color) {
+        return createElectricityReportCardElement({
+            location: 'Other',
+            color,
+            rank: '',
+            monthValue: monthlyKwh,
+            todayValue: todayKwh
+        });
     }
 
     function formatDecimal(num, digits = 1) {
@@ -292,46 +315,6 @@ import { createApiClient } from '/js/core/api-client.js';
             minimumFractionDigits: digits,
             maximumFractionDigits: digits
         });
-    }
-
-    // Generate color map with predefined colors per user request
-    function generateLocationColorMap(locations) {
-        const predef = {
-            'evn': '#2C3E50',      // EVN (dark gray)
-            'solar': '#7F8C8D',    // Solar (gray)
-            'workshop 2': '#1F77B4',
-            'workshop 3': '#AEC7E8',
-            'boiler': '#2CA02C',
-            'dirty water': '#98DF8A',
-            'workshop 1': '#9467BD',
-            'circulation': '#C5B0D5',
-            'domitory': '#FF9896',
-            'workshop 4': '#DBDB8D',
-            'other': '#FF7F0E'
-        };
-
-        const fallback = ['#2E86AB', '#F39C12', '#8E44AD', '#27AE60', '#E74C3C', '#5D6D7E', '#16A085', '#D35400', '#7D3C98', '#3498DB'];
-
-        const colorMap = {};
-        // Assign predefined colors when label matches known keys (case-insensitive)
-        (locations || []).forEach(l => {
-            if (!l || !l.location) return;
-            const name = l.location.toString();
-            const key = name.toLowerCase();
-            if (predef[key]) {
-                colorMap[name] = predef[key];
-            }
-        });
-
-        // Assign fallback colors to any remaining labels, sorted by cost desc
-        const remaining = (locations || []).filter(l => l && l.location && !colorMap[l.location])
-            .map(l => ({ label: l.location, cost: Number(l.monthly_cost || 0) }));
-        remaining.sort((a, b) => b.cost - a.cost);
-        remaining.forEach((item, idx) => {
-            colorMap[item.label] = fallback[idx % fallback.length];
-        });
-
-        return colorMap;
     }
 
     function setCostDistributionNoData(container, message) {
@@ -343,113 +326,60 @@ import { createApiClient } from '/js/core/api-client.js';
         container.innerHTML = '<canvas id="cost-distribution-chart-canvas"></canvas>';
     }
 
-    const costDistributionTotalPlugin = {
-        id: 'costDistributionTotal',
-        afterDraw(chart, _args, options) {
-            const { ctx, chartArea } = chart;
-            if (!chartArea) return;
-
-            const centerX = (chartArea.left + chartArea.right) / 2;
-            const centerY = (chartArea.top + chartArea.bottom) / 2;
-
-            ctx.save();
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = CHART_COLORS.text;
-            ctx.font = '600 13px Inter, sans-serif';
-            ctx.fillText(options.label || 'Total', centerX, centerY - 10);
-            ctx.fillStyle = '#111827';
-            ctx.font = '700 15px Inter, sans-serif';
-            ctx.fillText(options.value || '--', centerX, centerY + 12);
-            ctx.restore();
-        }
-    };
-
     // Render donut using Chart.js; expects array with Other included, EVN total, and color map
     function renderCostDistributionChart(locations, evnTotal, colorMap) {
         const container = document.getElementById('cost-distribution-chart');
         if (!container) return;
 
-        // Filter out EVN master record
-        const subs = (locations || []).filter(l => l && l.location && !l.location.toString().toLowerCase().includes('evn'));
+        container.classList.add('popup-electric-report__chart--donut');
+
+        // Match the popup chart: only real site locations, no EVN / Solar / Other slices.
+        const subs = (locations || []).filter((l) => {
+            if (!l || !l.location) return false;
+            const name = l.location.toString().toLowerCase();
+            return !name.includes('evn') && !name.includes('solar') && name !== 'other';
+        });
 
         if (subs.length === 0) {
             setCostDistributionNoData(container, 'No sub-location data available');
             return;
         }
 
-        // Prepare {label, cost} and sort descending
-        const items = subs.map(l => ({ label: l.location, cost: Number(l.monthly_cost || 0) })).filter(i => i.cost > 0);
+        // Prepare {label, kwh} and sort descending
+        const items = subs.map(l => ({ label: l.location, kwh: Number(l.monthly_kwh || 0) })).filter(i => i.kwh > 0);
         if (items.length === 0) {
-            setCostDistributionNoData(container, 'No cost data available');
+            setCostDistributionNoData(container, 'No consumption data available');
             return;
         }
 
-        items.sort((a, b) => b.cost - a.cost);
+        items.sort((a, b) => b.kwh - a.kwh);
 
         const labels = items.map(i => i.label);
-        const series = items.map(i => i.cost);
 
         // Use color map
         const colors = labels.map(label => colorMap[label] || '#95a5a6');
 
         prepareCostDistributionCanvas(container);
-        charts.create('cost-distribution', 'cost-distribution-chart-canvas', {
-            type: 'doughnut',
-            data: {
-                labels,
-                datasets: [
-                    {
-                        data: series,
-                        backgroundColor: colors,
-                        borderColor: '#ffffff',
-                        borderWidth: 2,
-                        hoverOffset: 8
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '70%',
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            boxHeight: 10,
-                            boxWidth: 18,
-                            color: CHART_COLORS.text,
-                            font: { size: 12, weight: '600' },
-                            generateLabels(chart) {
-                                const defaultLabels = globalThis.Chart.defaults.plugins.legend.labels.generateLabels(chart);
-                                return defaultLabels.map((label) => ({
-                                    ...label,
-                                    text: `${label.text} - ${formatCurrencyVND(series[label.index] || 0)}`
-                                }));
-                            },
-                            padding: 14,
-                            usePointStyle: true
-                        }
-                    },
-                    tooltip: {
-                        backgroundColor: CHART_COLORS.tooltip,
-                        callbacks: {
-                            label(context) {
-                                const val = Number(context.parsed) || 0;
-                                const pct = evnTotal > 0 ? ((val / evnTotal) * 100) : 0;
-                                return ` ${context.label}: ${formatCurrencyVND(val)} (${pct.toFixed(1)}%)`;
-                            }
-                        },
-                        padding: 12
-                    },
-                    costDistributionTotal: {
-                        label: 'Total',
-                        value: formatCurrencyVND(evnTotal)
-                    }
-                }
-            },
-            plugins: [costDistributionTotalPlugin]
-        });
+        container.insertAdjacentHTML(
+            'beforeend',
+            createDonutLegendMarkup(
+                items.map((item) => ({ location: item.label, monthly_kwh: item.kwh })),
+                colorMap,
+                evnTotal
+            )
+        );
+        const config = createKwhDonutConfig(
+            items.map((item) => ({ location: item.label, monthly_kwh: item.kwh })),
+            Object.fromEntries(labels.map((label, index) => [label, colors[index]])),
+            evnTotal
+        );
+        config.plugins = [donutCenterTextPlugin];
+        config.options.plugins.donutCenterText = {
+            display: true,
+            value: formatKwh(evnTotal)
+        };
+
+        charts.create('cost-distribution', 'cost-distribution-chart-canvas', config);
     }
 
     /**

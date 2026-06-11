@@ -86,4 +86,9 @@ router.get('/electric', (req, res) => {
     res.render('popup/popup-electric');
 });
 
+router.get('/electric-report', (req, res) => {
+    res.locals.pageTitle = 'Electricity Report';
+    res.render('popup/popup-electric-report');
+});
+
 export default router;
