@@ -80,37 +80,6 @@
     white-space: nowrap;
 }
 
-.popup-dashboard__status {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 5px 10px;
-    border: 1px solid rgba(16, 185, 129, 0.18);
-    border-radius: 999px;
-    background: rgba(236, 253, 245, 0.8);
-    color: #047857;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.popup-dashboard__status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
-    animation: popup-dashboard-status-pulse 2s ease-out infinite;
-}
-
-@keyframes popup-dashboard-status-pulse {
-    50% {
-        box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
-    }
-}
-
 .popup-dashboard__zone {
     margin-bottom: 18px;
     border: 1px solid #f1f5f9;
@@ -211,12 +180,6 @@
         min-width: 0;
         order: 3;
         transform: none;
-    }
-
-    .popup-dashboard__status {
-        position: absolute;
-        top: 18px;
-        right: 14px;
     }
 
     .popup-dashboard__zone-header {

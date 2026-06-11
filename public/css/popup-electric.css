@@ -1,31 +1,31 @@
 .popup-electric-header {
-    border: 1px solid rgba(41, 128, 185, 0.2);
+    border: 1px solid rgba(234, 88, 12, 0.18);
     background:
-        radial-gradient(circle at 8% 50%, rgba(41, 128, 185, 0.12), transparent 24%),
-        linear-gradient(100deg, #f7fbff 0%, #fff 54%, #f5faff 100%);
-    box-shadow: 0 3px 14px rgba(30, 64, 175, 0.06);
+        radial-gradient(circle at 8% 50%, rgba(249, 115, 22, 0.12), transparent 24%),
+        linear-gradient(100deg, #fff8f1 0%, #fff 54%, #fff3e8 100%);
+    box-shadow: 0 3px 14px rgba(120, 53, 15, 0.06);
 }
 
 .popup-electric-header::after {
-    background: linear-gradient(90deg, #2980b9, #27ae60 48%, rgba(39, 174, 96, 0.08) 82%);
+    background: linear-gradient(90deg, #ea580c, #f97316 48%, rgba(249, 115, 22, 0.08) 82%);
 }
 
 .popup-electric-brand-icon {
-    border: 1px solid rgba(41, 128, 185, 0.22);
-    background: linear-gradient(145deg, #eaf6ff, #dbeafe);
-    color: #2980b9;
-    box-shadow: 0 4px 10px rgba(41, 128, 185, 0.16);
+    border: 1px solid rgba(234, 88, 12, 0.22);
+    background: linear-gradient(145deg, #fff1e8, #ffedd5);
+    color: #ea580c;
+    box-shadow: 0 4px 10px rgba(234, 88, 12, 0.16);
 }
 
 .popup-electric-header p i,
 .popup-electric-clock i {
-    color: #2980b9;
+    color: #ea580c;
 }
 
 .popup-electric-clock {
-    border: 1px solid #cbdbea;
+    border: 1px solid #f1d8c7;
     background: rgba(255, 255, 255, 0.9);
-    box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(30, 64, 175, 0.06);
+    box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(120, 53, 15, 0.06);
 }
 
 .popup-electric-zone {
@@ -37,11 +37,11 @@
 }
 
 .popup-electric-zone-header h2 i {
-    color: #2980b9;
+    color: #ea580c;
 }
 
 .popup-electric-total strong {
-    color: #2471a3;
+    color: #c2410c;
 }
 
 .popup-electric-chart {
