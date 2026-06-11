@@ -1,36 +1,3 @@
-.popup-sol-header {
-    border: 1px solid #f1f5f9;
-    background: #fff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-.popup-sol-header::after {
-    background: transparent;
-}
-
-.popup-sol-brand-icon {
-    color: #ea580c;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-}
-
-.popup-sol-header p i {
-    color: #ea580c;
-    font-size: 0.68rem;
-}
-
-.popup-sol-clock {
-    border: 1px solid #e2e8f0;
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(15, 23, 42, 0.04);
-}
-
-.popup-sol-clock i {
-    color: #ea580c;
-    font-size: 0.95rem;
-}
-
 .popup-sol-zone {
     padding: 18px 22px 14px;
 }

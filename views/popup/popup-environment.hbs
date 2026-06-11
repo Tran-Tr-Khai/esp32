@@ -1,100 +1,102 @@
 <link rel="stylesheet" href="/css/dashboard.css">
+<link rel="stylesheet" href="/css/popup-dashboard.css">
 <link rel="stylesheet" href="/css/popup-environment.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-<main class="content popup-env-content">
-    <div class="env-dashboard popup-env">
-        <header class="env-header popup-env-header">
-            <div class="env-header-left">
-                <div class="env-header-icon">
-                    <i class="fas fa-industry"></i>
-                </div>
-                <div>
-                    <h1 class="env-title">Factory Environment</h1>
-                </div>
+<main class="content popup-dashboard popup-env">
+    <header class="popup-dashboard__header">
+        <div class="popup-dashboard__brand">
+            <div class="popup-dashboard__brand-icon" aria-hidden="true">
+                <i class="fas fa-industry"></i>
             </div>
-
-            <div class="popup-env-clock" id="popup-env-clock">--:--:--</div>
-
-            <div id="weather-result">
-                <span class="env-weather-loading">
-                    <i class="fas fa-spinner fa-spin"></i> Loading weather...
-                </span>
+            <div>
+                <h1>Factory Environment</h1>
             </div>
-        </header>
+        </div>
 
-        <section class="env-zone popup-env-status">
-            <div class="env-zone-title">
+        <div class="popup-dashboard__clock" id="popup-env-clock">--:--:--</div>
+
+        <div id="weather-result" class="popup-env-weather">
+            <span class="env-weather-loading">
+                <i class="fas fa-spinner fa-spin"></i> Loading weather...
+            </span>
+        </div>
+    </header>
+
+    <section class="popup-dashboard__zone popup-env-status">
+        <div class="popup-dashboard__zone-header popup-env-section-title">
+            <h2>
                 <i class="fas fa-broadcast-tower"></i>
                 Factory Status
-            </div>
-            <div class="env-factory-grid" id="popup-env-factory-grid"></div>
-        </section>
+            </h2>
+            <span class="popup-env-zone-hint">Last measurement per factory</span>
+        </div>
+        <div class="env-factory-grid" id="popup-env-factory-grid"></div>
+    </section>
 
-        <section class="env-zone popup-env-section">
-            <div class="env-zone-title popup-env-section-title">
-                <div>
-                    <i class="fas fa-chart-line"></i>
-                    Sensor Trend
-                </div>
-                <div class="popup-env-tools">
-                    <div class="input-group input-group-sm date">
-                        <input type="text" id="popup-env-date" class="form-control" placeholder="Date">
-                        <button type="button" class="btn btn-primary btn-sm" id="popup-env-refresh">
-                            <i class="fas fa-rotate"></i>
-                            Refresh
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="popup-env-chart-grid">
-                {{#each popupEnvFactories}}
-                <article class="popup-env-card popup-env-chart-card">
-                    <header>
-                        <div>
-                            <h3>{{title}}</h3>
-                            <p>{{factory}}</p>
-                        </div>
-                        <span>00-24</span>
-                    </header>
-                    <div class="popup-env-chart-frame">
-                        <canvas id="{{chartId}}"></canvas>
-                    </div>
-                </article>
-                {{/each}}
-            </div>
-        </section>
-
-        <section class="env-zone popup-env-section">
-            <div class="env-zone-title popup-env-section-title">
-                <div>
-                    <i class="fas fa-video"></i>
-                    Live Camera
+    <section class="popup-dashboard__zone popup-env-section">
+        <div class="popup-dashboard__zone-header popup-env-section-title">
+            <h2>
+                <i class="fas fa-chart-line"></i>
+                Sensor Trend
+            </h2>
+            <div class="popup-env-tools">
+                <div class="input-group input-group-sm date">
+                    <input type="text" id="popup-env-date" class="form-control" placeholder="Date">
+                    <button type="button" class="btn btn-primary btn-sm" id="popup-env-refresh">
+                        <i class="fas fa-rotate"></i>
+                        Refresh
+                    </button>
                 </div>
             </div>
+        </div>
 
-            <div class="popup-env-camera-grid">
-                {{#each popupEnvCameras}}
-                <article class="popup-env-card popup-env-camera-card">
-                    <header>
-                        <div>
-                            <h3>{{workshop}}</h3>
-                            <p>{{label}} - {{cameraKey}}</p>
-                        </div>
-                        <span>Live</span>
-                    </header>
-                    <div class="popup-env-camera-frame">
-                        <canvas id="{{canvasId}}" aria-label="{{workshop}} {{label}} live camera"></canvas>
-                        <div class="popup-env-camera-state" data-camera-state="{{canvasId}}">
-                            Connecting...
-                        </div>
+        <div class="popup-env-chart-grid">
+            {{#each popupEnvFactories}}
+            <article class="popup-env-card popup-env-chart-card">
+                <header>
+                    <div>
+                        <h3>{{title}}</h3>
+                        <p>{{factory}}</p>
                     </div>
-                </article>
-                {{/each}}
-            </div>
-        </section>
-    </div>
+                    <span>00-24</span>
+                </header>
+                <div class="popup-env-chart-frame">
+                    <canvas id="{{chartId}}"></canvas>
+                </div>
+            </article>
+            {{/each}}
+        </div>
+    </section>
+
+    <section class="popup-dashboard__zone popup-env-section">
+        <div class="popup-dashboard__zone-header popup-env-section-title">
+            <h2>
+                <i class="fas fa-video"></i>
+                Live Camera
+            </h2>
+        </div>
+
+        <div class="popup-env-camera-grid">
+            {{#each popupEnvCameras}}
+            <article class="popup-env-card popup-env-camera-card">
+                <header>
+                    <div>
+                        <h3>{{workshop}}</h3>
+                        <p>{{label}} - {{cameraKey}}</p>
+                    </div>
+                    <span>Live</span>
+                </header>
+                <div class="popup-env-camera-frame">
+                    <canvas id="{{canvasId}}" aria-label="{{workshop}} {{label}} live camera"></canvas>
+                    <div class="popup-env-camera-state" data-camera-state="{{canvasId}}">
+                        Connecting...
+                    </div>
+                </div>
+            </article>
+            {{/each}}
+        </div>
+    </section>
 </main>
 
 <script>

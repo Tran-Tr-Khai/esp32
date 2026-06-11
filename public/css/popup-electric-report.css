@@ -1,26 +1,3 @@
-.popup-electric-report__header {
-    border: 1px solid #f1f5f9;
-    background: #fff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-.popup-electric-report__header::after {
-    background: transparent;
-}
-
-.popup-electric-report__brand-icon {
-    color: #ea580c;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-}
-
-.popup-electric-report__clock {
-    border: 1px solid #e2e8f0;
-    background: rgba(255, 255, 255, 0.9);
-    box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(15, 23, 42, 0.04);
-}
-
 .popup-electric-report__zone {
     padding: 18px 22px 20px;
 }

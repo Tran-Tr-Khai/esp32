@@ -1,7 +1,6 @@
 import { createPoller } from '../../core/poller.js';
 import {
     formatDate,
-    formatDateTime,
     toLocalDateKey,
     toLocalMonthKey
 } from '../../core/date-formatters.js';
@@ -29,7 +28,15 @@ function isLargePresentation() {
 }
 
 function updateClock() {
-    setText('popup-sol-clock', formatDateTime(new Date()));
+    setText(
+        'popup-sol-clock',
+        new Date().toLocaleTimeString('en-GB', {
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        })
+    );
 }
 
 function updatePeriodLabels(period) {
