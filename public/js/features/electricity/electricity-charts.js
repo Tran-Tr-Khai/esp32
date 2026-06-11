@@ -4,7 +4,7 @@ import {
     formatChartBadge,
     formatEnergyTooltip
 } from '../../charts/chart-formatters.js';
-import { CHART_COLORS, createCartesianChartOptions } from '../../charts/chart-theme.js';
+import { CHART_COLORS, createCartesianChartOptions, withAlpha, chartLegendMarginPlugin } from '../../charts/chart-theme.js';
 import { formatCompactNumber } from '../../core/number-formatters.js';
 
 const SERIES_COLORS = Object.freeze({
@@ -121,7 +121,7 @@ function toDataset(series) {
         type: 'bar',
         label: series.label,
         data: series.values || [],
-        backgroundColor: color,
+        backgroundColor: withAlpha(color, 0.8),
         borderColor: color,
         borderRadius: 2,
         borderSkipped: false,
@@ -148,14 +148,7 @@ export function buildElectricityChartConfig({
     options.scales.x.stacked = true;
     options.scales.y.stacked = true;
     options.scales.y.ticks.callback = (value) => formatChartAxis(value);
-    options.plugins.legend.position = 'bottom';
-    options.plugins.legend.labels = {
-        boxHeight: 10,
-        boxWidth: 18,
-        color: CHART_COLORS.text,
-        font: { size: isLargePresentation ? 13 : 12, weight: '600' },
-        usePointStyle: true
-    };
+    options.plugins.legend.labels.font = { size: isLargePresentation ? 13 : 12, weight: '600' };
     options.plugins.tooltip.callbacks = {
         label: (context) => ` ${context.dataset.label}: ${formatEnergyTooltip(context.parsed.y)}`
     };
@@ -164,7 +157,11 @@ export function buildElectricityChartConfig({
         fontSize: isLargePresentation ? 11 : 10,
         paddingX: 4
     };
+    const plugins = [chartLegendMarginPlugin];
 
+    if (periodType === 'month') {
+        plugins.push(electricityBarTotalLabelsPlugin);
+    }
     return {
         type: 'bar',
         data: {
@@ -172,7 +169,7 @@ export function buildElectricityChartConfig({
             datasets: (series || []).map(toDataset)
         },
         options,
-        plugins: periodType === 'month' ? [electricityBarTotalLabelsPlugin] : []
+        plugins
     };
 }
 

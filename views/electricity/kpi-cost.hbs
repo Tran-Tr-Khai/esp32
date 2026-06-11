@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="/css/system-electricity-kpi-cost.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-<div class="kpi-dashboard">
+<main class="content pm-dashboard electricity-kpi-page">
     <!-- Page Header -->
     <div class="pm-header">
         <div class="pm-header-left">
@@ -26,7 +26,13 @@
     </div>
 
     <!-- Filter Section -->
-    <div class="kpi-filters card">
+    <section class="electricity-panel kpi-filters">
+        <header class="electricity-panel__header">
+            <h2 class="electricity-panel__title">
+                <i class="fas fa-filter"></i>
+                Filters
+            </h2>
+        </header>
         <div class="filter-grid">
             <div class="filter-item">
                 <label class="filter-label">Location</label>
@@ -51,69 +57,89 @@
                 </button>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- KPI Cards Section -->
-    <div class="kpi-cards-row">
-        <div class="kpi-card card">
-            <div class="kpi-card-header">
-                <span class="kpi-card-title">Day</span>
+    <section class="electricity-panel">
+        <header class="electricity-panel__header">
+            <h2 class="electricity-panel__title">
+                <i class="fas fa-chart-line"></i>
+                KPI Summary
+            </h2>
+        </header>
+        <div class="kpi-cards-row">
+            <div class="kpi-card card">
+                <div class="kpi-card-header">
+                    <span class="kpi-card-title">Day</span>
+                </div>
+                <div class="kpi-card-body">
+                    <div class="kpi-value" id="kpi-today-cost">--</div>
+                    <div class="kpi-label" id="kpi-today-unit">VND</div>
+                    <div class="kpi-period" id="kpi-today-date">--</div>
+                </div>
             </div>
-            <div class="kpi-card-body">
-                <div class="kpi-value" id="kpi-today-cost">--</div>
-                <div class="kpi-label" id="kpi-today-unit">VND</div>
-                <div class="kpi-period" id="kpi-today-date">--</div>
-            </div>
-        </div>
 
-        <div class="kpi-card card">
-            <div class="kpi-card-header">
-                <span class="kpi-card-title">Monthly</span>
-            </div>
-            <div class="kpi-card-body">
-                <div class="kpi-value" id="kpi-period-cost">--</div>
-                <div class="kpi-label" id="kpi-period-unit">VND</div>
-                <div class="kpi-period" id="kpi-period-month">--</div>
+            <div class="kpi-card card">
+                <div class="kpi-card-header">
+                    <span class="kpi-card-title">Monthly</span>
+                </div>
+                <div class="kpi-card-body">
+                    <div class="kpi-value" id="kpi-period-cost">--</div>
+                    <div class="kpi-label" id="kpi-period-unit">VND</div>
+                    <div class="kpi-period" id="kpi-period-month">--</div>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- Charts Section -->
-    <div class="kpi-charts-row">
-        <div class="kpi-chart-card card">
-            <div class="chart-header">
-                <h5 class="chart-title">Hourly</h5>
+    <div class="kpi-charts-row kpi-charts-row--two">
+        <section class="electricity-panel">
+            <header class="electricity-panel__header">
+                <h2 class="electricity-panel__title">
+                    <i class="fas fa-bolt"></i>
+                    Hourly vs Yesterday
+                </h2>
                 <div class="chart-subtitle" id="hourly-subtitle"></div>
+            </header>
+            <div class="kpi-chart-card card">
+                <div class="chart-body">
+                    <div id="hourly-chart" class="chart-container"></div>
+                </div>
             </div>
-            <div class="chart-body">
-                <div id="hourly-chart" class="chart-container"></div>
-            </div>
-        </div>
+        </section>
 
-        <div class="kpi-chart-card card">
-            <div class="chart-header">
-                <h5 class="chart-title">Daily</h5>
+        <section class="electricity-panel">
+            <header class="electricity-panel__header">
+                <h2 class="electricity-panel__title">
+                    <i class="fas fa-calendar-day"></i>
+                    Daily Breakdown
+                </h2>
                 <div class="chart-subtitle" id="monthly-daily-subtitle"></div>
+            </header>
+            <div class="kpi-chart-card card">
+                <div class="chart-body">
+                    <div id="monthly-daily-chart" class="chart-container"></div>
+                </div>
             </div>
-            <div class="chart-body">
-                <div id="monthly-daily-chart" class="chart-container"></div>
-            </div>
-        </div>
+        </section>
     </div>
 
     <!-- Yearly full width chart row -->
-    <div class="kpi-charts-row">
+    <section class="electricity-panel">
+        <header class="electricity-panel__header">
+            <h2 class="electricity-panel__title">
+                <i class="fas fa-calendar-alt"></i>
+                Monthly History
+            </h2>
+            <div class="chart-subtitle">2025 vs 2026</div>
+        </header>
         <div class="kpi-chart-card card">
-            <div class="chart-header">
-                <h5 class="chart-title">Monthly</h5>
-                <div class="chart-subtitle">2025 vs 2026</div>
-            </div>
             <div class="chart-body">
                 <div id="yearly-cost-history-chart" class="chart-container"></div>
             </div>
         </div>
-    </div>
-
-</div>
+    </section>
+</main>
 
 <script type="module" src="/js/features/electricity/electricity-kpi-cost-page.js"></script>
