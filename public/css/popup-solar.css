@@ -1,35 +1,33 @@
 .popup-sol-header {
-    border: 1px solid rgba(245, 158, 11, 0.2);
-    background:
-        radial-gradient(circle at 8% 50%, rgba(251, 191, 36, 0.13), transparent 24%),
-        linear-gradient(100deg, #fffdf7 0%, #fff 54%, #fffbeb 100%);
-    box-shadow: 0 3px 14px rgba(120, 53, 15, 0.06);
+    border: 1px solid #f1f5f9;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .popup-sol-header::after {
-    background: linear-gradient(90deg, #f59e0b, #fbbf24 42%, rgba(251, 191, 36, 0.08) 80%);
+    background: transparent;
 }
 
 .popup-sol-brand-icon {
-    border: 1px solid rgba(245, 158, 11, 0.22);
-    background: linear-gradient(145deg, #fff7d6, #fef3c7);
-    color: #f59e0b;
-    box-shadow: 0 4px 10px rgba(245, 158, 11, 0.16);
+    color: #ea580c;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
 }
 
 .popup-sol-header p i {
-    color: #f59e0b;
+    color: #ea580c;
     font-size: 0.68rem;
 }
 
 .popup-sol-clock {
-    border: 1px solid #e7d8b5;
+    border: 1px solid #e2e8f0;
     background: rgba(255, 255, 255, 0.88);
-    box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(120, 53, 15, 0.06);
+    box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .popup-sol-clock i {
-    color: #d97706;
+    color: #ea580c;
     font-size: 0.95rem;
 }
 
@@ -42,11 +40,11 @@
 }
 
 .popup-sol-zone-header h2 i {
-    color: #f59e0b;
+    color: #ea580c;
 }
 
 .popup-sol-total strong {
-    color: #b45309;
+    color: #c2410c;
 }
 
 .popup-sol-chart {

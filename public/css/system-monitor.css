@@ -12,10 +12,11 @@
 
 /* --- Page Header --- */
 .pm-header {
-    background: white;
+    background: #fff;
     padding: 16px 24px;
     border-radius: 14px;
     margin-bottom: 20px;
+    border: 1px solid #f1f5f9;
     box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     display: flex;
     justify-content: space-between;
@@ -33,10 +34,12 @@
 .pm-header-icon {
     font-size: 26px;
     color: #ea580c;
-    background: linear-gradient(135deg, #fff1e8, #ffedd5);
+    background: transparent;
     width: 52px;
     height: 52px;
     border-radius: 12px;
+    border: 0;
+    box-shadow: none;
     display: flex;
     align-items: center;
     justify-content: center;
