@@ -1,9 +1,9 @@
-import { getConnection2 } from "../db.js";
+import { getConnection2 } from "../../db.js";
 
 const HISTORY_TABLE = 'fm_status_history'; 
 const REALTIME_TABLE = 'fm_status_realtime';
 const CONFIG_TABLE = 'fm_config';
-let hasLoggedFlowMeterStatusError = false;
+let hasLoggedWaterMeterStatusError = false;
 
 export async function getLocations() {
     try {
@@ -55,11 +55,11 @@ export async function getAvailableParams(location = null) {
 }
 
 /**
- * Get online/offline status of all flowmeters
+ * Get online/offline status of all water meters
  * A device is considered online if it has sent data within the last 30 minutes
  * @returns {Object} { fm_id: { is_online: boolean, last_seen: Date } }
  */
-export async function getFlowMeterStatuses() {
+export async function getWaterMeterStatuses() {
     try {
         const pool = await getConnection2();
         const query = `
@@ -91,12 +91,12 @@ export async function getFlowMeterStatuses() {
             };
         });
 
-        hasLoggedFlowMeterStatusError = false;
+        hasLoggedWaterMeterStatusError = false;
         return statusMap;
     } catch (err) {
-        if (!hasLoggedFlowMeterStatusError) {
-            console.error('getFlowMeterStatuses error', err);
-            hasLoggedFlowMeterStatusError = true;
+        if (!hasLoggedWaterMeterStatusError) {
+            console.error('getWaterMeterStatuses error', err);
+            hasLoggedWaterMeterStatusError = true;
         }
         return {};
     }

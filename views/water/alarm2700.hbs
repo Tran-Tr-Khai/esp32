@@ -1,8 +1,8 @@
 {{!-- views/water/alarm2700.hbs --}}
 {{!-- SCADA Water Alarm Dashboard — Alarm 2700 --}}
 
-<link rel="stylesheet" href="/css/wateralarm.css">
-<link rel="stylesheet" href="/css/alarm2700.css">
+<link rel="stylesheet" href="/css/water-alarm.css">
+<link rel="stylesheet" href="/css/water-alarm2700.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script>window.WA_CONFIG = { systemFilter: 'WS2700', apiUrl: '/water/api/wateralarm/status' };</script>
 
@@ -90,7 +90,7 @@
 
 </div>{{!-- /.wa-dashboard --}}
 
-{{!-- Full-screen flash overlay — controlled by wateralarm.js --}}
+{{!-- Full-screen flash overlay — controlled by water-alarm-page.js --}}
 <div id="wa-screen-flash" class="wa-screen-flash"></div>
 
-<script type="module" src="/js/wateralarm.js"></script>
+<script type="module" src="/js/features/water/water-alarm-page.js"></script>

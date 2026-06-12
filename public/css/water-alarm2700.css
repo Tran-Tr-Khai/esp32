@@ -1,7 +1,7 @@
 /* =========================================
-   alarm2700.css
+   water-alarm2700.css
    Position overrides for Alarm 2700 schematic overlay.
-   Loaded AFTER wateralarm.css — overrides :root variables only.
+   Loaded AFTER water-alarm.css — overrides :root variables only.
 
    Adjust the CSS custom properties below to match the actual
    Alarm 2700 schematic layout once hardware is installed.

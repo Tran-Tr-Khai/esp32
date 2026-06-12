@@ -572,7 +572,7 @@
 
 /* ============================================================
    SCREEN FLASH OVERLAY
-   Controlled by wateralarm.js via class toggling.
+   Controlled by water-alarm-page.js via class toggling.
    error-flash    — red, triggered on fetch/connection error
    overflow-flash — red, triggered when both tanks simultaneously full (OVERFLOW)
    Both use the same wa-alarm-blink animation for visual parity.

@@ -1,50 +1,20 @@
-/**
- * wateralarm.js
- * SCADA Water Alarm Dashboard — Frontend Logic
- *
- * Data model from Python Ingestion Service (/wateralarm/status):
- *   {
- *     status: "success",
- *     total_systems: N,
- *     data: {
- *       [system_id]: {
- *         levels             : { floatlevel1..6: 0|1 },
- *         last_level_change  : ISO string,
- *         last_network_event : ISO string | null,
- *         status             : "online" | "offline"
- *       }
- *     }
- *   }
- *
- * Float mapping convention (per system, covers 2 tanks):
- *   Hố Thu  — [floatlevel3=HIGH, floatlevel2=MID, floatlevel1=LOW]
- *   Hố Sự Cố — [floatlevel6=HIGH, floatlevel5=MID, floatlevel4=LOW]
- *
- * Valid level states for a 3-bit array [HIGH, MID, LOW]:
- *   [0,0,0] → 0%   empty
- *   [0,0,1] → 33%  low
- *   [0,1,1] → 66%  mid
- *   [1,1,1] → 100% full
- *   anything else  → SENSOR FAULT
- */
-
-import { createApiClient } from './core/api-client.js';
+import { createApiClient } from '../../core/api-client.js';
+import { WATER_ALARM, WATER_API } from './config.js';
 
 'use strict';
 
+if (typeof document !== 'undefined') {
 (function () {
 
     /* ------------------------------------------------------------------ */
     /* Constants                                                            */
     /* ------------------------------------------------------------------ */
     /* Config injected per-page by the HBS template via window.WA_CONFIG */
-    const CONFIG = window.WA_CONFIG || {
-        systemFilter : null,
-        apiUrl       : '/water/api/wateralarm/status',
-    };
+    const CONFIG = window.WA_CONFIG || WATER_ALARM.defaultConfig;
+    const HISTORY_URL = WATER_API.alarm.history;
     const api = createApiClient();
 
-    const POLL_INTERVAL_MS = 5000;
+    const POLL_INTERVAL_MS = WATER_ALARM.pollIntervalMs;
 
     const VALID_COMBOS = Object.freeze({
         '000': { height: 0,   label: 'EMPTY',   fault: false },
@@ -455,10 +425,9 @@ import { createApiClient } from './core/api-client.js';
             if (history) {
                 if (elLog) elLog.innerHTML = buildStatusLog(state, history);
             } else {
-                const historyUrl = CONFIG.apiUrl.replace('/status', '/history');
                 let histJson;
                 try {
-                    histJson = await api.get(`${historyUrl}?system_id=${encodeURIComponent(matchKey)}&limit=10`, { cache: 'no-store' });
+                    histJson = await api.get(`${HISTORY_URL}?system_id=${encodeURIComponent(matchKey)}&limit=10`, { cache: 'no-store' });
                 } catch (historyError) {
                     histJson = { data: [] };
                 }
@@ -505,3 +474,4 @@ import { createApiClient } from './core/api-client.js';
     });
 
 })();
+}

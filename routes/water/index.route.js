@@ -4,13 +4,12 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 
 import { authenticate } from '../../middlewares/middleware.js';
-import { getFlowMeterStatuses } from '../../models/flowmeter.model.js';
+import { getWaterMeterStatuses } from '../../models/water/water-meter.model.js';
 import { createWaterRealtimeService } from '../../models/water/water-realtime.service.js';
-import alarmApiRoute from './alarm-api.route.js';
-import meterApiRoute from './meter-api.route.js';
-import pageRoute from './page.route.js';
+import alarmApiRoute from './api-alarm.route.js';
+import meterApiRoute from './api-meter.route.js';
 import { createWaterRealtimeRoute } from './realtime.route.js';
-import reportApiRoute from './report-api.route.js';
+import reportApiRoute from './api-report.route.js';
 
 dotenv.config();
 
@@ -29,7 +28,7 @@ export const waterRealtimeService = createWaterRealtimeService({
         const response = await axios.get(`${PYTHON_API_URL}/flowmeter_data`, { timeout: 5000 });
         return response.data && response.data.flowmeter_states;
     },
-    statusProvider: getFlowMeterStatuses,
+    statusProvider: getWaterMeterStatuses,
     intervalMs: POLL_INTERVAL_MS,
 });
 const realtimeRoute = createWaterRealtimeRoute({ realtimeService: waterRealtimeService });
@@ -54,7 +53,46 @@ router.use((req, res, next) => {
 });
 
 router.use('/', realtimeRoute);
-router.use('/', pageRoute);
+
+router.get('/', authenticate, (req, res) => {
+    try {
+        res.render('water/index.hbs');
+    } catch (e) {
+        console.error('Render water view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
+router.get('/report', authenticate, (req, res) => {
+    res.render('water/water-report.hbs');
+});
+
+router.get('/alarm', authenticate, (req, res) => {
+    try {
+        res.render('water/alarm2100.hbs');
+    } catch (e) {
+        console.error('Render alarm2100 view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
+router.get('/alarm2100', authenticate, (req, res) => {
+    try {
+        res.render('water/alarm2100.hbs');
+    } catch (e) {
+        console.error('Render alarm2100 view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
+router.get('/alarm2700', authenticate, (req, res) => {
+    try {
+        res.render('water/alarm2700.hbs');
+    } catch (e) {
+        console.error('Render alarm2700 view error', e);
+        res.status(500).send('Internal Server Error');
+    }
+});
 
 router.use('/api', authenticate);
 router.use('/api/wateralarm', alarmApiRoute);

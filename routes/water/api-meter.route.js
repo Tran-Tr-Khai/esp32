@@ -1,12 +1,17 @@
 import express from 'express';
 
-import { getAvailableParams, getDevices, getHistoryData, getLocations } from '../../models/flowmeter.model.js';
+import {
+    getAvailableParams as getWaterAvailableParams,
+    getDevices as getWaterDevices,
+    getHistoryData as getWaterHistoryData,
+    getLocations as getWaterLocations,
+} from '../../models/water/water-meter.model.js';
 
 const router = express.Router();
 
 router.get('/fm_location', async (req, res) => {
     try {
-        const list = await getLocations();
+        const list = await getWaterLocations();
         res.json({ locations: list });
     } catch (err) {
         console.error('error details:', err);
@@ -17,7 +22,7 @@ router.get('/fm_location', async (req, res) => {
 router.get('/params', async (req, res) => {
     try {
         const location = req.query.location || null;
-        const params = await getAvailableParams(location);
+        const params = await getWaterAvailableParams(location);
         res.json({ params });
     } catch (err) {
         console.error('error details:', err);
@@ -37,7 +42,7 @@ router.get('/history', async (req, res) => {
 
         if (!deviceSelector && location) {
             try {
-                const list = await getDevices(location);
+                const list = await getWaterDevices(location);
                 const wtList = (list || []).filter((d) =>
                     typeof d === 'string' ? d.toUpperCase().startsWith('WT') : (d.id || '').toUpperCase().startsWith('WT'),
                 );
@@ -51,7 +56,7 @@ router.get('/history', async (req, res) => {
             }
         }
 
-        const result = await getHistoryData(location, deviceSelector, param, from, to, granularity);
+        const result = await getWaterHistoryData(location, deviceSelector, param, from, to, granularity);
         res.json(result);
     } catch (err) {
         console.error('Error fetching history:', err);

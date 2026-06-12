@@ -1,4 +1,4 @@
-import { getConnection2 } from "../db.js";
+import { getConnection2 } from "../../db.js";
 
 const HISTORY_TABLE = 'fm_status_history';
 const CONFIG_TABLE = 'fm_config';

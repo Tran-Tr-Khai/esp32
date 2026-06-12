@@ -1,4 +1,5 @@
-import { createApiClient } from './core/api-client.js';
+import { createApiClient } from '../../core/api-client.js';
+import { WATER_OPERATIONAL } from './config.js';
 
 const api = createApiClient();
 
@@ -12,14 +13,14 @@ export class UniversalMonitor {
         this.config = config;
         this.fields = fields;
         
-        // Cài đặt mặc định (theo routes/water/index.route.js)
-        this.wsEndpoint = settings.wsEndpoint || '/water/ws';
-        this.apiEndpoint = settings.apiEndpoint || '/water/flowmeter_data';
-        this.dataKey = settings.dataKey || 'flowmeter_states'; // Key trong JSON trả về
-        this.updateMsgType = settings.updateMsgType || 'flowmeter_update'; // Key type của WS
+        // Cài đặt mặc định lấy từ water-config.js
+        this.wsEndpoint = settings.wsEndpoint || WATER_OPERATIONAL.settings.wsEndpoint;
+        this.apiEndpoint = settings.apiEndpoint || WATER_OPERATIONAL.settings.apiEndpoint;
+        this.dataKey = settings.dataKey || WATER_OPERATIONAL.settings.dataKey; // Key trong JSON trả về
+        this.updateMsgType = settings.updateMsgType || WATER_OPERATIONAL.settings.updateMsgType; // Key type của WS
 
         this.pollInterval = null;
-        this.refreshRate = 5000;
+        this.refreshRate = settings.pollIntervalMs || WATER_OPERATIONAL.settings.pollIntervalMs;
 
         this.init();
     }
@@ -242,4 +243,6 @@ export class UniversalMonitor {
     }
 }
 
-window.UniversalMonitor = UniversalMonitor;
+if (typeof window !== 'undefined') {
+    window.UniversalMonitor = UniversalMonitor;
+}

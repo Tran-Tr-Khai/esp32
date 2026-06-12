@@ -6,7 +6,7 @@
  * Node.js BFF ONLY queries SQL for history data — never for real-time status.
  */
 
-import { getConnection2, sql } from '../db.js';
+import { getConnection2, sql } from '../../db.js';
 
 /**
  * Get the last N status history records for a given system.

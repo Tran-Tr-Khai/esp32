@@ -1,42 +1,18 @@
-/**
- * Water Report & Analytics - Frontend Controller
- */
-import { createChartJsFactory } from './charts/chart-factory.js';
-import { createCartesianChartOptions } from './charts/chart-theme.js';
-import { createApiClient } from './core/api-client.js';
+import { createChartJsFactory } from '../../charts/chart-factory.js';
+import { createCartesianChartOptions, chartLegendMarginPlugin } from '../../charts/chart-theme.js';
+import { createApiClient } from '../../core/api-client.js';
+import { WATER_REPORT } from './config.js';
 
+if (typeof document !== 'undefined') {
 (function () {
     'use strict';
 
     // ── Config ──────────────────────────────────────────────────────────────
-    const API = {
-        locationsSummary: '/water/api/report/all_locations_summary',
-        yearlySummary:    '/water/api/report/yearly_summary',
-        locations:        '/water/api/report/locations',
-        dailyVolume:      '/water/api/report/daily_volume',
-        monthlyVolume:    '/water/api/report/monthly_volume'
-    };
-
-    const COLORS = [
-        '#4d9989', '#e69f44', '#4f90c9', '#a35f8f', '#80d35af8',
-        '#a83838', '#4a6a82', '#9a7028', '#246c64', '#6e3838'
-    ];
-
-    // Name of the VSIP (source) location — must match the fm_location value in DB
-    const VSIP_LOCATION = 'Total';
-
-    // Manual offsets (m³) for meters installed mid-year that have no prior-year baseline.
-    // Represents invoiced consumption BEFORE data collection started (Jan–Mar 2026).
-    // Key = exact fm_location value in the database.
-    const YEAR_OFFSETS = {
-        'Total':   30465,   // VSIP
-        'General': 2868     // ← verify this key matches the exact DB location name
-    };
-
-    const MONTH_NAMES = [
-        'January','February','March','April','May','June',
-        'July','August','September','October','November','December'
-    ];
+    const API = WATER_REPORT.api;
+    const COLORS = WATER_REPORT.colors;
+    const VSIP_LOCATION = WATER_REPORT.vsipLocation;
+    const YEAR_OFFSETS = WATER_REPORT.yearOffsets;
+    const MONTH_NAMES = WATER_REPORT.monthNames;
 
     // ── State ────────────────────────────────────────────────────────────────
     const state = {
@@ -259,14 +235,6 @@ import { createApiClient } from './core/api-client.js';
             text: xTitle
         };
         options.scales.y.ticks.callback = (value) => formatNum(value);
-        options.plugins.legend.position = 'top';
-        options.plugins.legend.align = 'start';
-        options.plugins.legend.labels = {
-            boxHeight: 10,
-            boxWidth: 18,
-            font: { size: 12, weight: '600' },
-            usePointStyle: true
-        };
         options.plugins.tooltip.callbacks = {
             label: (context) => ` ${context.dataset.label}: ${formatNum(context.parsed.y)} m\u00b3`
         };
@@ -291,7 +259,8 @@ import { createApiClient } from './core/api-client.js';
                     };
                 })
             },
-            options
+            options,
+            plugins: [chartLegendMarginPlugin]
         };
     }
 
@@ -389,3 +358,4 @@ import { createApiClient } from './core/api-client.js';
         container.innerHTML = '<div class="error-message">Failed to load data</div>';
     }
 })();
+}
