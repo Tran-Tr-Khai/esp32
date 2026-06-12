@@ -7,7 +7,7 @@ import rtspRelay from 'rtsp-relay';
 import expressWs from 'express-ws';
 
 import environmentRoute from './routes/environment/index.route.js';
-import popupPageRoute from './routes/popup/page.route.js';
+import popupPageRoute from './routes/popup/index.route.js';
 import solarRoute from './routes/solar/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
@@ -22,7 +22,7 @@ import docsRoute from './routes/docs/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 import { getTeams } from './models/docs.model.js';
-import { getPopupRotationMs, popupPages } from './config/popup-rotation.js';
+import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
 
 dotenv.config();
 const PORT = process.env.PORT || 10000;
