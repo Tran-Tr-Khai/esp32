@@ -1,10 +1,12 @@
 import jwt from 'jsonwebtoken';
 import session from 'express-session';
+import dotenv from 'dotenv';
 
+dotenv.config();
 const secretKey = process.env.JWT_SECRET;
 
 export const sessionConfig = session({
-    secret: process.env.JWT_SECRET,
+    secret: process.env.JWT_SECRET || 'dev-session-secret',
     resave: false,
     saveUninitialized: true,
 });

@@ -1,4 +1,4 @@
-export const popupEnvFactories = [
+export const environmentFactories = [
     {
         factory: 'F1',
         title: 'Workshop 1',
@@ -21,7 +21,7 @@ export const popupEnvFactories = [
     }
 ];
 
-export const popupEnvCameras = [
+export const environmentCameras = [
     {
         workshop: 'WS1',
         label: 'Camera 1',

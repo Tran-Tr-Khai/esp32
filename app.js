@@ -6,13 +6,12 @@ import { expressEngine } from './utils/express-engine.js';
 import rtspRelay from 'rtsp-relay';
 import expressWs from 'express-ws';
 
-import dashboardRoute from './routes/dashboard/index.route.js';
+import environmentRoute from './routes/environment/index.route.js';
 import popupPageRoute from './routes/popup/page.route.js';
 import environmentApiRoute from './routes/environment/api.route.js';
 import electricityApiRoute from './routes/popup/electric-consumption.route.js';
 import solarApiRoute from './routes/api/solar.route.js';
 import solarPageRoute from './routes/solar/page.route.js';
-import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
@@ -68,14 +67,14 @@ app.use(async (req, res, next) => {
 app.set('views', './views');
 
 // Routes
-app.use('/', dashboardRoute);
+app.use('/', environmentRoute);
+app.use('/environment', environmentRoute);
 app.use('/api/electricity', electricityApiRoute);
 app.use('/api/solar', solarApiRoute);
 app.use('/api/env', environmentApiRoute);
+app.use('/api/environment', environmentApiRoute);
 app.use('/popup', popupPageRoute);
 app.use('/solar', solarPageRoute);
-app.use('/sensors', sensorsRoute);
-
 // Truyền proxy vào route camera như cũ
 app.use('/camera', cameraRoute({ proxy, scriptUrl }));
 

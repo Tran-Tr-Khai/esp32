@@ -1,17 +1,28 @@
 import express from 'express';
 import axios from 'axios';
-import moment from 'moment-timezone';
 
 import { authenticate } from '../../middlewares/middleware.js';
 import {
+    getDataByDate,
     getDataChartByFactoryAndDate,
-    getLastDataEachFactory
-} from '../../models/sensor-data.model.js';
-import { convertDateFormat } from '../../utils/helpers.js';
+    getDataChartByDate,
+    getLastDataEachFactory,
+    getLastDataSensorsInDate,
+    getSensorsByFactory
+} from '../../models/environment.model.js';
+import {
+    buildLatestSensorPayload,
+    formatDetailRows,
+    normalizeFactoryLastData,
+    paginateRows,
+    resolveDateKey
+} from './environment.helpers.js';
+import {
+    createWorkBookSensorData,
+    sendResponseExcelDownload
+} from '../../utils/helpers.js';
 
 const router = express.Router();
-
-const formatTimestamp = (date) => moment.utc(date).format('HH:mm:ss DD/MM/YYYY');
 const WEATHER_KEY = process.env.WEATHER_KEY;
 
 router.use(authenticate);
@@ -29,27 +40,59 @@ router.get('/weather', async (req, res) => {
     }
 });
 
+router.get('/sensor-data/:id', async (req, res) => {
+    try {
+        const date = resolveDateKey(req.query.time);
+        const rows = await getDataByDate(date, '', '', req.params.id);
+        res.json(buildLatestSensorPayload(rows[0]));
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+router.get('/sensor-data', async (req, res) => {
+    try {
+        const date = resolveDateKey(req.query.time);
+        const sensors = await getLastDataSensorsInDate(date);
+        res.json({
+            sensors: sensors.map((row) => buildLatestSensorPayload(row))
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+router.get('/api/sensor-last-data', async (req, res) => {
+    try {
+        const date = resolveDateKey(req.query.time);
+        const sensors = await getLastDataSensorsInDate(date);
+        res.json({
+            sensors: sensors.map((row) => buildLatestSensorPayload(row))
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+router.get('/api/factory-last-data', async (req, res) => {
+    try {
+        const data = await getLastDataEachFactory();
+        res.json({
+            factoryLastData: normalizeFactoryLastData(data)
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
 router.get('/factory-status', async (req, res) => {
     try {
-        const factoryLastData = [null, null, null, null];
-        const factoryIndex = { F1: 0, F2: 1, F3: 2, F4: 3 };
-        const results = await getLastDataEachFactory();
-
-        results.forEach((result) => {
-            const index = factoryIndex[result.factory.trim()];
-            if (index !== undefined) {
-                factoryLastData[index] = result;
-            }
-        });
-
-        const formattedData = factoryLastData.map((data) => {
-            if (data?.max_timestamp) {
-                data.max_timestamp = formatTimestamp(data.max_timestamp);
-            }
-            return data;
-        });
-
-        res.json({ factoryLastData: formattedData });
+        const factoryLastData = normalizeFactoryLastData(await getLastDataEachFactory());
+        res.json({ factoryLastData });
     } catch (error) {
         console.error('API /api/env/factory-status error', error);
         res.status(500).json({ error: 'Internal Server Error' });
@@ -58,19 +101,73 @@ router.get('/factory-status', async (req, res) => {
 
 router.get('/chart-data', async (req, res) => {
     try {
-        const { factory, time } = req.query;
-        const date = time ? convertDateFormat(time) : new Date().toISOString().split('T')[0];
-        const filteredData = await getDataChartByFactoryAndDate(factory, date);
+        const { factory, location = '', sensor_id = '', time } = req.query;
+        const date = resolveDateKey(time);
+        const hasSensorFilters = String(location).trim() !== '' || String(sensor_id).trim() !== '';
+        const rows = hasSensorFilters
+            ? await getDataChartByDate(factory, location, sensor_id, date)
+            : await getDataChartByFactoryAndDate(factory, date);
 
         res.json({
-            labels: filteredData.map((item) => item.hour),
-            temperatures: filteredData.map((item) => item.avg_temperature),
-            humidities: filteredData.map((item) => item.avg_humidity),
-            sounds: filteredData.map((item) => item.avg_sound),
-            lights: filteredData.map((item) => item.avg_light)
+            labels: rows.map((item) => (hasSensorFilters ? `${item.hour}h` : item.hour)),
+            temperatures: rows.map((item) => item.avg_temperature),
+            humidities: rows.map((item) => item.avg_humidity),
+            sounds: rows.map((item) => item.avg_sound),
+            lights: rows.map((item) => item.avg_light)
         });
     } catch (error) {
         console.error('API /api/env/chart-data error', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+router.get('/filter', async (req, res) => {
+    try {
+        const { factory, location, sensor_id, time } = req.query;
+        const date = resolveDateKey(time);
+        const filteredRows = await getDataByDate(date, factory, location, sensor_id);
+        const { paginatedRows, currentPage, totalPages, limit } = paginateRows(
+            filteredRows,
+            req.query.page,
+            10
+        );
+
+        res.json({
+            details: formatDetailRows(paginatedRows),
+            currentPage,
+            limit,
+            totalPages
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+router.get('/export-excel', async (req, res) => {
+    try {
+        const { factory, location, sensor_id, time } = req.query;
+        const date = resolveDateKey(time);
+        const filteredRows = await getDataByDate(date, factory, location, sensor_id);
+
+        await sendResponseExcelDownload(
+            res,
+            createWorkBookSensorData(filteredRows),
+            `SensorData_${factory}_${location}_${sensor_id}_${date}.xlsx`
+        );
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+router.get('/search', async (req, res) => {
+    try {
+        const { factory } = req.query;
+        const sensors = await getSensorsByFactory(factory);
+        res.json({ sensors });
+    } catch (error) {
+        console.error(error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

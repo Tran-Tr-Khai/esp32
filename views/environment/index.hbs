@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/css/dashboard.css">
+<link rel="stylesheet" href="/css/environment.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 <div class="env-dashboard">
@@ -11,7 +11,7 @@
             </div>
             <div>
                 <h1 class="env-title">Factory Environment</h1>
-                <p class="env-subtitle">Real-time sensor monitoring across all workshops</p>
+                <p class="env-subtitle">Real-time environment monitoring across all workshops</p>
             </div>
         </div>
         <div id="weather-result">
@@ -24,7 +24,7 @@
         <div class="env-zone-title">
             <i class="fas fa-broadcast-tower"></i>
             Factory Status
-            <span class="env-zone-hint">— Last measurement per factory</span>
+            <span class="env-zone-hint">ï¿½ Last measurement per factory</span>
         </div>
         <div class="env-factory-grid" id="factory-grid">
             {{#each factoryLastData}}
@@ -44,7 +44,7 @@
                         <div class="env-metric-row">
                             <i class="fas fa-thermometer-half env-m-temp"></i>
                             <span class="env-metric-val">{{avg_temperature}}</span>
-                            <span class="env-metric-u">°C</span>
+                            <span class="env-metric-u">ï¿½C</span>
                         </div>
                         <div class="env-metric-lbl">Temperature</div>
                     </div>
@@ -94,7 +94,7 @@
                         <div class="env-metric-row">
                             <i class="fas fa-thermometer-half env-m-temp"></i>
                             <span class="env-metric-val">--</span>
-                            <span class="env-metric-u">°C</span>
+                            <span class="env-metric-u">ï¿½C</span>
                         </div>
                         <div class="env-metric-lbl">Temperature</div>
                     </div>
@@ -133,11 +133,11 @@
         </div>
     </section>
 
-    <!-- Section 2: Sensor Trend Chart -->
+    <!-- Section 2: Environment Trend -->
     <section class="env-zone">
         <div class="env-zone-title">
             <i class="fas fa-chart-line"></i>
-            Sensor Trend
+            Environment Trend
             <div class="env-chart-tools">
                 <div class="env-factory-toggle">
                     <input type="radio" name="options-outlined" id="factory1-chart" autocomplete="off">
@@ -162,11 +162,11 @@
         </div>
     </section>
 
-    <!-- Section 3: Details Data -->
+    <!-- Section 3: Environment Details -->
     <section class="env-zone">
         <div class="env-zone-title">
             <i class="fas fa-table"></i>
-            Details Data
+            Environment Details
         </div>
         <form method="GET" id="filterForm" class="row g-2 mb-3 env-filter-form">
             <div class="col-md-3">
@@ -186,7 +186,7 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label for="sensor-select">Sensor</label>
+                <label for="sensor-select">Sensor ID</label>
                 <select name="sensor-select" id="sensor-select" class="form-select form-select-sm">
                     <option value="" selected>All</option>
                 </select>
@@ -202,7 +202,7 @@
             </div>
         </form>
         <div class="mb-3">
-            <a href="javascript:void(0)" onclick="exportExcel()" class="btn btn-success btn-sm">
+            <a href="javascript:void(0)" id="btnExportExcel" class="btn btn-success btn-sm">
                 <i class="fas fa-file-excel"></i> Export to Excel
             </a>
         </div>
@@ -219,6 +219,7 @@
                         <th>Sound (dB)</th>
                         <th>Light (Lux)</th>
                         <th>Time</th>
+               
                     </tr>
                 </thead>
                 <tbody id="tableBody">
@@ -280,138 +281,11 @@
 
 </div>
 
-<script src="/js/sensor-charts.js"></script>
 <script src="/js/pagination.js"></script>
 
-<script type="module">
-    import { createApiClient } from '/js/core/api-client.js';
+<script type="module" src="/js/features/environment/environment-page.js"></script>
 
-    const api = createApiClient();
 
-    $(document).ready(function () {
-        $("#factory").change(function () {
-            let factory = $(this).val();
-            loadSensorSelection(factory);
-        });
 
-        loadSensorSelection(""); // load first
 
-        function loadSensorSelection(factory) {
-            $("#location").html('<option value="">All</option>');
-            $("#sensor-select").html('<option value="">All</option>');
 
-            const params = new URLSearchParams({ factory });
-
-            api.get(`/sensors/search?${params.toString()}`)
-                .then(function (response) {
-                    if (response.sensors) {
-                        $.each(response.sensors, function (index, sensor) {
-                            $("#sensor-select").append(
-                                `<option value="${sensor.sensor_id}">${sensor.sensor_id}</option>`
-                            );
-                        });
-                    }
-                })
-                .catch(function (error) {
-                    console.error("Error fetching sensor list.", error);
-                });
-        }
-
-        $('#time').datepicker({
-            format: 'dd/mm/yyyy',
-            autoclose: true,
-            todayHighlight: true
-        }).datepicker('setDate', new Date());
-
-        $("#filterForm").submit(function (e) {
-            e.preventDefault();
-            loadPage(1);
-        });
-
-        function loadPage(page) {
-            let factory  = $("#factory").val();
-            let location = $("#location").val();
-            let sensor_id = $("#sensor-select").val();
-            let time     = $("#time").val();
-
-            const params = new URLSearchParams({ factory, location, sensor_id, time, page });
-
-            api.get(`/environment/filter?${params.toString()}`)
-                .then(function (response) {
-                    let tableBody  = $("#tableBody");
-                    let pagination = $("#pagination");
-
-                    tableBody.empty();
-                    pagination.empty();
-
-                    response.details.forEach((item, index) => {
-                        tableBody.append(`
-                            <tr>
-                                <td>${(response.currentPage - 1) * response.limit + index + 1}</td>
-                                <td>${item.sensor_id}</td>
-                                <td><span class="env-factory-tag">${item.factory}</span></td>
-                                <td>${item.location}</td>
-                                <td class="env-val-temp">${item.temperature}</td>
-                                <td class="env-val-humidity">${item.humidity}</td>
-                                <td class="env-val-sound">${item.sound}</td>
-                                <td class="env-val-light">${item.light}</td>
-                                <td>${item.timestamp}</td>
-                            </tr>
-                        `);
-                    });
-
-                    window.createPageNumber("pagination", response.currentPage, response.totalPages);
-
-                    $(document).off("click", ".page-link").on("click", ".page-link", function (event) {
-                        event.preventDefault();
-                        loadPage($(this).data("page"));
-                    });
-
-                    $("#gotoPage").on("keypress", function (e) {
-                        if (e.which === 13) {
-                            let p       = parseInt($(this).val());
-                            let minPage = parseInt($(this).attr("min"), 10);
-                            let maxPage = parseInt($(this).attr("max"), 10);
-                            if (p >= minPage && p <= maxPage) {
-                                loadPage(p);
-                            } else {
-                                alert("Invalid page number!");
-                            }
-                        }
-                    });
-                })
-                .catch(function (error) {
-                    console.error("Error loading dashboard table data.", error);
-                });
-        }
-
-        $(document).off("click", ".page-link").on("click", ".page-link", function (event) {
-            event.preventDefault();
-            loadPage($(this).data("page"));
-        });
-
-        $("#gotoPage").on("keypress", function (e) {
-            if (e.which === 13) {
-                let p       = parseInt($(this).val());
-                let minPage = parseInt($(this).attr("min"), 10);
-                let maxPage = parseInt($(this).attr("max"), 10);
-                if (p >= minPage && p <= maxPage) {
-                    loadPage(p);
-                } else {
-                    alert("Invalid page number!");
-                }
-            }
-        });
-    });
-
-    window.exportExcel = function exportExcel() {
-        let factory   = $("#factory").val();
-        let location  = $("#location").val();
-        let sensor_id = $("#sensor-select").val();
-        let time      = $("#time").val();
-        let queryString = $.param({ factory, location, sensor_id, time });
-        window.location.href = `/environment/export-excel?${queryString}`;
-    };
-</script>
-
-<script type="module" src="/js/features/dashboard/dashboard-environment.js"></script>
