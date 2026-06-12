@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/css/dashboard.css">
+<link rel="stylesheet" href="/css/environment.css">
 <link rel="stylesheet" href="/css/popup-dashboard.css">
 <link rel="stylesheet" href="/css/popup-environment.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -52,7 +52,7 @@
         </div>
 
         <div class="popup-env-chart-grid">
-            {{#each popupEnvFactories}}
+            {{#each environmentFactories}}
             <article class="popup-env-card popup-env-chart-card">
                 <header>
                     <div>
@@ -78,7 +78,7 @@
         </div>
 
         <div class="popup-env-camera-grid">
-            {{#each popupEnvCameras}}
+            {{#each environmentCameras}}
             <article class="popup-env-card popup-env-camera-card">
                 <header>
                     <div>
@@ -100,12 +100,11 @@
 </main>
 
 <script>
-    window.popupEnvData = {
-        factories: {{{json popupEnvFactories}}},
-        cameras: {{{json popupEnvCameras}}},
+    window.environmentPopupData = {
+        factories: {{{json environmentFactories}}},
+        cameras: {{{json environmentCameras}}},
         factoryLastData: {{{json factoryLastData}}}
     };
 </script>
-<script src="/js/legacy-dashboard-charts.js"></script>
 <script src="/js/rtsp-relay.js"></script>
 <script type="module" src="/js/features/environment/environment-popup-page.js"></script>

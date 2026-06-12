@@ -1,12 +1,18 @@
 import { createApiClient } from '../../core/api-client.js';
 import { createPoller } from '../../core/poller.js';
+import { environmentCameras, environmentFactories } from './environment-config.js';
+import {
+    formatClockTime,
+    renderFactoryStatusGrid,
+    renderWeatherWidgetMarkup
+} from './environment-shared.js';
 
 (function () {
-    const api = createApiClient({ baseUrl: '/api/env' });
-    const $ = window.jQuery || window.$;
-    const popupData = window.popupEnvData || {};
-    const factories = Array.isArray(popupData.factories) ? popupData.factories : [];
-    const cameras = Array.isArray(popupData.cameras) ? popupData.cameras : [];
+    const api = createApiClient();
+    const $ = typeof window !== 'undefined' ? (window.jQuery || window.$) : null;
+    const popupData = typeof window !== 'undefined' ? (window.environmentPopupData || {}) : {};
+    const factories = Array.isArray(popupData.factories) ? popupData.factories : environmentFactories;
+    const cameras = Array.isArray(popupData.cameras) ? popupData.cameras : environmentCameras;
     const charts = new Map();
     const players = new Map();
     let chartDisplayResizeTimer = null;
@@ -85,19 +91,6 @@ import { createPoller } from '../../core/poller.js';
         }, 120);
     }
 
-    function escapeHtml(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
-
-    function metricValue(value) {
-        return value === null || value === undefined || value === '' ? '--' : escapeHtml(value);
-    }
-
     function getSelectedDate() {
         return $('#popup-env-date').val() || new Date().toLocaleDateString('en-GB');
     }
@@ -108,70 +101,21 @@ import { createPoller } from '../../core/poller.js';
             return;
         }
 
-        const now = new Date();
-        clock.textContent = now.toLocaleTimeString('en-GB', {
-            hour12: false,
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-        });
-    }
-
-    function renderFactoryCard(data, index) {
-        const factoryNum = index + 1;
-
-        if (!data) {
-            return `
-                <div class="env-factory-card env-factory-offline">
-                    <div class="env-factory-header">
-                        <div class="env-factory-name"><i class="fas fa-industry"></i> Factory ${factoryNum}</div>
-                        <span class="env-status-badge env-status-offline"><i class="fas fa-circle"></i> Offline</span>
-                    </div>
-                    <div class="env-metrics-grid">
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">--</span><span class="env-metric-u">&deg;C</span></div><div class="env-metric-lbl">Temperature</div></div>
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">--</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">--</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
-                        <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">--</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
-                    </div>
-                    <div class="env-factory-foot"><i class="fas fa-clock"></i> No data available</div>
-                </div>`;
-        }
-
-        return `
-            <div class="env-factory-card">
-                <div class="env-factory-header">
-                    <div class="env-factory-name"><i class="fas fa-industry"></i> Factory ${factoryNum}</div>
-                    <span class="env-status-badge env-status-online"><i class="fas fa-circle"></i> Online</span>
-                </div>
-                <div class="env-metrics-grid">
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">${metricValue(data.avg_temperature)}</span><span class="env-metric-u">&deg;C</span></div><div class="env-metric-lbl">Temperature</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">${metricValue(data.avg_humidity)}</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">${metricValue(data.avg_sound)}</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">${metricValue(data.avg_light)}</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
-                </div>
-                <div class="env-factory-foot"><i class="fas fa-clock"></i> ${escapeHtml(data.max_timestamp || 'No data available')}</div>
-            </div>`;
+        clock.textContent = formatClockTime();
     }
 
     function renderFactoryStatus(factoryLastData) {
-        const grid = document.getElementById('popup-env-factory-grid');
-        if (!grid) {
-            return;
-        }
-
-        grid.innerHTML = [0, 1, 2, 3]
-            .map((index) => renderFactoryCard(factoryLastData?.[index], index))
-            .join('');
+        renderFactoryStatusGrid('popup-env-factory-grid', factoryLastData || []);
     }
 
     async function refreshFactoryStatus() {
-        const response = await api.get('/factory-status');
+        const response = await api.get('/api/environment/factory-status');
         renderFactoryStatus(response.factoryLastData || []);
     }
 
     async function loadWeather() {
         try {
-            const data = await api.get('/weather');
+            const data = await api.get('/api/environment/weather');
             if (!data) {
                 return;
             }
@@ -180,19 +124,13 @@ import { createPoller } from '../../core/poller.js';
             const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
             const windSpeed = Math.round(data.wind.speed * 3.6);
 
-            $('#weather-result').html(`
-                <div class="env-weather-widget">
-                    <img src="${iconUrl}" alt="Weather Icon">
-                    <div>
-                        <h1>${temp}&deg;C</h1>
-                        <p>${escapeHtml(data.weather[0].main)}</p>
-                    </div>
-                    <div>
-                        <p><i class="fas fa-tint"></i> ${metricValue(data.main.humidity)}%</p>
-                        <p><i class="fas fa-wind"></i> ${windSpeed} km/h</p>
-                    </div>
-                </div>
-            `);
+            $('#weather-result').html(renderWeatherWidgetMarkup({
+                iconUrl,
+                temp,
+                main: data.weather[0].main,
+                humidity: data.main.humidity,
+                windSpeed
+            }));
         } catch (error) {
             console.error('Failed to load popup weather', error);
             $('#weather-result').html('<span class="env-weather-loading">Weather unavailable</span>');
@@ -295,7 +233,7 @@ import { createPoller } from '../../core/poller.js';
             factory: factory.factory,
             time: date
         });
-        const response = await api.get(`/chart-data?${params.toString()}`);
+        const response = await api.get(`/api/environment/chart-data?${params.toString()}`);
         createSensorTrendChart(factory.chartId, response);
     }
 
@@ -404,30 +342,34 @@ import { createPoller } from '../../core/poller.js';
         onError: (error) => console.error('Failed to refresh Environment Pop Up', error)
     });
 
-    $(document).ready(function () {
-        renderFactoryStatus(popupData.factoryLastData || []);
+    if ($ && typeof document !== 'undefined') {
+        $(document).ready(function () {
+            renderFactoryStatus(popupData.factoryLastData || []);
 
-        $('#popup-env-date')
-            .datepicker({
-                format: 'dd/mm/yyyy',
-                autoclose: true,
-                todayHighlight: true
-            })
-            .datepicker('setDate', new Date());
+            $('#popup-env-date')
+                .datepicker({
+                    format: 'dd/mm/yyyy',
+                    autoclose: true,
+                    todayHighlight: true
+                })
+                .datepicker('setDate', new Date());
 
-        $('#popup-env-refresh').on('click', refreshPopupData);
+            $('#popup-env-refresh').on('click', refreshPopupData);
 
-        clockPoller.start();
-        dataPoller.start();
-        clockPoller.bindToPageLifecycle();
-        dataPoller.bindToPageLifecycle();
+            clockPoller.start();
+            dataPoller.start();
+            clockPoller.bindToPageLifecycle();
+            dataPoller.bindToPageLifecycle();
 
-        loadWeather();
-        loadAllCharts();
-        loadPopupCameras();
-    });
+            loadWeather();
+            loadAllCharts();
+            loadPopupCameras();
+        });
+    }
 
-    window.addEventListener('beforeunload', destroyPopupCameras);
-    window.addEventListener('pagehide', destroyPopupCameras);
-    window.addEventListener('resize', refreshChartDisplaySettings);
+    if (typeof window !== 'undefined') {
+        window.addEventListener('beforeunload', destroyPopupCameras);
+        window.addEventListener('pagehide', destroyPopupCameras);
+        window.addEventListener('resize', refreshChartDisplaySettings);
+    }
 })();

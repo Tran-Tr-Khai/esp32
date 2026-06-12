@@ -1,7 +1,12 @@
+.popup-dashboard,
+.popup-dashboard * {
+    box-sizing: border-box;
+}
+
 .popup-dashboard {
     min-height: 100vh;
     padding: 18px 24px 28px;
-    background: #f5f7fa;
+    background: #eaecee;
     font-family: 'Inter', sans-serif;
 }
 

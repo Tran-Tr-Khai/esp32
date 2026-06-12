@@ -31,10 +31,13 @@
 
 .popup-env-weather .env-weather-widget {
     min-width: 200px;
+    background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+    border-color: rgba(251, 146, 60, 0.16);
 }
 
 .popup-env-status,
 .popup-env-section {
+    padding: 20px 20px 22px;
     margin-bottom: 18px;
 }
 
@@ -135,7 +138,7 @@
 .popup-env-chart-frame {
     position: relative;
     height: 230px;
-    padding: 8px;
+    padding: 10px 10px 12px;
 }
 
 .popup-env-chart-frame canvas {
@@ -203,6 +206,11 @@
     .popup-env-weather .env-weather-widget {
         min-width: 0;
         width: 100%;
+    }
+
+    .popup-env-status,
+    .popup-env-section {
+        padding: 16px 14px 18px;
     }
 
     .popup-env-tools .input-group {
