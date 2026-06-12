@@ -1,6 +1,5 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { CHART_COLORS } from '../../charts/chart-theme.js';
-import { createApiClient } from '../../core/api-client.js';
 import { onReady, setText } from '../../core/dom-utils.js';
 import {
     buildLocationColorMap,
@@ -11,9 +10,10 @@ import {
     createKwhRankingBarConfig,
     donutCenterTextPlugin
 } from './electricity-report-shared.js';
+import { createElectricityApiClient } from './electricity-api-client.js';
 
 const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
-const api = createApiClient();
+const api = createElectricityApiClient();
 const charts = createChartJsFactory();
 
 function getCurrentPeriod(now = new Date()) {
@@ -128,7 +128,10 @@ async function loadReport() {
     const period = getCurrentPeriod();
     setText('popup-electric-report-period', formatMonthLabel(period));
 
-    const summaryResponse = await api.get(`/electricity/api/report/all_locations_summary?month=${period.month}&year=${period.year}`);
+    const summaryResponse = await api.getReportAllLocationsSummary({
+        month: period.month,
+        year: period.year
+    });
 
     const locations = Array.isArray(summaryResponse.locations) ? summaryResponse.locations : [];
 
@@ -150,9 +153,7 @@ async function loadReport() {
     const todayDate = period.now.toISOString().slice(0, 10);
     const todayResults = await Promise.all(
         sorted.map((item) =>
-            api.get(
-                `/electricity/api/kpi/cost_summary?location=${encodeURIComponent(item.location)}&date=${todayDate}`
-            )
+            api.getKpiCostSummary({ location: item.location, date: todayDate })
         )
     );
 

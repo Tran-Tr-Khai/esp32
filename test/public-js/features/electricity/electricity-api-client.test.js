@@ -12,13 +12,16 @@ test('electricity api client builds aggregate consumption endpoints', async () =
         }
     });
 
-    await api.getToday('2026-06-06');
-    await api.getMonth('2026-06');
+    await api.getConsumptionToday('2026-06-06');
+    await api.getConsumptionMonth('2026-06');
 
-    assert.deepEqual(paths, ['/today?date=2026-06-06', '/month?yearMonth=2026-06']);
+    assert.deepEqual(paths, [
+        '/consumption/today?date=2026-06-06',
+        '/consumption/month?yearMonth=2026-06'
+    ]);
 });
 
-test('electricity api client uses the canonical aggregate consumption base URL', async () => {
+test('electricity api client uses the canonical base URL', async () => {
     const urls = [];
     const api = createElectricityApiClient({
         fetchImpl: async (url) => {
@@ -30,7 +33,11 @@ test('electricity api client uses the canonical aggregate consumption base URL',
         }
     });
 
-    await api.getToday('2026-06-06');
+    await api.getPmLocations();
+    await api.getKpiCostSummary({ location: 'Workshop 2', date: '2026-06-06' });
 
-    assert.deepEqual(urls, ['/api/electricity/consumption/today?date=2026-06-06']);
+    assert.deepEqual(urls, [
+        '/electricity/api/pm_locations',
+        '/electricity/api/kpi/cost_summary?location=Workshop+2&date=2026-06-06'
+    ]);
 });

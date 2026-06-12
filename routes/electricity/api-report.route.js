@@ -3,7 +3,7 @@ import express from 'express';
 import { getAllLocationsSummary, getDetailedHistory } from '../../models/electricity/powermeter.model.js';
 import { getEVNDetailedHistory } from '../../models/electricity/evn.model.js';
 import { getEVNPeriodCostBreakdown } from '../../models/electricity/evn-kpi.model.js';
-import { getMonthlySummary as getSolarMonthlySummary } from '../../models/solar.model.js';
+import { getMonthlySummary as getSolarMonthlySummary } from '../../models/solar/solar.model.js';
 
 const router = express.Router();
 

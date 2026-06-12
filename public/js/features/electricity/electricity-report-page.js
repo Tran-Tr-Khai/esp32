@@ -8,7 +8,8 @@ import {
     createKwhDonutConfig,
     formatKwh,
     donutCenterTextPlugin
-} from './electricity-report-shared.js';
+    } from './electricity-report-shared.js';
+import { createElectricityApiClient } from './electricity-api-client.js';
 
 // Report & Data - Frontend Controller (Redesigned)
 (function() {
@@ -16,6 +17,7 @@ import {
 
     const charts = createChartJsFactory();
     const api = createApiClient();
+    const electricityApi = createElectricityApiClient();
 
     // State
     let currentPage = 1;
@@ -158,8 +160,10 @@ import {
             const cardParams = new URLSearchParams();
             if (cardsMonth) cardParams.set('month', cardsMonth);
             if (cardsYear) cardParams.set('year', cardsYear);
-            const cardUrl = '/electricity/api/report/all_locations_summary' + (cardParams.toString() ? '?' + cardParams.toString() : '');
-            const data = await api.get(cardUrl);
+            const data = await electricityApi.getReportAllLocationsSummary({
+                month: cardsMonth,
+                year: cardsYear
+            });
 
             if (data.locations && data.locations.length > 0) {
                 const todayDate = new Date().toISOString().slice(0, 10);
@@ -167,7 +171,7 @@ import {
                 const todaySummaryResults = await Promise.all(
                     data.locations.map((loc) => {
                         const location = loc.location || '';
-                        return api.get(`/electricity/api/kpi/cost_summary?location=${encodeURIComponent(location)}&date=${todayDate}`);
+                        return electricityApi.getKpiCostSummary({ location, date: todayDate });
                     })
                 );
                 
@@ -276,7 +280,7 @@ import {
 
     async function loadSolarTodayKwh(date) {
         try {
-            const json = await api.get(`/api/solar/daily?date=${encodeURIComponent(date)}`);
+            const json = await api.get(`/solar/api/daily?date=${encodeURIComponent(date)}`);
             if (json && json.success !== false && json.data) {
                 const selfKwh = Number(json.data.self_consumption_kwh || 0);
                 const surplusKwh = Number(json.data.evn_export_kwh || 0);
@@ -284,7 +288,7 @@ import {
                 if (total > 0) return total;
             }
 
-            const generation = await api.get(`/api/solar/generation/today?date=${encodeURIComponent(date)}`);
+            const generation = await api.get(`/solar/api/generation/today?date=${encodeURIComponent(date)}`);
             if (generation && generation.total !== undefined) {
                 return Math.max(0, Number(generation.total || 0));
             }
@@ -387,7 +391,7 @@ import {
      */
     async function loadLocationFilter() {
         try {
-            const data = await api.get('/electricity/api/pm_locations');
+            const data = await electricityApi.getPmLocations();
             
             const select = document.getElementById('filter-location');
             select.innerHTML = '<option value="">All Locations</option>';
@@ -414,9 +418,7 @@ import {
         try {
             const select = document.getElementById('filter-name');
             const location = document.getElementById('filter-location').value || '';
-            const url = location ? `/electricity/api/pm_devices?location=${encodeURIComponent(location)}` : '/electricity/api/pm_devices';
-
-            const data = await api.get(url);
+            const data = await electricityApi.getPmDevices(location || null);
 
             select.innerHTML = '<option value="">All Names</option>';
             if (Array.isArray(data.devices)) {
@@ -505,7 +507,7 @@ import {
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
 
-            const result = await api.get(`/electricity/api/report/detailed_history?${params}`);
+            const result = await electricityApi.getReportDetailedHistory(Object.fromEntries(new URLSearchParams(params)));
 
             tableLoading.style.display = 'none';
             tableContent.style.display = 'block';
@@ -656,7 +658,7 @@ import {
 
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
-            const result = await api.get(`/electricity/api/report/detailed_history?${params}`);
+            const result = await electricityApi.getReportDetailedHistory(Object.fromEntries(new URLSearchParams(params)));
 
             if (!result.data || result.data.length === 0) {
                 alert('No data to export');
@@ -820,7 +822,7 @@ import {
                 page:     evnPage,
                 pageSize: evnPageSize
             });
-            const result = await api.get(`/electricity/api/report/evn_history?${params}`);
+            const result = await electricityApi.getReportEvnHistory(Object.fromEntries(new URLSearchParams(params)));
             loading.style.display = 'none';
             content.style.display = 'block';
             if (result.data && result.data.length > 0) {
@@ -894,7 +896,7 @@ import {
                 page: 1,
                 pageSize: 100000
             });
-            const result = await api.get(`/electricity/api/report/evn_history?${params}`);
+            const result = await electricityApi.getReportEvnHistory(Object.fromEntries(new URLSearchParams(params)));
             if (!result.data || result.data.length === 0) { alert('No EVN data to export'); return; }
 
             const ws_data = [

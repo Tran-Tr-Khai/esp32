@@ -70,7 +70,7 @@ Progress:
 - [x] Extract Power Meter KPI cost endpoints into a dedicated API router.
 - [x] Extract Power Meter report endpoints into a dedicated API router.
 - [x] Extract Power Meter meter catalog and history endpoints into a dedicated API router.
-- [x] Reuse the canonical Electricity API router for the legacy Power Meter URL.
+- [x] Reuse the canonical Electricity API router under the Electricity namespace.
 - [x] Extract Power Meter realtime state, polling, and WebSocket transport from the legacy router.
 - [x] Move Power Meter realtime lifecycle ownership to application startup and shutdown.
 - [x] Move Solar latest power logic to the Solar API while keeping the Power Meter legacy URL.

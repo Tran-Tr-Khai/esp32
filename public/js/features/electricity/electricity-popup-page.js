@@ -61,7 +61,7 @@ export function createElectricityPopupPage({
     intervalMs = REFRESH_INTERVAL_MS
 } = {}) {
     async function loadTodayConsumption(period) {
-        const data = await api.getToday(period.date);
+        const data = await api.getConsumptionToday(period.date);
 
         setChartState('popup-electric-today-chart', 'popup-electric-today-error', false);
         charts.renderToday({
@@ -73,7 +73,7 @@ export function createElectricityPopupPage({
     }
 
     async function loadMonthConsumption(period) {
-        const data = await api.getMonth(period.yearMonth);
+        const data = await api.getConsumptionMonth(period.yearMonth);
 
         setChartState('popup-electric-month-chart', 'popup-electric-month-error', false);
         charts.renderMonth({

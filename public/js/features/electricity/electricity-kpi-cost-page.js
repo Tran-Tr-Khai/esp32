@@ -4,16 +4,9 @@
 
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { CHART_COLORS, CHART_EMPTY_STATE, createCartesianChartOptions, withAlpha, chartLegendMarginPlugin } from '../../charts/chart-theme.js';
-import { createApiClient } from '../../core/api-client.js';
+import { createElectricityApiClient } from './electricity-api-client.js';
 
 const KPI_CONFIG = {
-    api: {
-        locations: '/electricity/api/pm_locations',
-        costSummary: '/electricity/api/kpi/cost_summary',
-        hourlyBreakdown: '/electricity/api/kpi/hourly_breakdown',
-        monthlyDailyBreakdown: '/electricity/api/kpi/monthly_daily_breakdown',
-        yearlyCostHistory: '/electricity/api/kpi/yearly_cost_history'
-    },
     colors: {
         rushHour: '#C0392B',
         normal: '#27AE60',
@@ -21,7 +14,7 @@ const KPI_CONFIG = {
     }
 };
 
-const api = createApiClient();
+const api = createElectricityApiClient();
 const charts = createChartJsFactory();
 let currentUnit = 'vnd';
 
@@ -63,13 +56,9 @@ function formatTooltipValue(unit, value) {
         : formatCurrencyVND(value);
 }
 
-async function fetchJson(url) {
-    return api.get(url);
-}
-
 async function initKPIDashboard() {
     try {
-        const locResp = await fetchJson(KPI_CONFIG.api.locations);
+        const locResp = await api.getPmLocations();
         const locSelect = document.getElementById('kpi-location');
 
         if (locSelect && locResp.locations) {
@@ -117,14 +106,14 @@ async function refreshData() {
 
     try {
         const [summary, hourlyBreakdown, monthlyDailyBreakdown] = await Promise.all([
-            fetchJson(`${KPI_CONFIG.api.costSummary}?location=${encodeURIComponent(location)}&date=${selectedDate}`),
-            fetchJson(`${KPI_CONFIG.api.hourlyBreakdown}?location=${encodeURIComponent(location)}&date=${selectedDate}`),
-            fetchJson(`${KPI_CONFIG.api.monthlyDailyBreakdown}?location=${encodeURIComponent(location)}&yearMonth=${yearMonth}`)
+            api.getKpiCostSummary({ location, date: selectedDate }),
+            api.getKpiHourlyBreakdown({ location, date: selectedDate }),
+            api.getKpiMonthlyDailyBreakdown({ location, yearMonth })
         ]);
 
         let yearlyHistory = null;
         try {
-            yearlyHistory = await fetchJson(`${KPI_CONFIG.api.yearlyCostHistory}?location=${encodeURIComponent(location)}`);
+            yearlyHistory = await api.getKpiYearlyCostHistory({ location });
         } catch (error) {
             console.warn('Yearly cost history fetch error:', error.message);
         }
