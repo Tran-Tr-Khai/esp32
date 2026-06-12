@@ -1,8 +1,8 @@
-import { createApiClient } from '../../core/api-client.js';
 import { createEnvironmentCharts } from './environment-charts.js';
+import { createEnvironmentApiClient } from './environment-api-client.js';
 import { renderFactoryStatusGrid, renderWeatherWidgetMarkup } from './environment-shared.js';
 
-const api = createApiClient();
+const api = createEnvironmentApiClient();
 const $ = typeof window !== 'undefined' ? (window.jQuery || window.$) : null;
 let detailsPageReady = false;
 let charts;
@@ -16,7 +16,7 @@ function getCharts() {
 }
 
 function loadWeather() {
-    api.get('/api/environment/weather')
+    api.getWeather()
         .then((data) => {
             if (!data) return;
 
@@ -39,9 +39,7 @@ function loadWeather() {
 }
 
 function getDataChart(factory, time) {
-    const params = new URLSearchParams({ factory, time });
-
-    api.get(`/api/environment/chart-data?${params.toString()}`)
+    api.getChartData({ factory, time })
         .then((response) => {
             const { labels, temperatures, humidities, sounds, lights } = response;
             getCharts().renderTrend({
@@ -59,7 +57,7 @@ function getDataChart(factory, time) {
 }
 
 function refreshFactoryStatus() {
-    api.get('/api/environment/factory-status')
+    api.getFactoryStatus()
         .then((response) => {
             renderFactoryStatusGrid('factory-grid', response.factoryLastData || []);
         })
@@ -72,9 +70,7 @@ function loadSensorSelection(factory) {
     $('#location').html('<option value="">All</option>');
     $('#sensor-select').html('<option value="">All</option>');
 
-    const params = new URLSearchParams({ factory });
-
-    return api.get(`/api/environment/search?${params.toString()}`)
+    return api.getSearch(factory)
         .then((response) => {
             if (response.sensors) {
                 $.each(response.sensors, function (index, sensor) {
@@ -94,9 +90,7 @@ function loadDetailsPage(page) {
     const location = $('#location').val();
     const sensor_id = $('#sensor-select').val();
     const time = $('#time').val();
-    const params = new URLSearchParams({ factory, location, sensor_id, time, page });
-
-    return api.get(`/api/environment/filter?${params.toString()}`)
+    return api.getFilter({ factory, location, sensor_id, time, page })
         .then((response) => {
             const tableBody = $('#tableBody');
             const pagination = $('#pagination');
@@ -162,9 +156,7 @@ function bindDetailsEvents() {
         const location = $('#location').val();
         const sensor_id = $('#sensor-select').val();
         const time = $('#time').val();
-        const queryString = $.param({ factory, location, sensor_id, time });
-
-        window.location.href = `/api/environment/export-excel?${queryString}`;
+        window.location.href = api.exportExcel({ factory, location, sensor_id, time });
     });
 }
 

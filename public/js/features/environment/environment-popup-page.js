@@ -1,6 +1,6 @@
-import { createApiClient } from '../../core/api-client.js';
 import { createPoller } from '../../core/poller.js';
 import { environmentCameras, environmentFactories } from './environment-config.js';
+import { createEnvironmentApiClient } from './environment-api-client.js';
 import {
     formatClockTime,
     renderFactoryStatusGrid,
@@ -8,7 +8,7 @@ import {
 } from './environment-shared.js';
 
 (function () {
-    const api = createApiClient();
+    const api = createEnvironmentApiClient();
     const $ = typeof window !== 'undefined' ? (window.jQuery || window.$) : null;
     const popupData = typeof window !== 'undefined' ? (window.environmentPopupData || {}) : {};
     const factories = Array.isArray(popupData.factories) ? popupData.factories : environmentFactories;
@@ -109,13 +109,13 @@ import {
     }
 
     async function refreshFactoryStatus() {
-        const response = await api.get('/api/environment/factory-status');
+        const response = await api.getFactoryStatus();
         renderFactoryStatus(response.factoryLastData || []);
     }
 
     async function loadWeather() {
         try {
-            const data = await api.get('/api/environment/weather');
+            const data = await api.getWeather();
             if (!data) {
                 return;
             }
@@ -229,11 +229,10 @@ import {
     }
 
     async function loadFactoryChart(factory, date) {
-        const params = new URLSearchParams({
+        const response = await api.getChartData({
             factory: factory.factory,
             time: date
         });
-        const response = await api.get(`/api/environment/chart-data?${params.toString()}`);
         createSensorTrendChart(factory.chartId, response);
     }
 
