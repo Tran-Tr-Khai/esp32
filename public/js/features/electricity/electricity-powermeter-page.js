@@ -1,4 +1,5 @@
 import { createElectricityApiClient } from './electricity-api-client.js';
+import { createSolarApiClient } from '../solar/solar-api-client.js';
 
 // 1. CẤU HÌNH (Giữ nguyên tọa độ của bạn)
 const powerMeters = {
@@ -63,6 +64,7 @@ const solarButtonConfig = {
 };
 
 const api = createElectricityApiClient();
+const solarApi = createSolarApiClient();
 
 function createEvnButton() {
     const svg = document.getElementById('power-diagram-svg');
@@ -522,7 +524,7 @@ class PowerMeterMonitor {
 
     async fetchSolarLatestPower() {
         try {
-            const json = await api.getSolarLatestPower();
+            const json = await solarApi.getLatestPower();
             if (!json.success || !json.data) return;
 
             this.updateText('solar-power-total', json.data.total, ' kW', 1, true);

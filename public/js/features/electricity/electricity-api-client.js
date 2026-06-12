@@ -8,7 +8,6 @@ export function createElectricityApiClient(clientOrOptions) {
                   baseUrl: '/electricity/api',
                   ...clientOrOptions
               });
-
     function toQueryString(params) {
         const filtered = Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '');
         return new URLSearchParams(Object.fromEntries(filtered)).toString();
@@ -55,7 +54,6 @@ export function createElectricityApiClient(clientOrOptions) {
         getReportDetailedHistory: (params) =>
             client.get(`/report/detailed_history?${toQueryString(params)}`),
         getReportEvnHistory: (params) => client.get(`/report/evn_history?${toQueryString(params)}`),
-        getSolarLatestPower: () => client.get('/solar/latest-power'),
         getPowermeterData: () => client.get('/powermeter_data')
     };
 }

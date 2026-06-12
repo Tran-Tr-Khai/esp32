@@ -3,6 +3,19 @@ import { formatNumber } from '../../core/number-formatters.js';
 
 const DEFAULT_PALETTE = ['#2E86AB', '#F39C12', '#8E44AD', '#27AE60', '#E74C3C', '#5D6D7E', '#16A085', '#D35400', '#7D3C98', '#3498DB'];
 
+function sumItemValues(items, key) {
+    return (items || []).reduce((total, item) => total + Number(item?.[key] || 0), 0);
+}
+
+function isSourceSummaryLocation(location) {
+    const value = String(location || '').trim().toLowerCase();
+    return value.includes('evn') || value.includes('solar');
+}
+
+function isOtherSummaryLocation(location) {
+    return String(location || '').trim().toLowerCase() === 'other';
+}
+
 export function formatKwh(value) {
     return `${Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} kWh`;
 }
@@ -19,6 +32,25 @@ export function buildLocationColorMap(items, { valueKey = 'monthly_kwh' } = {}) 
         });
 
     return colorMap;
+}
+
+export function buildOtherSummaryLocation(items, { sourceTodayKwh } = {}) {
+    const sourceItems = (items || []).filter((item) => item && isSourceSummaryLocation(item.location));
+    const regularItems = (items || []).filter(
+        (item) => item && item.location && !isSourceSummaryLocation(item.location) && !isOtherSummaryLocation(item.location)
+    );
+
+    const monthlyKwh = Math.max(0, sumItemValues(sourceItems, 'monthly_kwh') - sumItemValues(regularItems, 'monthly_kwh'));
+    const monthlyCost = Math.max(0, Math.round(sumItemValues(sourceItems, 'monthly_cost') - sumItemValues(regularItems, 'monthly_cost')));
+    const sourceTodayTotal = Number(sourceTodayKwh ?? sumItemValues(sourceItems, 'today_kwh'));
+    const todayKwh = Math.max(0, sourceTodayTotal - sumItemValues(regularItems, 'today_kwh'));
+
+    return {
+        location: 'Other',
+        monthly_cost: monthlyCost,
+        monthly_kwh: monthlyKwh,
+        today_kwh: todayKwh
+    };
 }
 
 export function createDonutLegendMarkup(items, colorMap, totalValue) {
@@ -217,6 +249,43 @@ export const donutCenterTextPlugin = {
     }
 };
 
+export const barValueLabelsPlugin = {
+    id: 'barValueLabels',
+    afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        const dataset = chart.data.datasets?.[0];
+
+        if (!meta || meta.hidden || !Array.isArray(meta.data) || !dataset) {
+            return;
+        }
+
+        ctx.save();
+        ctx.fillStyle = CHART_COLORS.text;
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textBaseline = 'middle';
+
+        meta.data.forEach((bar, index) => {
+            const value = Number(dataset.data?.[index] || 0);
+            if (value <= 0) {
+                return;
+            }
+
+            const text = formatKwh(value);
+            const { x, y } = bar.tooltipPosition();
+            const chartArea = chart.chartArea || {};
+            const rightEdge = Number.isFinite(chartArea.right) ? chartArea.right : x + 120;
+            const textX = x + 10 <= rightEdge - 4 ? x + 10 : rightEdge - 4;
+            const textAlign = x + 10 <= rightEdge - 4 ? 'left' : 'right';
+
+            ctx.textAlign = textAlign;
+            ctx.fillText(text, textX, y);
+        });
+
+        ctx.restore();
+    }
+};
+
 export function createKwhRankingBarConfig(labels, values, colors, title) {
     const options = createCartesianChartOptions({
         showLegend: false,
@@ -224,11 +293,14 @@ export function createKwhRankingBarConfig(labels, values, colors, title) {
     });
 
     options.indexAxis = 'y';
+    options.interaction = { mode: 'nearest', intersect: true };
     options.scales.x.grid.display = false;
     options.scales.x.ticks.callback = (value) => formatNumber(value);
     options.scales.y.ticks.color = CHART_COLORS.text;
+    options.plugins.tooltip.displayColors = false;
     options.plugins.tooltip.callbacks = {
-        label: (context) => ` ${context.label}: ${formatKwh(context.parsed.x)}`
+        title: (items) => (items?.[0]?.label ? `${items[0].label}` : ''),
+        label: (context) => ` ${formatKwh(context.parsed.x)}`
     };
 
     return {
@@ -248,6 +320,7 @@ export function createKwhRankingBarConfig(labels, values, colors, title) {
                 }
             ]
         },
-        options
+        options,
+        plugins: [barValueLabelsPlugin]
     };
 }

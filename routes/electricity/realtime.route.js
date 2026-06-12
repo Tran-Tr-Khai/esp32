@@ -32,7 +32,26 @@ export function createPowerMeterRealtimeRoute({ realtimeService, evnEnergyProvid
         }
     });
 
+    router.get('/api/powermeter_data', authenticate, async (req, res) => {
+        try {
+            const evnEnergy = await evnEnergyProvider();
+            const deviceStatuses = await realtimeService.getDeviceStatuses();
+            res.json({
+                ...realtimeService.getSnapshot(),
+                evn_energy: evnEnergy,
+                device_statuses: deviceStatuses
+            });
+        } catch (error) {
+            console.error('Error fetching data:', error);
+            res.json(realtimeService.getSnapshot());
+        }
+    });
+
     router.get('/powermeter_config', authenticate, (req, res) => {
+        res.json(realtimeService.getConfigSnapshot());
+    });
+
+    router.get('/api/powermeter_config', authenticate, (req, res) => {
         res.json(realtimeService.getConfigSnapshot());
     });
 
