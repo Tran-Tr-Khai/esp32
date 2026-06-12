@@ -8,10 +8,7 @@ import expressWs from 'express-ws';
 
 import environmentRoute from './routes/environment/index.route.js';
 import popupPageRoute from './routes/popup/page.route.js';
-import environmentApiRoute from './routes/environment/api.route.js';
-import electricityApiRoute from './routes/popup/electric-consumption.route.js';
-import solarApiRoute from './routes/api/solar.route.js';
-import solarPageRoute from './routes/solar/page.route.js';
+import solarRoute from './routes/solar/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
@@ -66,15 +63,14 @@ app.use(async (req, res, next) => {
 
 app.set('views', './views');
 
+app.get('/', (req, res) => {
+    res.redirect('/environment');
+});
+
 // Routes
-app.use('/', environmentRoute);
 app.use('/environment', environmentRoute);
-app.use('/api/electricity', electricityApiRoute);
-app.use('/api/solar', solarApiRoute);
-app.use('/api/env', environmentApiRoute);
-app.use('/api/environment', environmentApiRoute);
+app.use('/solar', solarRoute);
 app.use('/popup', popupPageRoute);
-app.use('/solar', solarPageRoute);
 // Truyền proxy vào route camera như cũ
 app.use('/camera', cameraRoute({ proxy, scriptUrl }));
 

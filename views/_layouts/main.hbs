@@ -141,6 +141,16 @@
 
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
+								<a class="sidebar-link" href="/solar">
+									<i class="align-middle" data-feather="sun"></i>
+									<span class="align-middle">Solar Dashboard</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+
+						{{#ifRole "ADMIN, SYSADMIN"}}
+							<li class="sidebar-item">
 								<a class="sidebar-link" href="/electricity">
 									<i class="align-middle" data-feather="zap"></i> 
 									<span class="align-middle">Electric System</span>
@@ -179,59 +189,10 @@
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/boiler">
 									<i class="align-middle" data-feather="thermometer"></i> 
-									<span class="align-middle">Boiler Diagram</span>
+									<span class="align-middle">Boiler System</span>
 								</a>
 							</li>		
 						{{/ifRole}}
-
-						<li class="sidebar-item">
-							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="camera-submenu" aria-expanded="false">
-								<i class="align-middle" data-feather="video"></i> 
-								<span class="align-middle">Camera</span>
-								<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
-							</a>
-							<ul id="camera-submenu" class="sidebar-submenu">
-								{{#ifRole "ADMIN, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera">
-											<span class="align-middle">Factory</span>
-										</a>
-									</li>
-								{{/ifRole}}
-								
-								{{#ifRole "ADMIN, USER1, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera/workshop1">
-											<span class="align-middle">Workshop 1</span>
-										</a>
-									</li>
-								{{/ifRole}}
-
-								{{#ifRole "ADMIN, USER2, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera/workshop2">
-											<span class="align-middle">Workshop 2</span>
-										</a>
-									</li>
-								{{/ifRole}}
-
-								{{#ifRole "ADMIN, USER3, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera/workshop3">
-											<span class="align-middle">Workshop 3</span>
-										</a>
-									</li>
-								{{/ifRole}}
-
-								{{#ifRole "ADMIN, USER4, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera/workshop4">
-											<span class="align-middle">Workshop 4</span>
-										</a>
-									</li>
-								{{/ifRole}}
-							</ul>
-						</li>
 
 						{{#ifRole "ADMIN, USER1, SYSADMIN"}}
 							<li class="sidebar-item">
@@ -287,15 +248,56 @@
 							</ul>
 						</li>
 
+						<li class="sidebar-item">
+							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="camera-submenu" aria-expanded="false">
+								<i class="align-middle" data-feather="video"></i> 
+								<span class="align-middle">Camera</span>
+								<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
+							</a>
+							<ul id="camera-submenu" class="sidebar-submenu">
+								{{#ifRole "ADMIN, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera">
+											<span class="align-middle">Factory</span>
+										</a>
+									</li>
+								{{/ifRole}}
+								
+								{{#ifRole "ADMIN, USER1, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop1">
+											<span class="align-middle">Workshop 1</span>
+										</a>
+									</li>
+								{{/ifRole}}
+
+								{{#ifRole "ADMIN, USER2, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop2">
+											<span class="align-middle">Workshop 2</span>
+										</a>
+									</li>
+								{{/ifRole}}
+
+								{{#ifRole "ADMIN, USER3, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop3">
+											<span class="align-middle">Workshop 3</span>
+										</a>
+									</li>
+								{{/ifRole}}
+
+								{{#ifRole "ADMIN, USER4, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop4">
+											<span class="align-middle">Workshop 4</span>
+										</a>
+									</li>
+								{{/ifRole}}
+							</ul>
+						</li>
 
 						{{#ifRole "ADMIN, SYSADMIN"}}
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/solar">
-									<i class="align-middle" data-feather="sun"></i>
-									<span class="align-middle">Solar Dashboard</span>
-								</a>
-							</li>
-
 							<li class="sidebar-item">
 								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="popup-submenu" aria-expanded="false">
 									<i class="align-middle" data-feather="bar-chart-2"></i>
