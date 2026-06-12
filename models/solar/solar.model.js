@@ -1,4 +1,4 @@
-import { getConnection2 } from "../db.js";
+import { getConnection2 } from '../../db.js';
 
 /**
  * Lấy daily metrics cho 1 ngày cụ thể

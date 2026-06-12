@@ -26,8 +26,8 @@ No current high-confidence candidates.
 | Removed item                                                                      | Evidence                                                       | Verification    |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------- |
 | `/api/sol/daily-range`, `/api/sol/hourly-generation`, `/api/sol/daily-generation` | No active frontend callers after popup canonical API migration | `npm run check` |
-| `/powermeter/api/solar-latest-power` compatibility route                          | Power Meter dashboard now calls `/api/solar/latest-power`      | `npm run check` |
-| `/api/sol/*` legacy Solar dashboard API                                           | Solar dashboard now calls `/api/solar/*`                       | `npm run check` |
+| `/powermeter/api/solar-latest-power` compatibility route                          | Power Meter dashboard now calls `/solar/api/latest-power`      | `npm run check` |
+| `/api/sol/*` legacy Solar dashboard API                                           | Solar dashboard now calls `/solar/api/*`                       | `npm run check` |
 | `/powermeter/api/kpi/daily_breakdown`                                             | No active frontend caller found                                | `npm run check` |
 | `/powermeter/api/kpi/period_breakdown`                                            | No active frontend caller found                                | `npm run check` |
 | Experimental CMS route/assets                                                     | Feature removed from application mount                         | `npm run check` |

@@ -1,6 +1,12 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { formatChartBadge, formatEnergyTooltip } from '../../charts/chart-formatters.js';
-import { CHART_COLORS, createCartesianChartOptions } from '../../charts/chart-theme.js';
+import { CHART_COLORS, createCartesianChartOptions, chartLegendMarginPlugin, withAlpha } from '../../charts/chart-theme.js';
+
+const POWER_SERIES_COLORS = Object.freeze({
+    total: '#94a3b8',
+    solar: CHART_COLORS.solar,
+    evn: '#60a5fa'
+});
 
 export const solarBarValueLabelsPlugin = {
     id: 'solarBarValueLabels',
@@ -41,7 +47,12 @@ export const solarBarValueLabelsPlugin = {
     }
 };
 
-export function buildSolarChartConfig({ type, labels, generation, isLargePresentation = false }) {
+function buildSingleSeriesSolarChartConfig({
+    type,
+    labels,
+    generation,
+    isLargePresentation = false
+}) {
     const options = createCartesianChartOptions({
         isLargePresentation,
         yTitle: 'Generation (kWh)'
@@ -83,6 +94,136 @@ export function buildSolarChartConfig({ type, labels, generation, isLargePresent
     };
 }
 
+function buildSolarProductionChartConfig({
+    labels = [],
+    solarUsed = [],
+    surplus = [],
+    solarTotal = [],
+    isLargePresentation = false
+} = {}) {
+    const options = createCartesianChartOptions({
+        isLargePresentation,
+        showLegend: true,
+        yTitle: 'Energy (kWh)'
+    });
+
+    options.scales.x.stacked = true;
+    options.scales.y.stacked = true;
+    options.plugins.legend.labels.usePointStyle = true;
+    options.plugins.legend.labels.font = { size: isLargePresentation ? 13 : 12, weight: '600' };
+    options.plugins.tooltip.backgroundColor = CHART_COLORS.tooltip;
+    options.plugins.tooltip.callbacks = {
+        afterTitle(items) {
+            if (!items.length) {
+                return '';
+            }
+
+            const index = items[0].dataIndex;
+            const total = solarTotal && solarTotal[index] !== undefined ? solarTotal[index] : null;
+
+            if (total === null) {
+                return 'Total: --';
+            }
+
+            return `Total: ${Number(total).toLocaleString('vi-VN', {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1
+            })} kWh`;
+        },
+        label(context) {
+            const value = Number(context.parsed.y || 0);
+            return ` ${context.dataset.label}: ${value.toLocaleString('vi-VN', {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1
+            })} kWh`;
+        }
+    };
+
+    return {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: 'Transformer 4',
+                    data: solarUsed,
+                    backgroundColor: 'rgba(255,193,7,0.45)',
+                    borderColor: CHART_COLORS.solar,
+                    borderWidth: 1,
+                    stack: 'solar'
+                },
+                {
+                    label: 'Transformer 123',
+                    data: surplus,
+                    backgroundColor: 'rgba(148,163,184,0.35)',
+                    borderColor: POWER_SERIES_COLORS.total,
+                    borderWidth: 1,
+                    stack: 'solar'
+                }
+            ]
+        },
+        options,
+        plugins: [chartLegendMarginPlugin]
+    };
+}
+
+function buildSolarPowerChartConfig({
+    labels = [],
+    total = [],
+    solar = [],
+    evn = [],
+    isLargePresentation = false
+} = {}) {
+    const options = createCartesianChartOptions({
+        isLargePresentation,
+        showLegend: true,
+        yTitle: 'Power (kW)'
+    });
+
+    options.plugins.legend.labels.usePointStyle = true;
+    options.plugins.legend.labels.font = { size: isLargePresentation ? 13 : 12, weight: '600' };
+    options.plugins.tooltip.backgroundColor = CHART_COLORS.tooltip;
+    options.plugins.tooltip.callbacks = {
+        label: (context) => ` ${context.dataset.label}: ${formatEnergyTooltip(context.parsed.y)}`
+    };
+    options.scales.y.ticks.callback = (value) => Number(value).toLocaleString('vi-VN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 1
+    });
+
+    function toLineSeries(label, values, color) {
+        return {
+            label,
+            data: values,
+            borderColor: color,
+            backgroundColor: withAlpha(color, 0.18),
+            borderWidth: 2,
+            fill: true,
+            tension: 0.25,
+            pointRadius: 0,
+            pointHoverRadius: 4
+        };
+    }
+
+    return {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                toLineSeries('total', total, POWER_SERIES_COLORS.total),
+                toLineSeries('solar', solar, POWER_SERIES_COLORS.solar),
+                toLineSeries('evn', evn, POWER_SERIES_COLORS.evn)
+            ]
+        },
+        options,
+        plugins: [chartLegendMarginPlugin]
+    };
+}
+
+export function buildSolarChartConfig({ type, labels, generation, isLargePresentation = false }) {
+    return buildSingleSeriesSolarChartConfig({ type, labels, generation, isLargePresentation });
+}
+
 export function createSolarCharts({
     ChartConstructor = globalThis.Chart,
     documentRef = globalThis.document
@@ -102,7 +243,7 @@ export function createSolarCharts({
             render(
                 'popup-solar-month',
                 'popup-sol-month-chart',
-                buildSolarChartConfig({
+                buildSingleSeriesSolarChartConfig({
                     type: 'bar',
                     labels,
                     generation,
@@ -113,10 +254,34 @@ export function createSolarCharts({
             render(
                 'popup-solar-today',
                 'popup-sol-today-chart',
-                buildSolarChartConfig({
+                buildSingleSeriesSolarChartConfig({
                     type: 'line',
                     labels,
                     generation,
+                    isLargePresentation
+                })
+            ),
+        renderProduction: ({ labels, solarUsed, surplus, solarTotal, isLargePresentation }) =>
+            render(
+                'solar-dashboard-production',
+                'solar-bar-chart',
+                buildSolarProductionChartConfig({
+                    labels,
+                    solarUsed,
+                    surplus,
+                    solarTotal,
+                    isLargePresentation
+                })
+            ),
+        renderPower5Min: ({ labels, total, solar, evn, isLargePresentation }) =>
+            render(
+                'solar-dashboard-power',
+                'solar-power-5min-chart',
+                buildSolarPowerChartConfig({
+                    labels,
+                    total,
+                    solar,
+                    evn,
                     isLargePresentation
                 })
             )

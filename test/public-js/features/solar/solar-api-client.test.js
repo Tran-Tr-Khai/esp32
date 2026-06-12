@@ -35,5 +35,5 @@ test('solar api client uses the canonical generation base URL', async () => {
 
     await api.getGenerationToday('2026-06-06');
 
-    assert.deepEqual(urls, ['/api/solar/generation/today?date=2026-06-06']);
+    assert.deepEqual(urls, ['/solar/api/generation/today?date=2026-06-06']);
 });

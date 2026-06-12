@@ -103,10 +103,10 @@ Target API naming:
 Examples:
 
 ```text
-/api/solar/generation/today
-/api/solar/generation/month
-/api/electricity/consumption/today
-/api/electricity/consumption/month
+/solar/api/generation/today
+/solar/api/generation/month
+/electricity/api/consumption/today
+/electricity/api/consumption/month
 ```
 
 API JSON uses `camelCase`. Database naming is converted inside the model or
