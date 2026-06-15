@@ -138,6 +138,7 @@ export function createElectricityReportCardElement({
     const card = document.createElement('article');
     card.className = 'popup-electric-report__card';
     card.style.borderLeft = `4px solid ${color}`;
+    card.dataset.location = location;
     card.innerHTML = createElectricityReportCardInnerHTML({
         location,
         color,
@@ -285,6 +286,193 @@ export const barValueLabelsPlugin = {
         ctx.restore();
     }
 };
+
+export const stackedTotalLabelsPlugin = {
+    id: 'stackedTotalLabels',
+    afterDatasetsDraw(chart, _args, pluginOptions) {
+        const { ctx } = chart;
+        const formatValue = pluginOptions?.formatValue || formatKwh;
+        const barMetas = chart.getSortedVisibleDatasetMetas().filter((meta) => meta.type === 'bar');
+
+        if (!barMetas.length) {
+            return;
+        }
+
+        const labels = chart.data.labels || [];
+
+        ctx.save();
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        labels.forEach((_, index) => {
+            let total = 0;
+            let anchor = null;
+
+            barMetas.forEach((meta) => {
+                const value = Number(meta.dataset?.data?.[index] || 0);
+                if (value <= 0) return;
+
+                total += value;
+                const element = meta.data?.[index];
+                if (element && (!anchor || element.y < anchor.y)) {
+                    anchor = element;
+                }
+            });
+
+            if (!anchor || total <= 0) {
+                return;
+            }
+
+            const text = formatValue(total);
+            const x = Number(anchor.x || 0);
+            const top = Number(anchor.y || 0);
+            const base = Number(anchor.base || 0);
+            const centerY = top + ((base - top) / 2);
+            const barHeight = Math.abs(base - top);
+
+            ctx.fillStyle = '#ffffff';
+            if (barHeight > 18) {
+                ctx.fillText(text, x, centerY);
+                return;
+            }
+
+            const chartArea = chart.chartArea || {};
+            const y = Math.max(Number.isFinite(chartArea.top) ? chartArea.top + 10 : 10, top - 6);
+            ctx.fillStyle = CHART_COLORS.text;
+            ctx.fillText(text, x, y);
+        });
+
+        ctx.restore();
+    }
+};
+
+export const trendTotalLabelsPlugin = {
+    id: 'trendTotalLabels',
+    afterDatasetsDraw(chart, _args, pluginOptions) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        const dataset = chart.data.datasets?.[0];
+        const formatValue = pluginOptions?.formatValue || ((value) => `${Math.round(Number(value || 0) / 1000)}k`);
+        const minValue = Number.isFinite(pluginOptions?.minValue) ? Number(pluginOptions.minValue) : 0;
+        const labelOffset = Number.isFinite(pluginOptions?.labelOffset) ? pluginOptions.labelOffset : 0;
+        const smallBarOffset = Number.isFinite(pluginOptions?.smallBarOffset) ? pluginOptions.smallBarOffset : 6;
+        const smallBarThreshold = Number.isFinite(pluginOptions?.smallBarThreshold)
+            ? pluginOptions.smallBarThreshold
+            : 18;
+
+        if (!meta || meta.hidden || !Array.isArray(meta.data) || !dataset) {
+            return;
+        }
+
+        ctx.save();
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        meta.data.forEach((bar, index) => {
+            const value = Number(dataset.data?.[index] || 0);
+            if (!Number.isFinite(value) || value <= minValue) {
+                return;
+            }
+
+            const text = formatValue(value, index, dataset, chart);
+            if (!text) {
+                return;
+            }
+
+            const base = Number(bar.base || 0);
+            const y = Number(bar.y || 0);
+            const top = Math.min(base, y);
+            const bottom = Math.max(base, y);
+            const barHeight = Math.max(0, bottom - top);
+            const { x } = bar.tooltipPosition();
+            const chartArea = chart.chartArea || {};
+
+            const labelY = barHeight > smallBarThreshold
+                ? top + (barHeight * 0.16) + labelOffset
+                : Math.max(Number.isFinite(chartArea.top) ? chartArea.top + 10 : 10, top - smallBarOffset + labelOffset);
+
+            const textWidth = ctx.measureText(text).width;
+            const padX = 6;
+            const boxWidth = textWidth + padX * 2;
+            const boxHeight = 18;
+            const boxX = x - boxWidth / 2;
+            const boxY = labelY - boxHeight / 2;
+            const radius = 6;
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(boxX + radius, boxY);
+            ctx.arcTo(boxX + boxWidth, boxY, boxX + boxWidth, boxY + boxHeight, radius);
+            ctx.arcTo(boxX + boxWidth, boxY + boxHeight, boxX, boxY + boxHeight, radius);
+            ctx.arcTo(boxX, boxY + boxHeight, boxX, boxY, radius);
+            ctx.arcTo(boxX, boxY, boxX + boxWidth, boxY, radius);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = CHART_COLORS.text;
+            ctx.fillText(text, x, labelY + 0.5);
+        });
+
+        ctx.restore();
+    }
+};
+
+function sumSeries(values) {
+    return (values || []).reduce((sum, value) => sum + Number(value || 0), 0);
+}
+
+function toTrendSeriesMap(response) {
+    const seriesMap = new Map();
+    (response?.series || []).forEach((series) => {
+        seriesMap.set(series.key, Array.isArray(series.values) ? series.values : []);
+    });
+    return seriesMap;
+}
+
+export function buildDailyConsumptionTrendSeries(response) {
+    const seriesMap = toTrendSeriesMap(response);
+    const labels = Array.isArray(response?.labels) ? response.labels : [];
+    const totals = labels.map((_, index) =>
+        sumSeries([
+            seriesMap.get('offPeak')?.[index],
+            seriesMap.get('normal')?.[index],
+            seriesMap.get('rushHour')?.[index]
+        ])
+    );
+
+    return {
+        labels,
+        values: totals,
+        xTitle: 'Day of Month',
+        yTitle: 'Energy (kWh)'
+    };
+}
+
+export function buildMonthlyConsumptionTrendSeries(monthResponses) {
+    const labels = Array.from({ length: 12 }, (_, index) => `T${index + 1}`);
+    const values = Array(12).fill(0);
+
+    (monthResponses || []).forEach((response, index) => {
+        const seriesMap = toTrendSeriesMap(response);
+        values[index] = sumSeries([
+            sumSeries(seriesMap.get('offPeak')),
+            sumSeries(seriesMap.get('normal')),
+            sumSeries(seriesMap.get('rushHour'))
+        ]);
+    });
+
+    return {
+        labels,
+        values,
+        xTitle: 'Month',
+        yTitle: 'Energy (kWh)'
+    };
+}
 
 export function createKwhRankingBarConfig(labels, values, colors, title) {
     const options = createCartesianChartOptions({

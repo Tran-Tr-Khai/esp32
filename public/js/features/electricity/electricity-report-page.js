@@ -1,15 +1,32 @@
 import { createChartJsFactory } from '/js/charts/chart-factory.js';
-import { CHART_COLORS } from '/js/charts/chart-theme.js';
+import {
+    CHART_COLORS,
+    chartLegendMarginPlugin,
+    createCartesianChartOptions,
+    withAlpha
+} from '/js/charts/chart-theme.js';
 import {
     buildLocationColorMap,
     buildOtherSummaryLocation,
+    buildDailyConsumptionTrendSeries,
+    buildMonthlyConsumptionTrendSeries,
     createDonutLegendMarkup,
     createElectricityReportCardElement,
     createKwhDonutConfig,
     formatKwh,
-    donutCenterTextPlugin
+    donutCenterTextPlugin,
+    stackedTotalLabelsPlugin,
+    trendTotalLabelsPlugin
 } from './electricity-report-shared.js';
+import {
+    MONTH_LABELS_LONG,
+    getCurrentYearMonthParts,
+    populateMonthSelect,
+    populateYearSelect
+} from './electricity-period-controls.js';
 import { createElectricityApiClient } from './electricity-api-client.js';
+import { createElectricityKpiDetailModal } from './electricity-kpi-detail-modal.js';
+import { createElectricityReportDataModule } from './electricity-report-data.js';
 import { createSolarApiClient } from '../solar/solar-api-client.js';
 
 // Report & Data - Frontend Controller (Redesigned)
@@ -19,136 +36,476 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
     const charts = createChartJsFactory();
     const electricityApi = createElectricityApiClient();
     const solarApi = createSolarApiClient();
-
-    // State
-    let currentPage = 1;
-    let totalPages = 1;
-    let totalRows = 0;
-    let currentFilters = {
-        dateFrom: '',
-        dateTo: '',
-        timeFrom: '00:00',
-        timeTo: '23:59',
-        location: '', 
-        name: ''
-    };
-    const pageSize = 50;
-    let tableColumns = [];
-    let tableSource = 'evn'; // 'iot' | 'evn'
+    const kpiDetailModal = createElectricityKpiDetailModal();
+    const reportDataModule = createElectricityReportDataModule({ api: electricityApi });
 
     // Cards month filter (month=1-12, year=YYYY; null = current month)
     let cardsMonth = null;
     let cardsYear = null;
+    let trendMode = 'day';
+    let trendLoadToken = 0;
+    const trendCache = new Map();
 
     // Initialize on page load
     document.addEventListener('DOMContentLoaded', async function() {
-        initializeDatePickers();
-        initializeMonthPicker();
+        initializeMainTabs();
+        initializePeriodPicker();
+        initializeTrendControls();
+        document.getElementById('refresh-all-cards')?.addEventListener('click', loadLocationCards);
+        bindLocationCardDrilldown();
+        kpiDetailModal.bind();
+        reportDataModule.start();
         loadLocationCards();
-        await loadLocationFilter();
-        await loadNameFilter();
-        setupEventListeners();
-        initTableTabs();
-        initEVNTable(); // default tab
     });
 
-    /**
-     * Table source tab toggle (IoT / EVN)
-     */
-    function initTableTabs() {
-        document.getElementById('tab-iot').addEventListener('click', () => switchTableSource('iot'));
-        document.getElementById('tab-evn').addEventListener('click', () => switchTableSource('evn'));
+    function initializeMainTabs() {
+        const reportButton = document.getElementById('report-main-tab');
+        const dataButton = document.getElementById('data-main-tab');
+
+        reportButton?.addEventListener('click', () => setMainTab('report'));
+        dataButton?.addEventListener('click', () => setMainTab('data'));
+        setMainTab('report');
     }
 
-    const TAB_ACTIVE_STYLE   = 'background:#fff3e0; border:1px solid #FFA726; color:#e65100; font-weight:600;';
-    const TAB_INACTIVE_STYLE = 'background:#fff; border:1px solid #dee2e6; color:#6c757d; font-weight:normal;';
+    function setMainTab(tab) {
+        const reportSection = document.getElementById('report-main-section');
+        const dataSection = document.getElementById('data-main-section');
+        const reportButton = document.getElementById('report-main-tab');
+        const dataButton = document.getElementById('data-main-tab');
+        const isData = tab === 'data';
 
-    function switchTableSource(source) {
-        if (tableSource === source) return;
-        tableSource = source;
+        reportSection?.classList.toggle('is-hidden', isData);
+        dataSection?.classList.toggle('is-hidden', !isData);
 
-        const iotBtn = document.getElementById('tab-iot');
-        const evnBtn = document.getElementById('tab-evn');
-        iotBtn.setAttribute('style', `font-size:13px; padding:5px 14px; ${source === 'iot' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`);
-        evnBtn.setAttribute('style', `font-size:13px; padding:5px 14px; ${source === 'evn' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`);
+        reportButton?.classList.toggle('is-active', !isData);
+        dataButton?.classList.toggle('is-active', isData);
 
-        document.getElementById('filters-iot').style.display = source === 'iot' ? '' : 'none';
-        document.getElementById('filters-evn').style.display = source === 'evn' ? '' : 'none';
-
-        document.getElementById('table-content').style.display     = 'none';
-        document.getElementById('evn-table-content').style.display = 'none';
-
-        if (source === 'iot') {
-            currentPage = 1;
-            loadTableData();
-        } else {
-            evnPage = 1;
-            loadEVNTable();
+        if (isData) {
+            reportDataModule.activate();
         }
     }
 
     /**
      * Initialize the month picker for location cards / donut chart
      */
-    function initializeMonthPicker() {
-        const picker = document.getElementById('cards-month-picker');
-        if (!picker) return;
-        const now = new Date();
-        const yyyy = now.getFullYear();
-        const mm = String(now.getMonth() + 1).padStart(2, '0');
-        picker.value = `${yyyy}-${mm}`;
-        cardsMonth = now.getMonth() + 1;
-        cardsYear = now.getFullYear();
+    function initializePeriodPicker() {
+        const monthSelect = document.getElementById('cards-month-select');
+        const yearSelect = document.getElementById('cards-year-select');
+        if (!monthSelect || !yearSelect) return;
 
-        picker.addEventListener('change', function() {
-            if (this.value) {
-                const [y, m] = this.value.split('-');
-                cardsMonth = parseInt(m);
-                cardsYear = parseInt(y);
-            } else {
-                cardsMonth = null;
-                cardsYear = null;
-            }
-            loadLocationCards();
+        const current = getCurrentYearMonthParts();
+        populateMonthSelect(monthSelect, current.month, {
+            monthLabels: MONTH_LABELS_LONG
         });
+        populateYearSelect(yearSelect, current.year, {
+            startYear: current.year - 3,
+            endYear: current.year + 1
+        });
+
+        cardsMonth = Number(monthSelect.value) || Number(current.month);
+        cardsYear = Number(yearSelect.value) || current.year;
+
+        const onChange = () => {
+            cardsMonth = Number(monthSelect.value) || null;
+            cardsYear = Number(yearSelect.value) || null;
+            loadLocationCards();
+        };
+
+        monthSelect.addEventListener('change', onChange);
+        yearSelect.addEventListener('change', onChange);
+    }
+
+    function initializeTrendControls() {
+        const dayButton = document.getElementById('consumption-trend-day-btn');
+        const monthButton = document.getElementById('consumption-trend-month-btn');
+
+        if (dayButton) {
+            dayButton.addEventListener('click', () => setTrendMode('day'));
+        }
+
+        if (monthButton) {
+            monthButton.addEventListener('click', () => setTrendMode('month'));
+        }
+
+        syncTrendToggleButtons();
+    }
+
+    function setTrendMode(mode) {
+        const nextMode = mode === 'month' ? 'month' : 'day';
+        if (trendMode === nextMode) {
+            return;
+        }
+
+        trendMode = nextMode;
+        syncTrendToggleButtons();
+        loadConsumptionTrendChart();
+    }
+
+    function syncTrendToggleButtons() {
+        const dayButton = document.getElementById('consumption-trend-day-btn');
+        const monthButton = document.getElementById('consumption-trend-month-btn');
+
+        if (dayButton) {
+            dayButton.classList.toggle('is-active', trendMode === 'day');
+        }
+
+        if (monthButton) {
+            monthButton.classList.toggle('is-active', trendMode === 'month');
+        }
+    }
+
+    function getTrendPeriod() {
+        const now = new Date();
+        const year = cardsYear || now.getFullYear();
+        const month = cardsMonth || now.getMonth() + 1;
+
+        return {
+            year,
+            month,
+            yearMonth: `${year}-${String(month).padStart(2, '0')}`
+        };
+    }
+
+    function setConsumptionTrendNoData(message) {
+        const container = document.getElementById('consumption-trend-chart');
+        if (!container) return;
+
+        charts.destroy('consumption-trend');
+        container.innerHTML = `<div class="no-data">${message}</div>`;
+    }
+
+    function createTrendDataset(label, data, color) {
+        return {
+            type: 'bar',
+            label,
+            data,
+            backgroundColor: withAlpha(color, 0.78),
+            borderColor: color,
+            borderWidth: 0,
+            borderRadius: 4,
+            borderSkipped: false,
+            maxBarThickness: 40,
+            order: 1
+        };
+    }
+
+    function formatTrendDelta(value) {
+        if (!Number.isFinite(value)) {
+            return '--';
+        }
+
+        return `${Math.round(value).toLocaleString('vi-VN')}`;
+    }
+
+    function createTrendLineDataset(label, data, color) {
+        return {
+            type: 'line',
+            label,
+            data,
+            borderColor: color,
+            backgroundColor: withAlpha(color, 0.12),
+            borderWidth: 2,
+            fill: false,
+            tension: 0.25,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#ffffff',
+            pointBorderColor: color,
+            pointBorderWidth: 2,
+            order: 0
+        };
+    }
+
+    function createTrendComparisonValueLabelsPlugin() {
+        return {
+            id: 'trendComparisonValueLabels',
+            afterDatasetsDraw(chart) {
+                const meterMeta = chart.getDatasetMeta(0);
+                const comparisonMeta = chart.getDatasetMeta(1);
+                const meterDataset = chart.data.datasets?.[0];
+                const comparisonDataset = chart.data.datasets?.[1];
+
+                if (
+                    !meterMeta ||
+                    !comparisonMeta ||
+                    meterMeta.hidden ||
+                    comparisonMeta.hidden ||
+                    !Array.isArray(comparisonMeta.data) ||
+                    !comparisonDataset ||
+                    !meterDataset
+                ) {
+                    return;
+                }
+
+                const { ctx, chartArea } = chart;
+
+                ctx.save();
+                ctx.font = '700 10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                comparisonMeta.data.forEach((point, index) => {
+                    const comparisonValue = Number(comparisonDataset.data?.[index] || 0);
+                    const meterValue = Number(meterDataset.data?.[index] || 0);
+                    if (!Number.isFinite(comparisonValue) || comparisonValue <= 0) {
+                        return;
+                    }
+
+                    const deltaValue = comparisonValue - meterValue;
+                    const color = deltaValue > 0 ? '#dc2626' : '#16a34a';
+                    const label = formatTrendDelta(deltaValue);
+                    const pointPosition = point.tooltipPosition ? point.tooltipPosition() : { x: point.x, y: point.y };
+                    const x = Number(pointPosition.x || 0);
+                    const y = Number(pointPosition.y || 0);
+                    const labelY = Math.max(Number(chartArea?.top || 0) + 12, y - 10);
+                    const labelTextWidth = ctx.measureText(label).width;
+                    const boxWidth = labelTextWidth + 10;
+                    const boxHeight = 18;
+                    const boxX = x - boxWidth / 2;
+                    const boxY = labelY - boxHeight / 2;
+
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                    ctx.strokeStyle = 'transparent';
+                    ctx.lineWidth = 0;
+                    ctx.beginPath();
+                    ctx.moveTo(boxX + 6, boxY);
+                    ctx.arcTo(boxX + boxWidth, boxY, boxX + boxWidth, boxY + boxHeight, 6);
+                    ctx.arcTo(boxX + boxWidth, boxY + boxHeight, boxX, boxY + boxHeight, 6);
+                    ctx.arcTo(boxX, boxY + boxHeight, boxX, boxY, 6);
+                    ctx.arcTo(boxX, boxY, boxX + boxWidth, boxY, 6);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = color;
+                    ctx.fillText(label, x, labelY + 0.5);
+                });
+
+                ctx.restore();
+            }
+        };
+    }
+
+    function sumArray(values) {
+        return (values || []).reduce((sum, value) => sum + Number(value || 0), 0);
+    }
+
+    function buildEvnSolarDailyLineValues(evnBreakdownRows, solarDailyValues, labelCount) {
+        const count = Number(labelCount) || 0;
+        const evnValues = Array(count).fill(0);
+        const solarValues = Array.isArray(solarDailyValues) ? solarDailyValues : [];
+
+        (evnBreakdownRows || []).forEach((row) => {
+            const date = String(row.date || '');
+            const day = Number.parseInt(date.slice(-2), 10);
+            if (!Number.isFinite(day) || day < 1 || day > count) {
+                return;
+            }
+            evnValues[day - 1] += Number(row.kwh || 0);
+        });
+
+        return evnValues.map((value, index) => value + Number(solarValues[index] || 0));
+    }
+
+    function buildEvnSolarMonthlyLineValues(evnYearHistory, solarSeries) {
+        const values = Array(12).fill(0);
+        const evnMonths = Array.isArray(evnYearHistory?.currentYear) ? evnYearHistory.currentYear : [];
+        const solarValues = Array.isArray(solarSeries) ? solarSeries : [];
+
+        evnMonths.forEach((row) => {
+            const month = Number(row.month);
+            if (!Number.isFinite(month) || month < 1 || month > 12) {
+                return;
+            }
+            values[month - 1] += Number(row.kwh || 0);
+        });
+
+        return values.map((value, index) => value + Number(solarValues[index] || 0));
+    }
+
+    function extractSolarDailyTotal(response) {
+        return Number(response?.data?.meter_production_kwh || response?.data?.total_meter_kwh || 0);
+    }
+
+    function extractSolarMonthlyTotal(response) {
+        return Number(response?.data?.total_meter_kwh || response?.data?.meter_production_kwh || 0);
+    }
+
+    async function loadDailyTrendComparisonValues(period, labelCount) {
+        const cacheKey = `trend-line-day:${period.yearMonth}`;
+        const cachedValues = trendCache.get(cacheKey);
+        if (cachedValues) {
+            return cachedValues;
+        }
+
+        const daysInMonth = Number(labelCount) || 0;
+        const [evnResponse, solarResponses] = await Promise.all([
+            electricityApi.getKpiMonthlyDailyBreakdown({ location: 'EVN', yearMonth: period.yearMonth }),
+            Promise.all(
+                Array.from({ length: daysInMonth }, (_, index) => {
+                    const day = String(index + 1).padStart(2, '0');
+                    const date = `${period.yearMonth}-${day}`;
+                    return solarApi.getDailyKpi(date).then((response) => extractSolarDailyTotal(response));
+                })
+            )
+        ]);
+
+        const values = buildEvnSolarDailyLineValues(
+            evnResponse?.breakdown || [],
+            solarResponses || [],
+            labelCount
+        );
+        trendCache.set(cacheKey, values);
+        return values;
+    }
+
+    async function loadMonthlyTrendComparisonValues(period) {
+        const cacheKey = `trend-line-month:${period.year}`;
+        const cachedValues = trendCache.get(cacheKey);
+        if (cachedValues) {
+            return cachedValues;
+        }
+
+        const solarRequests = Array.from({ length: 12 }, (_, index) => {
+            const month = index + 1;
+            return solarApi.getMonthlyKpi(period.year, month).then((response) => extractSolarMonthlyTotal(response));
+        });
+
+        const [evnResponse, solarResponse] = await Promise.all([
+            electricityApi.getKpiYearlyCostHistory({ location: 'EVN', year: period.year }),
+            Promise.all(solarRequests)
+        ]);
+
+        const values = buildEvnSolarMonthlyLineValues(evnResponse, solarResponse || []);
+        trendCache.set(cacheKey, values);
+        return values;
+    }
+
+    function renderConsumptionTrendChart(series) {
+        const container = document.getElementById('consumption-trend-chart');
+        if (!container) return;
+
+        if (!series || !Array.isArray(series.labels) || series.labels.length === 0) {
+            setConsumptionTrendNoData('No consumption trend data available');
+            return;
+        }
+
+        container.innerHTML = '<canvas id="consumption-trend-chart-canvas"></canvas>';
+        container.style.position = 'relative';
+
+        const options = createCartesianChartOptions({
+            showLegend: true,
+            yTitle: series.yTitle || 'Energy (kWh)'
+        });
+        options.scales.x.title = {
+            display: Boolean(series.xTitle),
+            text: series.xTitle,
+            color: CHART_COLORS.text
+        };
+        options.scales.y.title = {
+            display: Boolean(series.yTitle),
+            text: series.yTitle,
+            color: CHART_COLORS.text
+        };
+        options.scales.y.ticks.callback = (value) => formatDecimal(value, 1);
+        options.plugins.tooltip.callbacks = {
+            label: (context) => ` ${context.dataset.label}: ${formatKwh(context.parsed.y)}`
+        };
+        options.plugins.trendTotalLabels = {
+            labelOffset: 0,
+            smallBarOffset: 4,
+            smallBarThreshold: 20
+        };
+        options.layout = {
+            padding: {
+                top: 8
+            }
+        };
+
+        const datasets = [
+            createTrendDataset('Meter', series.values || [], '#5b8fd1'),
+            createTrendLineDataset('EVN + Solar', series.comparisonValues || [], '#94a3b8')
+        ];
+
+        charts.create('consumption-trend', 'consumption-trend-chart-canvas', {
+            type: 'bar',
+            data: {
+                labels: series.labels,
+                datasets
+            },
+            options,
+            plugins: [
+                chartLegendMarginPlugin,
+                trendTotalLabelsPlugin,
+                createTrendComparisonValueLabelsPlugin()
+            ]
+        });
+    }
+
+    async function loadConsumptionTrendChart() {
+        const container = document.getElementById('consumption-trend-chart');
+        const period = getTrendPeriod();
+        const periodLabel = document.getElementById('consumption-trend-period');
+        if (!container) return;
+
+        const loadToken = ++trendLoadToken;
+
+        try {
+            if (trendMode === 'month') {
+                const cacheKey = `trend-month:${period.year}`;
+                let yearSeries = trendCache.get(cacheKey);
+                if (!yearSeries) {
+                    const requests = Array.from({ length: 12 }, (_, index) => {
+                        const monthKey = `${period.year}-${String(index + 1).padStart(2, '0')}`;
+                        const monthCacheKey = `trend-day:${monthKey}`;
+                        const cachedResponse = trendCache.get(monthCacheKey);
+                        if (cachedResponse) {
+                            return Promise.resolve(cachedResponse);
+                        }
+
+                        return electricityApi.getConsumptionMonth(monthKey).then((response) => {
+                            trendCache.set(monthCacheKey, response);
+                            return response;
+                        });
+                    });
+
+                    const responses = await Promise.all(requests);
+                    yearSeries = buildMonthlyConsumptionTrendSeries(responses);
+                    trendCache.set(cacheKey, yearSeries);
+                }
+
+                if (loadToken !== trendLoadToken) return;
+                yearSeries.comparisonValues = await loadMonthlyTrendComparisonValues(period);
+                if (loadToken !== trendLoadToken) return;
+                if (periodLabel) periodLabel.textContent = `Year: ${period.year}`;
+                renderConsumptionTrendChart(yearSeries);
+                return;
+            }
+
+            const cacheKey = `trend-day:${period.yearMonth}`;
+            let monthResponse = trendCache.get(cacheKey);
+            if (!monthResponse) {
+                monthResponse = await electricityApi.getConsumptionMonth(period.yearMonth);
+                trendCache.set(cacheKey, monthResponse);
+            }
+
+            if (loadToken !== trendLoadToken) return;
+            const dailySeries = buildDailyConsumptionTrendSeries(monthResponse);
+            dailySeries.comparisonValues = await loadDailyTrendComparisonValues(
+                period,
+                dailySeries.labels?.length || 0
+            );
+            if (loadToken !== trendLoadToken) return;
+            if (periodLabel) periodLabel.textContent = `Month: ${String(period.month).padStart(2, '0')}/${period.year}`;
+            renderConsumptionTrendChart(dailySeries);
+        } catch (error) {
+            console.error('Error loading consumption trend chart:', error);
+            setConsumptionTrendNoData('Failed to load trend data');
+        }
     }
 
     /**
      * Initialize Flatpickr date pickers
      */
-    function initializeDatePickers() {
-        const today = new Date();
-        
-        const formatDate = (date) => {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        };
-
-        currentFilters.dateFrom = formatDate(today);
-        currentFilters.dateTo = formatDate(today);
-
-        document.getElementById('filter-date-from').value = currentFilters.dateFrom;
-        document.getElementById('filter-date-to').value = currentFilters.dateTo;
-
-        flatpickr('#filter-date-from', {
-            dateFormat: 'Y-m-d',
-            maxDate: 'today',
-            onChange: function(selectedDates, dateStr) {
-                currentFilters.dateFrom = dateStr;
-            }
-        });
-
-        flatpickr('#filter-date-to', {
-            dateFormat: 'Y-m-d',
-            maxDate: 'today',
-            onChange: function(selectedDates, dateStr) {
-                currentFilters.dateTo = dateStr;
-            }
-        });
-    }
-
     /**
      * Load location cards with monthly summary
      */
@@ -157,10 +514,7 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         
         try {
             container.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Loading...</p></div>';
-            
-            const cardParams = new URLSearchParams();
-            if (cardsMonth) cardParams.set('month', cardsMonth);
-            if (cardsYear) cardParams.set('year', cardsYear);
+
             const data = await electricityApi.getReportAllLocationsSummary({
                 month: cardsMonth,
                 year: cardsYear
@@ -230,26 +584,75 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
                 } catch (e) {
                     console.warn('Cost distribution chart failed:', e);
                 }
+
+                await loadConsumptionTrendChart().catch((error) => {
+                    console.warn('Consumption trend chart failed:', error);
+                });
             } else {
                 container.innerHTML = '<div class="no-data">No location data available</div>';
+                await loadConsumptionTrendChart().catch((error) => {
+                    console.warn('Consumption trend chart failed:', error);
+                });
             }
         } catch (err) {
             console.error('Error loading location cards:', err);
             container.innerHTML = '<div class="error-message">Failed to load location data</div>';
+            await loadConsumptionTrendChart().catch((error) => {
+                console.warn('Consumption trend chart failed:', error);
+            });
         }
+    }
+
+    function bindLocationCardDrilldown() {
+        const container = document.getElementById('location-cards-grid');
+        if (!container) {
+            return;
+        }
+
+        container.addEventListener('click', (event) => {
+            const card = event.target.closest('.popup-electric-report__card[data-location]');
+            if (!card) {
+                return;
+            }
+
+            const location = card.dataset.location;
+            if (!location || String(location).trim().toLowerCase() === 'other') {
+                return;
+            }
+
+            kpiDetailModal.open(location);
+        });
+
+        container.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') {
+                return;
+            }
+
+            const card = event.target.closest('.popup-electric-report__card[data-location]');
+            if (!card || card.dataset.drilldown !== 'true') {
+                return;
+            }
+
+            event.preventDefault();
+            kpiDetailModal.open(card.dataset.location);
+        });
     }
 
     /**
      * Create a location card element with assigned color
      */
     function createLocationCard(location, color) {
-        return createElectricityReportCardElement({
+        const card = createElectricityReportCardElement({
             location: escapeHtml(location.location),
             color,
             rank: '',
             monthValue: location.monthly_kwh,
             todayValue: location.today_kwh
         });
+        card.dataset.drilldown = 'true';
+        card.setAttribute('role', 'button');
+        card.tabIndex = 0;
+        return card;
     }
 
     /**
@@ -285,6 +688,12 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
             minimumFractionDigits: digits,
             maximumFractionDigits: digits
         });
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
     }
 
     function setCostDistributionNoData(container, message) {
@@ -350,534 +759,6 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         };
 
         charts.create('cost-distribution', 'cost-distribution-chart-canvas', config);
-    }
-
-    /**
-     * Load locations for filter dropdown
-     */
-    async function loadLocationFilter() {
-        try {
-            const data = await electricityApi.getPmLocations();
-            
-            const select = document.getElementById('filter-location');
-            select.innerHTML = '<option value="">All Locations</option>';
-            
-            data.locations.forEach(loc => {
-                // Skip EVN location for table filter
-                if (!loc.includes('EVN')) {
-                    const option = document.createElement('option');
-                    option.value = loc;
-                    option.textContent = loc;
-                    select.appendChild(option);
-                }
-            });
-            return;
-        } catch (err) {
-            console.error('Error loading location filter:', err);
-        }
-    }
-
-    /**
-     * Load device names for the name filter dropdown (optionally filtered by location)
-     */
-    async function loadNameFilter() {
-        try {
-            const select = document.getElementById('filter-name');
-            const location = document.getElementById('filter-location').value || '';
-            const data = await electricityApi.getPmDevices(location || null);
-
-            select.innerHTML = '<option value="">All Names</option>';
-            if (Array.isArray(data.devices)) {
-                data.devices.forEach(d => {
-                    const option = document.createElement('option');
-                    // Use name as value so backend can filter by name
-                    option.value = d.name || d.pm_name || '';
-                    option.textContent = d.name || d.pm_name || option.value;
-                    select.appendChild(option);
-                });
-            }
-
-            // Reset currentFilters.name when reloading names
-            currentFilters.name = '';
-            select.value = '';
-        } catch (err) {
-            console.error('Error loading name filter:', err);
-        }
-    }
-
-    /**
-     * Setup event listeners
-     */
-    function setupEventListeners() {
-        // Refresh all cards button
-        document.getElementById('refresh-all-cards').addEventListener('click', loadLocationCards);
-
-        // Month picker is wired in initializeMonthPicker()
-
-        // Filter inputs
-        document.getElementById('filter-time-from').addEventListener('change', function(e) {
-            currentFilters.timeFrom = e.target.value;
-        });
-
-        document.getElementById('filter-time-to').addEventListener('change', function(e) {
-            currentFilters.timeTo = e.target.value;
-        });
-
-        document.getElementById('filter-location').addEventListener('change', function(e) {
-            currentFilters.location = e.target.value;
-            // reload available names for this location
-            loadNameFilter();
-        });
-
-        document.getElementById('filter-name').addEventListener('change', function(e) {
-            currentFilters.name = e.target.value;
-        });
-
-        // Apply filter button
-        document.getElementById('btn-apply-filter').addEventListener('click', function() {
-            currentPage = 1;
-            loadTableData();
-        });
-
-        // Export button
-        document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
-
-        // Pagination buttons
-        document.getElementById('btn-first-page').addEventListener('click', () => goToPage(1));
-        document.getElementById('btn-prev-page').addEventListener('click', () => goToPage(currentPage - 1));
-        document.getElementById('btn-next-page').addEventListener('click', () => goToPage(currentPage + 1));
-        document.getElementById('btn-last-page').addEventListener('click', () => goToPage(totalPages));
-    }
-
-    /**
-     * Load table data with filters and pagination
-     */
-    async function loadTableData() {
-        const tableLoading = document.getElementById('table-loading');
-        const tableContent = document.getElementById('table-content');
-
-        try {
-            tableLoading.style.display = 'block';
-            tableContent.style.display = 'none';
-
-            // Build query params
-            const params = new URLSearchParams({
-                dateFrom: currentFilters.dateFrom,
-                dateTo: currentFilters.dateTo,
-                timeFrom: currentFilters.timeFrom,
-                timeTo: currentFilters.timeTo,
-                page: currentPage,
-                pageSize: pageSize
-            });
-
-            if (currentFilters.location) params.append('location', currentFilters.location);
-            if (currentFilters.name) params.append('name', currentFilters.name);
-
-            const result = await electricityApi.getReportDetailedHistory(Object.fromEntries(new URLSearchParams(params)));
-
-            tableLoading.style.display = 'none';
-            tableContent.style.display = 'block';
-
-            if (result.data && result.data.length > 0) {
-                renderTable(result.data);
-                updatePagination(result.pagination);
-            } else {
-                showNoData();
-            }
-        } catch (err) {
-            console.error('Error loading table data:', err);
-            tableLoading.style.display = 'none';
-            tableContent.style.display = 'block';
-            showError('Failed to load table data: ' + err.message);
-        }
-    }
-
-    /**
-     * Render table with data
-     */
-    function renderTable(data) {
-        if (data.length === 0) {
-            showNoData();
-            return;
-        }
-
-        // Extract column names from first row (excluding pm_id)
-        const firstRow = data[0];
-        tableColumns = Object.keys(firstRow);
-
-        // Render headers
-        const headerRow = document.getElementById('table-headers');
-        headerRow.innerHTML = '';
-        tableColumns.forEach(col => {
-            const th = document.createElement('th');
-            th.textContent = formatColumnName(col);
-            headerRow.appendChild(th);
-        });
-
-        // Render body
-        const tableBody = document.getElementById('table-body');
-        tableBody.innerHTML = '';
-
-        data.forEach(row => {
-            const tr = document.createElement('tr');
-            tableColumns.forEach(col => {
-                const td = document.createElement('td');
-                td.className = getColumnClass(col);
-                td.textContent = formatCellValue(col, row[col]);
-                tr.appendChild(td);
-            });
-            tableBody.appendChild(tr);
-        });
-    }
-
-    /**
-     * Format column name for display
-     */
-    function formatColumnName(col) {
-        return col
-            .replace(/_/g, ' ')
-            .replace(/\b\w/g, l => l.toUpperCase());
-    }
-
-    /**
-     * Get CSS class for column
-     */
-    function getColumnClass(col) {
-        if (col === 'timestamp') return 'col-timestamp';
-        if (col === 'pm_location') return 'col-location';
-        if (col === 'pm_name') return 'col-name';
-        if (col.includes('power') || col.includes('current') || col.includes('voltage') || col.includes('energy')) {
-            return 'col-numeric';
-        }
-        return '';
-    }
-
-    /**
-     * Format cell value based on column type
-     */
-    function formatCellValue(col, value) {
-        if (value === null || value === undefined) return '--';
-
-        if (col === 'timestamp') {
-            return formatTimestamp(value);
-        }
-
-        if (col === 'power_factor') {
-            return parseFloat(value).toFixed(3);
-        }
-
-        if (col.includes('power') || col.includes('current') || col.includes('voltage')) {
-            return parseFloat(value).toFixed(2);
-        }
-
-        if (col.includes('energy')) {
-            return parseFloat(value).toFixed(4);
-        }
-
-        return value;
-    }
-
-    /**
-     * Update pagination controls
-     */
-    function updatePagination(pagination) {
-        currentPage = pagination.page;
-        totalPages = pagination.totalPages;
-        totalRows = pagination.totalRows;
-
-        document.getElementById('current-page').textContent = currentPage;
-        document.getElementById('total-pages').textContent = totalPages;
-        document.getElementById('total-rows').textContent = totalRows;
-
-        document.getElementById('btn-first-page').disabled = currentPage === 1;
-        document.getElementById('btn-prev-page').disabled = currentPage === 1;
-        document.getElementById('btn-next-page').disabled = currentPage === totalPages;
-        document.getElementById('btn-last-page').disabled = currentPage === totalPages;
-
-        document.getElementById('table-pagination').style.display = 'flex';
-    }
-
-    /**
-     * Navigate to specific page
-     */
-    function goToPage(page) {
-        if (page >= 1 && page <= totalPages && page !== currentPage) {
-            currentPage = page;
-            loadTableData();
-        }
-    }
-
-    /**
-     * Export data to Excel
-     */
-    async function exportToExcel() {
-        try {
-            // Fetch all data (no pagination)
-            const params = new URLSearchParams({
-                dateFrom: currentFilters.dateFrom,
-                dateTo: currentFilters.dateTo,
-                timeFrom: currentFilters.timeFrom,
-                timeTo: currentFilters.timeTo,
-                page: 1,
-                pageSize: 100000
-            });
-
-            if (currentFilters.location) params.append('location', currentFilters.location);
-            if (currentFilters.name) params.append('name', currentFilters.name);
-            const result = await electricityApi.getReportDetailedHistory(Object.fromEntries(new URLSearchParams(params)));
-
-            if (!result.data || result.data.length === 0) {
-                alert('No data to export');
-                return;
-            }
-
-            const allData = result.data;
-            const columns = Object.keys(allData[0]);
-
-            // Create workbook
-            const ws_data = [
-                columns.map(formatColumnName),
-                ...allData.map(row => columns.map(col => formatCellValue(col, row[col])))
-            ];
-
-            const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.aoa_to_sheet(ws_data);
-
-            // Auto-width columns
-            const colWidths = columns.map((col, idx) => {
-                const maxLen = Math.max(
-                    formatColumnName(col).length,
-                    ...allData.slice(0, 100).map(row => String(formatCellValue(col, row[col])).length)
-                );
-                return { wch: Math.min(maxLen + 2, 50) };
-            });
-            ws['!cols'] = colWidths;
-
-            XLSX.utils.book_append_sheet(wb, ws, 'Power Meter Data');
-
-            // Generate filename
-            const filename = `pm_report_${currentFilters.dateFrom}_${currentFilters.dateTo}.xlsx`;
-            XLSX.writeFile(wb, filename);
-        } catch (err) {
-            console.error('Error exporting Excel:', err);
-            alert('Failed to export Excel: ' + err.message);
-        }
-    }
-
-    /**
-     * Show no data message
-     */
-    function showNoData() {
-        const tableBody = document.getElementById('table-body');
-        const colCount = tableColumns.length || 10;
-        tableBody.innerHTML = `<tr><td colspan="${colCount}" class="no-data">No data found for selected filters</td></tr>`;
-        document.getElementById('table-pagination').style.display = 'none';
-    }
-
-    /**
-     * Show error message
-     */
-    function showError(message) {
-        const tableBody = document.getElementById('table-body');
-        const colCount = tableColumns.length || 10;
-        tableBody.innerHTML = `<tr><td colspan="${colCount}" class="no-data" style="color: red;">${escapeHtml(message)}</td></tr>`;
-        document.getElementById('table-pagination').style.display = 'none';
-    }
-
-    /**
-     * Utility: Format number
-     */
-    function formatNumber(value, decimals = 0) {
-        const num = parseFloat(value);
-        if (isNaN(num)) return '--';
-        return num.toLocaleString('en-US', {
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals
-        });
-    }
-
-    /**
-     * Utility: Format timestamp
-     */
-    function formatTimestamp(timestamp) {
-        if (!timestamp) return '--';
-        const date = new Date(timestamp);
-        return date.toLocaleString('en-GB', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false
-        });
-    }
-
-    /**
-     * Utility: Escape HTML
-     */
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    // ============================================================
-    // EVN Table
-    // ============================================================
-    const EVN_COLUMNS = [
-        { key: 'timestamp',      label: 'Timestamp' },
-        { key: 'power_total',    label: 'Power Total (kW)' },
-        { key: 'current_avg',    label: 'Current Avg (A)' },
-        { key: 'voltage_LN_avg', label: 'Voltage LN Avg (V)' },
-        { key: 'power_factor',   label: 'Power Factor' },
-        { key: 'energy_kWh',     label: 'Energy kWh' },
-        { key: 'energy_bt',      label: 'Energy Off-Peak' },
-        { key: 'energy_cd',      label: 'Energy Normal' },
-        { key: 'energy_td',      label: 'Energy Peak' }
-    ];
-
-    let evnPage = 1;
-    let evnTotalPages = 1;
-    let evnFilters = { dateFrom: '', dateTo: '', timeFrom: '00:00', timeTo: '23:59' };
-    const evnPageSize = 50;
-
-    function initEVNTable() {
-        const today = new Date();
-        const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-        evnFilters.dateFrom = fmt(today);
-        evnFilters.dateTo   = fmt(today);
-        document.getElementById('evn-date-from').value = evnFilters.dateFrom;
-        document.getElementById('evn-date-to').value   = evnFilters.dateTo;
-
-        document.getElementById('evn-date-from').addEventListener('change', e => { evnFilters.dateFrom = e.target.value; });
-        document.getElementById('evn-date-to').addEventListener('change',   e => { evnFilters.dateTo   = e.target.value; });
-        document.getElementById('evn-time-from').addEventListener('change', e => { evnFilters.timeFrom = e.target.value; });
-        document.getElementById('evn-time-to').addEventListener('change',   e => { evnFilters.timeTo   = e.target.value; });
-
-        document.getElementById('btn-evn-apply').addEventListener('click', () => { evnPage = 1; loadEVNTable(); });
-        document.getElementById('btn-evn-export').addEventListener('click', exportEVNExcel);
-
-        document.getElementById('evn-btn-first').addEventListener('click', () => goEVNPage(1));
-        document.getElementById('evn-btn-prev').addEventListener('click',  () => goEVNPage(evnPage - 1));
-        document.getElementById('evn-btn-next').addEventListener('click',  () => goEVNPage(evnPage + 1));
-        document.getElementById('evn-btn-last').addEventListener('click',  () => goEVNPage(evnTotalPages));
-
-        // Render static headers
-        const headerRow = document.getElementById('evn-table-headers');
-        EVN_COLUMNS.forEach(c => {
-            const th = document.createElement('th');
-            th.textContent = c.label;
-            headerRow.appendChild(th);
-        });
-
-        loadEVNTable();
-    }
-
-    async function loadEVNTable() {
-        const loading = document.getElementById('table-loading');
-        const content = document.getElementById('evn-table-content');
-        loading.style.display = 'block';
-        content.style.display = 'none';
-        try {
-            const params = new URLSearchParams({
-                dateFrom: evnFilters.dateFrom,
-                dateTo:   evnFilters.dateTo,
-                timeFrom: evnFilters.timeFrom,
-                timeTo:   evnFilters.timeTo,
-                page:     evnPage,
-                pageSize: evnPageSize
-            });
-            const result = await electricityApi.getReportEvnHistory(Object.fromEntries(new URLSearchParams(params)));
-            loading.style.display = 'none';
-            content.style.display = 'block';
-            if (result.data && result.data.length > 0) {
-                renderEVNTable(result.data);
-                updateEVNPagination(result.pagination);
-            } else {
-                document.getElementById('evn-table-body').innerHTML =
-                    `<tr><td colspan="${EVN_COLUMNS.length}" class="no-data">No EVN data found for selected filters</td></tr>`;
-                document.getElementById('evn-table-pagination').style.display = 'none';
-            }
-        } catch (err) {
-            console.error('loadEVNTable error:', err);
-            loading.style.display = 'none';
-            content.style.display = 'block';
-            document.getElementById('evn-table-body').innerHTML =
-                `<tr><td colspan="${EVN_COLUMNS.length}" class="no-data" style="color:red;">Failed to load EVN data</td></tr>`;
-        }
-    }
-
-    function renderEVNTable(data) {
-        const tbody = document.getElementById('evn-table-body');
-        tbody.innerHTML = '';
-        data.forEach(row => {
-            const tr = document.createElement('tr');
-            EVN_COLUMNS.forEach(c => {
-                const td = document.createElement('td');
-                td.className = c.key === 'timestamp' ? 'col-timestamp' : 'col-numeric';
-                td.textContent = formatEVNCell(c.key, row[c.key]);
-                tr.appendChild(td);
-            });
-            tbody.appendChild(tr);
-        });
-    }
-
-    function formatEVNCell(key, val) {
-        if (val === null || val === undefined) return '--';
-        if (key === 'timestamp') return formatTimestamp(val);
-        if (key === 'power_factor') return parseFloat(val).toFixed(3);
-        if (key === 'power_total' || key === 'current_avg' || key === 'voltage_LN_avg') return parseFloat(val).toFixed(2);
-        if (key.startsWith('energy_')) return parseFloat(val).toFixed(4);
-        return val;
-    }
-
-    function updateEVNPagination(pagination) {
-        evnPage       = pagination.page;
-        evnTotalPages = pagination.totalPages;
-        document.getElementById('evn-current-page').textContent = evnPage;
-        document.getElementById('evn-total-pages').textContent  = evnTotalPages;
-        document.getElementById('evn-total-rows').textContent   = pagination.totalRows;
-        document.getElementById('evn-btn-first').disabled = evnPage === 1;
-        document.getElementById('evn-btn-prev').disabled  = evnPage === 1;
-        document.getElementById('evn-btn-next').disabled  = evnPage === evnTotalPages;
-        document.getElementById('evn-btn-last').disabled  = evnPage === evnTotalPages;
-        document.getElementById('evn-table-pagination').style.display = 'flex';
-    }
-
-    function goEVNPage(page) {
-        if (page >= 1 && page <= evnTotalPages && page !== evnPage) {
-            evnPage = page;
-            loadEVNTable();
-        }
-    }
-
-    async function exportEVNExcel() {
-        try {
-            const params = new URLSearchParams({
-                dateFrom: evnFilters.dateFrom,
-                dateTo:   evnFilters.dateTo,
-                timeFrom: evnFilters.timeFrom,
-                timeTo:   evnFilters.timeTo,
-                page: 1,
-                pageSize: 100000
-            });
-            const result = await electricityApi.getReportEvnHistory(Object.fromEntries(new URLSearchParams(params)));
-            if (!result.data || result.data.length === 0) { alert('No EVN data to export'); return; }
-
-            const ws_data = [
-                EVN_COLUMNS.map(c => c.label),
-                ...result.data.map(row => EVN_COLUMNS.map(c => formatEVNCell(c.key, row[c.key])))
-            ];
-            const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.aoa_to_sheet(ws_data);
-            ws['!cols'] = EVN_COLUMNS.map(c => ({ wch: Math.min(c.label.length + 4, 30) }));
-            XLSX.utils.book_append_sheet(wb, ws, 'EVN Meter Data');
-            XLSX.writeFile(wb, `evn_report_${evnFilters.dateFrom}_${evnFilters.dateTo}.xlsx`);
-        } catch (err) {
-            console.error('exportEVNExcel error:', err);
-            alert('Failed to export: ' + err.message);
-        }
     }
 
 })();

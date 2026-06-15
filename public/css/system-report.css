@@ -131,6 +131,42 @@
 .overview-month-picker { display: flex; align-items: center; gap: 8px; }
 .overview-month-input { width: 150px; height: 36px; font-size: 13px; }
 .overview-refresh { height: 36px; padding: 0 10px; flex-shrink: 0; }
+.overview-period-picker {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.overview-period-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.overview-period-label {
+    margin: 0;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.overview-period-select {
+    width: 120px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #dbe3ea;
+    border-radius: 10px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.overview-period-select--year {
+    width: 100px;
+}
 
 .section-title { font-size: 22px; font-weight: 700; color: #1e293b; margin: 0; }
 
@@ -697,6 +733,16 @@
     .filter-group select,
     .button-group .btn,
     .overview-refresh {
+        width: 100%;
+    }
+
+    .overview-period-picker {
+        width: 100%;
+    }
+
+    .overview-period-control,
+    .overview-period-select,
+    .overview-period-select--year {
         width: 100%;
     }
 

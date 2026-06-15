@@ -1,6 +1,11 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { createCartesianChartOptions, chartLegendMarginPlugin } from '../../charts/chart-theme.js';
 import { createApiClient } from '../../core/api-client.js';
+import {
+    getCurrentYearMonthParts,
+    populateMonthSelect,
+    populateYearSelect
+} from '../electricity/electricity-period-controls.js';
 import { WATER_REPORT } from './config.js';
 
 if (typeof document !== 'undefined') {
@@ -36,17 +41,19 @@ if (typeof document !== 'undefined') {
     // ── Filter Initialization ──────────────────────────────────────────────
     function initFilters() {
         const monthEl = document.getElementById('filter-month');
-        if (monthEl) monthEl.value = state.month;
-
         const yearEl = document.getElementById('filter-year');
-        if (yearEl) {
-            const cur = state.year;
-            let html = '';
-            for (let y = cur + 1; y >= cur - 5; y--) {
-                html += `<option value="${y}"${y === cur ? ' selected' : ''}>${y}</option>`;
-            }
-            yearEl.innerHTML = html;
-        }
+        const current = getCurrentYearMonthParts();
+
+        populateMonthSelect(monthEl, String(state.month).padStart(2, '0'), {
+            monthLabels: MONTH_NAMES
+        });
+        populateYearSelect(yearEl, state.year || current.year, {
+            startYear: current.year - 5,
+            endYear: current.year + 1
+        });
+
+        if (monthEl) monthEl.value = String(state.month).padStart(2, '0');
+        if (yearEl) yearEl.value = String(state.year);
     }
 
     // ── Event Binding ─────────────────────────────────────────────────────
@@ -54,12 +61,12 @@ if (typeof document !== 'undefined') {
         el('refresh-all-cards')?.addEventListener('click', loadCards);
 
         el('filter-month')?.addEventListener('change', async () => {
-            state.month = parseInt(el('filter-month').value);
+            state.month = parseInt(el('filter-month').value, 10);
             await Promise.all([loadCards(), loadChart()]);
         });
 
         el('filter-year')?.addEventListener('change', async () => {
-            state.year = parseInt(el('filter-year').value);
+            state.year = parseInt(el('filter-year').value, 10);
             await Promise.all([loadCards(), loadChart()]);
         });
 

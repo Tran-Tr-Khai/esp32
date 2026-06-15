@@ -40,7 +40,7 @@ Examples:
 | Feature intent                         | Use                                      | Avoid                         |
 | -------------------------------------- | ---------------------------------------- | ----------------------------- |
 | Electricity dashboard page             | `electricity-dashboard`                  | `powermeter-dashboard`        |
-| Electricity KPI/cost page              | `electricity-kpi-cost`                   | `powermeter-kpi-cost`         |
+| Electricity cost analytics page        | `electricity-cost-analytics`             | `powermeter-kpi-cost`         |
 | Internal meter realtime feed           | `electricity-powermeter-realtime`        | `electricity-realtime`        |
 | EVN bill/import data                   | `electricity-evn-bill`                   | `electricity-bill`            |
 | Combined EVN and internal meter report | `electricity-consumption-report`         | `evn-report`, `meter-report`  |

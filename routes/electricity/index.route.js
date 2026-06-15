@@ -67,7 +67,7 @@ router.get('/', disableCache, authenticate, (req, res) => {
 });
 
 router.get('/kpi', disableCache, authenticate, (req, res) => {
-    res.render('electricity/kpi-cost');
+    res.render('electricity/cost-analytics');
 });
 
 router.get('/report', disableCache, authenticate, (req, res) => {
