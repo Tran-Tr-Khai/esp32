@@ -337,6 +337,13 @@
 		<div class="main">
 			{{#if isPopupPage}}
 			<div class="popup-pre-controls" id="popup-pre-controls">
+				<button type="button"
+					class="popup-pre-control popup-pre-drag-handle"
+					id="popup-pre-drag-handle"
+					title="Move popup controls"
+					aria-label="Move popup controls">
+					<i class="bi bi-grip-vertical"></i>
+				</button>
 				<a class="sidebar-toggle js-sidebar-toggle popup-pre-control"
 					href="javascript:void(0)"
 					title="Open navigation"
@@ -350,6 +357,18 @@
 					aria-label="Start fullscreen Pop Up rotation">
 					<i class="bi bi-play-fill"></i>
 				</button>
+				<label class="popup-pre-rotation-input-wrap" title="Popup rotation interval in seconds">
+					<span class="popup-pre-rotation-input-label">s</span>
+					<input
+						type="number"
+						class="popup-pre-rotation-input"
+						id="popup-pre-rotation-seconds"
+						min="10"
+						max="3600"
+						step="5"
+						inputmode="numeric"
+						aria-label="Popup rotation interval in seconds">
+				</label>
 				<span class="popup-pre-rotation-progress" id="popup-pre-rotation-progress" aria-hidden="true"></span>
 			</div>
 			{{else}}
