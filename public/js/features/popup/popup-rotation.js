@@ -193,7 +193,7 @@
         autoRotateButton.classList.toggle('is-active', autoRotateEnabled);
         const actionLabel = autoRotateEnabled
             ? 'Pause automatic Pop Up rotation'
-            : 'Start fullscreen Pop Up rotation';
+            : 'Start automatic Pop Up rotation';
         autoRotateButton.setAttribute('aria-label', actionLabel);
         autoRotateButton.setAttribute('title', actionLabel);
         autoRotateButton.innerHTML = `<i class="bi ${autoRotateEnabled ? 'bi-pause-fill' : 'bi-play-fill'}"></i>`;
@@ -204,41 +204,14 @@
 
         if (autoRotateEnabled) {
             closeSidebar();
-
-            if (!isFullscreen()) {
-                requestFullscreen().catch((error) => console.warn('Fullscreen request failed', error));
-            }
         } else {
             sessionStorage.removeItem(rotationNavigationStorageKey);
             openSidebar();
-
-            if (isFullscreen()) {
-                exitFullscreen().catch((error) => console.warn('Exit fullscreen failed', error));
-            }
         }
 
         sessionStorage.setItem(autoRotateStorageKey, String(autoRotateEnabled));
         renderAutoRotateState();
         scheduleRotation();
-    }
-
-    function requestFullscreen() {
-        const element = document.documentElement;
-        const request = element.requestFullscreen || element.webkitRequestFullscreen;
-        return request ? request.call(element) : Promise.resolve();
-    }
-
-    function exitFullscreen() {
-        const exit = document.exitFullscreen || document.webkitExitFullscreen;
-        return exit ? exit.call(document) : Promise.resolve();
-    }
-
-    function isFullscreen() {
-        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    }
-
-    function handleFullscreenChange() {
-        queueChartResize();
     }
 
     function bindEvents() {
@@ -259,9 +232,6 @@
                 }, 0);
             });
         });
-
-        document.addEventListener('fullscreenchange', handleFullscreenChange);
-        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
         window.addEventListener('resize', () => syncSidebarState(false));
     }
 
@@ -275,6 +245,7 @@
 
         if (resumedFromRotation && autoRotateEnabled) {
             closeSidebar();
+            queueChartResize();
         } else {
             autoRotateEnabled = false;
             sessionStorage.setItem(autoRotateStorageKey, 'false');

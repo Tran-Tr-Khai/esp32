@@ -19,6 +19,6 @@ export const popupPages = [
 
 export function getPopupRotationMs(value) {
     const seconds = Number.parseInt(value, 10);
-    const normalizedSeconds = Number.isFinite(seconds) ? Math.min(Math.max(seconds, 10), 3600) : 60;
+    const normalizedSeconds = Number.isFinite(seconds) ? Math.min(Math.max(seconds, 10), 3600) : 30;
     return normalizedSeconds * 1000;
 }
