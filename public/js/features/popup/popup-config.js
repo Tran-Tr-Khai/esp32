@@ -8,6 +8,10 @@ export const popupPages = [
         label: 'Solar'
     },
     {
+        path: '/popup/electric-realtime',
+        label: 'Electricity Realtime Diagram'
+    },
+    {
         path: '/popup/electric',
         label: 'Electricity'
     },

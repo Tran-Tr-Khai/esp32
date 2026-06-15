@@ -54,6 +54,11 @@ router.get('/sol', (req, res) => {
     res.render('popup/popup-solar');
 });
 
+router.get('/electric-realtime', (req, res) => {
+    res.locals.pageTitle = 'Electricity Realtime Diagram';
+    res.render('popup/popup-electric-realtime');
+});
+
 router.get('/electric', (req, res) => {
     res.locals.pageTitle = 'Electricity Consumption';
     res.render('popup/popup-electric');
