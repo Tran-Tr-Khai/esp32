@@ -5,6 +5,7 @@ import { authenticate } from '../../middlewares/middleware.js';
 import {
     getDataByDate,
     getDataChartByFactoryAndDate,
+    getDataChartByFactoryAndMonth,
     getDataChartByDate,
     getLastDataEachFactory,
     getLastDataSensorsInDate,
@@ -129,6 +130,27 @@ router.get('/api/chart-data', async (req, res) => {
         });
     } catch (error) {
         console.error('API /environment/chart-data error', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+router.get('/api/chart-data-daily-average', async (req, res) => {
+    try {
+        const { factory, time } = req.query;
+        const date = resolveDateKey(time);
+        const rows = await getDataChartByFactoryAndMonth(factory, date);
+
+        res.json({
+            rows: rows.map((item) => ({
+                date: item.date,
+                temperatures: item.avg_temperature,
+                humidities: item.avg_humidity,
+                sounds: item.avg_sound,
+                lights: item.avg_light
+            }))
+        });
+    } catch (error) {
+        console.error('API /environment/chart-data-daily-average error', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

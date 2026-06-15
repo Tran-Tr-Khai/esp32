@@ -19,6 +19,8 @@ export function createEnvironmentApiClient(clientOrOptions) {
             `/environment/api/export-excel?${toQueryString({ factory, location, sensor_id, time })}`,
         getChartData: ({ factory, time }) =>
             client.get(`/chart-data?${toQueryString({ factory, time })}`),
+        getDailyAverageChartData: ({ factory, time }) =>
+            client.get(`/chart-data-daily-average?${toQueryString({ factory, time })}`),
         getFactoryStatus: () => client.get('/factory-status'),
         getFilter: ({ factory, location, sensor_id, time, page }) =>
             client.get(`/filter?${toQueryString({ factory, location, sensor_id, time, page })}`),

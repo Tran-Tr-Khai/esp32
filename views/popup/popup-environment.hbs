@@ -23,41 +23,41 @@
         </div>
     </header>
 
-    <section class="popup-dashboard__zone popup-env-status">
-        <div class="popup-dashboard__zone-header popup-env-section-title">
-            <h2>
-                <i class="fas fa-broadcast-tower"></i>
-                Factory Status
-            </h2>
-            <span class="popup-env-zone-hint">Last measurement per factory</span>
-        </div>
-        <div class="env-factory-grid" id="popup-env-factory-grid"></div>
-    </section>
+    <section class="popup-env-workshop-grid">
+        {{#each popupWorkshopColumns}}
+        <article class="popup-env-workshop-column">
+            <div class="popup-env-workshop-slot" data-factory-slot="{{@index}}"></div>
 
-    <section class="popup-dashboard__zone popup-env-section">
-        <div class="popup-dashboard__zone-header popup-env-section-title">
-            <h2>
-                <i class="fas fa-chart-line"></i>
-                Sensor Trend
-            </h2>
-            <div class="popup-env-tools">
-                <div class="input-group input-group-sm date">
-                    <input type="text" id="popup-env-date" class="form-control" placeholder="Date">
-                    <button type="button" class="btn btn-primary btn-sm" id="popup-env-refresh">
-                        <i class="fas fa-rotate"></i>
-                        Refresh
-                    </button>
+            {{#each cameras}}
+            <article class="popup-env-card popup-env-camera-card" data-camera-index="{{popupIndex}}" role="button" tabindex="0">
+                <header>
+                    <div>
+                        <h3>{{label}}</h3>
+                        <p>{{cameraKey}}</p>
+                    </div>
+                    <span>Snapshot</span>
+                </header>
+                <div class="popup-env-camera-frame">
+                    <img
+                        class="popup-env-camera-snapshot"
+                        data-camera-snapshot="{{canvasId}}"
+                        alt="{{label}} snapshot"
+                    >
+                    <div class="popup-env-camera-state" data-camera-state="{{canvasId}}">
+                        Loading snapshot...
+                    </div>
+                    <div class="popup-env-camera-hint">
+                        Click to open live stream
+                    </div>
                 </div>
-            </div>
-        </div>
+            </article>
+            {{/each}}
 
-        <div class="popup-env-chart-grid">
-            {{#each environmentFactories}}
             <article class="popup-env-card popup-env-chart-card">
                 <header>
                     <div>
-                        <h3>{{title}}</h3>
-                        <p>{{factory}}</p>
+                        <h3>Sensor Trend</h3>
+                        <p>{{factory}} - Daily average by month</p>
                     </div>
                     <span>00-24</span>
                 </header>
@@ -65,38 +65,21 @@
                     <canvas id="{{chartId}}"></canvas>
                 </div>
             </article>
-            {{/each}}
-        </div>
+        </article>
+        {{/each}}
     </section>
 
-    <section class="popup-dashboard__zone popup-env-section">
-        <div class="popup-dashboard__zone-header popup-env-section-title">
-            <h2>
-                <i class="fas fa-video"></i>
-                Live Camera
-            </h2>
+    <div class="popup-env-workshop-controls">
+        <div class="popup-env-tools">
+            <div class="input-group input-group-sm date">
+                <input type="text" id="popup-env-date" class="form-control" placeholder="Date">
+                <button type="button" class="btn btn-primary btn-sm" id="popup-env-refresh">
+                    <i class="fas fa-rotate"></i>
+                    Refresh
+                </button>
+            </div>
         </div>
-
-        <div class="popup-env-camera-grid">
-            {{#each environmentCameras}}
-            <article class="popup-env-card popup-env-camera-card">
-                <header>
-                    <div>
-                        <h3>{{workshop}}</h3>
-                        <p>{{label}} - {{cameraKey}}</p>
-                    </div>
-                    <span>Live</span>
-                </header>
-                <div class="popup-env-camera-frame">
-                    <canvas id="{{canvasId}}" aria-label="{{workshop}} {{label}} live camera"></canvas>
-                    <div class="popup-env-camera-state" data-camera-state="{{canvasId}}">
-                        Connecting...
-                    </div>
-                </div>
-            </article>
-            {{/each}}
-        </div>
-    </section>
+    </div>
 </main>
 
 <script>
@@ -108,3 +91,25 @@
 </script>
 <script src="/js/rtsp-relay.js"></script>
 <script type="module" src="/js/features/environment/environment-popup-page.js"></script>
+
+<div class="modal fade" id="popup-env-live-modal" tabindex="-1" aria-labelledby="popup-env-live-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="popup-env-live-modal-label">
+                    <i class="fas fa-video me-2"></i>
+                    <span id="popup-env-live-title">Live Camera</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="popup-env-live-frame">
+                    <canvas id="popup-env-live-canvas"></canvas>
+                    <div class="popup-env-camera-state" id="popup-env-live-state">
+                        Connecting...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

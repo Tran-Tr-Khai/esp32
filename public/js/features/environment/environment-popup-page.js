@@ -3,7 +3,7 @@ import { environmentCameras, environmentFactories } from './environment-config.j
 import { createEnvironmentApiClient } from './environment-api-client.js';
 import {
     formatClockTime,
-    renderFactoryStatusGrid,
+    renderFactoryCardMarkup,
     renderWeatherWidgetMarkup
 } from './environment-shared.js';
 
@@ -14,7 +14,10 @@ import {
     const factories = Array.isArray(popupData.factories) ? popupData.factories : environmentFactories;
     const cameras = Array.isArray(popupData.cameras) ? popupData.cameras : environmentCameras;
     const charts = new Map();
-    const players = new Map();
+    const snapshotPlayers = new Set();
+    let livePlayer = null;
+    let liveCamera = null;
+    let liveModalInstance = null;
     let chartDisplayResizeTimer = null;
 
     function getChartDisplaySettings() {
@@ -105,7 +108,14 @@ import {
     }
 
     function renderFactoryStatus(factoryLastData) {
-        renderFactoryStatusGrid('popup-env-factory-grid', factoryLastData || []);
+        factories.forEach((_, index) => {
+            const slot = document.querySelector(`[data-factory-slot="${index}"]`);
+            if (!slot) {
+                return;
+            }
+
+            slot.innerHTML = renderFactoryCardMarkup(factoryLastData?.[index], index);
+        });
     }
 
     async function refreshFactoryStatus() {
@@ -157,10 +167,7 @@ import {
             pointHoverRadius: displaySettings.pointHoverRadius
         };
 
-        const labels = (response.labels || []).map((hour) => {
-            const normalizedHour = String(hour).padStart(2, '0');
-            return `${normalizedHour}:00`;
-        });
+        const labels = response.labels || [];
 
         const chart = new window.Chart(canvas, {
             type: 'line',
@@ -180,6 +187,7 @@ import {
                 responsive: true,
                 maintainAspectRatio: false,
                 interaction: { mode: 'index', intersect: false },
+                normalized: true,
                 plugins: {
                     legend: {
                         display: true,
@@ -207,7 +215,9 @@ import {
                             color: '#6b7280',
                             font: { size: displaySettings.tickFontSize, weight: '600' },
                             maxRotation: 0,
-                            padding: displaySettings.tickPadding
+                            padding: displaySettings.tickPadding,
+                            autoSkip: true,
+                            maxTicksLimit: 10
                         }
                     },
                     y: {
@@ -228,12 +238,47 @@ import {
         return chart;
     }
 
+    function buildMonthlyDailyAverageSeries(rows = [], dateKey) {
+        const selectedDate = new Date(dateKey);
+        const daysInMonth = Number.isFinite(selectedDate.getTime())
+            ? new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0).getDate()
+            : 31;
+        const labels = Array.from({ length: daysInMonth }, (_, index) => String(index + 1));
+        const temperatures = Array.from({ length: daysInMonth }, () => null);
+        const humidities = Array.from({ length: daysInMonth }, () => null);
+        const sounds = Array.from({ length: daysInMonth }, () => null);
+        const lights = Array.from({ length: daysInMonth }, () => null);
+
+        rows.forEach((row) => {
+            const rowDate = String(row?.date ?? '');
+            const dayNumber = Number.parseInt(rowDate.split('-')[2], 10);
+
+            if (!Number.isFinite(dayNumber) || dayNumber < 1 || dayNumber > daysInMonth) {
+                return;
+            }
+
+            const index = dayNumber - 1;
+            temperatures[index] = row.temperatures;
+            humidities[index] = row.humidities;
+            sounds[index] = row.sounds;
+            lights[index] = row.lights;
+        });
+
+        return {
+            labels,
+            temperatures,
+            humidities,
+            sounds,
+            lights
+        };
+    }
+
     async function loadFactoryChart(factory, date) {
-        const response = await api.getChartData({
+        const response = await api.getDailyAverageChartData({
             factory: factory.factory,
             time: date
         });
-        createSensorTrendChart(factory.chartId, response);
+        createSensorTrendChart(factory.chartId, buildMonthlyDailyAverageSeries(response.rows || [], date));
     }
 
     function loadAllCharts() {
@@ -277,15 +322,69 @@ import {
         canvas.style.display = 'block';
     }
 
-    async function loadCamera(camera) {
-        const canvas = document.getElementById(camera.canvasId);
-        const token = localStorage.getItem('pnsmrotoken');
+    function getSnapshotImageElement(canvasId) {
+        return document.querySelector(`[data-camera-snapshot="${canvasId}"]`);
+    }
 
-        if (!canvas) {
+    function getLiveModalInstance() {
+        const modalElement = document.getElementById('popup-env-live-modal');
+        if (!modalElement) {
+            return null;
+        }
+
+        if (!liveModalInstance) {
+            liveModalInstance = bootstrap.Modal.getOrCreateInstance(modalElement);
+            modalElement.addEventListener('hidden.bs.modal', closeLiveCamera);
+        }
+
+        return liveModalInstance;
+    }
+
+    function clearLiveCameraState() {
+        const state = document.getElementById('popup-env-live-state');
+        if (state) {
+            state.textContent = 'Connecting...';
+            state.classList.remove('is-hidden');
+        }
+    }
+
+    function setLiveCameraState(message, isHidden = false) {
+        const state = document.getElementById('popup-env-live-state');
+        if (!state) {
             return;
         }
 
-        prepareCameraCanvas(canvas);
+        state.textContent = message;
+        state.classList.toggle('is-hidden', isHidden);
+    }
+
+    function destroyLiveCamera() {
+        if (livePlayer) {
+            try {
+                livePlayer.destroy?.();
+            } catch (error) {
+                console.warn('Failed to destroy live popup camera player', error);
+            }
+        }
+        livePlayer = null;
+        liveCamera = null;
+    }
+
+    function closeLiveCamera() {
+        destroyLiveCamera();
+        clearLiveCameraState();
+    }
+
+    async function loadSnapshotCamera(camera) {
+        const snapshotImage = getSnapshotImageElement(camera.canvasId);
+        const snapshotCanvas = document.createElement('canvas');
+        const token = localStorage.getItem('pnsmrotoken');
+
+        if (!snapshotImage) {
+            return;
+        }
+
+        prepareCameraCanvas(snapshotCanvas);
 
         if (!token) {
             setCameraState(camera.canvasId, 'Camera authentication expired. Please sign in again.');
@@ -293,7 +392,134 @@ import {
         }
 
         try {
-            setCameraState(camera.canvasId, 'Connecting...');
+            setCameraState(camera.canvasId, 'Loading snapshot...');
+            const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+            let player = null;
+            let shouldDestroyPlayer = false;
+            let snapshotReady = false;
+            let snapshotTimeout = null;
+
+            const destroySnapshotPlayer = () => {
+                if (!player) {
+                    shouldDestroyPlayer = true;
+                    return;
+                }
+
+                try {
+                    player.destroy?.();
+                } catch (destroyError) {
+                    console.warn('Failed to destroy snapshot player', destroyError);
+                }
+                snapshotPlayers.delete(player);
+                player = null;
+            };
+
+            const finalizeSnapshot = () => {
+                if (snapshotReady) {
+                    return;
+                }
+
+                snapshotReady = true;
+                if (snapshotTimeout) {
+                    window.clearTimeout(snapshotTimeout);
+                    snapshotTimeout = null;
+                }
+
+                window.requestAnimationFrame(() => {
+                    window.requestAnimationFrame(() => {
+                        try {
+                            snapshotImage.src = snapshotCanvas.toDataURL('image/jpeg', 0.82);
+                            setCameraState(camera.canvasId, 'Snapshot', true);
+                        } catch (snapshotError) {
+                            console.error('Failed to capture popup camera snapshot', camera, snapshotError);
+                            setCameraState(camera.canvasId, 'Snapshot unavailable');
+                        } finally {
+                            destroySnapshotPlayer();
+                        }
+                    });
+                });
+            };
+
+            player = await window.loadPlayer({
+                url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}?token=${encodeURIComponent(token)}`,
+                canvas: snapshotCanvas,
+                wasmMemorySize: 64 * 1024 * 1024,
+                disableGl: true,
+                chunkSize: 512 * 1024,
+                videoBufferSize: 1024 * 1024 * 8,
+                connectionTimeout: 3500,
+                disconnectThreshold: 0,
+                onVideoDecode: finalizeSnapshot
+            });
+
+            snapshotPlayers.add(player);
+
+            if (shouldDestroyPlayer) {
+                destroySnapshotPlayer();
+                shouldDestroyPlayer = false;
+            }
+
+            if (!snapshotReady) {
+                snapshotTimeout = window.setTimeout(() => {
+                    if (snapshotReady) {
+                        return;
+                    }
+
+                    console.warn('Snapshot timeout for popup camera', camera);
+                    setCameraState(camera.canvasId, 'Snapshot unavailable');
+                    destroySnapshotPlayer();
+                }, 5000);
+            }
+        } catch (error) {
+            console.error('Failed to load popup camera snapshot', camera, error);
+            setCameraState(camera.canvasId, 'Camera stream unavailable');
+        }
+    }
+
+    async function loadPopupCameras() {
+        for (const camera of cameras) {
+            // Load snapshots one by one so the server only sees a single short-lived stream at a time.
+            await loadSnapshotCamera(camera);
+        }
+    }
+
+    function destroyPopupCameras() {
+        destroyLiveCamera();
+        snapshotPlayers.forEach((player) => {
+            try {
+                player.destroy?.();
+            } catch (error) {
+                console.warn('Failed to destroy popup snapshot player', error);
+            }
+        });
+        snapshotPlayers.clear();
+    }
+
+    async function openLiveCamera(camera) {
+        const canvas = document.getElementById('popup-env-live-canvas');
+        const token = localStorage.getItem('pnsmrotoken');
+        const modal = getLiveModalInstance();
+
+        if (!canvas) {
+            return;
+        }
+
+        if (!token) {
+            setLiveCameraState('Camera authentication expired. Please sign in again.');
+            modal?.show();
+            return;
+        }
+
+        try {
+            destroyLiveCamera();
+            prepareCameraCanvas(canvas);
+            liveCamera = camera;
+            const title = document.getElementById('popup-env-live-title');
+            if (title) {
+                title.textContent = `${camera.workshop} ${camera.label}`;
+            }
+            setLiveCameraState('Connecting...');
+            modal?.show();
             const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
             const player = await window.loadPlayer({
                 url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}?token=${encodeURIComponent(token)}`,
@@ -306,29 +532,13 @@ import {
                 disconnectThreshold: 3500
             });
 
-            players.set(camera.canvasId, player);
-            setCameraState(camera.canvasId, '', true);
+            livePlayer = player;
+            setLiveCameraState('', true);
         } catch (error) {
-            console.error('Failed to load popup camera', camera, error);
-            setCameraState(camera.canvasId, 'Camera stream unavailable');
+            console.error('Failed to load live popup camera', camera, error);
+            setLiveCameraState('Camera stream unavailable');
+            modal?.show();
         }
-    }
-
-    async function loadPopupCameras() {
-        for (const camera of cameras) {
-            await loadCamera(camera);
-        }
-    }
-
-    function destroyPopupCameras() {
-        players.forEach((player) => {
-            try {
-                player.destroy?.();
-            } catch (error) {
-                console.warn('Failed to destroy popup camera player', error);
-            }
-        });
-        players.clear();
     }
 
     const clockPoller = createPoller(updateClock, {
@@ -363,6 +573,22 @@ import {
             loadWeather();
             loadAllCharts();
             loadPopupCameras();
+
+            document.querySelectorAll('.popup-env-camera-card').forEach((card) => {
+                const index = Number.parseInt(card.getAttribute('data-camera-index'), 10);
+                const camera = cameras[index];
+                if (!camera) {
+                    return;
+                }
+
+                card.addEventListener('click', () => openLiveCamera(camera));
+                card.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openLiveCamera(camera);
+                    }
+                });
+            });
         });
     }
 

@@ -7,6 +7,16 @@ import { normalizeFactoryLastData } from '../environment/environment.helpers.js'
 
 const router = express.Router();
 
+function buildPopupWorkshopColumns(factoryLastData) {
+    return environmentFactories.map((factory, index) => ({
+        ...factory,
+        factoryData: factoryLastData?.[index] || null,
+        cameras: environmentCameras
+            .map((camera, cameraIndex) => ({ ...camera, popupIndex: cameraIndex }))
+            .slice(index * 2, index * 2 + 2)
+    }));
+}
+
 router.use((req, res, next) => {
     if (req.method === 'GET') {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -30,7 +40,8 @@ router.get('/env', async (req, res) => {
         res.render('popup/popup-environment', {
             factoryLastData,
             environmentFactories,
-            environmentCameras
+            environmentCameras,
+            popupWorkshopColumns: buildPopupWorkshopColumns(factoryLastData)
         });
     } catch (error) {
         console.error(error);

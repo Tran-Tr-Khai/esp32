@@ -90,13 +90,68 @@
     gap: 14px;
 }
 
+.popup-env-workshop-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+
+.popup-env-workshop-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+}
+
+.popup-env-workshop-slot .env-factory-card {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+}
+
+.popup-env-workshop-slot .env-factory-card .env-factory-header {
+    border-radius: 0;
+}
+
+.popup-env-workshop-slot .env-factory-card .env-factory-foot {
+    border-top: 1px solid #edf2f7;
+}
+
+.popup-env-workshop-slot .env-factory-card::before {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    border-radius: 0;
+}
+
+.popup-env-workshop-controls {
+    display: flex;
+    justify-content: flex-end;
+    margin: 12px 0 18px;
+}
+
 .popup-env-card {
     min-width: 0;
     overflow: hidden;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border: 0;
+    border-radius: 0;
     background: #fff;
-    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.05);
+    box-shadow: none;
+}
+
+.popup-env-workshop-column > .popup-env-card + .popup-env-card,
+.popup-env-workshop-column > .popup-env-workshop-slot + .popup-env-card {
+    margin-top: -1px;
 }
 
 .popup-env-card header {
@@ -154,12 +209,26 @@
     background: #111827;
 }
 
+.popup-env-camera-card {
+    cursor: pointer;
+}
+
+.popup-env-camera-card:focus-visible {
+    outline: 2px solid #f97316;
+    outline-offset: 2px;
+}
+
+.popup-env-camera-snapshot,
 .popup-env-camera-frame canvas {
     display: block;
     width: 100% !important;
     height: 100% !important;
     object-fit: contain;
     background: #111827;
+}
+
+.popup-env-camera-snapshot {
+    object-fit: cover;
 }
 
 .popup-env-camera-state {
@@ -174,10 +243,40 @@
     text-align: center;
     font-size: 0.82rem;
     font-weight: 700;
+    pointer-events: none;
 }
 
 .popup-env-camera-state.is-hidden {
     display: none;
+}
+
+.popup-env-camera-hint {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #f8fafc;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    pointer-events: none;
+}
+
+.popup-env-live-frame {
+    position: relative;
+    width: 100%;
+    min-height: 68vh;
+    background: #111827;
+}
+
+.popup-env-live-frame canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+    background: #111827;
 }
 
 @media (min-width: 1400px) and (min-height: 900px) {
@@ -187,6 +286,10 @@
 
     .popup-env-chart-frame {
         height: 260px;
+    }
+
+    .popup-env-live-frame {
+        min-height: 72vh;
     }
 }
 
@@ -224,5 +327,17 @@
 
     .popup-env-chart-frame {
         height: 220px;
+    }
+
+    .popup-env-live-frame {
+        min-height: 55vh;
+    }
+
+    .popup-env-workshop-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .popup-env-workshop-controls {
+        justify-content: stretch;
     }
 }

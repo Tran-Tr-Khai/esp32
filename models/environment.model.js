@@ -175,6 +175,32 @@ ORDER BY date DESC, hour ASC;
     }
 }
 
+export async function getDataChartByFactoryAndMonth(factory, date) {
+    let pool;
+    try {
+        pool = await getConnection();
+        const result = await pool.request().query(`
+SELECT 
+    CAST(timestamp AS DATE) AS date,
+    ROUND(AVG(temperature), 2) AS avg_temperature,
+    ROUND(AVG(humidity), 2) AS avg_humidity,
+    ROUND(AVG(sound), 2) AS avg_sound,
+    ROUND(AVG(light), 2) AS avg_light
+FROM ${table_name}
+WHERE YEAR(timestamp) = YEAR(CONVERT(date, '${date}'))
+    AND MONTH(timestamp) = MONTH(CONVERT(date, '${date}'))
+    AND factory = '${factory}'
+GROUP BY CAST(timestamp AS DATE)
+ORDER BY date ASC;
+        `);
+
+        return result.recordset || [];
+    } catch (err) {
+        console.error(err);
+        return [];
+    }
+}
+
 export async function getDataChartForWorkshop(date) {
     let pool;
     try {
