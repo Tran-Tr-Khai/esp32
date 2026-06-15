@@ -1,0 +1,61 @@
+.popup-electric-zone {
+    padding: 18px 22px 10px;
+}
+
+.popup-electric-zone-header {
+    margin-bottom: 2px;
+}
+
+.popup-electric-zone-header h2 i {
+    color: #ea580c;
+}
+
+.popup-electric-total strong {
+    color: #c2410c;
+}
+
+.popup-electric-chart {
+    min-height: clamp(260px, 32vh, 350px);
+}
+
+.popup-electric-chart canvas {
+    width: 100% !important;
+    height: clamp(260px, 32vh, 350px) !important;
+}
+
+.popup-electric-no-data {
+    display: grid;
+    min-height: clamp(260px, 32vh, 350px);
+    place-items: center;
+    color: #94a3b8;
+    font-size: 0.85rem;
+    font-style: italic;
+}
+
+.popup-electric-no-data[hidden] {
+    display: none;
+}
+
+@media (min-width: 1400px) and (min-height: 900px) {
+    .popup-electric-zone {
+        padding: 20px 24px 10px;
+    }
+
+    .popup-electric-chart {
+        min-height: clamp(300px, 31vh, 365px);
+    }
+
+    .popup-electric-chart canvas {
+        height: clamp(300px, 31vh, 365px) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .popup-electric-zone {
+        padding: 14px 12px 8px;
+    }
+
+    .popup-electric-chart {
+        min-height: 280px;
+    }
+}

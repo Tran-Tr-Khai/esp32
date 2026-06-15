@@ -1,0 +1,758 @@
+﻿/* Report & Data Dashboard */
+
+.report-dashboard {
+    padding: 20px;
+    background: #f5f7fa;
+    min-height: 100vh;
+}
+
+.report-header {
+    background: white;
+    padding: 16px 24px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.nav-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    border-bottom: 0;
+}
+
+.nav-tabs .nav-tab {
+    padding: 8px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #6c757d;
+    font-weight: 500;
+    font-size: 14px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 3px solid transparent;
+}
+
+.nav-tabs .nav-tab:hover {
+    background: #fff1e8;
+    color: #ea580c;
+}
+
+.nav-tabs .nav-tab.active {
+    background: #fff1e8;
+    color: #ea580c;
+    font-weight: 600;
+    border-bottom-color: #ea580c;
+}
+
+.report-dashboard .pm-header {
+    margin-bottom: 20px;
+}
+
+.report-dashboard .pm-header-icon {
+    color: #ea580c;
+    background: #ffedd5;
+}
+
+.nav-tab i { font-size: 16px; }
+
+/* ── Global Filter Bar ───────────────────────────────────── */
+.report-filter-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 24px;
+}
+
+.report-filter-bar .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.report-filter-bar .filter-group label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.report-filter-bar .form-control {
+    height: 32px;
+    min-width: 130px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 12px;
+    padding: 0 10px;
+    background: #fafafa;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.report-filter-bar .form-control:focus {
+    border-color: #ea580c;
+    box-shadow: 0 0 0 3px rgba(234,88,12,0.1);
+    outline: none;
+    background: #fff;
+}
+
+/* ── Overview Section (shared with powermeter report) ────── */
+.overview-section {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+}
+
+.overview-section > .location-cards-grid { width: 100%; }
+
+.overview-cards { flex: 3; min-width: 0; }
+.overview-chart { flex: 1; min-width: 320px; }
+
+.overview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin: 18px 0;
+    flex-wrap: wrap;
+}
+
+.overview-header-title { flex: 1 1 auto; min-width: 0; margin: 0; }
+.overview-header-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.overview-month-picker { display: flex; align-items: center; gap: 8px; }
+.overview-month-input { width: 150px; height: 36px; font-size: 13px; }
+.overview-refresh { height: 36px; padding: 0 10px; flex-shrink: 0; }
+.overview-period-picker {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.overview-period-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.overview-period-label {
+    margin: 0;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.overview-period-select {
+    width: 120px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #dbe3ea;
+    border-radius: 10px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.overview-period-select--year {
+    width: 100px;
+}
+
+.section-title { font-size: 22px; font-weight: 700; color: #1e293b; margin: 0; }
+
+/* ── Water report: override overview to column stack ─────── */
+.water-report .overview-section {
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+/* ── Cards Group (source vs consumption) ──────────────────── */
+.cards-group {
+    background: white;
+    border-radius: 14px;
+    padding: 16px 20px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.cards-group-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #94a3b8;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.cards-group--source .cards-group-label { color: #0ea5e9; }
+.cards-group--consume .cards-group-label { color: #ea580c; }
+
+/* Period badge on the group header (month/year shared across all cards in the group) */
+.cards-group-period {
+    margin-left: auto;
+    font-size: 11px;
+    color: #cbd5e1;
+    font-weight: 500;
+    padding: 2px 10px;
+    background: #f8fafc;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* ── KPI Section (water report) ─────────────────────────────── */
+.kpi-section {
+    background: white;
+    border-radius: 14px;
+    padding: 16px 20px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+}
+
+.kpi-section-label {
+    font-size: 18px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #f97316;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kpi-period {
+    margin-left: auto;
+    font-size: 11px;
+    color: #717375;
+    font-weight: 500;
+    padding: 2px 10px;
+    background: #f8fafc;
+    border-radius: 5px;
+    border: 1px solid #e2e8f0;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.kpi-cards-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.kpi-cards-grid .location-card {
+    flex: 1 1 200px;
+    min-width: 180px;
+}
+
+/* ── Water report: filter bar override ─────────────────────── */
+.water-report .report-filter-bar {
+    background: none;
+    box-shadow: none;
+    padding: 0 0 12px;
+    margin-bottom: 4px;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.water-report .report-filter-bar .filter-group label {
+    display: none;
+}
+
+.water-report .report-filter-bar .filter-group {
+    gap: 0;
+}
+
+.water-report .report-filter-bar .form-control {
+    height: 32px;
+    font-size: 11px;
+    padding: 0 8px;
+    min-width: 0;
+}
+
+.water-report #filter-month { min-width: 115px; }
+.water-report #filter-year  { min-width: 72px; }
+
+.water-report .btn-refresh-all {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+}
+
+.btn-refresh-all {
+    padding: 0 14px;
+    height: 36px;
+    background: #ea580c;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-refresh-all:hover { background: #f97316; }
+
+.charts-section {
+    display: grid;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.chart-section {
+    width: 100%;
+}
+
+/* Location Cards */
+.location-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+/* Single-card grid (VISIP source row) */
+.location-cards-grid--single {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 400px));
+}
+
+.location-card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: all 0.3s;
+    border-left: 4px solid #f97316;
+}
+
+.location-card:hover { transform: translateY(-4px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+
+/* Source (VISIP) card accent
+.location-card--source {
+    background: linear-gradient(135deg, #f0f9ff 0%, #fff 60%);
+    border-left-color: #0ea5e9 !important;
+} */
+
+.location-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.location-icon { font-size: 22px; flex-shrink: 0; }
+.location-name { font-size: 16px; font-weight: 700; flex: 1; min-width: 0; }
+
+.location-card-body { display: flex; flex-direction: column; gap: 6px; }
+
+.metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 5px 0;
+}
+
+/* Secondary row (cumulative total) — less prominent */
+.metric-row--secondary {
+    border-top: 1px dashed #f1f5f9;
+    margin-top: 4px;
+    padding-top: 8px;
+}
+
+.metric-label { font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.metric-value { font-size: 20px; font-weight: 700; }
+.metric-value--secondary { font-size: 14px; font-weight: 600; color: #94a3b8 !important; }
+.metric-unit { font-size: 11px; color: #b0bac7; }
+
+/* Chart card */
+.kpi-chart-card {
+    background: white;
+    padding: 12px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    overflow: visible;
+}
+
+.chart-toolbar-overlay {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 12px 0;
+}
+
+.chart-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.chart-toolbar-top-right {
+    justify-content: flex-end;
+    flex: 1 1 auto;
+    padding: 16px 18px 0 0;
+}
+
+.button-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.chart-header {
+    padding: 16px 18px 0;
+}
+
+.chart-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #f97316;
+}
+
+.chart-subtitle {
+    margin: 6px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.chart-toolbar-overlay .filter-group {
+    gap: 6px;
+}
+
+.chart-toolbar-overlay .filter-group label {
+    color: #6b7280;
+}
+
+.chart-toolbar-overlay .form-control,
+.chart-toolbar-overlay select {
+    min-width: 126px;
+    height: 40px;
+    border: 1px solid #d9e1ea;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: none;
+}
+
+.chart-toolbar-overlay .form-control:focus,
+.chart-toolbar-overlay select:focus {
+    border-color: #f87e27;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+.chart-toolbar-overlay .btn-primary {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: none;
+    background: #e7e5e5;
+    color: #969696;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.chart-toolbar-overlay .btn-primary:hover {
+    background: #c6c6c7;
+    color: #fff;
+}
+
+.chart-toolbar-overlay .btn-primary.active {
+    background: #f87e27;
+    color: #fff;
+    box-shadow: none;
+}
+
+.chart-toolbar-overlay .btn-primary.active:hover {
+    background: #f87e27;
+    color: #fff;
+}
+
+/* Compact chart toolbar for water report */
+.water-report .chart-toolbar-overlay .form-control,
+.water-report .chart-toolbar-overlay select {
+    height: 34px;
+    min-width: 110px;
+    font-size: 13px;
+    border-radius: 6px;
+}
+.water-report .chart-toolbar-overlay .btn-primary {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+}
+
+.kpi-chart-card .chart-body { padding: 12px 18px; overflow: visible; }
+.kpi-chart-card .chart-container { width: 100%; height: 420px; }
+
+.kpi-chart-card .apexcharts-legend {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-top: 8px;
+}
+
+.kpi-chart-card .apexcharts-legend-series { margin: 4px 8px !important; }
+
+/* Table Section */
+.table-section {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.table-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.table-controls__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.table-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.table-title { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+.table-filters {
+    display: flex;
+    width: 100%;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.filter-group { display: flex; flex-direction: column; gap: 5px; }
+.filter-group label { font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; }
+
+.filter-group input,
+.filter-group select {
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 13px;
+    min-width: 140px;
+}
+
+.filter-group input:focus,
+.filter-group select:focus {
+    border-color: #ea580c;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.1);
+    outline: none;
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary { background: linear-gradient(135deg, #ea580c, #f97316); color: rgb(212, 211, 211); }
+.btn-primary:hover { background: #ee7320; }
+
+/* Keep primary color when focused/active (override browser/third-party rules) */
+.btn-primary:focus,
+.btn-primary:active,
+.btn-primary:focus-visible,
+.btn-primary:visited {
+    background: linear-gradient(135deg, #ea580c, #f97316) !important;
+    color: rgb(212, 211, 211) !important;
+    box-shadow: none !important;
+    outline: none !important;
+    border-color: transparent !important;
+}
+
+/* small visual feedback on active press without changing color */
+.btn-primary:active {
+    transform: translateY(1px);
+}
+
+/* disable mobile blue tap highlight */
+.btn-primary, .btn-primary * {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.btn-success { background: #12802c; color: white; }
+.btn-success:hover { background: #2ca045; }
+
+/* Data Table */
+.table-wrapper {
+    overflow: auto;
+    max-height: calc(100vh - 320px);
+    min-height: 400px;
+    margin-top: 15px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 100%;
+}
+
+.data-table thead th {
+    background: #a1a1a1;
+    color: rgb(255, 255, 255);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: 14px 12px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    border-bottom: 2px solid #d97706;
+    border-right: 1px solid rgba(255,255,255,0.15);
+}
+
+.data-table thead th:last-child { border-right: none; }
+.data-table td { padding: 12px; border-bottom: 1px solid #e0e0e0; font-size: 14px; color: #555; }
+.data-table tbody tr { transition: background-color 0.2s; }
+.data-table tbody tr:hover { background: #fff8f2; }
+.data-table tbody tr:nth-child(even) { background: #fafafa; }
+.data-table tbody tr:nth-child(even):hover { background: #fff1e8; }
+
+.col-timestamp { font-family: 'Courier New', monospace; color: #666; }
+.col-location { font-weight: 600; color: #f97316; }
+.col-name { font-weight: 600; color: #333; }
+.col-numeric { text-align: right; font-family: 'Courier New', monospace; }
+
+/* Pagination */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+}
+
+.pagination button {
+    padding: 8px 14px;
+    border: 1px solid #e2e8f0;
+    background: white;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    font-size: 14px;
+}
+
+.pagination button:hover:not(:disabled) { background: #ea580c; color: white; border-color: #ea580c; }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+.pagination-info { font-size: 14px; color: #666; font-weight: 500; }
+
+/* States */
+.loading-spinner { text-align: center; padding: 60px 20px; color: #666; }
+.loading-spinner i { color: #ea580c; }
+.no-data { text-align: center; padding: 60px 20px; color: #999; font-style: italic; }
+.error-message { text-align: center; padding: 40px 20px; color: #dc3545; background: #f8d7da; border-radius: 4px; margin: 20px 0; }
+
+@media (max-width: 900px) {
+    .overview-cards,
+    .overview-chart { flex: 1 1 100%; min-width: 0; }
+}
+
+@media (max-width: 768px) {
+    .report-dashboard {
+        padding: 16px;
+    }
+
+    .report-header {
+        padding: 14px 16px;
+    }
+
+    .nav-tabs,
+    .chart-toolbar-overlay,
+    .button-group,
+    .overview-header-tools {
+        width: 100%;
+    }
+
+    .chart-toolbar-overlay,
+    .button-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .chart-head-row {
+        flex-direction: column;
+    }
+
+    .chart-toolbar-top-right {
+        padding: 0 12px 0;
+    }
+
+    .filter-group input,
+    .filter-group select,
+    .button-group .btn,
+    .overview-refresh {
+        width: 100%;
+    }
+
+    .overview-period-picker {
+        width: 100%;
+    }
+
+    .overview-period-control,
+    .overview-period-select,
+    .overview-period-select--year {
+        width: 100%;
+    }
+
+    .location-cards-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .chart-header,
+    .kpi-chart-card .chart-body {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+}

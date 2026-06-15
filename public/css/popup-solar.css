@@ -1,0 +1,72 @@
+.popup-sol-zone {
+    padding: 18px 22px 14px;
+}
+
+.popup-sol-zone-header {
+    margin-bottom: 4px;
+}
+
+.popup-sol-zone-header h2 i {
+    color: #ea580c;
+}
+
+.popup-sol-total strong {
+    color: #c2410c;
+}
+
+.popup-sol-chart {
+    height: clamp(250px, 32vh, 350px);
+}
+
+.popup-sol-chart canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.popup-sol-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: #475569;
+    font-size: 0.76rem;
+    font-weight: 500;
+}
+
+.popup-sol-legend-color {
+    width: 16px;
+    height: 11px;
+    border: 1px solid #f59e0b;
+    border-radius: 3px;
+    background: rgba(255, 193, 7, 0.45);
+}
+
+@media (min-width: 1400px) and (min-height: 900px) {
+    .popup-sol-zone {
+        margin-bottom: 18px;
+        padding: 20px 24px 15px;
+    }
+
+    .popup-sol-zone-header h2 {
+        font-size: 1.08rem;
+    }
+
+    .popup-sol-total strong {
+        font-size: 1.3rem;
+    }
+
+    .popup-sol-chart {
+        height: clamp(290px, 31vh, 350px);
+    }
+}
+
+@media (max-width: 768px) {
+    .popup-sol-zone {
+        padding: 14px 12px 12px;
+    }
+
+    .popup-sol-chart {
+        height: 260px;
+    }
+}

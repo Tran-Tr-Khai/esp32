@@ -1,0 +1,38 @@
+/* =========================================
+   water-alarm2700.css
+   Position overrides for Alarm 2700 schematic overlay.
+   Loaded AFTER water-alarm.css — overrides :root variables only.
+
+   Adjust the CSS custom properties below to match the actual
+   Alarm 2700 schematic layout once hardware is installed.
+   ========================================= */
+
+   :root {
+    /* ---- Hố Thu overlay bounds ---- */
+    --ht-left:    8.3%;
+    --ht-top:    14%;
+    --ht-width:  11%;
+    --ht-height: 17%;
+
+    /* ---- Hồ Sự Cố overlay bounds ---- */
+    --hsc-left:   11.9%;
+    --hsc-top:    51%;
+    --hsc-width:  17%;
+    --hsc-height: 18.1%;
+
+    /* ---- Hố Thu float LED positions (% within tank overlay) ---- */
+    --ht-led-h-x:  86%;
+    --ht-led-h-y:   8%;
+    --ht-led-m-x:  86%;
+    --ht-led-m-y:  40%;
+    --ht-led-l-x:  86%;
+    --ht-led-l-y:  74%;
+
+    /* ---- Hồ Sự Cố float LED positions (% within tank overlay) ---- */
+    --hsc-led-h-x: 93%;
+    --hsc-led-h-y:   8%;
+    --hsc-led-m-x: 93%;
+    --hsc-led-m-y:  40%;
+    --hsc-led-l-x: 93%;
+    --hsc-led-l-y:  74%;
+}

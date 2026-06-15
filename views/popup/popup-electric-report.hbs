@@ -1,0 +1,68 @@
+<link rel="stylesheet" href="/css/popup-dashboard.css">
+<link rel="stylesheet" href="/css/popup-electric-report.css">
+
+<main class="content popup-dashboard popup-electric-report">
+    <header class="popup-dashboard__header">
+        <div class="popup-dashboard__brand">
+            <div class="popup-dashboard__brand-icon" aria-hidden="true">
+                <i class="bi bi-bar-chart-fill"></i>
+            </div>
+            <div>
+                <h1>Electricity Usage Status</h1>
+            </div>
+        </div>
+        <time class="popup-dashboard__clock">
+            <i class="bi bi-clock" aria-hidden="true"></i>
+            <span id="popup-electric-report-clock">--:--:--</span>
+        </time>
+    </header>
+
+    <section class="popup-dashboard__zone popup-electric-report__zone">
+        <header class="popup-dashboard__zone-header popup-electric-report__zone-header">
+            <h2>
+                <i class="bi bi-clipboard-data-fill"></i>
+                Summary Cards
+                <span id="popup-electric-report-period">--</span>
+            </h2>
+            <div class="popup-electric-report__note">All locations in current month</div>
+        </header>
+        <div class="popup-electric-report__cards" id="popup-electric-report-cards"></div>
+    </section>
+
+    <section class="popup-electric-report__grid">
+        <article class="popup-dashboard__zone popup-electric-report__zone">
+            <header class="popup-dashboard__zone-header popup-electric-report__zone-header">
+                <h2>
+                    <i class="bi bi-pie-chart-fill"></i>
+                    Cost Distribution
+                </h2>
+                <div class="popup-electric-report__note">Share by location</div>
+            </header>
+            <div class="popup-dashboard__chart popup-electric-report__chart" id="popup-electric-report-donut"></div>
+        </article>
+
+        <article class="popup-dashboard__zone popup-electric-report__zone">
+            <header class="popup-dashboard__zone-header popup-electric-report__zone-header">
+                <h2>
+                    <i class="bi bi-arrow-up-circle-fill"></i>
+                    Top 4 Highest
+                </h2>
+                <div class="popup-electric-report__note">Today ranking</div>
+            </header>
+            <div class="popup-dashboard__chart popup-electric-report__chart" id="popup-electric-report-top-high"></div>
+        </article>
+
+        <article class="popup-dashboard__zone popup-electric-report__zone">
+            <header class="popup-dashboard__zone-header popup-electric-report__zone-header">
+                <h2>
+                    <i class="bi bi-arrow-down-circle-fill"></i>
+                    Top 4 Lowest
+                </h2>
+                <div class="popup-electric-report__note">Today ranking</div>
+            </header>
+            <div class="popup-dashboard__chart popup-electric-report__chart" id="popup-electric-report-top-low"></div>
+        </article>
+    </section>
+</main>
+
+<script type="module" src="/js/features/electricity/electricity-report-popup-page.js"></script>

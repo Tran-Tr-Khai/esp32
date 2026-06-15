@@ -29,7 +29,7 @@ Generated bundles and source maps are excluded from architectural decisions:
 The worktree currently contains an unfinished route and feature migration:
 
 - Old routes under `routes/api` and `routes/popup/popup.route.js` are deleted.
-- New routes under `routes/environment`, `routes/solar`, and `routes/popup/index.route.js` are untracked.
+- New routes under `routes/environment`, `routes/solar`, and `routes/popup/page.route.js` are untracked.
 - Solar, popup, and layout files contain active changes.
 
 These files must not be classified as dead code until the migration is committed and
@@ -45,14 +45,11 @@ Chart.js is used by:
 - Environment popup
 - Solar dashboard
 - Solar popup
-- CMS RO system
 - Inline sensor management chart
 
 Known loading paths:
 
-- Global layout loads Chart.js `4.4.0`.
-- CMS loads Chart.js `4.4.0` again.
-- Solar dashboard loads Chart.js `4.4.1`.
+- Global layout loads Chart.js `4.4.1`.
 - Solar popup loads Chart.js `4.4.1`.
 
 ### ApexCharts
@@ -81,10 +78,9 @@ Known loading paths:
 
 The global layout currently loads multiple feature-specific styles on every page:
 
-- `cms.css`
-- `secondary_auth.css`
+- `secondary-auth.css`
 - `machine.css`
-- `machine_dashboard.css`
+- `machine-dashboard.css`
 - `docs.css`
 
 Other duplicated or inconsistent dependencies include:
@@ -92,7 +88,7 @@ Other duplicated or inconsistent dependencies include:
 - Bootstrap JavaScript `5.3.0` globally and `5.3.2` on camera pages.
 - Bootstrap CSS `5.3.2` globally, while error pages use Bootstrap `4.3.1`.
 - Several Font Awesome versions.
-- Chart.js adapter loaded globally and again in CMS.
+- Chart.js adapter loaded globally.
 
 ## Route Inventory
 
@@ -104,7 +100,6 @@ API prefixes are inconsistent:
 - `/api/sol`
 - `/powermeter/api`
 - `/water/api`
-- `/cms/api`
 - Feature routes that also contain API endpoints
 
 The Power Meter and Water route files combine page rendering, API endpoints,

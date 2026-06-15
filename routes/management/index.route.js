@@ -1,6 +1,6 @@
 import express from 'express';
 import { authenticate, requireSecondaryAuth } from '../../middlewares/middleware.js';
-import { listFilesInFolder, getFileIcon, formatFileSize, isPreviewable } from '../../utils/google_drive.js';
+import { listFilesInFolder, getFileIcon, formatFileSize, isPreviewable } from '../../utils/google-drive.js';
 
 
 const router = express.Router();
@@ -19,7 +19,7 @@ router.get('/', authenticate, (req, res) => {
 router.get('/energy-kpi', authenticate, (req, res) => {
     const sheetId = process.env.GOOGLE_SHEET_ID2 || '';
     // Allow specifying a sheet tab by gid via query string or env var
-    // e.g. /cms?gid=123456789
+    // e.g. /management/energy-kpi?gid=123456789
     const gid = req.query.gid || process.env.GOOGLE_SHEET_GID || '';
     // Optional range like A1, A1:B20 or named range via query
     const range = req.query.range || '';
@@ -55,7 +55,7 @@ router.get('/pns2', authenticate, (req, res) => {
 
 router.get('/maintenance-bom', authenticate, (req, res) => {
     const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID || '';
-    res.render('management/drive_folder', { folderId, title: 'Maintenance BOM' });
+    res.render('management/drive-folder', { folderId, title: 'Maintenance BOM' });
 });
 
 // API endpoint to get files from Google Drive folder

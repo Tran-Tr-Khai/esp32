@@ -1,0 +1,110 @@
+.popup-pre-page {
+    overflow-x: hidden;
+    background: #f5f7fa;
+}
+
+.popup-pre-page .main {
+    min-height: 100vh;
+}
+
+.popup-pre-page footer.footer {
+    display: none;
+}
+
+.popup-pre-controls {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 1080;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+    backdrop-filter: blur(10px);
+    transition: left 0.35s ease-in-out, opacity 0.2s ease-in-out;
+}
+
+.popup-pre-sidebar-open .popup-pre-controls {
+    left: 272px;
+}
+
+.popup-pre-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.popup-pre-control:hover,
+.popup-pre-control.is-active {
+    background: #fff1e8;
+    color: #ea580c;
+}
+
+.popup-pre-control .hamburger,
+.popup-pre-control .hamburger::before,
+.popup-pre-control .hamburger::after {
+    background: currentColor;
+}
+
+.popup-pre-control .hamburger {
+    width: 20px;
+}
+
+.popup-pre-control .hamburger::before {
+    top: -6px;
+    width: 20px;
+}
+
+.popup-pre-control .hamburger::after {
+    bottom: -6px;
+    width: 14px;
+}
+
+.popup-pre-control i {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.popup-pre-rotation-progress {
+    position: absolute;
+    right: 6px;
+    bottom: 2px;
+    left: 6px;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: #e2e8f0;
+}
+
+.popup-pre-rotation-progress::after {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #f97316;
+    transform: scaleX(var(--popup-pre-rotation-progress, 0));
+    transform-origin: left center;
+}
+
+@media (max-width: 991.98px) {
+    .popup-pre-sidebar-open .popup-pre-controls {
+        left: 12px;
+    }
+}

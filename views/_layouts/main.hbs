@@ -19,13 +19,12 @@
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 	<link href="/css/app.css" rel="stylesheet">
 	<link href="/css/custom.css" rel="stylesheet">
-	<link href="/css/cms.css" rel="stylesheet">
-	<link href="/css/secondary_auth.css" rel="stylesheet">
+	<link href="/css/secondary-auth.css" rel="stylesheet">
 	<link href="/css/machine.css" rel="stylesheet">
-	<link href="/css/machine_dashboard.css" rel="stylesheet">
+	<link href="/css/machine-dashboard.css" rel="stylesheet">
 	<link href="/css/docs.css" rel="stylesheet">
 	{{#if isPopupPage}}
-	<link href="/css/popup_pre.css" rel="stylesheet">
+	<link href="/css/popup-rotation.css" rel="stylesheet">
 	{{/if}}
 	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
@@ -67,23 +66,13 @@
 								</a>
 								<ul id="esp32-submenu" class="sidebar-submenu">
 									<li class="sidebar-item">
-										<a class="sidebar-link" href="/">
-											<span class="align-middle">Dashboard</span>
+										<a class="sidebar-link" href="/environment">
+											<span class="align-middle">Overview</span>
 										</a>
 									</li>
 									{{!-- <li class="sidebar-item">
-										<a class="sidebar-link" href="/sensors">
+										<a class="sidebar-link" href="/environment">
 											<span class="align-middle">Diagrams</span>
-										</a>
-									</li> --}}
-									{{!-- <li class="sidebar-item">
-										<a class="sidebar-link" href="/sensors/chart">
-											<span class="align-middle">Charts</span>
-										</a>
-									</li>
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/sensors/workshop-chart">
-											<span class="align-middle">Workshop Chart</span>
 										</a>
 									</li> --}}
 								</ul>
@@ -152,7 +141,17 @@
 
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
-								<a class="sidebar-link" href="/powermeter">
+								<a class="sidebar-link" href="/solar">
+									<i class="align-middle" data-feather="sun"></i>
+									<span class="align-middle">Solar Dashboard</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+
+						{{#ifRole "ADMIN, SYSADMIN"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/electricity">
 									<i class="align-middle" data-feather="zap"></i> 
 									<span class="align-middle">Electric System</span>
 								</a>
@@ -173,13 +172,13 @@
 										</a>
 									</li>
 									<li class="sidebar-item">
-										<a class="sidebar-link" href="/water/alarm">
-											<span class="align-middle">Waste Water Diagram</span>
+										<a class="sidebar-link" href="/water/alarm2100">
+											<span class="align-middle">Alarm 2100</span>
 										</a>
 									</li>
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/water/alarm2700">
-											<span class="align-middle">Circulation Water Diagram</span>
+											<span class="align-middle">Alarm 2700</span>
 										</a>
 									</li>
 								</ul>
@@ -190,68 +189,10 @@
 							<li class="sidebar-item">
 								<a class="sidebar-link" href="/boiler">
 									<i class="align-middle" data-feather="thermometer"></i> 
-									<span class="align-middle">Boiler Diagram</span>
+									<span class="align-middle">Boiler System</span>
 								</a>
 							</li>		
 						{{/ifRole}}
-
-						<li class="sidebar-item">
-							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="camera-submenu" aria-expanded="false">
-								<i class="align-middle" data-feather="video"></i> 
-								<span class="align-middle">Camera</span>
-								<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
-							</a>
-							<ul id="camera-submenu" class="sidebar-submenu">
-								{{#ifRole "ADMIN, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera">
-											<span class="align-middle">Factory</span>
-										</a>
-									</li>
-								{{/ifRole}}
-								
-								{{#ifRole "ADMIN, USER1, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera/workshop1">
-											<span class="align-middle">Workshop 1</span>
-										</a>
-									</li>
-								{{/ifRole}}
-
-								{{#ifRole "ADMIN, USER2, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera/workshop2">
-											<span class="align-middle">Workshop 2</span>
-										</a>
-									</li>
-								{{/ifRole}}
-
-								{{#ifRole "ADMIN, USER3, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera/workshop3">
-											<span class="align-middle">Workshop 3</span>
-										</a>
-									</li>
-								{{/ifRole}}
-
-								{{#ifRole "ADMIN, USER4, SYSADMIN"}}
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/camera/workshop4">
-											<span class="align-middle">Workshop 4</span>
-										</a>
-									</li>
-								{{/ifRole}}
-							</ul>
-						</li>
-
-						{{!-- {{#ifRole "ADMIN"}}
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="{{#if GOOGLE_SHEET_GID}}/cms?gid={{GOOGLE_SHEET_GID}}{{else}}/cms{{/if}}">
-									<i class="align-middle" data-feather="file-text"></i>
-									<span class="align-middle">Daily Records</span>
-								</a>
-							</li>
-						{{/ifRole}} --}}
 
 						{{#ifRole "ADMIN, USER1, SYSADMIN"}}
 							<li class="sidebar-item">
@@ -307,15 +248,56 @@
 							</ul>
 						</li>
 
+						<li class="sidebar-item">
+							<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="camera-submenu" aria-expanded="false">
+								<i class="align-middle" data-feather="video"></i> 
+								<span class="align-middle">Camera</span>
+								<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
+							</a>
+							<ul id="camera-submenu" class="sidebar-submenu">
+								{{#ifRole "ADMIN, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera">
+											<span class="align-middle">Factory</span>
+										</a>
+									</li>
+								{{/ifRole}}
+								
+								{{#ifRole "ADMIN, USER1, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop1">
+											<span class="align-middle">Workshop 1</span>
+										</a>
+									</li>
+								{{/ifRole}}
+
+								{{#ifRole "ADMIN, USER2, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop2">
+											<span class="align-middle">Workshop 2</span>
+										</a>
+									</li>
+								{{/ifRole}}
+
+								{{#ifRole "ADMIN, USER3, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop3">
+											<span class="align-middle">Workshop 3</span>
+										</a>
+									</li>
+								{{/ifRole}}
+
+								{{#ifRole "ADMIN, USER4, SYSADMIN"}}
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/camera/workshop4">
+											<span class="align-middle">Workshop 4</span>
+										</a>
+									</li>
+								{{/ifRole}}
+							</ul>
+						</li>
 
 						{{#ifRole "ADMIN, SYSADMIN"}}
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/solar">
-									<i class="align-middle" data-feather="sun"></i>
-									<span class="align-middle">Solar Dashboard</span>
-								</a>
-							</li>
-
 							<li class="sidebar-item">
 								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="popup-submenu" aria-expanded="false">
 									<i class="align-middle" data-feather="bar-chart-2"></i>
@@ -336,6 +318,11 @@
 									<li class="sidebar-item">
 										<a class="sidebar-link" href="/popup/electric">
 											<span class="align-middle">Electricity Consumption</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/popup/electric-report">
+											<span class="align-middle">Electricity Usage Status</span>
 										</a>
 									</li>
 								</ul>
@@ -558,10 +545,10 @@
 			rotationMs: {{popupRotationMs}}
 		};
 	</script>
-	<script src="/js/popup_pre.js"></script>
+	<script src="/js/features/popup/popup-rotation.js"></script>
 	{{/if}}
 	<!-- Ensure Chart.js v4 is loaded after the app bundle (override older Chart.js if present) -->
-	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 	<script>
 		// If the analytics page already initialized charts using an older Chart.js,
@@ -683,7 +670,7 @@
 		}
 	</script>
 	{{#if user}}
-	<script src="/js/secondary_auth.js"></script>
+	<script src="/js/secondary-auth.js"></script>
 	{{/if}}
 	<script>
 		/* ── Auto-generate topbar breadcrumb from URL path ── */
@@ -694,11 +681,11 @@
 			var bc = document.getElementById('topbar-breadcrumb');
 			if (!bc) return;
 			var labelMap = {
-				'': 'Dashboard', 'sensors': 'Diagrams', 'machine': 'Machine',
+				'': 'Environment', 'environment': 'Environment', 'machine': 'Machine',
 				'solar': 'Solar Report', 'powermeter': 'Electric Diagram',
 				'water': 'Water', 'boiler': 'Boiler', 'camera': 'Camera',
 				'management': 'Management', 'mes': 'MES PNS',
-				'account': 'Account', 'cms': 'Records', 'dashboard': 'Dashboard',
+				'account': 'Account', 'dashboard': 'Environment',
 				'docs': 'Documents', 'report': 'Report',
 				'factory-environment': 'Factory Environment'
 			};
@@ -706,7 +693,7 @@
 			var items = [{ label: 'MRO', current: false }];
 			if (segments.length === 0) {
 				items.push({ label: 'Environment', current: false });
-				items.push({ label: 'Dashboard', current: true });
+				items.push({ label: 'Overview', current: true });
 			} else {
 				var mod = labelMap[segments[0]] || (segments[0].charAt(0).toUpperCase() + segments[0].slice(1));
 				if (segments.length === 1) {
@@ -728,3 +715,4 @@
 </body>
 
 </html>
+

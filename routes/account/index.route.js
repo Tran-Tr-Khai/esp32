@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import express from 'express';
-import { getUserByUserName, getUserById } from '../../models/user_data.model.js';
+import { getUserByUserName, getUserById } from '../../models/user-data.model.js';
 
 let router = express.Router();
 router.use((req, res, next) => {
@@ -20,7 +20,7 @@ router.get('/login', (req, res) => {
 
 router.get('/auto-login', (req, res) => {
     let url = req.query.next || '/'; // Default to home if no URL is provided
-    return res.render('account/auto_login.hbs', { layout: false, url });
+    return res.render('account/auto-login.hbs', { layout: false, url });
 });
 
 router.post('/auto-login', (req, res) => {

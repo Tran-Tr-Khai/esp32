@@ -1,0 +1,63 @@
+<link rel="stylesheet" href="/css/popup-dashboard.css">
+<link rel="stylesheet" href="/css/popup-solar.css">
+
+<main class="content popup-dashboard popup-sol">
+    <header class="popup-dashboard__header">
+        <div class="popup-dashboard__brand">
+            <div class="popup-dashboard__brand-icon" aria-hidden="true">
+                <i class="bi bi-sun-fill"></i>
+            </div>
+            <div>
+                <h1>Solar Generation</h1>
+            </div>
+        </div>
+        <time class="popup-dashboard__clock">
+            <i class="bi bi-clock" aria-hidden="true"></i>
+            <span id="popup-sol-clock">--:--:--</span>
+        </time>
+    </header>
+
+    <section class="popup-dashboard__zone popup-sol-zone">
+        <header class="popup-dashboard__zone-header popup-sol-zone-header">
+            <h2>
+                <i class="bi bi-graph-up"></i>
+                Today Generation
+                <span>00:00 - 24:00</span>
+            </h2>
+            <div class="popup-dashboard__total popup-sol-total">
+                <strong id="popup-sol-today-total">--</strong>
+                <small>kWh</small>
+            </div>
+        </header>
+        <div class="popup-dashboard__chart popup-sol-chart">
+            <canvas id="popup-sol-today-chart"></canvas>
+        </div>
+        <div class="popup-sol-legend">
+            <span class="popup-sol-legend-color"></span>
+            Today generation (kWh)
+        </div>
+    </section>
+
+    <section class="popup-dashboard__zone popup-sol-zone">
+        <header class="popup-dashboard__zone-header popup-sol-zone-header">
+            <h2>
+                <i class="bi bi-bar-chart-fill"></i>
+                Monthly Generation
+                <span id="popup-sol-month-label">--</span>
+            </h2>
+            <div class="popup-dashboard__total popup-sol-total">
+                <strong id="popup-sol-month-total">--</strong>
+                <small>kWh</small>
+            </div>
+        </header>
+        <div class="popup-dashboard__chart popup-sol-chart">
+            <canvas id="popup-sol-month-chart"></canvas>
+        </div>
+        <div class="popup-sol-legend">
+            <span class="popup-sol-legend-color"></span>
+            Daily generation (kWh)
+        </div>
+    </section>
+</main>
+
+<script type="module" src="/js/features/solar/solar-popup-page.js"></script>

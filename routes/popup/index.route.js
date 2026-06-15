@@ -1,50 +1,11 @@
 import express from 'express';
-import moment from 'moment-timezone';
 
 import { authenticate, authorize } from '../../middlewares/middleware.js';
-import { getLastDataEachFactory } from '../../models/sensor_data.model.js';
-import {
-    popupEnvCameras,
-    popupEnvFactories
-} from '../../config/popup_env.js';
+import { getLastDataEachFactory } from '../../models/environment.model.js';
+import { environmentCameras, environmentFactories } from '../../public/js/features/environment/environment-config.js';
+import { normalizeFactoryLastData } from '../environment/environment.helpers.js';
 
 const router = express.Router();
-
-const formatTimestamp = (date) => moment.utc(date).format('HH:mm:ss DD/MM/YYYY');
-
-function mapFactoryLastData(results) {
-    const factoryLastData = [null, null, null, null];
-
-    results.forEach((result) => {
-        switch (result.factory.trim()) {
-            case 'F1':
-                factoryLastData[0] = result;
-                break;
-            case 'F2':
-                factoryLastData[1] = result;
-                break;
-            case 'F3':
-                factoryLastData[2] = result;
-                break;
-            case 'F4':
-                factoryLastData[3] = result;
-                break;
-            default:
-                break;
-        }
-    });
-
-    return factoryLastData.map((data) => {
-        if (!data) {
-            return null;
-        }
-
-        return {
-            ...data,
-            max_timestamp: data.max_timestamp ? formatTimestamp(data.max_timestamp) : data.max_timestamp
-        };
-    });
-}
 
 router.use((req, res, next) => {
     if (req.method === 'GET') {
@@ -63,13 +24,13 @@ router.get('/', (req, res) => {
 
 router.get('/env', async (req, res) => {
     try {
-        const factoryLastData = mapFactoryLastData(await getLastDataEachFactory());
+        const factoryLastData = normalizeFactoryLastData(await getLastDataEachFactory());
 
         res.locals.pageTitle = 'Factory Environment';
-        res.render('popup/popup_env', {
+        res.render('popup/popup-environment', {
             factoryLastData,
-            popupEnvFactories,
-            popupEnvCameras
+            environmentFactories,
+            environmentCameras
         });
     } catch (error) {
         console.error(error);
@@ -79,12 +40,17 @@ router.get('/env', async (req, res) => {
 
 router.get('/sol', (req, res) => {
     res.locals.pageTitle = 'Solar';
-    res.render('popup/popup_sol');
+    res.render('popup/popup-solar');
 });
 
 router.get('/electric', (req, res) => {
     res.locals.pageTitle = 'Electricity Consumption';
-    res.render('popup/popup_electric');
+    res.render('popup/popup-electric');
+});
+
+router.get('/electric-report', (req, res) => {
+    res.locals.pageTitle = 'Electricity Report';
+    res.render('popup/popup-electric-report');
 });
 
 export default router;

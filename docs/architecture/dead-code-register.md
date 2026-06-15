@@ -12,21 +12,32 @@ manual page verification.
 
 ## High-Confidence Candidates
 
-| Candidate                   | Evidence                                                   | Required verification                     |
-| --------------------------- | ---------------------------------------------------------- | ----------------------------------------- |
-| `public/js/sensor.js`       | No template or repository reference found outside the file | Verify all camera modals and sensor pages |
-| `public/css/management.css` | No template or repository reference found                  | Verify all `/management/*` pages visually |
+No current high-confidence candidates.
 
 ## Medium-Confidence Candidates
 
-| Candidate                                   | Evidence                                      | Required verification                                  |
-| ------------------------------------------- | --------------------------------------------- | ------------------------------------------------------ |
-| `public/js/modules/wastewater.js`           | Only reference is inside a Handlebars comment | Confirm feature is abandoned with owner                |
-| `public/js/modules/cost_energy.js`          | Only reference is inside a Handlebars comment | Confirm feature is abandoned with owner                |
-| Repeated `loadScript()` helpers             | Same responsibility exists in multiple files  | Replace with shared loader before deletion             |
-| Page-level Chart.js CDN tags                | Chart.js is also loaded by the global layout  | Verify each page after centralizing version            |
-| Duplicate Bootstrap camera-page script tags | Bootstrap is loaded globally                  | Verify camera modal and controls                       |
-| Feature CSS loaded globally                 | Most pages do not use these selectors         | Move to feature templates before removing global loads |
+| Candidate                       | Evidence                                     | Required verification                                  |
+| ------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
+| Repeated `loadScript()` helpers | Same responsibility exists in multiple files | Replace with shared loader before deletion             |
+| Feature CSS loaded globally     | Most pages do not use these selectors        | Move to feature templates before removing global loads |
+
+## Completed Cleanup
+
+| Removed item                                                                      | Evidence                                                       | Verification    |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------- |
+| `/api/sol/daily-range`, `/api/sol/hourly-generation`, `/api/sol/daily-generation` | No active frontend callers after popup canonical API migration | `npm run check` |
+| `/powermeter/api/solar-latest-power` compatibility route                          | Power Meter dashboard now calls `/solar/api/latest-power`      | `npm run check` |
+| `/api/sol/*` legacy Solar dashboard API                                           | Solar dashboard now calls `/solar/api/*`                       | `npm run check` |
+| `/powermeter/api/kpi/daily_breakdown`                                             | No active frontend caller found                                | `npm run check` |
+| `/powermeter/api/kpi/period_breakdown`                                            | No active frontend caller found                                | `npm run check` |
+| Experimental CMS route/assets                                                     | Feature removed from application mount                         | `npm run check` |
+| Legacy Water analytics and RO module assets                                       | No active repository reference found                           | `npm run check` |
+| `public/js/sensor.js`                                                             | No template or repository reference found outside the file     | `npm run check` |
+| `public/css/management.css`                                                       | No active repository reference found                           | `npm run check` |
+| `public/js/modules/wastewater.js`                                                 | Feature module already removed during water analytics cleanup  | `npm run check` |
+| `public/js/modules/cost_energy.js`                                                | Feature module already removed during water analytics cleanup  | `npm run check` |
+| Solar dashboard page-level Chart.js CDN tag                                       | Chart.js is loaded by the global layout                        | `npm run check` |
+| Duplicate Bootstrap camera-page script tags                                       | Bootstrap bundle is loaded by the global layout                | `npm run check` |
 
 ## Migration-Protected Items
 
@@ -37,7 +48,7 @@ Do not delete until the current route migration is committed and verified:
 - Deleted `routes/popup/popup.route.js`
 - New `routes/environment/api.route.js`
 - New `routes/solar/*`
-- New `routes/popup/index.route.js`
+- New `routes/popup/page.route.js`
 - New Solar and popup assets
 
 ## Cleanup Procedure

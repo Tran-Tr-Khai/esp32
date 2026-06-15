@@ -1,0 +1,365 @@
+<div class="container mt-5">
+    <h2>Weaving Machine Dashboard</h2>
+    <!-- Date Filter -->
+    <div class="row mb-4 mt-4">
+        <div class="col-md-3">
+            <label for="machine-id" class="form-label"><strong>Machine Number</strong></label>
+            <input type="text" name="machine-id" id="machine-id" class="form-control"
+                value="{{formatMachineId machine_id}}" placeholder="Machine No">
+        </div>
+        <div class="col-md-3">
+            <label for="from" class="form-label"><strong>From Date</strong></label>
+            <input type="text" name="from" id="from-date" class="form-control" placeholder="Date">
+        </div>
+        <div class="col-md-3">
+            <label for="to" class="form-label"><strong>To Date</strong></label>
+            <div class="input-group date">
+                <input type="text" name="to" id="to-date" class="form-control" placeholder="Date">
+                <button type="submit" class="btn btn-primary" id="search-btn"><i class="bi bi-funnel"></i>
+                    Search</button>
+            </div>
+        </div>
+    </div>
+    <div class="row text-center">
+        <!-- Percent Running -->
+        <div class="col-md-6 mb-2">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <h5 class="card-title text-primary">Total Percent</h5>
+                    <p id="max-percent" class="card-text display-4">{{max_percent}}%</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-2">
+            <div class="card border-success">
+                <div class="card-body">
+                    <h5 class="card-title text-success">Percent Running</h5>
+
+                    <div class="d-flex justify-content-center align-items-center gap-4">
+                        <!-- Left: Main percent -->
+                        <p id="percent-running" class="card-text display-4 mb-0 mr-3">
+                            0%
+                        </p>
+                        <p id="sub-percent" class="card-text display-4 mb-0 mr-3">
+                            0%
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row text-center mb-4">
+        <!-- Hours Running -->
+        <div class="col-md-4 mb-4">
+            <div class="card border-success">
+                <div class="card-body">
+                    <h5 class="card-title text-success">Hours Running</h5>
+                    <p id="time-running" class="card-text display-4">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hours Stopped -->
+        <div class="col-md-4 mb-4">
+            <div class="card border-danger">
+                <div class="card-body">
+                    <h5 class="card-title text-danger">Hours Stopped</h5>
+                    <p id="time-stopped" class="card-text display-4">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hours Change Over -->
+        <div class="col-md-4 mb-4">
+            <div class="card border-warning">
+                <div class="card-body">
+                    <h5 class="card-title text-warning">Change Over</h5>
+                    <p id="time-changeover" class="card-text display-4">0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card flex-fill p-4">
+        <h5>Working Timeline</h5>
+        <div class="mb-2 d-flex gap-1 align-items-center">
+            <div><strong>Status Legend:</strong></div>
+            <div class="legend-box running"></div><span>Running</span>
+            <div class="legend-box stopped"></div><span>Stopped</span>
+            <div class="legend-box changeover"></div><span>Changeover</span>
+            <div class="legend-box disconnected"></div><span>Disconnected</span>
+        </div>
+        <div id="multi-day-timelines"></div>
+    </div>
+
+    <div class="card flex-fill p-4">
+        <h3>Working in month</h3>
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="input-group date">
+                    <input type="text" id="monthpicker" class="form-control w-25" placeholder="Select Month" />
+                    <button id="btn-search-month" type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i>
+                        Search</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="calendar" id="calendar-header">
+            <!-- Weekday headers -->
+            <div><strong>Sun</strong></div>
+            <div><strong>Mon</strong></div>
+            <div><strong>Tue</strong></div>
+            <div><strong>Wed</strong></div>
+            <div><strong>Thu</strong></div>
+            <div><strong>Fri</strong></div>
+            <div><strong>Sat</strong></div>
+        </div>
+        <div class="calendar" id="calendar">
+        </div>
+    </div>
+</div>
+<!-- Tooltip element -->
+<div id="custom-tooltip"></div>
+<script src="/js/machine-utils.js"></script>
+<script src="/js/timeline.js"></script>
+<script>
+    function getMachineId() {
+        let machineIdStr = $("#machine-id").val();
+        return convertMachineId(machineIdStr);
+    }
+
+    $(document).ready(function () {
+        $('#from-date').datepicker({
+            format: 'dd/mm/yyyy', // Format to match your filter
+            autoclose: true,
+            todayHighlight: true
+        }).datepicker('setDate', new Date());
+        $('#to-date').datepicker({
+            format: 'dd/mm/yyyy', // Format to match your filter
+            autoclose: true,
+            todayHighlight: true
+        }).datepicker('setDate', new Date());
+
+        $('#monthpicker').datepicker({
+            format: "mm/yyyy",       // show month/year only
+            startView: "months",     // start view at months
+            minViewMode: "months",   // limit selection to months only
+            autoclose: true
+        }).datepicker('setDate', new Date());
+
+        const machine_id = 1;
+        $("#machine-id").val(formatMachineId(machine_id));
+        let from_date = $("#from-date").val();
+        let to_date = $("#to-date").val();
+
+        loadMachineOverview(machine_id, from_date, to_date);
+        loadLast5Timelines(machine_id, to_date);
+        handleLoadRunningPercentInMonth(machine_id);
+    });
+
+    function formatMachineId(id) {
+        return '#' + String(id).padStart(3, '0');
+    }
+
+    function getMachineId() {
+        let machineIdStr = $("#machine-id").val();
+        machineIdStr = machineIdStr.replace('#', '');
+        if (isNaN(Number(machineIdStr))) {
+            alert("Machine ID invalid!");
+            return '';
+        }
+        return Number(machineIdStr);
+    }
+
+    $('#search-btn').click(function (e) {
+        e.preventDefault();
+        let from_date = $("#from-date").val();
+        let to_date = $("#to-date").val();
+        let machine_id = getMachineId();
+        if (machine_id == '') return;
+
+
+        loadMachineOverview(machine_id, from_date, to_date);
+        loadLast5Timelines(machine_id, to_date);
+        handleLoadRunningPercentInMonth(machine_id);
+    });
+
+    function loadMachineOverview(machine_id, from_date, to_date) {
+        $.ajax({
+            url: `/machine/api/machine-dashboard`,
+            method: "GET",
+            data: { machine_id, from_date, to_date },
+            dataType: "json",
+            success: function (response) {
+                if (response.workingTime) {
+                    const {
+                        percentRunning,
+                        timeRunning,
+                        timeStopped,
+                        timeDisconnected,
+                        timeChangeOver
+                    } = response.workingTime;
+
+                    $('#machine-id').val(formatMachineId(machine_id));
+
+                    const percent = getMaxPercentPassedToday(from_date, to_date);
+                    $("#max-percent").text(percent + "%").fadeIn(200);
+                    $("#sub-percent").text("(" + -(percent - percentRunning).toFixed(2) + "%)").fadeIn(200);
+
+                    const e1 = $('#percent-running');
+                    e1.fadeOut(200, function () {
+                        $(this).text(percentRunning + '%').fadeIn(200);
+                    });
+
+                    const e2 = $('#time-running');
+                    e2.fadeOut(200, function () {
+                        $(this).text(convertDecimalHoursToTime(timeRunning)).fadeIn(200);
+                    });
+
+                    const e3 = $('#time-stopped');
+                    e3.fadeOut(200, function () {
+                        $(this).text(convertDecimalHoursToTime(timeStopped)).fadeIn(200);
+                    });
+
+                    const e4 = $('#time-changeover');
+                    e4.fadeOut(200, function () {
+                        $(this).text(convertDecimalHoursToTime(timeChangeOver)).fadeIn(200);
+                    });
+                }
+            }
+        });
+    }
+
+    $('#btn-search-month').on('click', function () {
+        let machine_id = getMachineId();
+        handleLoadRunningPercentInMonth(machine_id);
+    });
+
+    function handleLoadRunningPercentInMonth(machineId) {
+        const val = $('#monthpicker').val(); // Format: mm/yyyy
+        if (!val) return;
+
+        const parts = val.split('/');
+        const month = parseInt(parts[0], 10) - 1;
+        const year = parseInt(parts[1], 10);
+
+        // generateCalendar(month, year);
+        loadPercentRunningMonth(machineId, month, year);
+    }
+
+    function loadPercentRunningMonth(machine_id, month, year) {
+        const date = '01/' + (month + 1) + '/' + year;
+        $.ajax({
+            url: `/machine/api/machine-month`,
+            method: "GET",
+            data: { machine_id, date },
+            dataType: "json",
+            success: function (response) {
+                const data = response.data || [];
+                const percentRunning = {};
+                const percentStopped = {};
+                const percentChangeover = {};
+                for (const entry of data) {
+                    const day = new Date(entry.date).getDate();
+                    percentRunning[day] = parseFloat(entry.percent_running || 0).toFixed(0);
+                    percentStopped[day] = parseFloat(entry.percent_stopped || 0).toFixed(0);
+                    percentChangeover[day] = parseFloat(entry.percent_changeover || 0).toFixed(0);
+                }
+                generateCalendar(month, year, percentRunning, percentStopped, percentChangeover);
+            },
+            error: function () {
+                alert('Failed to load running data.');
+            }
+        });
+    }
+
+    function createDayCell(day, month, year, running, stopped, changeover) {
+        const cell = document.createElement('div');
+        cell.classList.add('day-cell');
+
+        const today = new Date();
+        const cellDate = new Date(year, month, day);
+
+        const isToday =
+            day === today.getDate() &&
+            month === today.getMonth() &&
+            year === today.getFullYear();
+
+        const isFuture = cellDate > today;
+
+        if (isToday) {
+            cell.classList.add('today');
+        }
+
+        if (Number(running) + Number(stopped) + Number(changeover) > 100) {
+            stopped = 100 - running - changeover; // ensure 100%
+        }
+
+        cell.title = `${day}/${month + 1}/${year}
+Running: ${running}%
+Stopped: ${stopped}%
+Changeover: ${changeover}%`;
+
+        cell.addEventListener('click', () => {
+            //const dateStr = `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`;
+            //onDayCellClick(dateStr); // Call your handler
+        });
+
+        const dayNum = document.createElement('div');
+        dayNum.classList.add('day-number');
+        dayNum.textContent = day;
+        cell.appendChild(dayNum);
+
+        if (!isFuture) {
+            const badgesContainer = document.createElement('div');
+            badgesContainer.classList.add('percent-badges');
+
+            const runningBadge = document.createElement('div');
+            runningBadge.classList.add('percent-badge', 'running-badge', running > 0 ? 'high-value' : 'low-value');
+            runningBadge.textContent = `${running}%`;
+            badgesContainer.appendChild(runningBadge);
+
+            const stoppedBadge = document.createElement('div');
+            stoppedBadge.classList.add('percent-badge', 'stopped-badge', stopped > 0 ? 'high-value' : 'low-value');
+            stoppedBadge.textContent = `${stopped}%`;
+            badgesContainer.appendChild(stoppedBadge);
+
+            const changeoverBadge = document.createElement('div');
+            changeoverBadge.classList.add('percent-badge', 'changeover-badge', changeover > 0 ? 'high-value' : 'low-value');
+            changeoverBadge.textContent = `${changeover}%`;
+            badgesContainer.appendChild(changeoverBadge);
+
+            cell.appendChild(badgesContainer);
+        }
+
+        return cell;
+    }
+
+
+    function generatePercentData(daysInMonth) {
+        const data = {};
+        for (let d = 1; d <= daysInMonth; d++) {
+            data[d] = Math.floor(Math.random() * 70) + 30;
+        }
+        return data;
+    }
+
+    function generateCalendar(month, year, percentRunning, percentStopped, percentChangeover) {
+        const calendar = document.getElementById('calendar');
+        calendar.innerHTML = ''; // Clear existing content
+
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const firstDay = new Date(year, month, 1).getDay(); // 0 = Sunday
+
+        // Add blank cells before the 1st day
+        for (let i = 0; i < firstDay; i++) {
+            const emptyCell = document.createElement('div');
+            calendar.appendChild(emptyCell);
+        }
+
+        // Add days
+        for (let day = 1; day <= daysInMonth; day++) {
+            calendar.appendChild(createDayCell(day, month, year, percentRunning[day] || 0, percentStopped[day] || 0, percentChangeover[day] || 0));
+        }
+    }
+</script>

@@ -3,120 +3,144 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+/**
+ * Shared SQL Server config for DATABASE and DATABASE2.
+ *
+ * Realtime dashboards should fail slow queries early. A 5-minute request
+ * timeout can exhaust the pool while polling is still active.
+ */
+const baseDbConfig = {
+    pool: {
+        max: 10,
+        min: 0,
+        idleTimeoutMillis: 30000,
+    },
+    options: {
+        encrypt: false,
+        trustServerCertificate: true,
+        // Keep this while the SQL Server/certificate still requires TLSv1.
+        // Remove it when the database server supports a modern TLS baseline.
+        cryptoCredentialsDetails: {
+            minVersion: "TLSv1",
+        },
+    },
+    connectionTimeout: 15000,
+    requestTimeout: 30000,
+};
+
 const config = {
     user: process.env.DB_USERNAME,
     password: process.env.DB_PASSWORD,
     database: process.env.DATABASE,
     server: process.env.SERVER,
-    pool: {
-        max: 10,
-        min: 0,
-        idleTimeoutMillis: 30000
-    },
-    options: {
-        // FIX 1: Tắt encrypt khi chạy LAN/IP để tránh lỗi SSPI handshake
-        encrypt: false, 
-        trustServerCertificate: true,
-        requestTimeout: 300000,
-        
-        // Bổ sung để fix lỗi "ServerName IP" warning
-        cryptoCredentialsDetails: {
-            minVersion: 'TLSv1'
-        }
-    },
-    requestTimeout: 300000,
+    ...baseDbConfig,
 };
 
 const appPool = new sql.ConnectionPool(config);
 
-// FIX 2: QUAN TRỌNG NHẤT - Chống sập server
-// Bắt lỗi cấp độ Pool. Nếu không có dòng này, khi rớt mạng hoặc lỗi DB, app sẽ tắt ngúm.
-appPool.on('error', err => {
-    console.error('Database Pool Error (Đã chặn crash):', err);
+appPool.on("error", (err) => {
+    console.error("Database pool error:", err);
 });
 
-// Logic kết nối tối ưu hơn: Kết nối 1 lần và tái sử dụng
-let poolPromise = appPool.connect()
-    .then(pool => {
-        console.log('Connected to SQL Server!');
+let poolPromise = appPool
+    .connect()
+    .then((pool) => {
+        console.log("Connected to SQL Server!");
         return pool;
     })
-    .catch(err => {
-        console.error('Database Connection Failed at Startup:', err);
+    .catch((err) => {
+        console.error("Database Connection Failed at Startup:", err);
+
+        // Do not swallow startup failures; callers should never receive undefined.
+        throw err;
     });
 
-// Optional second database (e.g. for powermeter) - reads DATABASE2 / DB_USERNAME2 etc from .env
 const hasDb2 = !!process.env.DATABASE2;
-let appPool2;
-let poolPromise2;
+
+let appPool2 = null;
+let poolPromise2 = null;
+
 if (hasDb2) {
     const config2 = {
         user: process.env.DB_USERNAME2 || process.env.DB_USERNAME,
         password: process.env.DB_PASSWORD2 || process.env.DB_PASSWORD,
         database: process.env.DATABASE2,
         server: process.env.SERVER2 || process.env.SERVER,
-        pool: {
-            max: 10,
-            min: 0,
-            idleTimeoutMillis: 30000
-        },
-        options: {
-            encrypt: false,
-            trustServerCertificate: true,
-            requestTimeout: 300000,
-
-            cryptoCredentialsDetails: {
-                minVersion: 'TLSv1'
-            }
-        },
-        requestTimeout: 300000,
+        ...baseDbConfig,
     };
 
     appPool2 = new sql.ConnectionPool(config2);
 
-    appPool2.on('error', err => {
-        console.error('Database2 Pool Error (Đã chặn crash):', err);
+    appPool2.on("error", (err) => {
+        console.error("Database2 pool error:", err);
     });
 
-    poolPromise2 = appPool2.connect()
-        .then(pool => {
-            console.log('Connected to SQL Server (DATABASE2)!');
+    poolPromise2 = appPool2
+        .connect()
+        .then((pool) => {
+            console.log("Connected to SQL Server (DATABASE2)!");
             return pool;
         })
-        .catch(err => {
-            console.error('Database2 Connection Failed at Startup:', err);
+        .catch((err) => {
+            console.error("Database2 Connection Failed at Startup:", err);
+
+            // Do not swallow startup failures; callers should never receive undefined.
+            throw err;
         });
 }
 
 async function getConnection() {
-    // Trả về promise kết nối đã khởi tạo
-    return poolPromise;
+    const pool = await poolPromise;
+
+    if (!pool || !pool.connected) {
+        throw new Error("Database pool is not connected");
+    }
+
+    return pool;
 }
 
 async function getConnection2() {
     if (!poolPromise2) {
-        throw new Error('Second database not configured. Set DATABASE2 (and optional DB_USERNAME2, DB_PASSWORD2, SERVER2) in .env');
+        throw new Error(
+            "Second database is not configured. Set DATABASE2 in .env"
+        );
     }
-    return poolPromise2;
+
+    const pool = await poolPromise2;
+
+    if (!pool || !pool.connected) {
+        throw new Error("Database2 pool is not connected");
+    }
+
+    return pool;
 }
 
 async function closeConnection() {
     try {
-        await appPool.close();
-        console.log('Database connection closed');
+        if (appPool) {
+            await appPool.close();
+            console.log("Database connection closed");
+        }
     } catch (err) {
-        console.error("Error closing connection", err);
+        console.error("Error closing database connection:", err);
     }
 }
 
 async function closeConnection2() {
-    if (!appPool2) return;
     try {
-        await appPool2.close();
-        console.log('Database2 connection closed');
+        if (appPool2) {
+            await appPool2.close();
+            console.log("Database2 connection closed");
+        }
     } catch (err) {
-        console.error('Error closing DATABASE2 connection', err);
+        console.error("Error closing DATABASE2 connection:", err);
     }
 }
 
-export { getConnection, getConnection2, closeConnection, closeConnection2, sql };
+export {
+    getConnection,
+    getConnection2,
+    closeConnection,
+    closeConnection2,
+    sql,
+};

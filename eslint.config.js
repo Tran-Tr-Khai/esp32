@@ -44,5 +44,20 @@ export default [
             }
         },
         rules: safetyRules
+    },
+    {
+        files: ['public/js/core/**/*.js', 'public/js/charts/**/*.js', 'public/js/features/**/*.js'],
+        languageOptions: {
+            sourceType: 'module'
+        }
+    },
+    {
+        files: ['test/**/*.js'],
+        languageOptions: {
+            ecmaVersion: 'latest',
+            sourceType: 'module',
+            globals: globals.node
+        },
+        rules: safetyRules
     }
 ];

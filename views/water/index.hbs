@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/css/powermeter.css">
+<link rel="stylesheet" href="/css/system-monitor.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 <div class="pm-dashboard">
@@ -23,26 +23,24 @@
     <section class="pm-zone" id="diagram-container">
         <div class="pm-zone-title">
             <i class="fas fa-project-diagram"></i> Water Distribution Diagram
-            {{!-- <div class="zoom-controls">
-                <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)"><i class="fas fa-search-minus"></i></button>
-                <span id="zoom-level" class="zoom-display">100%</span>
-                <button id="zoom-in" class="zoom-btn" title="Zoom In (+)"><i class="fas fa-search-plus"></i></button>
-                <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)"><i class="fas fa-compress-arrows-alt"></i></button>
-                <button id="zoom-fit" class="zoom-btn" title="Fit to Screen"><i class="fas fa-expand"></i></button>
-            </div> --}}
         </div>
         <div class="diagram-wrapper" id="diagram-wrapper">
-            <svg id="power-diagram-svg"
+            <svg
+                id="power-diagram-svg"
                 viewBox="0 0 1280 720"
                 style="max-height: 85vh; width: auto; max-width: 100%; display: block; margin: 0 auto;"
                 preserveAspectRatio="xMidYMid meet"
                 role="img"
-                aria-label="Water Distribution Diagram">
-                <image href="/img/photos/water system - v2.svg"
+                aria-label="Water Distribution Diagram"
+            >
+                <image
+                    href="/img/photos/water system - v2.svg"
                     id="power-diagram-img-svg"
-                    x="0" y="0"
+                    x="0"
+                    y="0"
                     width="1280"
-                    height="720" />
+                    height="720"
+                />
                 <g id="sensor-layer"></g>
             </svg>
         </div>
@@ -62,11 +60,19 @@
             <div class="control-group">
                 <label>Param</label>
                 <div class="dropdown" style="min-width: 200px; position: relative;">
-                    <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
-                        type="button" id="btnParamsToggle" aria-expanded="false">Select Param</button>
-                    <div class="dropdown-menu param-dropdown-menu p-2 shadow" id="menuParams"
-                        style="width: 100%; max-height: 300px; overflow-y: auto; display: none;">
-                    </div>
+                    <button
+                        class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
+                        type="button"
+                        id="btnParamsToggle"
+                        aria-expanded="false"
+                    >
+                        Select Param
+                    </button>
+                    <div
+                        class="dropdown-menu param-dropdown-menu p-2 shadow"
+                        id="menuParams"
+                        style="width: 100%; max-height: 300px; overflow-y: auto; display: none;"
+                    ></div>
                 </div>
             </div>
             <div class="control-group">
@@ -90,76 +96,5 @@
     </section>
 </div>
 
-
 <script src="/js/diagram-zoom.js"></script>
-<script src="/js/chart.js"></script>
-<script src="/js/flowmeter.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('water-timeseries-chart-wrapper')) {
-        const waterDashboard = new UniversalDashboard({
-            chartId: 'water-timeseries-chart',
-            api: {
-                locations: '/water/api/fm_location',
-                params: '/water/api/params',
-                history: '/water/api/history'
-            },
-            selectors: {
-                locationSelect: 'fm-loc',
-                fromInput: 'fm-from',
-                toInput: 'fm-to',
-                exceptInput: 'fm-except',
-                paramsMenu: 'menuParams',
-                paramsToggle: 'btnParamsToggle',
-                updateBtn: 'btn-update'
-            },
-            queryParams: {
-                location: 'location',
-                param: 'param',
-                from: 'from',
-                to: 'to',
-                granularity: 'granularity'
-            },
-            defaults: {
-                location: 'Boiler',
-                param: 'flow'
-            },
-            hooks: {
-                isDeviceRequired: () => false,
-                getGranularity: (params) => params.includes('total') ? 'hourly' : 'raw'
-            }
-        });
-        waterDashboard.init();
-    }
-
-    const waterMeters = {
-        'Workshop 2': { position: [95, 1130], serverId: 'WT0002' },
-        'Workshop 3': { position: [198, 185], serverId: 'WT0003' },
-        'Boiler': { position: [660, 970], serverId: 'WT0004' }, 
-        'Total': { position: [95, 430], serverId: 'WT0001'}, 
-        'General': { position: [660, 185], serverId: 'WT0005' }
-    };
-
-    const fields = [
-        { key: 'flow', dataProp: 'flow', unit: ' m³/h', decimals: 2 },
-        { key: 'total', dataProp: 'total', unit: ' m³', decimals: 1 }
-    ];
-
-    const settings = {
-        wsEndpoint: '/water/ws',
-        apiEndpoint: '/water/flowmeter_data',
-        dataKey: 'flowmeter_states',
-        updateMsgType: 'flowmeter_update'
-    };
-
-    try {
-        window.waterMonitor = new UniversalMonitor(waterMeters, fields, settings);
-    } catch (e) {
-        console.error('Failed to start UniversalMonitor for water:', e);
-    }
-});
-</script>
-
-
-
-
+<script type="module" src="/js/features/water/water-operational-page.js"></script>

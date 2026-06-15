@@ -1,0 +1,228 @@
+.popup-env {
+    min-height: calc(100vh - 56px);
+}
+
+.popup-env .popup-dashboard__brand {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.popup-env .popup-dashboard__brand p {
+    max-width: none;
+}
+
+.popup-env .popup-dashboard__brand > div:last-child {
+    min-width: 0;
+}
+
+.popup-env-weather {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    min-width: 200px;
+    margin-left: auto;
+}
+
+.popup-env-weather .env-weather-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.popup-env-weather .env-weather-widget {
+    min-width: 200px;
+    background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+    border-color: rgba(251, 146, 60, 0.16);
+}
+
+.popup-env-status,
+.popup-env-section {
+    padding: 20px 20px 22px;
+    margin-bottom: 18px;
+}
+
+.popup-env-section-title {
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.popup-env-section-title h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.popup-env-section-title h2 i {
+    color: #ea580c;
+    font-size: 1rem;
+}
+
+.popup-env-section-title > span {
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.popup-env-tools {
+    flex: 0 0 auto;
+}
+
+.popup-env-tools .input-group {
+    width: 260px;
+}
+
+.popup-env .btn-primary {
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #e2e8f0;
+    --bs-btn-hover-bg: #fff7ed;
+    --bs-btn-hover-border-color: #ea580c;
+    --bs-btn-hover-color: #c2410c;
+    --bs-btn-active-bg: #fff7ed;
+    --bs-btn-active-border-color: #ea580c;
+    --bs-btn-active-color: #c2410c;
+    color: #c2410c;
+}
+
+.popup-env-chart-grid,
+.popup-env-camera-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.popup-env-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.05);
+}
+
+.popup-env-card header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 9px 12px;
+    border-bottom: 1px solid #edf2f7;
+    background: #fff;
+}
+
+.popup-env-card h3 {
+    margin: 0;
+    color: #1e293b;
+    font-size: 0.95rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.popup-env-card p {
+    margin: 2px 0 0;
+    color: #64748b;
+    font-size: 0.72rem;
+}
+
+.popup-env-card header span {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #fff;
+    color: #c2410c;
+    font-size: 0.7rem;
+    font-weight: 800;
+    border: 1px solid rgba(194, 65, 12, 0.16);
+}
+
+.popup-env-chart-frame {
+    position: relative;
+    height: 230px;
+    padding: 10px 10px 12px;
+}
+
+.popup-env-chart-frame canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.popup-env-camera-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    overflow: hidden;
+    background: #111827;
+}
+
+.popup-env-camera-frame canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+    background: #111827;
+}
+
+.popup-env-camera-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    color: #f9fafb;
+    background: rgba(17, 24, 39, 0.78);
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.popup-env-camera-state.is-hidden {
+    display: none;
+}
+
+@media (min-width: 1400px) and (min-height: 900px) {
+    .popup-env .popup-dashboard__brand p {
+        max-width: none;
+    }
+
+    .popup-env-chart-frame {
+        height: 260px;
+    }
+}
+
+@media (max-width: 768px) {
+    .popup-env .popup-dashboard__header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .popup-env-weather {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .popup-env-weather .env-weather-widget {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .popup-env-status,
+    .popup-env-section {
+        padding: 16px 14px 18px;
+    }
+
+    .popup-env-tools .input-group {
+        width: 100%;
+    }
+
+    .popup-env-chart-grid,
+    .popup-env-camera-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .popup-env-chart-frame {
+        height: 220px;
+    }
+}

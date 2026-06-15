@@ -1,0 +1,485 @@
+/* ===================================================
+   ENVIRONMENT DASHBOARD — Dedicated Stylesheet
+   Inspired by the Solar Dashboard design system
+   =================================================== */
+
+/* ---------- Global Layout ---------- */
+.env-dashboard,
+.env-dashboard * {
+    box-sizing: border-box;
+}
+
+.env-dashboard {
+    padding: 20px 28px 52px;
+    max-width: 100%;
+    font-family: 'Inter', sans-serif;
+    background: #eaecee;
+}
+
+/* ---------- Header ---------- */
+.env-header {
+    background: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 22px;
+    padding: 16px 24px;
+    border: 1px solid #f1f5f9;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.env-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.env-header-icon {
+    font-size: 2rem;
+    color: #ea580c;
+    background: transparent;
+    border-radius: 12px;
+    padding: 12px 14px;
+    line-height: 1;
+    display: inline-block;
+}
+
+.env-header-icon i { vertical-align: middle; }
+
+.env-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.env-subtitle {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    margin: 3px 0 0;
+}
+
+/* ---------- Weather Widget ---------- */
+.env-weather-widget {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+    border: 1px solid rgba(251, 146, 60, 0.16);
+    border-radius: 18px;
+    padding: 12px 18px;
+    min-width: 200px;
+    color: #334155;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.env-weather-widget img {
+    width: 44px;
+    height: 44px;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.15));
+}
+
+.env-weather-widget h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin: 0;
+    color: #1e293b;
+    line-height: 1;
+}
+
+.env-weather-widget p {
+    font-size: 0.72rem;
+    color: #64748b;
+    margin: 1px 0;
+    line-height: 1.4;
+}
+
+.env-weather-loading {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    padding: 4px 0;
+}
+
+/* ---------- Zone (Section) ---------- */
+.env-zone {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px 30px 30px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 6px 20px rgba(0,0,0,0.05);
+    border: 1px solid #f1f5f9;
+}
+
+.env-zone-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.env-zone-title > i {
+    color: #ea580c;
+    font-size: 1rem;
+}
+
+.env-zone-hint {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: #94a3b8;
+}
+
+/* ---------- Factory Grid ---------- */
+.env-factory-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+/* ---------- Factory Card ---------- */
+.env-factory-card {
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    overflow: hidden;
+    background: #fff;
+    transition: transform 0.18s, box-shadow 0.18s;
+    position: relative;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+.env-factory-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px;
+    height: 100%;
+    background: #ea580c;
+    border-radius: 12px 0 0 12px;
+}
+
+.env-factory-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.09);
+}
+
+.env-factory-card.env-factory-offline::before {
+    background: #cbd5e1;
+}
+
+.env-factory-card.env-factory-offline {
+    opacity: 0.75;
+}
+
+/* Card header */
+.env-factory-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 10px 18px;
+    border-bottom: 1px solid #edf2f7;
+    background: #fff;
+}
+
+.env-factory-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.env-factory-name i {
+    font-size: 0.85rem;
+    color: #ea580c;
+    background: transparent;
+    padding: 0;
+    border-radius: 7px;
+}
+
+/* Status badge */
+.env-status-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.env-status-badge i { font-size: 0.5rem; }
+
+.env-status-online  { background: #fff; color: #16a34a; border: 1px solid rgba(22, 163, 74, 0.18); }
+.env-status-offline { background: #fff; color: #64748b; border: 1px solid rgba(100, 116, 139, 0.16); }
+
+/* Metrics 2x2 grid */
+.env-metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 16px 16px 12px 18px;
+}
+
+.env-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.env-metric-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+.env-metric-row i {
+    font-size: 0.8rem;
+    width: 16px;
+    text-align: center;
+}
+
+.env-metric-val {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #1f2937;
+    line-height: 1;
+}
+
+.env-metrics-grid .env-metric:first-child .env-metric-val {
+    font-size: 1.65rem;
+}
+
+.env-metric-u {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.env-metric-lbl {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    padding-left: 20px;
+}
+
+/* Metric icon accent colors */
+.env-m-temp     { color: #ef4444; }
+.env-m-humidity { color: #6b7280; }
+.env-m-sound    { color: #f97316; }
+.env-m-light    { color: #eab308; }
+
+/* Factory footer */
+.env-factory-foot {
+    padding: 8px 14px 10px 18px;
+    font-size: 0.7rem;
+    color: #94a3b8;
+    border-top: 1px solid #edf2f7;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.env-factory-foot i { font-size: 0.68rem; }
+
+/* ---------- Chart Zone ---------- */
+.env-chart-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+
+.env-factory-toggle {
+    display: flex;
+    gap: 2px;
+}
+
+.env-factory-toggle input[type="radio"] { display: none; }
+
+.env-factory-toggle label {
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 20px;
+    cursor: pointer;
+    color: #475569;
+    background: #fff;
+    transition: all 0.15s;
+    user-select: none;
+    line-height: 1.6;
+}
+
+.env-factory-toggle input[type="radio"]:checked + label {
+    background: #fff;
+    border-color: #ea580c;
+    color: #c2410c;
+    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.08);
+}
+
+.env-factory-toggle label:hover {
+    border-color: #ea580c;
+    color: #ea580c;
+}
+
+.env-chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 340px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px 14px 14px;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.025), 0 10px 30px rgba(15, 23, 42, 0.02);
+}
+
+.env-chart-wrap canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* ---------- Table Zone ---------- */
+.env-filter-form label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+}
+
+.env-table thead th {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #374151;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-top: none;
+    background: #fff;
+    padding: 10px 12px;
+    white-space: nowrap;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.env-table tbody tr {
+    font-size: 0.85rem;
+    transition: background 0.12s;
+}
+
+.env-table tbody tr:hover > td {
+    background: #f9fafb;
+}
+
+.env-table tbody td {
+    padding: 9px 12px;
+    vertical-align: middle;
+    color: #374151;
+}
+
+.env-table thead th:is(:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8)),
+.env-table tbody td:is(:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8)) {
+    text-align: right;
+}
+
+.env-factory-tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #fff;
+    color: #c2410c;
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(194, 65, 12, 0.16);
+}
+
+.env-val-temp,
+.env-val-humidity,
+.env-val-sound,
+.env-val-light {
+    color: #1f2937;
+    font-weight: 700;
+}
+
+.env-dashboard .btn-primary {
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #e2e8f0;
+    --bs-btn-hover-bg: #fff7ed;
+    --bs-btn-hover-border-color: #ea580c;
+    --bs-btn-hover-color: #c2410c;
+    --bs-btn-active-bg: #fff7ed;
+    --bs-btn-active-border-color: #ea580c;
+    --bs-btn-active-color: #c2410c;
+    color: #c2410c;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04);
+}
+
+.env-dashboard .form-control,
+.env-dashboard .form-select {
+    border-color: #e2e8f0;
+}
+
+.env-dashboard .form-control:focus,
+.env-dashboard .form-select:focus {
+    border-color: rgba(249, 115, 22, 0.34);
+    box-shadow: 0 0 0 0.2rem rgba(249, 115, 22, 0.10);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1400px) {
+    .env-factory-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 992px) {
+    .env-factory-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .env-chart-wrap { height: 280px; }
+}
+
+@media (max-width: 768px) {
+    .env-dashboard { padding: 14px 14px 32px; }
+
+    .env-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .env-factory-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .env-zone { padding: 18px 16px 20px; }
+
+    .env-zone-title { flex-wrap: wrap; gap: 6px; }
+
+    .env-chart-tools { width: 100%; }
+}
+
+@media (max-width: 480px) {
+    .env-factory-grid { grid-template-columns: 1fr; }
+
+    .env-metric-val { font-size: 1.15rem; }
+
+    .env-weather-widget { min-width: unset; width: 100%; }
+
+    .env-zone { padding: 16px 14px 18px; }
+
+    .env-chart-wrap {
+        padding: 10px 10px 12px;
+        height: 300px;
+    }
+}

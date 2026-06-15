@@ -2,29 +2,27 @@ import express from 'express';
 import http from 'http'; // 1. Thêm import này
 import path from 'path';
 import dotenv from 'dotenv';
-import { expressEngine } from './utils/express_engine.js';
+import { expressEngine } from './utils/express-engine.js';
 import rtspRelay from 'rtsp-relay';
 import expressWs from 'express-ws';
 
-import dashboardRoute from './routes/dashboard/index.route.js';
-import popupRoute from './routes/popup/index.route.js';
-import environmentApiRoute from './routes/environment/api.route.js';
-import solarApiRoute from './routes/solar/api.route.js';
+import environmentRoute from './routes/environment/index.route.js';
+import popupPageRoute from './routes/popup/index.route.js';
 import solarRoute from './routes/solar/index.route.js';
-import sensorsRoute from './routes/sensors/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
-import powermeterRoute from './routes/powermeter/index.route.js';
-import waterRoute from './routes/water/index.route.js';
+import electricityRoute, {
+    powermeterRealtimeService
+} from './routes/electricity/index.route.js';
+import waterRoute, { waterRealtimeService } from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
-import cmsRoute from './routes/cms/index.route.js';
 import managementRoute from './routes/management/index.route.js';
 import docsRoute from './routes/docs/index.route.js';
 import { closeConnection } from './db.js';
 import { sessionConfig } from './middlewares/middleware.js';
 import { getTeams } from './models/docs.model.js';
-import { getPopupRotationMs, popupPages } from './config/popup_pre.js';
+import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
 
 dotenv.config();
 const PORT = process.env.PORT || 10000;
@@ -65,23 +63,22 @@ app.use(async (req, res, next) => {
 
 app.set('views', './views');
 
-// Routes
-app.use('/', dashboardRoute);
-app.use('/api/env', environmentApiRoute);
-app.use('/api/sol', solarApiRoute);
-app.use('/popup', popupRoute);
-app.use('/solar', solarRoute);
-app.use('/sensors', sensorsRoute);
+app.get('/', (req, res) => {
+    res.redirect('/environment');
+});
 
+// Routes
+app.use('/environment', environmentRoute);
+app.use('/solar', solarRoute);
+app.use('/popup', popupPageRoute);
 // Truyền proxy vào route camera như cũ
 app.use('/camera', cameraRoute({ proxy, scriptUrl }));
 
 app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
-app.use('/powermeter', powermeterRoute);
+app.use('/electricity', electricityRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
-app.use('/cms', cmsRoute);
 app.use('/management', managementRoute);
 app.use('/docs', docsRoute);
 app.get('/mes', (req, res) => {
@@ -90,6 +87,8 @@ app.get('/mes', (req, res) => {
 
 // 5. Lắng nghe server (thay vì app.listen)
 server.listen(PORT, () => {
+    powermeterRealtimeService.start();
+    waterRealtimeService.start();
     console.log("Server is Successfully Running on port " + PORT);
 });
 
@@ -105,6 +104,11 @@ const shutdownServer = async () => {
     }, 5000);
 
     try {
+        console.log('Stopping Power Meter realtime service...');
+        powermeterRealtimeService.stop();
+        console.log('Stopping Water realtime service...');
+        waterRealtimeService.stop();
+
         // 2. Đóng kết nối Database trước
         console.log('Đang đóng kết nối Database...');
         if (typeof closeConnection === 'function') {
