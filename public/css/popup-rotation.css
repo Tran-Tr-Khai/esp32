@@ -27,11 +27,26 @@
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
     backdrop-filter: blur(10px);
     transition: left 0.35s ease-in-out, opacity 0.2s ease-in-out;
-    touch-action: none;
 }
 
 .popup-pre-sidebar-open .popup-pre-controls {
     left: 272px;
+}
+
+.popup-pre-controls.is-collapsed {
+    gap: 0;
+    padding: 4px;
+}
+
+.popup-pre-controls.is-collapsed .popup-pre-control:not(.popup-pre-visibility-toggle),
+.popup-pre-controls.is-collapsed .popup-pre-rotation-input-wrap,
+.popup-pre-controls.is-collapsed .popup-pre-rotation-progress {
+    display: none;
+}
+
+.popup-pre-controls.is-collapsed .popup-pre-visibility-toggle {
+    width: 32px;
+    height: 32px;
 }
 
 .popup-pre-control {
@@ -50,17 +65,6 @@
     text-decoration: none;
     cursor: pointer;
     transition: background-color 0.15s, color 0.15s;
-    -webkit-user-drag: none;
-    user-select: none;
-    touch-action: manipulation;
-}
-
-.popup-pre-control *,
-.popup-pre-rotation-input-wrap,
-.popup-pre-rotation-input-wrap * {
-    -webkit-user-drag: none;
-    user-select: none;
-    touch-action: manipulation;
 }
 
 .popup-pre-rotation-input-wrap {
@@ -120,15 +124,14 @@
     color: #ea580c;
 }
 
-.popup-pre-drag-handle {
-    cursor: move;
-    color: #94a3b8;
+.popup-pre-visibility-toggle {
+    color: #64748b;
     background: #f8fafc;
 }
 
-.popup-pre-drag-handle:hover {
+.popup-pre-visibility-toggle:hover {
     background: #e2e8f0;
-    color: #475569;
+    color: #334155;
 }
 
 .popup-pre-control .hamburger,

@@ -7,22 +7,20 @@
     const rotationMsStorageKey = 'popup-pre-rotation-ms';
     const autoRotateStorageKey = 'popup-pre-auto-rotate';
     const rotationNavigationStorageKey = 'popup-pre-rotation-navigation';
-    const controlsPositionStorageKey = 'popup-pre-controls-position';
+    const controlsVisibleStorageKey = 'popup-pre-controls-visible';
     const sidebar = document.getElementById('sidebar');
     const controls = document.getElementById('popup-pre-controls');
-    const dragHandle = document.getElementById('popup-pre-drag-handle');
+    const visibilityToggle = document.getElementById('popup-pre-visibility-toggle');
     const autoRotateButton = document.getElementById('popup-pre-auto-rotate');
     const rotationSecondsInput = document.getElementById('popup-pre-rotation-seconds');
     const progress = document.getElementById('popup-pre-rotation-progress');
 
     let autoRotateEnabled = sessionStorage.getItem(autoRotateStorageKey) === 'true';
     let rotationMs = getInitialRotationMs();
-    let controlsPosition = loadControlsPosition();
+    let controlsVisible = loadControlsVisible();
     let rotationTimer = null;
     let progressFrame = null;
     let rotationStartedAt = 0;
-    let dragState = null;
-    let dragRaf = 0;
 
     function isMobileSidebar() {
         return window.matchMedia('(max-width: 991.98px)').matches;
@@ -39,7 +37,6 @@
 
     function syncSidebarState(resizeCharts = true) {
         document.body.classList.toggle('popup-pre-sidebar-open', isSidebarOpen());
-        syncControlsPosition();
         if (resizeCharts) {
             queueChartResize();
         }
@@ -69,114 +66,33 @@
         });
     }
 
-    function loadControlsPosition() {
-        try {
-            const raw = localStorage.getItem(controlsPositionStorageKey);
-            if (!raw) {
-                return null;
-            }
-
-            const parsed = JSON.parse(raw);
-            if (!parsed || !Number.isFinite(parsed.left) || !Number.isFinite(parsed.top)) {
-                return null;
-            }
-
-            return {
-                left: Math.max(0, parsed.left),
-                top: Math.max(0, parsed.top)
-            };
-        } catch {
-            return null;
+    function loadControlsVisible() {
+        const stored = localStorage.getItem(controlsVisibleStorageKey);
+        if (stored === null) {
+            return true;
         }
+        return stored !== 'false';
     }
 
-    function saveControlsPosition(position) {
-        controlsPosition = position;
-        localStorage.setItem(controlsPositionStorageKey, JSON.stringify(position));
-        syncControlsPosition();
+    function saveControlsVisible(isVisible) {
+        controlsVisible = Boolean(isVisible);
+        localStorage.setItem(controlsVisibleStorageKey, String(controlsVisible));
+        syncControlsVisibility();
     }
 
-    function getDefaultControlsPosition() {
-        const top = 12;
-        const left = isSidebarOpen() ? 272 : 12;
-        return { left, top };
-    }
-
-    function syncControlsPosition() {
+    function syncControlsVisibility() {
         if (!controls) {
             return;
         }
 
-        const position = controlsPosition || getDefaultControlsPosition();
-        const maxLeft = Math.max(12, window.innerWidth - controls.offsetWidth - 12);
-        const maxTop = Math.max(12, window.innerHeight - controls.offsetHeight - 12);
-        const left = Math.min(Math.max(position.left, 12), maxLeft);
-        const top = Math.min(Math.max(position.top, 12), maxTop);
-
-        controls.style.left = `${left}px`;
-        controls.style.top = `${top}px`;
-    }
-
-    function beginDrag(event) {
-        if (!controls || event.button !== 0) {
-            return;
+        controls.classList.toggle('is-collapsed', !controlsVisible);
+        visibilityToggle?.classList.toggle('is-active', controlsVisible);
+        if (visibilityToggle) {
+            const actionLabel = controlsVisible ? 'Hide popup controls' : 'Show popup controls';
+            visibilityToggle.setAttribute('aria-label', actionLabel);
+            visibilityToggle.setAttribute('title', actionLabel);
+            visibilityToggle.innerHTML = `<i class="bi ${controlsVisible ? 'bi-eye' : 'bi-eye-slash'}"></i>`;
         }
-
-        event.preventDefault();
-
-        const rect = controls.getBoundingClientRect();
-        dragState = {
-            offsetX: event.clientX - rect.left,
-            offsetY: event.clientY - rect.top,
-            left: rect.left,
-            top: rect.top
-        };
-
-        controls.classList.add('is-dragging');
-        document.addEventListener('pointermove', handleDragMove);
-        document.addEventListener('pointerup', endDrag, { once: true });
-    }
-
-    function handleDragMove(event) {
-        if (!dragState || !controls) {
-            return;
-        }
-
-        const maxLeft = Math.max(12, window.innerWidth - controls.offsetWidth - 12);
-        const maxTop = Math.max(12, window.innerHeight - controls.offsetHeight - 12);
-        dragState.left = Math.min(Math.max(event.clientX - dragState.offsetX, 12), maxLeft);
-        dragState.top = Math.min(Math.max(event.clientY - dragState.offsetY, 12), maxTop);
-
-        if (dragRaf) {
-            return;
-        }
-
-        dragRaf = window.requestAnimationFrame(() => {
-            dragRaf = 0;
-            controls.style.left = `${dragState.left}px`;
-            controls.style.top = `${dragState.top}px`;
-        });
-    }
-
-    function endDrag() {
-        document.removeEventListener('pointermove', handleDragMove);
-        controls?.classList.remove('is-dragging');
-
-        if (dragRaf) {
-            cancelAnimationFrame(dragRaf);
-            dragRaf = 0;
-        }
-
-        if (!controls) {
-            dragState = null;
-            return;
-        }
-
-        saveControlsPosition({
-            left: Math.round(dragState?.left ?? controls.getBoundingClientRect().left),
-            top: Math.round(dragState?.top ?? controls.getBoundingClientRect().top)
-        });
-        dragState = null;
     }
 
     function getInitialRotationMs() {
@@ -326,8 +242,8 @@
     }
 
     function bindEvents() {
+        visibilityToggle?.addEventListener('click', () => saveControlsVisible(!controlsVisible));
         autoRotateButton?.addEventListener('click', toggleAutoRotate);
-        dragHandle?.addEventListener('pointerdown', beginDrag);
         rotationSecondsInput?.addEventListener('change', (event) => {
             saveRotationSeconds(event.target.value);
         });
@@ -367,7 +283,7 @@
 
         renderAutoRotateState();
         syncRotationInput();
-        syncControlsPosition();
+        syncControlsVisibility();
         bindEvents();
         scheduleRotation();
     }
