@@ -1,6 +1,6 @@
-<div class="container-fluid p-0">
-    <div class="card mb-0">
-        <div class="card-body p-0">
+<div class="container-fluid p-0 management-sheet-page">
+    <div class="card mb-0 management-sheet-card">
+        <div class="card-body p-0 management-sheet-body">
             <iframe id="google-sheet-iframe"
                 {{#if sheetId}}
                     {{#if (eq mode "pub")}}
@@ -13,10 +13,25 @@
                 {{/if}}
                 title="Google Sheet"
                 allow="fullscreen"
-                style="border:0; width:100%;"
+                style="border:0; width:100%; height: calc(100vh - 140px); min-height: 800px; display:block;"
                 loading="lazy"
                 referrerpolicy="no-referrer-when-downgrade">
             </iframe>
         </div>
     </div>
 </div>
+
+<style>
+.management-sheet-page {
+    min-height: calc(100vh - 110px);
+}
+
+.management-sheet-card,
+.management-sheet-body {
+    min-height: calc(100vh - 110px);
+}
+
+.management-sheet-body {
+    overflow: hidden;
+}
+</style>
