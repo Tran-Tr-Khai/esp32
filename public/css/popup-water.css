@@ -1,0 +1,344 @@
+.popup-water {
+    min-height: 100vh;
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.popup-water .popup-dashboard__header {
+    margin-bottom: 0;
+}
+
+.popup-water-top-grid,
+.popup-water-bottom-grid {
+    display: grid;
+    gap: 12px;
+    min-height: 0;
+}
+
+.popup-water-top-grid {
+    grid-template-columns: 2fr 1fr;
+    flex: 0 0 auto;
+    align-items: start;
+}
+
+.popup-water-bottom-grid {
+    grid-template-columns: 1fr;
+    flex: 1 1 auto;
+}
+
+.popup-water-panel {
+    min-width: 0;
+    min-height: 0;
+    padding: 14px;
+    border: 1px solid #e5edf4;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.popup-water-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: #334155;
+    font-size: 0.98rem;
+    font-weight: 700;
+}
+
+.popup-water-section-title i {
+    color: #0f766e;
+}
+
+.popup-water-diagram-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    align-self: start;
+}
+
+.popup-water-diagram-wrapper {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.popup-water-diagram-wrapper #power-diagram-svg {
+    width: 100%;
+    height: auto;
+    max-height: none;
+}
+
+.popup-water-camera-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    align-self: start;
+}
+
+.popup-water-camera-stack {
+    display: grid;
+    gap: 6px;
+    min-height: 0;
+}
+
+.popup-water-camera-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #e5edf4;
+    border-radius: 12px;
+    background: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.popup-water-camera-label {
+    padding: 4px 8px 3px;
+    margin: 0;
+    color: #334155;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.1;
+    background: #f8fafc;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.popup-water-camera-frame {
+    position: relative;
+    min-height: 114px;
+    background: #f8fafc;
+}
+
+.popup-water-camera-snapshot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.popup-water-camera-state,
+.popup-water-camera-hint {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.popup-water-camera-state {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.popup-water-camera-state.is-hidden {
+    display: none;
+}
+
+.popup-water-camera-hint {
+    bottom: 10px;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.68rem;
+}
+
+.popup-water-chart-body {
+    min-height: 0;
+    flex: 1 1 auto;
+}
+
+.popup-water-kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    align-content: start;
+    overflow: auto;
+    min-height: 0;
+}
+
+.popup-water-bottom-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+    background: #ffffff;
+    padding: 20px 18px 16px;
+}
+
+.popup-water-bottom-cards-row {
+    min-height: 0;
+    margin-top: 0;
+    padding-inline: 10px;
+}
+
+.popup-water-bottom-chart-row {
+    min-height: 0;
+    flex: 1 1 auto;
+}
+
+.popup-water-bottom-panel .popup-water-kpi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 100px;
+    width: calc(100% - 20px);
+    margin: 0 auto;
+    justify-items: stretch;
+}
+
+.popup-water-bottom-panel .location-card {
+    min-height: 48px;
+    width: 100%;
+    padding: 7px 7px 6px;
+}
+
+.popup-water-bottom-panel .location-card-header {
+    margin-bottom: 3px;
+}
+
+.popup-water-bottom-panel .location-icon {
+    font-size: 0.78rem;
+}
+
+.popup-water-bottom-panel .location-name {
+    font-size: 0.72rem;
+}
+
+.popup-water-bottom-panel .metric-row {
+    margin-top: 1px;
+}
+
+.popup-water-bottom-panel .metric-label {
+    font-size: 0.6rem;
+}
+
+.popup-water-bottom-panel .metric-value {
+    font-size: 0.78rem;
+}
+
+.popup-water-bottom-panel .metric-unit {
+    font-size: 0.54rem;
+}
+
+.popup-water-bottom-panel .chart-container {
+    min-height: 260px;
+}
+
+.popup-water-bottom-panel .chart-body {
+    min-height: 260px;
+}
+
+.popup-water-bottom-panel .popup-electric-report__chart--donut--report {
+    flex-direction: column !important;
+    align-items: stretch;
+    gap: 8px;
+    height: auto !important;
+    min-height: 260px;
+}
+
+.popup-water-bottom-panel .popup-electric-report__chart--donut--report canvas {
+    flex: none;
+    width: 100% !important;
+    max-width: 100%;
+    height: 260px !important;
+}
+
+.popup-water-bottom-panel .popup-electric-report__chart--donut--report .popup-electric-report__donut-legend {
+    flex: none;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 150px;
+    padding-left: 0;
+    padding-top: 8px;
+    border-left: 0;
+    border-top: 1px solid #e2e8f0;
+}
+
+.popup-water-bottom-panel .popup-electric-report__donut-legend-item {
+    padding: 5px 8px;
+    border-radius: 10px;
+}
+
+.popup-water-bottom-panel .popup-electric-report__donut-legend-name,
+.popup-water-bottom-panel .popup-electric-report__donut-legend-percent {
+    font-size: 0.66rem;
+}
+
+.popup-water-live-modal .modal-dialog {
+    max-width: min(1100px, 94vw);
+}
+
+.popup-water-live-frame {
+    position: relative;
+    width: 100%;
+    height: min(78vh, 760px);
+    background: #0f172a;
+}
+
+.popup-water-live-frame canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.popup-water-live-frame .popup-water-camera-state {
+    color: #fff;
+}
+
+@media (max-width: 1200px) {
+    .popup-water-top-grid,
+    .popup-water-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .popup-water-camera-frame {
+        min-height: 108px;
+    }
+
+    .popup-water-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .popup-water-bottom-panel .chart-container,
+    .popup-water-bottom-panel .chart-body {
+        min-height: 200px;
+    }
+
+    .popup-water-bottom-panel .popup-electric-report__chart--donut--report canvas {
+        height: 200px !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .popup-water {
+        padding: 10px;
+    }
+
+    .popup-water-panel {
+        padding: 12px;
+    }
+
+    .popup-water-camera-frame {
+        min-height: 104px;
+    }
+
+    .popup-water-live-frame {
+        height: 68vh;
+    }
+
+    .popup-water-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .popup-water-bottom-panel .chart-container,
+    .popup-water-bottom-panel .chart-body {
+        min-height: 180px;
+    }
+
+    .popup-water-bottom-panel .popup-electric-report__chart--donut--report canvas {
+        height: 180px !important;
+    }
+}

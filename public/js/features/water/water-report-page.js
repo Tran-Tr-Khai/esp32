@@ -237,6 +237,10 @@ if (typeof document !== 'undefined') {
             yTitle: 'Volume (m\u00b3)'
         });
 
+        if (document.querySelector('.popup-water')) {
+            options.plugins.legend.position = 'bottom';
+        }
+
         options.scales.x.title = {
             display: true,
             text: xTitle

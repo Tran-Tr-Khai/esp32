@@ -54,6 +54,28 @@ router.get('/sol', (req, res) => {
     res.render('popup/popup-solar');
 });
 
+router.get('/water', (req, res) => {
+    res.locals.pageTitle = 'Water System';
+    res.render('popup/popup-water', {
+        popupWaterCameras: [
+            {
+                cameraKey: '10.2',
+                label: '10.2',
+                workshop: 'Dirty Water System',
+                ip: '192.168.10.151',
+                canvasId: 'popup-water-camera-102'
+            },
+            {
+                cameraKey: '4.2',
+                label: '4.2',
+                workshop: 'Circulation Water System',
+                ip: '192.168.10.154',
+                canvasId: 'popup-water-camera-42'
+            }
+        ]
+    });
+});
+
 router.get('/electric-realtime', (req, res) => {
     res.locals.pageTitle = 'Electricity Realtime Diagram';
     res.render('popup/popup-electric-realtime');
