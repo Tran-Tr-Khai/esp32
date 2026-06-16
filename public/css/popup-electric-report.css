@@ -347,6 +347,35 @@
     max-width: none;
 }
 
+.electricity-report-page .report-donut-card .popup-electric-report__chart--donut--report {
+    display: flex;
+    flex-direction: row !important;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 18px;
+    height: 460px !important;
+    min-height: 460px;
+}
+
+.electricity-report-page .report-donut-card .popup-electric-report__chart--donut--report canvas {
+    flex: 0 0 250px;
+    width: 250px !important;
+    max-width: 250px;
+    height: 100% !important;
+}
+
+.electricity-report-page .report-donut-card .popup-electric-report__chart--donut--report .popup-electric-report__donut-legend {
+    flex: 1 1 auto;
+    min-width: 220px;
+    max-width: none;
+    height: 100%;
+    padding-left: 14px;
+    padding-top: 0;
+    border-left: 1px solid #e2e8f0;
+    border-top: 0;
+    overflow-y: auto;
+}
+
 .electricity-report-page .report-trend-section {
     margin-top: 14px;
 }
@@ -587,6 +616,44 @@
         border-top: 1px solid #e2e8f0;
     }
 
+    .electricity-report-page .report-donut-card .popup-electric-report__chart--donut {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 16px;
+        height: 360px !important;
+        min-height: 360px;
+    }
+
+    .electricity-report-page .report-donut-card .popup-electric-report__chart--donut canvas {
+        flex: 0 0 230px;
+        width: 230px !important;
+        max-width: 230px;
+        height: 100% !important;
+    }
+
+    .electricity-report-page .report-donut-card .popup-electric-report__chart--donut .popup-electric-report__donut-legend {
+        flex: 1 1 auto;
+        min-width: 220px;
+        max-width: none;
+        height: 100%;
+        padding-left: 14px;
+        padding-top: 0;
+        border-left: 1px solid #e2e8f0;
+        border-top: 0;
+    }
+
+    .electricity-report-page .report-donut-card .popup-electric-report__chart--donut--report {
+        gap: 16px;
+        height: 420px !important;
+        min-height: 420px;
+    }
+
+    .electricity-report-page .report-donut-card .popup-electric-report__chart--donut--report canvas {
+        flex-basis: 220px;
+        width: 220px !important;
+        max-width: 220px;
+    }
+
     .electricity-report-page .report-trend-chart-wrap,
     .electricity-report-page .report-trend-card .popup-electric-report__chart,
     .electricity-report-page .report-trend-card .popup-electric-report__chart canvas {
@@ -618,6 +685,12 @@
         min-height: 0;
     }
 
+    .electricity-report-page .report-donut-card .popup-electric-report__chart--donut--report {
+        flex-direction: column !important;
+        height: auto !important;
+        min-height: 0;
+    }
+
     .popup-electric-report__chart--donut canvas {
         flex: none;
         width: 100% !important;
@@ -625,7 +698,24 @@
         height: 280px !important;
     }
 
+    .electricity-report-page .report-donut-card .popup-electric-report__chart--donut--report canvas {
+        flex: none;
+        width: 100% !important;
+        max-width: 100%;
+        height: 280px !important;
+    }
+
     .popup-electric-report__chart--donut .popup-electric-report__donut-legend {
+        max-width: none;
+        height: auto;
+        max-height: 220px;
+        padding-left: 0;
+        padding-top: 12px;
+        border-left: 0;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .electricity-report-page .report-donut-card .popup-electric-report__chart--donut--report .popup-electric-report__donut-legend {
         max-width: none;
         height: auto;
         max-height: 220px;

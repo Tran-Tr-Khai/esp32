@@ -8,6 +8,10 @@ export const popupPages = [
         label: 'Solar'
     },
     {
+        path: '/popup/water',
+        label: 'Water System'
+    },
+    {
         path: '/popup/electric-realtime',
         label: 'Electricity Realtime Diagram'
     },

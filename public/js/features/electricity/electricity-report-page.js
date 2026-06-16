@@ -710,7 +710,7 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         const container = document.getElementById('cost-distribution-chart');
         if (!container) return;
 
-        container.classList.add('popup-electric-report__chart--donut');
+        container.classList.add('popup-electric-report__chart--donut', 'popup-electric-report__chart--donut--report');
 
         // Match the popup chart: show real site locations plus Other, but not EVN / Solar.
         const subs = (locations || []).filter((l) => {
