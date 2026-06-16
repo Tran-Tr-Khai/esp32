@@ -51,7 +51,15 @@ router.get('/env', async (req, res) => {
 
 router.get('/sol', (req, res) => {
     res.locals.pageTitle = 'Solar';
-    res.render('popup/popup-solar');
+    res.render('popup/popup-solar', {
+        popupSolarCamera: {
+            cameraKey: '8.1',
+            label: '8.1',
+            workshop: 'Workshop 1',
+            ip: '192.168.10.115',
+            canvasId: 'popup-solar-camera-81'
+        }
+    });
 });
 
 router.get('/water', (req, res) => {

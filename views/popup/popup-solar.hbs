@@ -17,12 +17,27 @@
         </time>
     </header>
 
-    <section class="popup-sol-hero">
-        <img
-            src="/img/photos/solar-pns.jpg"
-            alt="Solar PNS"
-            class="popup-sol-hero-image"
-        >
+    <section class="popup-sol-top-panel">
+        <article class="popup-sol-hero-card">
+            <img
+                src="/img/photos/solar-pns.jpg"
+                alt="Solar PNS"
+                class="popup-sol-hero-image"
+            >
+        </article>
+
+        <article class="popup-sol-camera-card" data-solar-camera-card role="button" tabindex="0">
+            <div class="popup-sol-camera-frame">
+                <img
+                    class="popup-sol-camera-snapshot"
+                    data-solar-camera-snapshot="{{popupSolarCamera.canvasId}}"
+                    alt="{{popupSolarCamera.label}} snapshot"
+                >
+                <div class="popup-sol-camera-state" data-solar-camera-state="{{popupSolarCamera.canvasId}}">
+                    Loading snapshot...
+                </div>
+            </div>
+        </article>
     </section>
 
     <section class="popup-dashboard__zone popup-sol-zone popup-sol-zone-power">
@@ -68,4 +83,32 @@
     </section>
 </main>
 
+<script>
+    window.solarPopupData = {
+        camera: {{{json popupSolarCamera}}}
+    };
+</script>
+<script src="/js/rtsp-relay.js"></script>
 <script type="module" src="/js/features/solar/solar-popup-page.js"></script>
+
+<div class="modal fade popup-sol-live-modal" id="popup-sol-live-modal" tabindex="-1" aria-labelledby="popup-sol-live-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="popup-sol-live-modal-label">
+                    <i class="bi bi-camera-video-fill me-2"></i>
+                    <span id="popup-sol-live-title">Live Camera</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="popup-sol-live-frame">
+                    <canvas id="popup-sol-live-canvas"></canvas>
+                    <div class="popup-sol-camera-state" id="popup-sol-live-state">
+                        Connecting...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

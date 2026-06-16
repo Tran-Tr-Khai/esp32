@@ -109,7 +109,8 @@
 .popup-water-camera-frame {
     position: relative;
     min-height: 114px;
-    background: #f8fafc;
+    overflow: hidden;
+    background: #000;
 }
 
 .popup-water-camera-snapshot {
@@ -122,8 +123,7 @@
 .popup-water-camera-state,
 .popup-water-camera-hint {
     position: absolute;
-    left: 12px;
-    right: 12px;
+    inset: 0;
     color: #fff;
     font-size: 0.72rem;
     font-weight: 700;
@@ -132,8 +132,11 @@
 }
 
 .popup-water-camera-state {
-    top: 50%;
-    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.9));
+    backdrop-filter: blur(1px);
 }
 
 .popup-water-camera-state.is-hidden {
@@ -141,9 +144,13 @@
 }
 
 .popup-water-camera-hint {
+    top: auto;
+    left: 0;
+    right: 0;
     bottom: 10px;
     color: rgba(255, 255, 255, 0.88);
     font-size: 0.68rem;
+    background: linear-gradient(180deg, transparent, rgba(2, 6, 23, 0.45));
 }
 
 .popup-water-chart-body {
@@ -269,8 +276,8 @@
 .popup-water-live-frame {
     position: relative;
     width: 100%;
-    height: min(78vh, 760px);
-    background: #0f172a;
+    height: min(68vh, 760px);
+    background: #111827;
 }
 
 .popup-water-live-frame canvas {

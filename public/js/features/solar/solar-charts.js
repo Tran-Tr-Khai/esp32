@@ -189,8 +189,7 @@ function buildSolarPowerChartConfig({
             maximumFractionDigits: 1
         })} kW`
     };
-    options.scales.x.ticks.autoSkip = true;
-    options.scales.x.ticks.maxTicksLimit = 24;
+    options.scales.x.ticks.autoSkip = false;
     options.scales.x.ticks.maxRotation = 0;
     options.scales.x.ticks.minRotation = 0;
     options.scales.x.ticks.callback = (_, index) => {
