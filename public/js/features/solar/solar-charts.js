@@ -184,7 +184,18 @@ function buildSolarPowerChartConfig({
     options.plugins.legend.labels.font = { size: isLargePresentation ? 13 : 12, weight: '600' };
     options.plugins.tooltip.backgroundColor = CHART_COLORS.tooltip;
     options.plugins.tooltip.callbacks = {
-        label: (context) => ` ${context.dataset.label}: ${formatEnergyTooltip(context.parsed.y)}`
+        label: (context) => ` ${context.dataset.label}: ${Number(context.parsed.y || 0).toLocaleString('vi-VN', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 1
+        })} kW`
+    };
+    options.scales.x.ticks.autoSkip = true;
+    options.scales.x.ticks.maxTicksLimit = 24;
+    options.scales.x.ticks.maxRotation = 0;
+    options.scales.x.ticks.minRotation = 0;
+    options.scales.x.ticks.callback = (_, index) => {
+        const label = labels[index] || '';
+        return String(label).endsWith(':00') ? label : '';
     };
     options.scales.y.ticks.callback = (value) => Number(value).toLocaleString('vi-VN', {
         minimumFractionDigits: 0,

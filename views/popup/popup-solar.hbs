@@ -17,24 +17,32 @@
         </time>
     </header>
 
-    <section class="popup-dashboard__zone popup-sol-zone">
+    <section class="popup-sol-hero">
+        <img
+            src="/img/photos/solar-pns.jpg"
+            alt="Solar PNS"
+            class="popup-sol-hero-image"
+        >
+    </section>
+
+    <section class="popup-dashboard__zone popup-sol-zone popup-sol-zone-power">
         <header class="popup-dashboard__zone-header popup-sol-zone-header">
             <h2>
-                <i class="bi bi-graph-up"></i>
-                Today Generation
-                <span>00:00 - 24:00</span>
+                <i class="bi bi-lightning-charge-fill"></i>
+                Power
+                <span>00:00 - 23:59</span>
             </h2>
             <div class="popup-dashboard__total popup-sol-total">
-                <strong id="popup-sol-today-total">--</strong>
-                <small>kWh</small>
+                <strong id="popup-sol-power-label">--</strong>
+                <small>kW</small>
             </div>
         </header>
         <div class="popup-dashboard__chart popup-sol-chart">
-            <canvas id="popup-sol-today-chart"></canvas>
+            <canvas id="solar-power-5min-chart"></canvas>
         </div>
         <div class="popup-sol-legend">
             <span class="popup-sol-legend-color"></span>
-            Today generation (kWh)
+            Power (kW)
         </div>
     </section>
 

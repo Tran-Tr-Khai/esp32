@@ -455,6 +455,13 @@
     color: #f59e0b;
 }
 
+.solar-bar-header h3 span {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #94a3b8;
+    margin-left: 2px;
+}
+
 .solar-bar-btn-group {
     display: flex;
     gap: 6px;
