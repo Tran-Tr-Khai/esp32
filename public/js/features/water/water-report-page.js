@@ -18,6 +18,21 @@ if (typeof document !== 'undefined') {
     const VSIP_LOCATION = WATER_REPORT.vsipLocation;
     const YEAR_OFFSETS = WATER_REPORT.yearOffsets;
     const MONTH_NAMES = WATER_REPORT.monthNames;
+    const isPopupWater = Boolean(document.querySelector('.popup-water'));
+    const POPUP_LOCATION_ORDER = Object.freeze([
+        VSIP_LOCATION,
+        'Boiler',
+        'General',
+        'Workshop 2',
+        'Workshop 3'
+    ]);
+    const POPUP_LOCATION_COLORS = Object.freeze({
+        [VSIP_LOCATION]: '#4f90c9',
+        Boiler: '#4d9989',
+        General: '#e69f44',
+        'Workshop 2': '#a35f8f',
+        'Workshop 3': '#80d35a'
+    });
 
     // ── State ────────────────────────────────────────────────────────────────
     const state = {
@@ -32,6 +47,11 @@ if (typeof document !== 'undefined') {
 
     // ── Bootstrap ────────────────────────────────────────────────────────────
     document.addEventListener('DOMContentLoaded', async () => {
+        if (document.querySelector('.popup-water')) {
+            await loadPopupCharts();
+            return;
+        }
+
         initFilters();
         bindEvents();
         await Promise.all([loadCards(), loadLocationFilter()]);
@@ -231,14 +251,47 @@ if (typeof document !== 'undefined') {
         }
     }
 
+    async function loadPopupCharts() {
+        const dayChart = el('volume-chart-day');
+        const monthChart = el('volume-chart-month');
+        if (!dayChart || !monthChart) return;
+
+        try {
+            const [summaryData, dailyData, monthlyData] = await Promise.all([
+                api.get(`${API.locationsSummary}?month=${state.month}&year=${state.year}`),
+                api.get(`${API.dailyVolume}?month=${state.month}&year=${state.year}&locations=all`),
+                api.get(`${API.monthlyVolume}?year=${state.year}&locations=all`)
+            ]);
+
+            const rows = summaryData.locations || [];
+            const orderedRows = sortLocationsForPopup(rows);
+
+            orderedRows.forEach((row) => {
+                const color = POPUP_LOCATION_COLORS[row.location];
+                if (color) {
+                    state.colorMap[row.location] = color;
+                }
+            });
+
+            renderPopupSharedLegend(orderedRows);
+
+            renderDailyChart(dayChart, dailyData.data || [], 'popup-water-day-chart-canvas');
+            renderMonthlyChart(monthChart, monthlyData.data || [], 'popup-water-month-chart-canvas');
+        } catch (err) {
+            console.error('[Report] loadPopupCharts error', err);
+            showError(dayChart);
+            showError(monthChart);
+        }
+    }
+
     function buildChartConfig(categories, series, xTitle) {
         const options = createCartesianChartOptions({
-            showLegend: true,
+            showLegend: !isPopupWater,
             yTitle: 'Volume (m\u00b3)'
         });
 
-        if (document.querySelector('.popup-water')) {
-            options.plugins.legend.position = 'bottom';
+        if (isPopupWater) {
+            options.plugins.legend.display = false;
         }
 
         options.scales.x.title = {
@@ -275,7 +328,7 @@ if (typeof document !== 'undefined') {
         };
     }
 
-    function renderDailyChart(chartDiv, data) {
+    function renderDailyChart(chartDiv, data, chartCanvasId = 'volume-chart-canvas') {
         if (!data.length) { showNoData(chartDiv); return; }
 
         const locMap = {};
@@ -292,6 +345,9 @@ if (typeof document !== 'undefined') {
             ...Object.keys(locMap).filter(k => k === VSIP_LOCATION),
             ...Object.keys(locMap).filter(k => k !== VSIP_LOCATION)
         ];
+        if (isPopupWater) {
+            locKeys.sort((a, b) => getPopupLocationRank(a) - getPopupLocationRank(b));
+        }
         const series = locKeys.map(loc => ({
             name: loc === VSIP_LOCATION ? 'VSIP' : loc,
             data: allDates.map(d => locMap[loc][d] ?? 0)
@@ -304,10 +360,10 @@ if (typeof document !== 'undefined') {
             return `${dt.toLocaleString('en-US', { month: 'short' })} ${String(dt.getDate()).padStart(2, '0')}`;
         });
 
-        applyChart(chartDiv, buildChartConfig(cats, series, 'Date'));
+        applyChart(chartDiv, buildChartConfig(cats, series, 'Date'), chartCanvasId);
     }
 
-    function renderMonthlyChart(chartDiv, data) {
+    function renderMonthlyChart(chartDiv, data, chartCanvasId = 'volume-chart-canvas') {
         if (!data.length) { showNoData(chartDiv); return; }
 
         const locMap = {};
@@ -325,6 +381,9 @@ if (typeof document !== 'undefined') {
             ...Object.keys(locMap).filter(k => k === VSIP_LOCATION),
             ...Object.keys(locMap).filter(k => k !== VSIP_LOCATION)
         ];
+        if (isPopupWater) {
+            locKeys.sort((a, b) => getPopupLocationRank(a) - getPopupLocationRank(b));
+        }
         const series = locKeys.map(loc => ({
             name: loc === VSIP_LOCATION ? 'VSIP' : loc,
             data: allMonths.map(m => locMap[loc][m] ?? 0)
@@ -335,12 +394,48 @@ if (typeof document !== 'undefined') {
             return `${MONTH_NAMES[parseInt(mo) - 1].slice(0, 3)} ${y}`;
         });
 
-        applyChart(chartDiv, buildChartConfig(cats, series, 'Month'));
+        applyChart(chartDiv, buildChartConfig(cats, series, 'Month'), chartCanvasId);
     }
 
-    function applyChart(chartDiv, config) {
-        chartDiv.innerHTML = '<canvas id="volume-chart-canvas"></canvas>';
-        charts.create('volume-chart', 'volume-chart-canvas', config);
+    function applyChart(chartDiv, config, chartCanvasId = 'volume-chart-canvas') {
+        chartDiv.innerHTML = `<canvas id="${chartCanvasId}"></canvas>`;
+        charts.create(chartDiv.id, chartCanvasId, config);
+    }
+
+    function renderPopupSharedLegend(rows = []) {
+        if (!isPopupWater) return;
+
+        const legend = el('popup-water-shared-legend');
+        if (!legend) return;
+
+        const orderedRows = sortLocationsForPopup(rows);
+        const fragment = document.createDocumentFragment();
+        orderedRows.forEach((row) => {
+            const color = state.colorMap[row.location] || COLORS[0];
+            const item = document.createElement('div');
+            item.className = 'popup-water-shared-legend-item';
+            item.innerHTML = `
+                <span class="popup-water-shared-legend-swatch" style="background:${color}"></span>
+                <span>${escapeHtml(row.location === VSIP_LOCATION ? 'VSIP' : row.location)}</span>
+            `;
+            fragment.appendChild(item);
+        });
+
+        legend.innerHTML = '';
+        legend.appendChild(fragment);
+    }
+
+    function sortLocationsForPopup(rows = []) {
+        if (!isPopupWater) {
+            return rows;
+        }
+
+        return [...rows].sort((a, b) => getPopupLocationRank(a.location) - getPopupLocationRank(b.location));
+    }
+
+    function getPopupLocationRank(location) {
+        const index = POPUP_LOCATION_ORDER.indexOf(location);
+        return index === -1 ? POPUP_LOCATION_ORDER.length + 1 : index;
     }
 
     // ── Utilities ────────────────────────────────────────────────────────────

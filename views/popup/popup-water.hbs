@@ -63,16 +63,27 @@
 
     <section class="popup-water-bottom-grid">
         <article class="popup-water-panel popup-water-bottom-panel">
-            <div class="popup-water-bottom-cards-row">
-                <div id="kpi-cards-grid" class="kpi-cards-grid popup-water-kpi-grid">
-                    <div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Loading...</p></div>
-                </div>
+            <div class="popup-water-chart-stack">
+                <section class="popup-water-chart-block">
+                    <div class="popup-water-chart-title">
+                        <i class="fas fa-chart-area"></i>
+                        Day
+                    </div>
+                    <div class="chart-body popup-water-chart-body">
+                        <div id="volume-chart-day" class="chart-container"></div>
+                    </div>
+                </section>
+                <section class="popup-water-chart-block">
+                    <div class="popup-water-chart-title">
+                        <i class="fas fa-chart-line"></i>
+                        Month
+                    </div>
+                    <div class="chart-body popup-water-chart-body">
+                        <div id="volume-chart-month" class="chart-container"></div>
+                    </div>
+                </section>
             </div>
-            <div class="popup-water-bottom-chart-row">
-                <div class="chart-body popup-water-chart-body">
-                    <div id="volume-chart" class="chart-container"></div>
-                </div>
-            </div>
+            <div id="popup-water-shared-legend" class="popup-water-shared-legend" aria-label="Water locations legend"></div>
         </article>
     </section>
 </main>
