@@ -154,6 +154,11 @@
     margin-top: -1px;
 }
 
+.popup-env-workshop-column > .popup-env-workshop-slot + .popup-env-camera-card,
+.popup-env-workshop-column > .popup-env-camera-card + .popup-env-camera-card {
+    margin-top: 12px;
+}
+
 .popup-env-card header {
     display: flex;
     justify-content: space-between;

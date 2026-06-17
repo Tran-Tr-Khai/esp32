@@ -14,7 +14,8 @@
 .popup-pre-controls {
     position: fixed;
     top: 12px;
-    left: 12px;
+    right: 12px;
+    left: auto;
     z-index: 1080;
     display: flex;
     align-items: center;
@@ -26,11 +27,11 @@
     background: rgba(255, 255, 255, 0.96);
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
     backdrop-filter: blur(10px);
-    transition: left 0.35s ease-in-out, opacity 0.2s ease-in-out;
+    transition: right 0.35s ease-in-out, opacity 0.2s ease-in-out;
 }
 
 .popup-pre-sidebar-open .popup-pre-controls {
-    left: 272px;
+    right: 12px;
 }
 
 .popup-pre-controls.is-collapsed {
@@ -182,6 +183,6 @@
 
 @media (max-width: 991.98px) {
     .popup-pre-sidebar-open .popup-pre-controls {
-        left: 12px;
+        right: 12px;
     }
 }

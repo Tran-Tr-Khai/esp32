@@ -30,13 +30,6 @@
 
             {{#each cameras}}
             <article class="popup-env-card popup-env-camera-card" data-camera-index="{{popupIndex}}" role="button" tabindex="0">
-                <header>
-                    <div>
-                        <h3>{{label}}</h3>
-                        <p>{{cameraKey}}</p>
-                    </div>
-                    <span>Snapshot</span>
-                </header>
                 <div class="popup-env-camera-frame">
                     <img
                         class="popup-env-camera-snapshot"
@@ -56,7 +49,6 @@
             <article class="popup-env-card popup-env-chart-card">
                 <header>
                     <div>
-                        <h3>Temperature</h3>
                         <p>{{factory}} - Daily average by month</p>
                     </div>
                     <span>00-24</span>
