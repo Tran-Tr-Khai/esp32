@@ -90,7 +90,7 @@ router.get('/electric-realtime', (req, res) => {
 });
 
 router.get('/electric', (req, res) => {
-    res.locals.pageTitle = 'Electricity Consumption';
+    res.locals.pageTitle = 'Electricity Distribution';
     res.render('popup/popup-electric');
 });
 

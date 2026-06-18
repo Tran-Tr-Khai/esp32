@@ -79,7 +79,7 @@ class DiagramZoom {
         this.wrapper.scrollTop = 0;
         this.updateTransform();
     }
-    
+
     fitToScreen() {
         const containerRect = this.wrapper.getBoundingClientRect();
         const imgRect = this.img.getBoundingClientRect();
