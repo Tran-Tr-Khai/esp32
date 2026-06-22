@@ -9,6 +9,15 @@ dotenv.config();
 const RTSP_USER = process.env.RTSP_USER;
 const RTSP_PASS = encodeURIComponent(process.env.RTSP_PASS); // encode special characters
 
+const NEW_RTSP_USER = process.env.NEW_RTSP_USER || RTSP_USER;
+const NEW_RTSP_PASS = encodeURIComponent(process.env.NEW_RTSP_PASS || process.env.RTSP_PASS || '');
+const COMMON_RTSP_PATH = process.env.CAMERA_RTSP_PATH || '/Streaming/Channels/101';
+
+const NEW_CAMERA_IPS = new Set([
+    '192.168.10.192',
+    '192.168.10.193'
+]);
+
 const customCameraCredentials = {
     '192.168.10.191': { 
         user: 'admin', 
@@ -62,13 +71,21 @@ export default function cameraRouter({ proxy, scriptUrl }) {
                 return activeStreams.get(cameraIP)(ws);
             }
 
-            const credentials = customCameraCredentials[cameraIP] || { 
-                user: RTSP_USER, 
-                pass: RTSP_PASS 
-            };
+            const credentials = customCameraCredentials[cameraIP] || (NEW_CAMERA_IPS.has(cameraIP)
+                ? {
+                    user: NEW_RTSP_USER,
+                    pass: NEW_RTSP_PASS,
+                    path: COMMON_RTSP_PATH
+                }
+                : {
+                    user: RTSP_USER,
+                    pass: RTSP_PASS,
+                    path: COMMON_RTSP_PATH
+                });
+            const streamPath = credentials.path.startsWith('/') ? credentials.path : `/${credentials.path}`;
 
             const stream = proxy({
-                url: `rtsp://${credentials.user}:${credentials.pass}@${cameraIP}/Streaming/Channels/101`,
+                url: `rtsp://${credentials.user}:${credentials.pass}@${cameraIP}${streamPath}`,
                 transport: 'tcp',
                 additionalFlags: ['-q', '1']
             });
