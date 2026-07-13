@@ -4,32 +4,32 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
 // 1. CẤU HÌNH (Giữ nguyên tọa độ của bạn)
 const powerMeters = {
     'ws2/PP-05-02': { 
-        position: [343, 138], // [Top%, Left%]
+        position: [394.5, 142], // [Top%, Left%]
         serverId: 'PM0001', 
     }, 
-    'PP-05-01': { position: [343, 77], serverId: 'PM0002' },
-    'PP-05-03': { position: [453.25, 77], serverId: 'PM0003' },
-    'PP-05-05': { position: [453.25, 138], serverId: 'PM0004' }, 
-    'PP-07-03': { position: [343, 728], serverId: 'PM0015'}, 
-    'PP-07-01': { position: [343, 607], serverId: 'PM0013' },
-    'PP-05-06': { position: [343, 255], serverId: 'PM0005' }, 
-    'PP-05-08': { position: [453.25, 255], serverId: 'PM0007' },
-    'PP-07-02': { position: [343, 667], serverId: 'PM0014' },
-    'PP-06-01': { position: [343, 439], serverId: 'PM0009' },
-    'PP-06-02': { position: [343, 500], serverId: 'PM0010' },
-    'PP-06-03': { position: [453.25, 439], serverId: 'PM0011' },
-    'PP-06-04': { position: [453.25, 500], serverId: 'PM0012' },
-    'PP-04': { position: [453.25, 607], serverId: 'PM0016' },
-    'Dirty water': { position: [564, 502.5], serverId: 'PM0023' },
-    'Domitory': { position: [564, 669], serverId: 'PM0025' },
-    'PP-10': { position: [453.25, 728], serverId: 'PM0017' },
-    'Circulation': { position: [564, 442], serverId: 'PM0022' },
-    'PP-05-10': { position: [453.25, 316], serverId: 'PM0008' },
-    'PP-05-7': { position: [343, 316], serverId: 'PM0006' },
-    'MSB 1': { position: [220, 149], serverId: 'PM0018' },
-    'MSB 2': { position: [220, 383], serverId: 'PM0019' },
-    'MSB 3': { position: [220, 270], serverId: 'PM0020' },
-    'MSB 4': { position: [220, 597], serverId: 'PM0021' },
+    'PP-05-01': { position: [394.5, 68], serverId: 'PM0002' },
+    'PP-05-03': { position: [548.5, 68], serverId: 'PM0003' },
+    'PP-05-05': { position: [548.5, 142], serverId: 'PM0004' }, 
+    'PP-07-03': { position: [394.5, 728], serverId: 'PM0015'}, 
+    'PP-07-01': { position: [394.5, 580], serverId: 'PM0013' },
+    'PP-05-06': { position: [394.5, 233], serverId: 'PM0005' }, 
+    'PP-05-08': { position: [548.5, 233], serverId: 'PM0007' },
+    'PP-07-02': { position: [394.5, 652], serverId: 'PM0014' },
+    'PP-06-01': { position: [394.5, 406.5], serverId: 'PM0009' },
+    'PP-06-02': { position: [394.5, 479], serverId: 'PM0010' },
+    'PP-06-03': { position: [548.5, 406.5], serverId: 'PM0011' },
+    'PP-06-04': { position: [548.5, 479], serverId: 'PM0012' },
+    'PP-04': { position: [548.5, 600], serverId: 'PM0016' },
+    'Dirty water': { position: [711, 479], serverId: 'PM0023' },
+    'Domitory': { position: [711, 662], serverId: 'PM0025' },
+    'PP-10': { position: [548.5, 715.5], serverId: 'PM0017' },
+    'Circulation': { position: [711, 406.5], serverId: 'PM0022' },
+    'PP-05-10': { position: [548.5, 305], serverId: 'PM0008' },
+    'PP-05-7': { position: [394.5, 305], serverId: 'PM0006' },
+    'MSB 1': { position: [226, 138], serverId: 'PM0018' },
+    'MSB 2': { position: [226, 372], serverId: 'PM0019' },
+    'MSB 3': { position: [226, 260], serverId: 'PM0020' },
+    'MSB 4': { position: [226, 583], serverId: 'PM0021' },
 };
 
 // EVN framed button config (rectangle with label)
@@ -108,8 +108,8 @@ function createEvnButton() {
     g.appendChild(text);
 
     // Add energy readings below button
-    const fontSize = 5.5;
-    const rowSpacing = 7;
+    const fontSize = 7.6;
+    const rowSpacing = 9.3;
     const startY = top + h / 2 + 8; // Start below the button
 
     const energyLabels = [
@@ -228,8 +228,8 @@ function createSolarButton() {
     g.appendChild(rect);
     g.appendChild(text);
 
-    const fontSize = 5.5;
-    const rowSpacing = 7;
+    const fontSize = 7.6;
+    const rowSpacing = 9.3;
     const startY = top + h / 2 + 8;
     const powerLabels = [
         { id: 'solar-power-total', label: 'Total:', color: '#64748b' },
@@ -364,14 +364,14 @@ function loadPowerSensors(sensors) {
         g.setAttribute('transform', `translate(${left}, ${top})`);
 
         // Cấu hình Text
-        const fontSize = 6.3;    
-        const rowSpacing = 8;  
+        const fontSize = 8.75;
+        const rowSpacing = 11.8;
 
         const lines = ['kw', 'v', 'a', 'cos', 'kwh'];
         const centerOffset = (lines.length - 1) / 2;
         const topY = -centerOffset * rowSpacing;
-        const circleX = 8;
-        const circleY = topY - 15;
+        const circleX = 12;
+        const circleY = topY - 21;
 
         // Add status indicator circle (top-left of the text group)
         const statusCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -382,7 +382,7 @@ function loadPowerSensors(sensors) {
         statusCircle.setAttribute('cx', String(circleX)); 
         statusCircle.setAttribute('cy', String(circleY)); 
         
-        statusCircle.setAttribute('r', '3'); 
+        statusCircle.setAttribute('r', '3.8'); 
         statusCircle.setAttribute('fill', '#999');
         statusCircle.setAttribute('stroke-width', '0.5');
         g.appendChild(statusCircle);
@@ -438,7 +438,7 @@ function setSensorButtonState(key, stateOrColor) {
 class PowerMeterMonitor {
     constructor() {
         this.updateInterval = null;
-        this.refreshRate = 5000; 
+        this.refreshRate = 4790; 
         this.init();
     }
 
