@@ -6,22 +6,38 @@ import ping from 'ping';
 
 dotenv.config();
 
-const RTSP_USER = process.env.RTSP_USER;
-const RTSP_PASS = encodeURIComponent(process.env.RTSP_PASS); // encode special characters
+const RTSP_USER = process.env.RTSP_USER || '';
+const RTSP_PASS = encodeURIComponent(process.env.RTSP_PASS || '');
 
 const NEW_RTSP_USER = process.env.NEW_RTSP_USER || RTSP_USER;
 const NEW_RTSP_PASS = encodeURIComponent(process.env.NEW_RTSP_PASS || process.env.RTSP_PASS || '');
 const COMMON_RTSP_PATH = process.env.CAMERA_RTSP_PATH || '/Streaming/Channels/101';
 const CAMERA_IP_PREFIX = process.env.CAMERA_IP_PREFIX || '192.168.10.';
 
-const NEW_CAMERA_IPS = new Set(['192.168.10.192', '192.168.10.193']);
-
-const customCameraCredentials = {
+const CAMERA_STREAM_OVERRIDES = {
     '192.168.10.191': {
-        user: 'admin',
-        pass: encodeURIComponent('Truong@08041994@')
+        user: NEW_RTSP_USER,
+        pass: NEW_RTSP_PASS
+    },
+    '192.168.10.192': {
+        user: NEW_RTSP_USER,
+        pass: NEW_RTSP_PASS
+    },
+    '192.168.10.193': {
+        user: NEW_RTSP_USER,
+        pass: NEW_RTSP_PASS
     }
 };
+
+function getCameraCredentials(cameraIP) {
+    const override = CAMERA_STREAM_OVERRIDES[cameraIP];
+
+    return {
+        user: override?.user ?? RTSP_USER,
+        pass: override?.pass ?? RTSP_PASS,
+        path: override?.path ?? COMMON_RTSP_PATH
+    };
+}
 
 function isAllowedCameraIp(value) {
     const text = String(value);
@@ -101,19 +117,7 @@ export default function cameraRouter({ proxy }) {
             }
             console.log(`Starting stream for: ${cameraIP}`);
 
-            const credentials =
-                customCameraCredentials[cameraIP] ||
-                (NEW_CAMERA_IPS.has(cameraIP)
-                    ? {
-                          user: NEW_RTSP_USER,
-                          pass: NEW_RTSP_PASS,
-                          path: COMMON_RTSP_PATH
-                      }
-                    : {
-                          user: RTSP_USER,
-                          pass: RTSP_PASS,
-                          path: COMMON_RTSP_PATH
-                      });
+            const credentials = getCameraCredentials(cameraIP);
             const streamPath = credentials.path.startsWith('/')
                 ? credentials.path
                 : `/${credentials.path}`;
