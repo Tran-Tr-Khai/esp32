@@ -3,24 +3,22 @@ import http from 'http'; // 1. Thêm import này
 import path from 'path';
 import dotenv from 'dotenv';
 import { expressEngine } from './utils/express-engine.js';
-import rtspRelay from 'rtsp-relay';
 import expressWs from 'express-ws';
+import { createRtspRelay } from './utils/rtsp-relay.js';
 
 import environmentRoute from './routes/environment/index.route.js';
 import popupPageRoute from './routes/popup/index.route.js';
 import solarRoute from './routes/solar/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
-import machineRoute from './routes/machine/index.route.js';
-import electricityRoute, {
-    powermeterRealtimeService
-} from './routes/electricity/index.route.js';
+import machineRoute, { stopMachineRealtimeService } from './routes/machine/index.route.js';
+import electricityRoute, { powermeterRealtimeService } from './routes/electricity/index.route.js';
 import waterRoute, { waterRealtimeService } from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import managementRoute from './routes/management/index.route.js';
 import docsRoute from './routes/docs/index.route.js';
-import { closeConnection } from './db.js';
-import { sessionConfig } from './middlewares/middleware.js';
+import { closeConnection, closeConnection2 } from './db.js';
+import { closeSessionStore, sessionConfig } from './middlewares/middleware.js';
 import { getTeams } from './models/docs.model.js';
 import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
 
@@ -35,24 +33,52 @@ const server = http.createServer(app);
 // Nó sẽ lắng nghe sự kiện upgrade trên server này
 expressWs(app, server);
 
-// 4. Khởi tạo rtsp-relay NHƯNG KHÔNG TRUYỀN 'server' VÀO
-// Để tránh việc nó tranh giành sự kiện upgrade với express-ws.
-// Hàm proxy vẫn sẽ hoạt động bình thường trong route.
-const { proxy, scriptUrl } = rtspRelay(app); 
+// The relay owns FFmpeg lifecycle and enforces WebSocket backpressure limits.
+const rtspRelay = createRtspRelay();
+const RESOURCE_MONITOR_INTERVAL_MS = Number.parseInt(
+    process.env.RESOURCE_MONITOR_INTERVAL_MS || '60000',
+    10
+);
+const resourceMonitor = setInterval(
+    () => {
+        const memory = process.memoryUsage();
+        const relay = rtspRelay.getStats();
+        const toMb = (bytes) => Math.round(bytes / 1024 / 1024);
+
+        console.log('[RESOURCE]', {
+            pid: process.pid,
+            rssMB: toMb(memory.rss),
+            heapUsedMB: toMb(memory.heapUsed),
+            externalMB: toMb(memory.external),
+            arrayBuffersMB: toMb(memory.arrayBuffers || 0),
+            rtspStreams: relay.streams,
+            rtspClients: relay.clients,
+            rtspBufferedMB: toMb(relay.bufferedBytes)
+        });
+    },
+    Number.isFinite(RESOURCE_MONITOR_INTERVAL_MS) && RESOURCE_MONITOR_INTERVAL_MS > 0
+        ? RESOURCE_MONITOR_INTERVAL_MS
+        : 60_000
+);
+resourceMonitor.unref?.();
 
 app.use(express.static('public'));
 app.use('/', express.static(path.join(process.cwd(), 'public')));
 app.use(express.json());
 
 app.set('view engine', 'hbs');
-app.engine("hbs", expressEngine);
+app.engine('hbs', expressEngine);
 
 // Session Configuration
 app.use(sessionConfig);
 app.use(async (req, res, next) => {
     if (req.session.user) {
         res.locals.user = req.session.user;
-        try { res.locals.docTeams = await getTeams(); } catch (_) { res.locals.docTeams = []; }
+        try {
+            res.locals.docTeams = await getTeams();
+        } catch (_) {
+            res.locals.docTeams = [];
+        }
     }
     res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
     res.locals.isPopupPage = req.path === '/popup' || req.path.startsWith('/popup/');
@@ -72,7 +98,7 @@ app.use('/environment', environmentRoute);
 app.use('/solar', solarRoute);
 app.use('/popup', popupPageRoute);
 // Truyền proxy vào route camera như cũ
-app.use('/camera', cameraRoute({ proxy, scriptUrl }));
+app.use('/camera', cameraRoute({ proxy: rtspRelay.proxy }));
 
 app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
@@ -89,10 +115,13 @@ app.get('/mes', (req, res) => {
 server.listen(PORT, () => {
     powermeterRealtimeService.start();
     waterRealtimeService.start();
-    console.log("Server is Successfully Running on port " + PORT);
+    console.log('Server is Successfully Running on port ' + PORT);
 });
 
+let isShuttingDown = false;
 const shutdownServer = async () => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
     console.log('Đang nhận lệnh tắt server (Ctrl+C)...');
 
     // 1. CÀI ĐẶT BỘ ĐẾM NGƯỢC (QUAN TRỌNG NHẤT)
@@ -101,28 +130,32 @@ const shutdownServer = async () => {
     const forceExitTimeout = setTimeout(() => {
         console.error('Server tắt quá lâu -> Kích hoạt chế độ cưỡng chế tắt (Force Exit)!');
         process.exit(1);
-    }, 5000);
+    }, 10_000);
 
     try {
+        const serverClosed = new Promise((resolve) => {
+            server.close(resolve);
+        });
+
         console.log('Stopping Power Meter realtime service...');
         powermeterRealtimeService.stop();
         console.log('Stopping Water realtime service...');
         waterRealtimeService.stop();
+        stopMachineRealtimeService();
+        clearInterval(resourceMonitor);
+        closeSessionStore();
+        rtspRelay.closeAll();
 
         // 2. Đóng kết nối Database trước
         console.log('Đang đóng kết nối Database...');
-        if (typeof closeConnection === 'function') {
-             await closeConnection();
-        }
+        await Promise.allSettled([closeConnection(), closeConnection2()]);
 
-        // 3. Đóng Server (Ngừng nhận request mới)
+        // 3. Chờ các kết nối HTTP/WebSocket đã được yêu cầu đóng hoàn tất.
         console.log('Đang đóng HTTP/WebSocket Server...');
-        server.close(() => {
-            console.log('Server đã tắt.');
-            clearTimeout(forceExitTimeout); // Hủy bộ đếm ngược vì đã tắt thành công
-            process.exit(0);
-        });
-
+        await serverClosed;
+        console.log('Server đã tắt.');
+        clearTimeout(forceExitTimeout);
+        process.exit(0);
     } catch (err) {
         console.error('Có lỗi khi tắt server (nhưng vẫn sẽ tắt):', err.message);
         process.exit(1);
@@ -134,5 +167,5 @@ process.removeAllListeners('SIGINT');
 process.removeAllListeners('SIGTERM');
 
 // Đăng ký sự kiện tắt
-process.on('SIGINT', shutdownServer);  // Bắt sự kiện Ctrl + C
+process.on('SIGINT', shutdownServer); // Bắt sự kiện Ctrl + C
 process.on('SIGTERM', shutdownServer); // Bắt lệnh kill

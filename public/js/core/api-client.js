@@ -8,39 +8,69 @@ export class ApiError extends Error {
     }
 }
 
-export function createApiClient({ baseUrl = '', fetchImpl = globalThis.fetch } = {}) {
+export function createApiClient({
+    baseUrl = '',
+    fetchImpl = globalThis.fetch,
+    timeoutMs = 15_000
+} = {}) {
     if (typeof fetchImpl !== 'function') {
         throw new TypeError('A fetch implementation is required');
     }
 
     async function request(path, options = {}) {
         const url = `${baseUrl}${path}`;
+        const {
+            timeoutMs: requestTimeoutMs = timeoutMs,
+            signal: externalSignal,
+            ...fetchOptions
+        } = options;
+        const controller = new AbortController();
+        const onExternalAbort = () => controller.abort(externalSignal.reason);
+        let timeoutHandle = null;
         let response;
+
+        if (externalSignal) {
+            if (externalSignal.aborted) {
+                controller.abort(externalSignal.reason);
+            } else {
+                externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+            }
+        }
+        if (Number.isFinite(requestTimeoutMs) && requestTimeoutMs > 0) {
+            timeoutHandle = setTimeout(
+                () => controller.abort(new Error(`Request timed out after ${requestTimeoutMs}ms`)),
+                requestTimeoutMs
+            );
+        }
 
         try {
             response = await fetchImpl(url, {
-                ...options,
+                ...fetchOptions,
+                signal: controller.signal,
                 headers: {
                     Accept: 'application/json',
-                    ...options.headers
+                    ...fetchOptions.headers
                 }
             });
+            const body = await parseResponseBody(response);
+            if (!response.ok) {
+                const message =
+                    body?.error || body?.message || `Request failed with status ${response.status}`;
+                throw new ApiError(message, {
+                    status: response.status,
+                    url,
+                    body
+                });
+            }
+
+            return body;
         } catch (cause) {
+            if (cause instanceof ApiError) throw cause;
             throw new ApiError(`Network request failed for ${url}`, { url, cause });
+        } finally {
+            if (timeoutHandle) clearTimeout(timeoutHandle);
+            externalSignal?.removeEventListener?.('abort', onExternalAbort);
         }
-
-        const body = await parseResponseBody(response);
-        if (!response.ok) {
-            const message =
-                body?.error || body?.message || `Request failed with status ${response.status}`;
-            throw new ApiError(message, {
-                status: response.status,
-                url,
-                body
-            });
-        }
-
-        return body;
     }
 
     return {

@@ -2,23 +2,52 @@ import express from 'express';
 var router = express.Router();
 import expressWs from 'express-ws';
 import { authenticate } from '../../middlewares/middleware.js';
-import { WebSocketServer } from 'ws';
 expressWs(router); // Enable WebSocket support on this router
 import axios from 'axios';
-import { createSensorConfig, deleteSensorConfig, editSensorConfig, getConfigByMachineId, getConfigBySensorId, getHoursMachineWorkingByStatus, getLastSensorIdInConfig, getListMachines, getTimeLineMachineWorking, getTimeMachineRunningInMonth, getTimeWorkshop2RunningInDate, getTimeWorkshop2RunningInMonth, getWorkshopMachineRunTime, getWorkshopReport } from '../../models/machine.model.js';
+import {
+    createSensorConfig,
+    deleteSensorConfig,
+    editSensorConfig,
+    getConfigByMachineId,
+    getConfigBySensorId,
+    getHoursMachineWorkingByStatus,
+    getLastSensorIdInConfig,
+    getListMachines,
+    getTimeLineMachineWorking,
+    getTimeMachineRunningInMonth,
+    getTimeWorkshop2RunningInDate,
+    getTimeWorkshop2RunningInMonth,
+    getWorkshopMachineRunTime,
+    getWorkshopReport
+} from '../../models/machine.model.js';
 import moment from 'moment';
-import { convertDateFormat, createWorkBookWorkshopReport, createWorkBookWS2MachineConfig, sendResponseExcelDownload } from '../../utils/helpers.js';
+import {
+    convertDateFormat,
+    createWorkBookWorkshopReport,
+    createWorkBookWS2MachineConfig,
+    sendResponseExcelDownload
+} from '../../utils/helpers.js';
 
 const DELAY_SEND_WS = 1000;
+const parsedMachineRequestTimeoutMs = Number.parseInt(
+    process.env.MACHINE_REQUEST_TIMEOUT_MS || '5000',
+    10
+);
+const MACHINE_REQUEST_TIMEOUT_MS =
+    Number.isFinite(parsedMachineRequestTimeoutMs) && parsedMachineRequestTimeoutMs > 0
+        ? parsedMachineRequestTimeoutMs
+        : 5000;
+const MAX_WS_BUFFER_BYTES = 1024 * 1024;
 const clients = new Set();
 const MACHINE_200_SERVER_URL = process.env.MACHINE_200_SERVER_URL;
+let machineBroadcastInFlight = false;
 
 router.use((req, res, next) => {
     // Chỉ áp dụng cho các route render HTML (phương thức GET)
     if (req.method === 'GET') {
         // Kiểm tra xem đây có phải là một yêu cầu API không
         const isApiRequest = req.path.startsWith('/api/');
-        
+
         // Nếu không phải là API và là GET request, thì tắt cache
         if (!isApiRequest) {
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -32,20 +61,18 @@ router.use((req, res, next) => {
 router.get('/', authenticate, (req, res, next) => {
     try {
         res.render('machine');
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 router.get('/workshop-report', authenticate, (req, res, next) => {
     try {
         res.render('machine/workshop-report.hbs');
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
@@ -67,14 +94,13 @@ router.get('/api/workshop-report', async (req, res, next) => {
         data = data.slice(startIndex, endIndex);
 
         res.json({ data, current_page: page, limit, total_pages });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get("/api/workshop-report/excel", async (req, res) => {
+router.get('/api/workshop-report/excel', async (req, res) => {
     let { start_date, end_date } = req.query;
 
     const today = new Date().toISOString().split('T')[0];
@@ -82,7 +108,11 @@ router.get("/api/workshop-report/excel", async (req, res) => {
     end_date = end_date ? convertDateFormat(end_date) : today;
 
     let data = await getWorkshopReport(start_date, end_date);
-    await sendResponseExcelDownload(res, createWorkBookWorkshopReport(data), `Workshop2_${start_date}_${end_date}.xlsx`);
+    await sendResponseExcelDownload(
+        res,
+        createWorkBookWorkshopReport(data),
+        `Workshop2_${start_date}_${end_date}.xlsx`
+    );
 });
 
 router.get('/ws2', authenticate, async (req, res, next) => {
@@ -91,10 +121,9 @@ router.get('/ws2', authenticate, async (req, res, next) => {
         res.render('machine/workshop2.hbs', {
             machines
         });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
@@ -105,50 +134,55 @@ router.get('/ws2-fullscreen', authenticate, async (req, res, next) => {
             machines,
             layout: false
         });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 async function getMachineWorkingTimeByStatus(machineId, fromDate, toDate) {
     const workingData = await getHoursMachineWorkingByStatus(machineId, fromDate, toDate);
-    let timeRunning = 0, timeStopped = 0, timeChangeOver = 0, count = 0;
+    let timeRunning = 0,
+        timeStopped = 0,
+        timeChangeOver = 0,
+        count = 0;
 
-    for(const row of workingData) {
+    for (const row of workingData) {
         timeRunning += row['running_hours'];
         timeStopped += row['stopped_hours'];
         timeChangeOver += row['changeover_hours'];
         count++;
     }
-    
-    let percentRunning = Math.min(100, (timeRunning / (24 * Math.max(count, 1)) * 100).toFixed(2));
+
+    let percentRunning = Math.min(
+        100,
+        ((timeRunning / (24 * Math.max(count, 1))) * 100).toFixed(2)
+    );
 
     return {
         percentRunning,
         timeRunning,
         timeStopped,
         timeChangeOver
-    }
+    };
 }
 
 router.get('/machine-dashboard/:machine_id', authenticate, async (req, res, next) => {
     try {
         const machine_id = req.params.machine_id;
         res.render('machine/machine-dashboard.hbs', { machine_id });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get("/api/machine-dashboard", authenticate, async (req, res) => {
+router.get('/api/machine-dashboard', authenticate, async (req, res) => {
     try {
         let { machine_id, from_date, to_date } = req.query;
         let dateFormat = new Date().toISOString().split('T')[0];
-        let fromDate = dateFormat, toDate = dateFormat;
+        let fromDate = dateFormat,
+            toDate = dateFormat;
         if (from_date && from_date != '') {
             fromDate = convertDateFormat(from_date);
         }
@@ -159,14 +193,13 @@ router.get("/api/machine-dashboard", authenticate, async (req, res) => {
         res.json({
             workingTime
         });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get("/api/machine-timeline", async (req, res) => {
+router.get('/api/machine-timeline', async (req, res) => {
     try {
         let { machine_id, date } = req.query;
         let dateFormat = new Date().toISOString().split('T')[0];
@@ -177,14 +210,13 @@ router.get("/api/machine-timeline", async (req, res) => {
         res.json({
             data
         });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get("/api/machine-month", async (req, res) => {
+router.get('/api/machine-month', async (req, res) => {
     try {
         let { machine_id, date } = req.query;
         let dateFormat = new Date().toISOString().split('T')[0];
@@ -195,19 +227,19 @@ router.get("/api/machine-month", async (req, res) => {
         res.json({
             data
         });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
-}); 
+});
 
-router.get("/api/workshop2-date", async (req, res) => {
+router.get('/api/workshop2-date', async (req, res) => {
     try {
         let { from_date, to_date, exclude_date } = req.query;
 
         let dateFormat = new Date().toISOString().split('T')[0];
-        let fromDate = dateFormat, toDate = dateFormat;
+        let fromDate = dateFormat,
+            toDate = dateFormat;
 
         if (from_date && from_date != '') {
             fromDate = convertDateFormat(from_date); // Giả sử hàm này convert 'dd/mm/yyyy' -> 'yyyy-mm-dd'
@@ -218,7 +250,7 @@ router.get("/api/workshop2-date", async (req, res) => {
         // Thêm log để kiểm tra giá trị nhận được
         // 2. Xử lý mảng exclude_date
         let excludeDates = []; // Mặc định là mảng rỗng
-        
+
         if (exclude_date) {
             let dateStrings = [];
 
@@ -229,22 +261,21 @@ router.get("/api/workshop2-date", async (req, res) => {
             }
 
             excludeDates = dateStrings
-                .filter(dateStr => dateStr && dateStr.trim().length > 0) 
-                .map(dateStr => convertDateFormat(dateStr.trim()));
+                .filter((dateStr) => dateStr && dateStr.trim().length > 0)
+                .map((dateStr) => convertDateFormat(dateStr.trim()));
         }
         const data = await getTimeWorkshop2RunningInDate(fromDate, toDate, excludeDates);
-        
+
         res.json({
             data
         });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get("/api/workshop2-month", async (req, res) => {
+router.get('/api/workshop2-month', async (req, res) => {
     try {
         let { date } = req.query;
         let dateFormat = new Date().toISOString().split('T')[0];
@@ -255,30 +286,27 @@ router.get("/api/workshop2-month", async (req, res) => {
         res.json({
             data
         });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get('/workshop-dashboard',authenticate, async (req, res, next) => {
+router.get('/workshop-dashboard', authenticate, async (req, res, next) => {
     try {
         res.render('machine/workshop-dashboard.hbs');
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 router.get('/workshop-heatmap', authenticate, async (req, res, next) => {
     try {
         res.render('machine/workshop-overview.hbs');
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
@@ -293,21 +321,18 @@ router.get('/api/workshop-heatmap', authenticate, async (req, res, next) => {
         let data = await getWorkshopMachineRunTime(start_date, end_date);
 
         res.json({ data });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 router.get('/sensor-config', authenticate, async (req, res, next) => {
     try {
-
         res.render('machine/sensor-config.hbs');
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
@@ -327,22 +352,25 @@ router.get('/api/sensor-config', authenticate, async (req, res, next) => {
         data = data.slice(startIndex, endIndex);
 
         res.json({ data, current_page: page, limit, total_pages });
-    }
-    catch (e) {
+    } catch (e) {
         console.log(e);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get("/api/sensor-config/excel", authenticate, async (req, res) => {
+router.get('/api/sensor-config/excel', authenticate, async (req, res) => {
     let data = await getListMachines();
-    await sendResponseExcelDownload(res, createWorkBookWS2MachineConfig(data), `Workshop2_MachineConfig.xlsx`);
+    await sendResponseExcelDownload(
+        res,
+        createWorkBookWS2MachineConfig(data),
+        `Workshop2_MachineConfig.xlsx`
+    );
 });
 
 router.post('/api/sensor-config', authenticate, async (req, res) => {
     try {
         const { sensor_id, machine_id, line, note } = req.body;
-        console.log("POST sensor config", sensor_id, machine_id, line, note);
+        console.log('POST sensor config', sensor_id, machine_id, line, note);
         if (!sensor_id || !machine_id || !line) {
             return res.status(400).json({ message: 'Missing data!' });
         }
@@ -370,10 +398,9 @@ router.post('/api/sensor-config', authenticate, async (req, res) => {
             return res.status(200).json({ message: 'Create Sensor Config successfully!' });
         }
         return res.status(400).json({ message: 'Create config Error' });
-    }
-    catch (e) {
+    } catch (e) {
         console.error(e);
-        return res.status(400).json({ message: "Bad request" });
+        return res.status(400).json({ message: 'Bad request' });
     }
 });
 
@@ -381,7 +408,7 @@ router.put('/api/sensor-config/:id', authenticate, async (req, res) => {
     try {
         const { id } = req.params;
         const { sensor_id, machine_id, line, note } = req.body;
-        console.log("PUT sensor config", sensor_id, machine_id, line, note);
+        console.log('PUT sensor config', sensor_id, machine_id, line, note);
         if (!sensor_id || !machine_id || !line) {
             return res.status(400).json({ message: 'Missing data!' });
         }
@@ -405,17 +432,16 @@ router.put('/api/sensor-config/:id', authenticate, async (req, res) => {
             return res.status(200).json({ message: 'Edit Sensor Config successfully!' });
         }
         return res.status(400).json({ message: 'Edit config Error' });
-    }
-    catch (e) {
+    } catch (e) {
         console.error(e);
-        return res.status(400).json({ message: "Bad request" });
+        return res.status(400).json({ message: 'Bad request' });
     }
 });
 
 router.delete('/api/sensor-config/:id', authenticate, async (req, res) => {
     const { id } = req.params;
     try {
-        console.log("DELETE: ", id);
+        console.log('DELETE: ', id);
         let success = await deleteSensorConfig(id);
         if (success) {
             return res.status(200).json({ message: 'Deleted successfully' });
@@ -453,7 +479,7 @@ router.get('/api/check-sync-config', authenticate, async (req, res) => {
 router.get('/api/sensor-config/last-id', authenticate, async (req, res) => {
     try {
         const lastId = await getLastSensorIdInConfig();
-        console.log("sensor-config/last-id", lastId);
+        console.log('sensor-config/last-id', lastId);
         res.json({ lastSensorId: lastId });
     } catch (err) {
         console.error('Failed to get last sensor ID:', err);
@@ -469,7 +495,6 @@ function getCurrentTime() {
     return moment().format('YYYY-MM-DD HH:mm:ss');
 }
 
-
 // WebSocket route for machine data
 router.ws('/socket/ws2', (ws, req) => {
     try {
@@ -480,8 +505,8 @@ router.ws('/socket/ws2', (ws, req) => {
             console.log('Client disconnected');
             clients.delete(ws);
         });
-    }
-    catch (e) {
+        ws.on('error', () => clients.delete(ws));
+    } catch (e) {
         console.error(e);
     }
 });
@@ -489,7 +514,9 @@ router.ws('/socket/ws2', (ws, req) => {
 // Function to fetch machine data
 async function getMachineData() {
     try {
-        const response = await axios.get(MACHINE_200_SERVER_URL + "/machine_data");
+        const response = await axios.get(MACHINE_200_SERVER_URL + '/machine_data', {
+            timeout: MACHINE_REQUEST_TIMEOUT_MS
+        });
         if (response.status == 200) {
             const machineData = response.data;
             return machineData;
@@ -513,25 +540,57 @@ function hasClientReady() {
 
 // Function to simulate and broadcast machine data
 async function broadcastMachineData() {
+    if (machineBroadcastInFlight) return;
+    machineBroadcastInFlight = true;
+
     try {
         if (hasClientReady()) {
             const updated = await updateMachinesData();
             if (!updated) return;
-            const data = JSON.stringify({ machine_states: MACHINES_DATA, time_server: MACHINE_TIME_SERVER });
+            const data = JSON.stringify({
+                machine_states: MACHINES_DATA,
+                time_server: MACHINE_TIME_SERVER
+            });
 
             for (const client of clients) {
                 if (client.readyState === 1) {
-                    client.send(data);
+                    if (
+                        (Number(client.bufferedAmount) || 0) + Buffer.byteLength(data) >
+                        MAX_WS_BUFFER_BYTES
+                    ) {
+                        client.terminate?.();
+                        clients.delete(client);
+                        continue;
+                    }
+                    try {
+                        client.send(data);
+                    } catch {
+                        client.terminate?.();
+                        clients.delete(client);
+                    }
+                } else if (client.readyState > 1) {
+                    clients.delete(client);
                 }
             }
         }
     } catch (error) {
         console.error('Error fetching machine data:', error);
+    } finally {
+        machineBroadcastInFlight = false;
     }
 }
 
 // Periodically broadcast data
-setInterval(broadcastMachineData, DELAY_SEND_WS);
+const machineBroadcastTimer = setInterval(() => void broadcastMachineData(), DELAY_SEND_WS);
+machineBroadcastTimer.unref?.();
+
+export function stopMachineRealtimeService() {
+    clearInterval(machineBroadcastTimer);
+    for (const client of clients) {
+        client.terminate?.();
+    }
+    clients.clear();
+}
 
 let MACHINES_DATA = [];
 let MACHINE_TIME_SERVER;
@@ -567,13 +626,12 @@ async function initMachines() {
                 machine_id: machinesConfig[i].machine_id,
                 line: machinesConfig[i].line,
                 status: 'disconnected',
-                update_time: currentTime,
+                update_time: currentTime
             });
         }
         MACHINES_DATA = machines;
         return true;
-    }
-    catch (e) {
+    } catch (e) {
         return false;
     }
 }
@@ -586,7 +644,11 @@ async function syncMachinesConfig() {
 
 async function syncMachines200ServerConfig() {
     try {
-        const response = await axios.put(MACHINE_200_SERVER_URL + "/sync_machine_config");
+        const response = await axios.put(
+            MACHINE_200_SERVER_URL + '/sync_machine_config',
+            undefined,
+            { timeout: MACHINE_REQUEST_TIMEOUT_MS }
+        );
         if (response.status == 200) {
             return true;
         }
@@ -616,25 +678,24 @@ function areConfigsEqual(a, b) {
 
 async function checkSyncConfig() {
     try {
-        const currentConfig = await getListMachines();  // DB config
+        const currentConfig = await getListMachines(); // DB config
         const config1 = MACHINES_DATA;
-        const data = await getMachineData(); 
-        if(!data || !data.machine_states) return false;
+        const data = await getMachineData();
+        if (!data || !data.machine_states) return false;
         const config2 = Object.values(data.machine_states);
 
         const match1 = areConfigsEqual(currentConfig, config1);
         const match2 = areConfigsEqual(currentConfig, config2);
 
-        console.log("checkSyncConfig", match1, match2);
+        console.log('checkSyncConfig', match1, match2);
 
         if (!match1 || !match2) {
             return true;
         }
 
         return false;
-
     } catch (error) {
-        console.error("Error checking config sync:", error);
+        console.error('Error checking config sync:', error);
         return false;
     }
 }

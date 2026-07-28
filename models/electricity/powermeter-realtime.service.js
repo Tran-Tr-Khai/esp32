@@ -20,12 +20,13 @@ export function createPowerMeterRealtimeService({
     setTimeoutProvider = setTimeout,
     clearTimeoutProvider = clearTimeout,
     nowProvider = () => new Date().toISOString(),
-    logger = console
+    logger = console,
+    maxClientBufferBytes = 1024 * 1024
 } = {}) {
     const loadConfig = requireProvider(configProvider, 'config');
     const loadData = requireProvider(dataProvider, 'data');
     const loadStatuses = requireProvider(statusProvider, 'status');
-    const clients = new Set();
+    const clients = new Map();
     const state = {
         powermeterConfig: {},
         powermeterData: {},
@@ -36,6 +37,40 @@ export function createPowerMeterRealtimeService({
     let configRetryHandle = null;
     let isStarted = false;
     let statusErrorLogged = false;
+    let pollPromise = null;
+
+    function removeClient(client) {
+        const handlers = clients.get(client);
+        if (!handlers) return clients.size;
+
+        clients.delete(client);
+        client.off?.('close', handlers.onClose);
+        client.off?.('error', handlers.onError);
+        return clients.size;
+    }
+
+    function send(client, message) {
+        if (!clients.has(client) || client.readyState !== 1) {
+            removeClient(client);
+            return false;
+        }
+
+        const messageBytes = Buffer.byteLength(message);
+        if ((Number(client.bufferedAmount) || 0) + messageBytes > maxClientBufferBytes) {
+            client.terminate?.();
+            removeClient(client);
+            return false;
+        }
+
+        try {
+            client.send(message);
+            return true;
+        } catch {
+            client.terminate?.();
+            removeClient(client);
+            return false;
+        }
+    }
 
     function getSnapshot() {
         return {
@@ -52,11 +87,7 @@ export function createPowerMeterRealtimeService({
         if (clients.size === 0) return;
 
         const message = createMessage(type, payload);
-        clients.forEach((client) => {
-            if (client.readyState === client.OPEN) {
-                client.send(message);
-            }
-        });
+        clients.forEach((_handlers, client) => send(client, message));
     }
 
     async function getSnapshotWithStatuses() {
@@ -94,41 +125,55 @@ export function createPowerMeterRealtimeService({
         }
     }
 
-    async function poll() {
-        try {
-            const powermeterData = await loadData();
-            if (!powermeterData) return;
+    async function runPoll() {
+        const powermeterData = await loadData();
+        if (!powermeterData) return false;
 
-            state.powermeterData = powermeterData;
-            state.lastUpdated = nowProvider();
+        state.powermeterData = powermeterData;
+        state.lastUpdated = nowProvider();
 
+        if (clients.size > 0) {
             broadcast('powermeter_update', await getSnapshotWithStatuses());
-        } catch (_) {
-            // The next interval retries transient collector or database failures.
+        }
+        return true;
+    }
+
+    async function poll() {
+        if (pollPromise) return pollPromise;
+
+        pollPromise = runPoll().catch(() => false);
+        try {
+            return await pollPromise;
+        } finally {
+            pollPromise = null;
         }
     }
 
     async function sendSnapshot(client) {
         try {
             const deviceStatuses = await loadStatuses();
-            client.send(
+            return send(
+                client,
                 createMessage('powermeter_update', {
                     ...getSnapshot(),
                     device_statuses: deviceStatuses
                 })
             );
         } catch (_) {
-            client.send(createMessage('powermeter_update', getSnapshot()));
+            return send(client, createMessage('powermeter_update', getSnapshot()));
         }
     }
 
     function addClient(client) {
-        clients.add(client);
-        return clients.size;
-    }
+        if (clients.has(client)) return clients.size;
 
-    function removeClient(client) {
-        clients.delete(client);
+        const handlers = {
+            onClose: () => removeClient(client),
+            onError: () => removeClient(client)
+        };
+        clients.set(client, handlers);
+        client.once?.('close', handlers.onClose);
+        client.once?.('error', handlers.onError);
         return clients.size;
     }
 
@@ -149,6 +194,10 @@ export function createPowerMeterRealtimeService({
         if (configRetryHandle !== null) {
             clearTimeoutProvider(configRetryHandle);
             configRetryHandle = null;
+        }
+        for (const client of [...clients.keys()]) {
+            client.terminate?.();
+            removeClient(client);
         }
         isStarted = false;
     }

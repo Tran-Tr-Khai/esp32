@@ -11,6 +11,7 @@ public/MES PNS
 # Coveralls
 .nyc_output
 coverage
+/test/
 
 # Benchmarking
 benchmarks/graphs

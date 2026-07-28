@@ -12,7 +12,7 @@ export class UniversalMonitor {
     constructor(config, fields, settings) {
         this.config = config;
         this.fields = fields;
-        
+
         // Cài đặt mặc định lấy từ water-config.js
         this.wsEndpoint = settings.wsEndpoint || WATER_OPERATIONAL.settings.wsEndpoint;
         this.apiEndpoint = settings.apiEndpoint || WATER_OPERATIONAL.settings.apiEndpoint;
@@ -20,6 +20,7 @@ export class UniversalMonitor {
         this.updateMsgType = settings.updateMsgType || WATER_OPERATIONAL.settings.updateMsgType; // Key type của WS
 
         this.pollInterval = null;
+        this.pollInFlight = false;
         this.refreshRate = settings.pollIntervalMs || WATER_OPERATIONAL.settings.pollIntervalMs;
 
         this.init();
@@ -27,9 +28,9 @@ export class UniversalMonitor {
 
     init() {
         this.renderSVGPlaceholders(); // Tự động vẽ các dòng text ---
-        this.setupEventListeners();   // Resize, Visibility...
+        this.setupEventListeners(); // Resize, Visibility...
         //this.startWebSocket();        // Kết nối WS
-        this.startPolling();          // Fallback Polling
+        this.startPolling(); // Fallback Polling
     }
 
     // --- 1. XỬ LÝ GIAO DIỆN SVG ---
@@ -53,13 +54,13 @@ export class UniversalMonitor {
             const rowSpacing = 37;
             const centerOffset = (this.fields.length - 1) / 2;
 
-            const topY = -centerOffset * rowSpacing; 
-        
+            const topY = -centerOffset * rowSpacing;
+
             // 2. Cấu hình vị trí: TRÊN ĐẦU (Top-Center)
             // Mình để circleX = 0 để nó nằm chính giữa trục dọc của nhóm
-            const circleX = 0; 
+            const circleX = 0;
             // Dịch lên trên dòng đầu tiên 9 đơn vị (bạn có thể chỉnh số 9 này thành 8 hoặc 10 tùy mắt nhìn)
-            const circleY = topY - 20; 
+            const circleY = topY - 20;
 
             // ---------------------------------------
 
@@ -67,17 +68,17 @@ export class UniversalMonitor {
             const statusCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
             statusCircle.setAttribute('id', `status-${uiKey}`);
             statusCircle.setAttribute('class', 'status-indicator');
-            
+
             // Áp dụng tọa độ đã cấu hình
-            statusCircle.setAttribute('cx', String(circleX)); 
-            statusCircle.setAttribute('cy', String(circleY)); 
-            
+            statusCircle.setAttribute('cx', String(circleX));
+            statusCircle.setAttribute('cy', String(circleY));
+
             // Tinh chỉnh giao diện cho kiểu "đèn báo" trên nóc:
             statusCircle.setAttribute('r', '6'); // Tăng nhẹ radius từ 3 -> 3.5 để trông rõ hơn
-            statusCircle.setAttribute('fill', '#999'); 
+            statusCircle.setAttribute('fill', '#999');
             statusCircle.setAttribute('stroke', '#fff');
             statusCircle.setAttribute('stroke-width', '0.8'); // Tăng viền trắng lên xíu cho nổi
-            
+
             g.appendChild(statusCircle);
 
             this.fields.forEach((field, i) => {
@@ -100,8 +101,8 @@ export class UniversalMonitor {
     setupEventListeners() {
         const updatePos = () => {
             const layer = document.querySelector('#sensor-layer');
-            if(!layer) return;
-            layer.querySelectorAll('g').forEach(g => {
+            if (!layer) return;
+            layer.querySelectorAll('g').forEach((g) => {
                 const top = parseFloat(g.dataset.posTop || 0);
                 const left = parseFloat(g.dataset.posLeft || 0);
                 g.setAttribute('transform', `translate(${left}, ${top})`);
@@ -109,7 +110,7 @@ export class UniversalMonitor {
         };
 
         window.addEventListener('resize', () => setTimeout(updatePos, 50));
-        
+
         // Tự động dừng/chạy khi ẩn tab
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.stopPolling();
@@ -120,15 +121,15 @@ export class UniversalMonitor {
     // --- 2. XỬ LÝ DỮ LIỆU ---
     handleIncomingData(payload) {
         // Lấy đúng cục data (ví dụ: payload.flowmeter_states)
-        const states = payload[this.dataKey] || {}; 
+        const states = payload[this.dataKey] || {};
         const deviceStatuses = payload.device_statuses || {};
-        
+
         // Update từng thiết bị
         for (const [uiKey, cfg] of Object.entries(this.config)) {
             const rawData = states[cfg.serverId];
             if (rawData) {
                 // Update từng trường (field) đã định nghĩa
-                this.fields.forEach(field => {
+                this.fields.forEach((field) => {
                     const val = rawData[field.dataProp]; // Lấy value từ backend
                     this.updateText(`val-${uiKey}-${field.key}`, val, field.unit, field.decimals);
                 });
@@ -151,14 +152,15 @@ export class UniversalMonitor {
     updateText(id, value, unit = '', decimals = 1) {
         const el = document.getElementById(id);
         if (!el || value === undefined) return;
-        
+
         // Format số liệu
         const n = Number(value);
         let text = '---';
         if (!isNaN(n)) {
             // Logic format rút gọn (1M, 1k...) giữ nguyên của bạn
             if (Math.abs(n) >= 1e6) text = (n / 1e6).toFixed(1) + 'M';
-            else if (Math.abs(n) >= 1e3 && unit !== ' m³') text = (n / 1e3).toFixed(2); // m3 thường để nguyên
+            else if (Math.abs(n) >= 1e3 && unit !== ' m³')
+                text = (n / 1e3).toFixed(2); // m3 thường để nguyên
             else text = n.toLocaleString('en-US', { maximumFractionDigits: decimals });
             text += unit;
         }
@@ -179,15 +181,15 @@ export class UniversalMonitor {
         // Update color: green for online, red for offline
         const color = isOnline ? '#4caf50' : '#f44336'; // Green / Red
         const prevColor = circle.getAttribute('fill');
-        
+
         if (prevColor !== color) {
             circle.setAttribute('fill', color);
-            
+
             // Add pulse animation for state changes
             circle.classList.remove('status-pulse');
             void circle.getBBox(); // Force reflow
             circle.classList.add('status-pulse');
-            
+
             // Remove animation class after animation completes
             setTimeout(() => circle.classList.remove('status-pulse'), 500);
         }
@@ -195,7 +197,7 @@ export class UniversalMonitor {
 
     // --- 3. KẾT NỐI MẠNG (WS + POLLING) ---
     startWebSocket() {
-        const protocol = (location.protocol === 'https:') ? 'wss://' : 'ws://';
+        const protocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
         const wsUrl = protocol + location.host + this.wsEndpoint;
 
         const connect = () => {
@@ -209,7 +211,13 @@ export class UniversalMonitor {
                     const msg = JSON.parse(evt.data);
                     // Accept messages with either `payload` or misspelled `playload` (route uses playload)
                     const body = msg && (msg.payload || msg.playload || null);
-                    if (msg && (msg.type === this.updateMsgType || msg.type === 'flowmeter_states' || msg.type === 'flowmeter_update') && body) {
+                    if (
+                        msg &&
+                        (msg.type === this.updateMsgType ||
+                            msg.type === 'flowmeter_states' ||
+                            msg.type === 'flowmeter_update') &&
+                        body
+                    ) {
                         this.handleIncomingData(body);
                     }
                 } catch (e) {}
@@ -226,10 +234,16 @@ export class UniversalMonitor {
     startPolling() {
         if (this.pollInterval) return;
         const fetchData = async () => {
+            if (this.pollInFlight) return;
+            this.pollInFlight = true;
             try {
                 const data = await api.get(this.apiEndpoint);
                 this.handleIncomingData(data);
-            } catch (e) {}
+            } catch (e) {
+                // The next cycle retries transient failures.
+            } finally {
+                this.pollInFlight = false;
+            }
         };
         fetchData(); // Gọi ngay lần đầu
         this.pollInterval = setInterval(fetchData, this.refreshRate);

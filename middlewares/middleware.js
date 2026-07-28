@@ -1,21 +1,45 @@
 import jwt from 'jsonwebtoken';
 import session from 'express-session';
 import dotenv from 'dotenv';
+import { BoundedSessionStore } from './bounded-session-store.js';
 
 dotenv.config();
 const secretKey = process.env.JWT_SECRET;
+const parsedSessionTtlMs = Number.parseInt(
+    process.env.SESSION_TTL_MS || String(12 * 60 * 60 * 1000),
+    10
+);
+const SESSION_TTL_MS =
+    Number.isFinite(parsedSessionTtlMs) && parsedSessionTtlMs > 0
+        ? parsedSessionTtlMs
+        : 12 * 60 * 60 * 1000;
+const sessionStore = new BoundedSessionStore({
+    ttlMs: SESSION_TTL_MS,
+    maxEntries: process.env.SESSION_MAX_ENTRIES || 10_000
+});
 
 export const sessionConfig = session({
     secret: process.env.JWT_SECRET || 'dev-session-secret',
+    store: sessionStore,
     resave: false,
-    saveUninitialized: true,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        maxAge: SESSION_TTL_MS,
+        sameSite: 'lax',
+        secure: process.env.SESSION_COOKIE_SECURE === 'true'
+    }
 });
+
+export function closeSessionStore() {
+    sessionStore.close();
+}
 
 export const authenticate = (req, res, next) => {
     if (!req.session.user) {
         return res.redirect(`/account/auto-login?next=${encodeURIComponent(req.originalUrl)}`);
     }
-    req.user = req.session.user; 
+    req.user = req.session.user;
     next();
 };
 
@@ -23,7 +47,11 @@ export const authorize = (allowedRoles) => {
     return (req, res, next) => {
         const user = req.user;
         if (!user || !user.role || !allowedRoles.includes(user.role)) {
-            return res.status(403).send('<h1>403 Forbidden</h1><p>You do not have permission to access this page</p>');
+            return res
+                .status(403)
+                .send(
+                    '<h1>403 Forbidden</h1><p>You do not have permission to access this page</p>'
+                );
         }
         next();
     };
@@ -33,9 +61,9 @@ export const authorize = (allowedRoles) => {
 export const requireSecondaryAuth = (req, res, next) => {
     // Check if user is logged in
     if (!req.session.user) {
-        return res.status(401).json({ 
-            success: false, 
-            message: 'You must be logged in' 
+        return res.status(401).json({
+            success: false,
+            message: 'You must be logged in'
         });
     }
 
@@ -43,22 +71,27 @@ export const requireSecondaryAuth = (req, res, next) => {
     const ONE_HOUR = 60 * 60 * 1000;
 
     // Check if secondary auth exists and is valid
-    const isValid = secondaryAuth && 
-                   secondaryAuth.verified && 
-                   secondaryAuth.userId === req.session.user.id &&
-                   (Date.now() - secondaryAuth.timestamp) < ONE_HOUR;
+    const isValid =
+        secondaryAuth &&
+        secondaryAuth.verified &&
+        secondaryAuth.userId === req.session.user.id &&
+        Date.now() - secondaryAuth.timestamp < ONE_HOUR;
 
     if (!isValid) {
         // For API requests, return JSON
         if (req.path.startsWith('/api/')) {
-            return res.status(403).json({ 
-                success: false, 
+            return res.status(403).json({
+                success: false,
                 message: 'Secondary authentication required',
                 requiresSecondaryAuth: true
             });
         }
         // For page requests, redirect to a prompt or show error
-        return res.status(403).send('<h1>403 Forbidden</h1><p>Secondary authentication required to access this feature</p>');
+        return res
+            .status(403)
+            .send(
+                '<h1>403 Forbidden</h1><p>Secondary authentication required to access this feature</p>'
+            );
     }
 
     next();
@@ -70,7 +103,7 @@ export const authenticateWebSocket = (ws, req, next) => {
         const token = query.get('token');
 
         if (!token) {
-            ws.close(4001, "No token provided");
+            ws.close(4001, 'No token provided');
             return;
         }
 
@@ -86,7 +119,7 @@ export const authenticateWebSocket = (ws, req, next) => {
             '192.168.10.184', // 9.5
             '192.168.10.124', // 4.8
             '192.168.10.188', // 7.7
-            '192.168.10.132'  // M5
+            '192.168.10.132' // M5
         ];
 
         // Extract camera IP robustly: prefer req.params.cameraIP, otherwise find IPv4 in the URL
@@ -105,7 +138,7 @@ export const authenticateWebSocket = (ws, req, next) => {
 
         // If requested camera is in blocked list, only allow SYSADMIN
         if (cameraIP && blockedIPs.includes(cameraIP)) {
-            const allowed = (user.role === 'SYSADMIN');
+            const allowed = user.role === 'SYSADMIN';
             console.log('[WS AUTH] blocked camera request', { cameraIP, role: user.role, allowed });
             if (allowed) {
                 return next();
@@ -124,6 +157,6 @@ export const authenticateWebSocket = (ws, req, next) => {
 
         next();
     } catch (err) {
-        ws.close(4002, "Invalid token");
+        ws.close(4002, 'Invalid token');
     }
 };

@@ -13,7 +13,6 @@ export function createPowerMeterRealtimeRoute({ realtimeService, evnEnergyProvid
             console.log(`Client connected. Total: ${clientCount}`);
 
             await realtimeService.sendSnapshot(client);
-            client.on('close', () => realtimeService.removeClient(client));
         });
     }
 

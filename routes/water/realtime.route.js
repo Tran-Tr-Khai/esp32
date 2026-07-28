@@ -13,7 +13,6 @@ export function createWaterRealtimeRoute({ realtimeService }) {
             console.log(`Client connected. Total: ${clientCount}`);
 
             await realtimeService.sendSnapshot(client);
-            client.on('close', () => realtimeService.removeClient(client));
         });
     }
 
@@ -26,7 +25,7 @@ export function createWaterRealtimeRoute({ realtimeService }) {
             const deviceStatuses = await realtimeService.getDeviceStatuses();
             res.json({
                 ...realtimeService.getSnapshot(),
-                device_statuses: deviceStatuses,
+                device_statuses: deviceStatuses
             });
         } catch (err) {
             console.error('Error fetching flowmeter data:', err);
