@@ -26,6 +26,10 @@ const CAMERA_STREAM_OVERRIDES = {
     '192.168.10.193': {
         user: NEW_RTSP_USER,
         pass: NEW_RTSP_PASS
+    }, 
+    '192.168.10.195': {
+        user: NEW_RTSP_USER,
+        pass: NEW_RTSP_PASS
     }
 };
 

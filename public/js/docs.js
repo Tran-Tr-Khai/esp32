@@ -27,6 +27,26 @@
         setTimeout(() => t.remove(), 3000);
     }
 
+    async function getApiErrorMessage(res, fallback) {
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+        if (contentType.includes('application/json')) {
+            try {
+                const payload = await res.json();
+                if (payload && payload.error) return payload.error;
+            } catch (_) { /* ignore */ }
+        } else {
+            try {
+                const text = await res.text();
+                if (/maxAllowedContentLength|request entity too large|content length/i.test(text)) {
+                    return 'File is too large for current server limits.';
+                }
+            } catch (_) { /* ignore */ }
+        }
+
+        return fallback;
+    }
+
     const data = window.DOCS_DATA || {};
 
     // ── Folder Tree ───────────────────────────────────────────────────────────
@@ -716,7 +736,10 @@
                 fd.append('insertAfterPage', insertAfterPage);
 
                 const res = await fetch(`/docs/api/attachments/${this._pdfPagesId}/pages/insert`, { method: 'POST', body: fd });
-                if (!res.ok) throw new Error((await res.json()).error || 'Insert failed');
+                if (!res.ok) {
+                    const message = await getApiErrorMessage(res, 'Insert failed');
+                    throw new Error(message);
+                }
                 const result = await res.json();
 
                 this._pdfPageCount = result.pageCount;
@@ -1048,7 +1071,10 @@
                     if (title) fd.append('title', title);
 
                     const res = await fetch('/docs/api/attachments', { method: 'POST', body: fd });
-                    if (!res.ok) throw new Error((await res.json()).error || 'Upload failed');
+                    if (!res.ok) {
+                        const message = await getApiErrorMessage(res, 'Upload failed');
+                        throw new Error(message);
+                    }
 
                     const attachment = await res.json();
                     statusEl.textContent = '✓ Done';
