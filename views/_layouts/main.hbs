@@ -23,6 +23,9 @@
 	<link href="/css/machine.css" rel="stylesheet">
 	<link href="/css/machine-dashboard.css" rel="stylesheet">
 	<link href="/css/docs.css" rel="stylesheet">
+	{{#if materialsPage}}
+	<link href="/css/materials.css" rel="stylesheet">
+	{{/if}}
 	{{#if isPopupPage}}
 	<link href="/css/popup-rotation.css" rel="stylesheet">
 	{{/if}}
@@ -192,6 +195,15 @@
 									<span class="align-middle">Boiler System</span>
 								</a>
 							</li>		
+						{{/ifRole}}
+
+						{{#ifRole "ADMIN, USER1, SYSADMIN"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/materials">
+									<i class="align-middle" data-feather="package"></i>
+									<span class="align-middle">Materials</span>
+								</a>
+							</li>
 						{{/ifRole}}
 
 						{{#ifRole "ADMIN, USER1, SYSADMIN"}}
@@ -567,6 +579,9 @@
 	</div>
 
 	<script src="/js/app.js"></script>
+	{{#if materialsPage}}
+	<script src="/js/materials/materials.js"></script>
+	{{/if}}
 	{{#if isPopupPage}}
 	<script>
 		window.popupPreConfig = {
@@ -637,7 +652,8 @@
 			if (!foundActive) {
 				const topLevelLinks = document.querySelectorAll(".sidebar-item > .sidebar-link:not(.has-submenu)");
 				topLevelLinks.forEach(link => {
-					if (link.getAttribute("href") === currentPath) {
+					const href = link.getAttribute("href");
+					if (href === currentPath || (href === '/materials' && currentPath.startsWith('/materials'))) {
 						link.closest(".sidebar-item").classList.add("active");
 					}
 				});
