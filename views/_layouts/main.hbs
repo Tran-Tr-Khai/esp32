@@ -45,91 +45,44 @@
 	<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 </head>
 
-<body class="{{#if isPopupPage}}popup-pre-page{{/if}}">
+<body class="{{#if isPopupPage}}popup-pre-page{{/if}}{{#if materialsPage}} materials-layout-page{{/if}}">
 	<div class="wrapper">
 		<nav id="sidebar" class="sidebar js-sidebar">
 			<div class="sidebar-content js-simplebar">
 				{{#if user}}
-					{{#ifRole "ADMIN, SYSADMIN"}}
+					<div class="sidebar-topbar">
 						<a class="sidebar-brand" href="/">
 							<span class="sidebar-brand-lockup">
 								<span class="sidebar-brand-accent">PNS CHUN.</span>
 								<span class="sidebar-brand-core">MRO</span>
 							</span>
+							<span class="sidebar-brand-compact" aria-hidden="true">P</span>
 						</a>
-					{{/ifRole}}
+						<button class="sidebar-rail-toggle" type="button" data-sidebar-rail-toggle title="Collapse navigation" aria-label="Collapse navigation">
+							<i class="sidebar-collapse-icon" data-feather="chevrons-left"></i>
+							<i class="sidebar-expand-icon" data-feather="chevrons-right"></i>
+						</button>
+					</div>
 
 					<ul class="sidebar-nav">
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
-								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="esp32-submenu" aria-expanded="false">
+								<a class="sidebar-link" href="/environment">
 									<i class="align-middle" data-feather="sliders"></i> 
 									<span class="align-middle">Environment</span>
-									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
 								</a>
-								<ul id="esp32-submenu" class="sidebar-submenu">
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/environment">
-											<span class="align-middle">Overview</span>
-										</a>
-									</li>
-									{{!-- <li class="sidebar-item">
-										<a class="sidebar-link" href="/environment">
-											<span class="align-middle">Diagrams</span>
-										</a>
-									</li> --}}
-								</ul>
 							</li>
 						{{/ifRole}}
 
 						{{#ifRole "ADMIN, USER2, SYSADMIN"}}
 							<li class="sidebar-item">
-								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="machine-submenu" aria-expanded="false">
+								<a class="sidebar-link" href="/machine/ws2">
 									<i class="align-middle" data-feather="server"></i> 
 									<span class="align-middle">Machine</span>
-									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
 								</a>
-								<ul id="machine-submenu" class="sidebar-submenu">
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/machine/ws2">
-											<span class="align-middle">Workshop 2</span>
-										</a>
-									</li>
-									<!--
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/machine/ws2-fullscreen">
-											<span class="align-middle">WS2 Fullscreen</span>
-										</a>
-									</li>
-									-->
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/machine/machine-dashboard/1">
-											<span class="align-middle">Machine Dashboard</span>
-										</a>
-									</li>
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/machine/workshop-dashboard">
-											<span class="align-middle">Workshop 2 Dashboard</span>
-										</a>
-									</li>
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/machine/workshop-report">
-											<span class="align-middle">Workshop 2 Report</span>
-										</a>
-									</li>
-									<!-- 
-									<li class="sidebar-item">
-										<a class="sidebar-link" href="/machine/workshop-heatmap">
-											<span class="align-middle">Workshop Heatmap</span>
-										</a>
-									</li>
-									-->
-									<li class="sidebar-item auth-only">
-										<a class="sidebar-link" href="/machine/sensor-config">
-											<span class="align-middle">Sensor Config</span>
-										</a>
-									</li>
-								</ul>
+								{{!-- Temporarily disabled: /machine/machine-dashboard/1,
+									/machine/workshop-dashboard, /machine/workshop-report,
+									/machine/sensor-config. --}}
 							</li>
 						{{/ifRole}}
 
@@ -352,6 +305,32 @@
 						{{/ifRole}}
 
 					</ul>
+
+					<div class="sidebar-account-area">
+						<details class="sidebar-account-menu">
+							<summary class="sidebar-account-summary">
+								<img src="/img/avatars/avatar-5.jpg" class="sidebar-account-avatar" alt="" />
+								<span class="sidebar-account-copy">
+									<strong>{{user.display_name}}</strong>
+									<small>{{user.role}}</small>
+								</span>
+								<i class="sidebar-account-chevron" data-feather="chevron-up"></i>
+							</summary>
+							<div class="sidebar-account-popover">
+								<a href="/account/profile"><i data-feather="user"></i><span>Profile</span></a>
+								<button type="button" id="sidebar-logout"><i data-feather="log-out"></i><span>Log out</span></button>
+							</div>
+						</details>
+					</div>
+				{{else}}
+					<div class="sidebar-topbar">
+						<a class="sidebar-brand" href="/account/login">
+							<span class="sidebar-brand-lockup"><span class="sidebar-brand-accent">PNS CHUN.</span><span class="sidebar-brand-core">MRO</span></span>
+						</a>
+					</div>
+					<div class="sidebar-account-area sidebar-guest-area">
+						<a class="sidebar-login-link" href="/account/login"><i data-feather="log-in"></i><span>Log in</span></a>
+					</div>
 				{{/if}}
 			</div>
 		</nav>
@@ -394,191 +373,91 @@
 				<span class="popup-pre-rotation-progress" id="popup-pre-rotation-progress" aria-hidden="true"></span>
 			</div>
 			{{else}}
-			<nav class="navbar navbar-expand navbar-light navbar-bg">
-				<a class="sidebar-toggle js-sidebar-toggle">
-					<i class="hamburger align-self-center"></i>
-				</a>
-				<div class="topbar-breadcrumb-center d-none d-md-flex" aria-hidden="true">
-					<nav id="topbar-breadcrumb" aria-label="breadcrumb"></nav>
-				</div>
-				<div class="navbar-collapse collapse">
-					<ul class="navbar-nav navbar-align topbar-actions">
-						{{#if user}}
-							{{!-- <li class="nav-item dropdown">
-								<a class="nav-icon dropdown-toggle" href="#" id="alertsDropdown" data-bs-toggle="dropdown">
-									<div class="position-relative">
-										<i class="align-middle" data-feather="bell"></i>
-										<span class="indicator">4</span>
-									</div>
-								</a>
-								<div class="dropdown-menu dropdown-menu-lg dropdown-menu-end py-0"
-									aria-labelledby="alertsDropdown">
-									<div class="dropdown-menu-header">
-										4 New Notifications
-									</div>
-									<div class="list-group">
-										<a href="#" class="list-group-item">
-											<div class="row g-0 align-items-center">
-												<div class="col-2">
-													<i class="text-danger" data-feather="alert-circle"></i>
-												</div>
-												<div class="col-10">
-													<div class="text-dark">Update completed</div>
-													<div class="text-muted small mt-1">Restart server 12 to complete the
-														update.</div>
-													<div class="text-muted small mt-1">30m ago</div>
-												</div>
-											</div>
-										</a>
-										<a href="#" class="list-group-item">
-											<div class="row g-0 align-items-center">
-												<div class="col-2">
-													<i class="text-warning" data-feather="bell"></i>
-												</div>
-												<div class="col-10">
-													<div class="text-dark">Lorem ipsum</div>
-													<div class="text-muted small mt-1">Aliquam ex eros, imperdiet vulputate
-														hendrerit et.</div>
-													<div class="text-muted small mt-1">2h ago</div>
-												</div>
-											</div>
-										</a>
-										<a href="#" class="list-group-item">
-											<div class="row g-0 align-items-center">
-												<div class="col-2">
-													<i class="text-primary" data-feather="home"></i>
-												</div>
-												<div class="col-10">
-													<div class="text-dark">Login from 192.186.1.8</div>
-													<div class="text-muted small mt-1">5h ago</div>
-												</div>
-											</div>
-										</a>
-										<a href="#" class="list-group-item">
-											<div class="row g-0 align-items-center">
-												<div class="col-2">
-													<i class="text-success" data-feather="user-plus"></i>
-												</div>
-												<div class="col-10">
-													<div class="text-dark">New connection</div>
-													<div class="text-muted small mt-1">Christina accepted your request.
-													</div>
-													<div class="text-muted small mt-1">14h ago</div>
-												</div>
-											</div>
-										</a>
-									</div>
-									<div class="dropdown-menu-footer">
-										<a href="#" class="text-muted">Show all notifications</a>
-									</div>
-								</div>
-							</li> --}}
-							{{!-- <li class="nav-item dropdown">
-								<a class="nav-icon dropdown-toggle" href="#" id="messagesDropdown"
-									data-bs-toggle="dropdown">
-									<div class="position-relative">
-										<i class="align-middle" data-feather="message-square"></i>
-									</div>
-								</a>
-								<div class="dropdown-menu dropdown-menu-lg dropdown-menu-end py-0"
-									aria-labelledby="messagesDropdown">
-									<div class="dropdown-menu-header">
-										<div class="position-relative">
-											4 New Messages
-										</div>
-									</div>
-									<div class="list-group">
-										<a href="#" class="list-group-item">
-											<div class="row g-0 align-items-center">
-												<div class="col-2">
-													<img src="/img/avatars/avatar-5.jpg"
-														class="avatar img-fluid rounded-circle" alt="Vanessa Tucker">
-												</div>
-												<div class="col-10 ps-2">
-													<div class="text-dark">Vanessa Tucker</div>
-													<div class="text-muted small mt-1">Nam pretium turpis et arcu. Duis arcu
-														tortor.</div>
-													<div class="text-muted small mt-1">15m ago</div>
-												</div>
-											</div>
-										</a>
-										<a href="#" class="list-group-item">
-											<div class="row g-0 align-items-center">
-												<div class="col-2">
-													<img src="/img/avatars/avatar-2.jpg"
-														class="avatar img-fluid rounded-circle" alt="William Harris">
-												</div>
-												<div class="col-10 ps-2">
-													<div class="text-dark">William Harris</div>
-													<div class="text-muted small mt-1">Curabitur ligula sapien euismod
-														vitae.</div>
-													<div class="text-muted small mt-1">2h ago</div>
-												</div>
-											</div>
-										</a>
-										<a href="#" class="list-group-item">
-											<div class="row g-0 align-items-center">
-												<div class="col-2">
-													<img src="/img/avatars/avatar-4.jpg"
-														class="avatar img-fluid rounded-circle" alt="Christina Mason">
-												</div>
-												<div class="col-10 ps-2">
-													<div class="text-dark">Christina Mason</div>
-													<div class="text-muted small mt-1">Pellentesque auctor neque nec urna.
-													</div>
-													<div class="text-muted small mt-1">4h ago</div>
-												</div>
-											</div>
-										</a>
-										<a href="#" class="list-group-item">
-											<div class="row g-0 align-items-center">
-												<div class="col-2">
-													<img src="/img/avatars/avatar-3.jpg"
-														class="avatar img-fluid rounded-circle" alt="Sharon Lessman">
-												</div>
-												<div class="col-10 ps-2">
-													<div class="text-dark">Sharon Lessman</div>
-													<div class="text-muted small mt-1">Aenean tellus metus, bibendum sed,
-														posuere ac, mattis non.</div>
-													<div class="text-muted small mt-1">5h ago</div>
-												</div>
-											</div>
-										</a>
-									</div>
-									<div class="dropdown-menu-footer">
-										<a href="#" class="text-muted">Show all messages</a>
-									</div>
-								</div>
-							</li> --}}
-							<li class="nav-item">
-								<a class="nav-link d-none d-sm-inline-block topbar-profile-link" href="/account/profile">
-									<img src="/img/avatars/avatar-5.jpg" class="avatar img-fluid rounded me-1" alt="avatar" /> 
-									<span class="text-dark">{{user.display_name}}</span>
-								</a>
-							</li>
-						{{else}}
-							<li class="nav-item">
-								<button type="button" class="btn btn-outline-danger" id="login" style="display: none;">Log in</button> 
-								<!-- <a href="/account/login" class="btn btn-primary">Log In</a> -->
-							</li>
-						{{/if}}
-					</ul>
-				</div>
-			</nav>
+			<button class="mobile-sidebar-toggle" type="button" data-sidebar-rail-toggle title="Open navigation" aria-label="Open navigation">
+				<i data-feather="menu"></i>
+			</button>
 			{{/if}}
 
 			{{{body}}}
-
-			{{#unless isPopupPage}}
-			<footer class="footer">
-				<p class="footer-branding">&copy; 2026 <span class="footer-brand-highlight">PNS Chun</span> &mdash; Industrial IoT Monitoring System</p>
-				<p class="footer-meta">v1.0 &bull; <span class="status-dot-online">●</span> System Online</p>
-			</footer>
-			{{/unless}}
 		</div>
 	</div>
 
+	<script>
+		// Keep desktop navigation state and provide a drawer toggle on mobile.
+		(function () {
+			const sidebar = document.getElementById('sidebar');
+			const storageKey = 'sidebarNavigationCollapsed';
+			const desktopQuery = window.matchMedia('(min-width: 992px)');
+
+			if (!sidebar) return;
+
+			const restoreState = function () {
+				if (!desktopQuery.matches) {
+					sidebar.classList.remove('collapsed');
+					return;
+				}
+				try {
+					sidebar.classList.toggle('collapsed', localStorage.getItem(storageKey) === 'true');
+				} catch (error) {
+					sidebar.classList.remove('collapsed');
+				}
+			};
+
+			restoreState();
+
+			document.addEventListener('DOMContentLoaded', function () {
+				const railToggles = document.querySelectorAll('[data-sidebar-rail-toggle]');
+				const syncToggleLabels = function () {
+					const desktopCollapsed = desktopQuery.matches && sidebar.classList.contains('collapsed');
+					const mobileOpen = !desktopQuery.matches && sidebar.classList.contains('collapsed');
+					railToggles.forEach(function (toggle) {
+						const label = desktopQuery.matches
+							? (desktopCollapsed ? 'Expand navigation' : 'Collapse navigation')
+							: (mobileOpen ? 'Close navigation' : 'Open navigation');
+						toggle.title = label;
+						toggle.setAttribute('aria-label', label);
+						toggle.setAttribute('aria-expanded', String(desktopQuery.matches ? !desktopCollapsed : mobileOpen));
+					});
+				};
+
+				railToggles.forEach(function (toggle) {
+					toggle.addEventListener('click', function () {
+						sidebar.classList.toggle('collapsed');
+						if (desktopQuery.matches) {
+							try {
+								localStorage.setItem(storageKey, String(sidebar.classList.contains('collapsed')));
+							} catch (error) {
+								// The sidebar remains usable when storage is unavailable.
+							}
+						}
+						syncToggleLabels();
+					});
+				});
+
+				document.querySelectorAll('.js-sidebar-toggle').forEach(function (toggle) {
+					toggle.addEventListener('click', function () {
+						window.setTimeout(function () {
+							if (!desktopQuery.matches) return;
+							try {
+								localStorage.setItem(storageKey, String(sidebar.classList.contains('collapsed')));
+							} catch (error) {
+								// Popup navigation remains functional without persisted state.
+							}
+							syncToggleLabels();
+						}, 0);
+					});
+				});
+
+				desktopQuery.addEventListener?.('change', function () {
+					restoreState();
+					syncToggleLabels();
+				});
+				syncToggleLabels();
+			});
+		})();
+	</script>
 	<script src="/js/app.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
 	{{#if materialsPage}}
 	<script src="/js/materials/materials.js"></script>
 	{{/if}}
@@ -605,6 +484,11 @@
 					setTimeout(() => { try { loadWaterAnalytics(); } catch(e) { console.error('Re-init analytics failed', e); } }, 50);
 				}
 			}
+		});
+	</script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (window.feather) window.feather.replace();
 		});
 	</script>
 	<script>
@@ -686,9 +570,18 @@
 						return;
 					}
 					
+					const sidebar = document.getElementById('sidebar');
+					const isCollapsedDesktop = window.matchMedia('(min-width: 992px)').matches
+						&& sidebar?.classList.contains('collapsed');
+					if (isCollapsedDesktop) {
+						document.querySelector('[data-sidebar-rail-toggle]')?.click();
+						submenu.classList.add('show');
+						this.classList.remove('collapsed');
+						this.setAttribute('aria-expanded', 'true');
+						return;
+					}
+
 					const isExpanded = submenu.classList.contains("show");
-					
-					console.log("Toggling menu:", targetId, "Currently expanded:", isExpanded);
 					
 					// Toggle the submenu
 					if (isExpanded) {
@@ -707,56 +600,34 @@
 		});
 	</script>
 	<script>
-		const _loginBtn = document.getElementById("login");
-		if (_loginBtn) {
-			_loginBtn.addEventListener("click", () => {
-				window.location.href = "/account/login";
+		document.addEventListener('DOMContentLoaded', function () {
+			const accountMenu = document.querySelector('.sidebar-account-menu');
+			const logoutButton = document.getElementById('sidebar-logout');
+
+			document.addEventListener('click', function (event) {
+				if (accountMenu?.open && !accountMenu.contains(event.target)) accountMenu.open = false;
 			});
-		}
+
+			logoutButton?.addEventListener('click', async function () {
+				logoutButton.disabled = true;
+				try {
+					const response = await fetch('/account/logout', {
+						method: 'POST',
+						credentials: 'include',
+						headers: { Accept: 'application/json' }
+					});
+					if (!response.ok) throw new Error('Logout failed');
+					window.location.href = '/account/login';
+				} catch (error) {
+					logoutButton.disabled = false;
+					window.alert('Unable to log out. Please try again.');
+				}
+			});
+		});
 	</script>
 	{{#if user}}
 	<script src="/js/secondary-auth.js"></script>
 	{{/if}}
-	<script>
-		/* ── Auto-generate topbar breadcrumb from URL path ── */
-		document.addEventListener('DOMContentLoaded', function () {
-			if (window.DOCS_DATA && Array.isArray(window.DOCS_DATA.breadcrumbs)) {
-				return;
-			}
-			var bc = document.getElementById('topbar-breadcrumb');
-			if (!bc) return;
-			var labelMap = {
-				'': 'Environment', 'environment': 'Environment', 'machine': 'Machine',
-				'solar': 'Solar Report', 'powermeter': 'Electric Diagram',
-				'water': 'Water', 'boiler': 'Boiler', 'camera': 'Camera',
-				'management': 'Management', 'mes': 'MES PNS',
-				'account': 'Account', 'dashboard': 'Environment',
-				'docs': 'Documents', 'report': 'Report',
-				'factory-environment': 'Factory Environment'
-			};
-			var segments = window.location.pathname.split('/').filter(Boolean);
-			var items = [{ label: 'MRO', current: false }];
-			if (segments.length === 0) {
-				items.push({ label: 'Environment', current: false });
-				items.push({ label: 'Overview', current: true });
-			} else {
-				var mod = labelMap[segments[0]] || (segments[0].charAt(0).toUpperCase() + segments[0].slice(1));
-				if (segments.length === 1) {
-					items.push({ label: mod, current: true });
-				} else {
-					items.push({ label: mod, current: false });
-					var sub = labelMap[segments[1]] || segments[1].replace(/-/g, ' ');
-					sub = sub.charAt(0).toUpperCase() + sub.slice(1);
-					items.push({ label: sub, current: true });
-				}
-			}
-			bc.innerHTML = items.map(function (item, i) {
-				var sep = i > 0 ? '<span class="bc-sep">›</span>' : '';
-				var cls = item.current ? 'bc-current' : 'bc-muted';
-				return sep + '<span class="' + cls + '">' + item.label + '</span>';
-			}).join('');
-		});
-	</script>
 </body>
 
 </html>

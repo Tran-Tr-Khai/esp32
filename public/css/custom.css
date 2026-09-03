@@ -379,7 +379,7 @@ a.sidebar-link.has-submenu .chevron-icon {
 .sidebar-submenu {
     list-style: none;
     margin: 0;
-    padding: 4px 0 6px;
+    padding: 0;
     overflow: hidden;
     max-height: 0;
     opacity: 0;
@@ -387,6 +387,7 @@ a.sidebar-link.has-submenu .chevron-icon {
 }
 
 .sidebar-submenu.show {
+    padding: 4px 0 6px;
     max-height: 1000px;
     opacity: 1;
 }
@@ -421,126 +422,292 @@ a.sidebar-link.has-submenu .chevron-icon {
     box-shadow: inset 3px 0 0 #fdba74;
 }
 
-/* Header */
-.navbar {
-    position: relative;
-    box-shadow: none;
+/* Persistent sidebar shell: brand/toggle above, account actions below. */
+.sidebar-content .simplebar-content {
+    min-height: 100%;
 }
 
-.navbar-bg {
-    background: #f8f9fa;
-    border-bottom: 1px solid rgba(226, 232, 240, 0.9);
-    box-shadow: none;
-}
-
-.topbar-actions {
+.sidebar-topbar {
+    display: flex;
+    flex: 0 0 auto;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    padding: 0 10px 10px;
 }
 
-.nav-icon {
-    padding: 0.55rem 0.85rem;
+.sidebar-topbar .sidebar-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 13px 12px;
+}
+
+.sidebar-brand-compact {
+    display: none;
+}
+
+.sidebar-rail-toggle,
+.mobile-sidebar-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0;
     color: #64748b;
-    border-radius: 999px;
     background: transparent;
-    transition: color 0.18s ease;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.nav-icon:hover {
+.sidebar-rail-toggle:hover,
+.sidebar-rail-toggle:focus-visible,
+.mobile-sidebar-toggle:hover,
+.mobile-sidebar-toggle:focus-visible {
     color: #ea580c;
-    background: transparent;
+    background: #fff7ed;
+    border-color: #fed7aa;
+    outline: none;
 }
 
-.topbar-profile-link {
-    display: inline-flex;
+.sidebar-rail-toggle svg,
+.mobile-sidebar-toggle svg {
+    width: 19px;
+    height: 19px;
+}
+
+.sidebar-expand-icon {
+    display: none;
+}
+
+.sidebar-account-area {
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding: 10px;
+    border-top: 1px solid #edf0ef;
+    background: #fff;
+}
+
+.sidebar-account-menu {
+    position: relative;
+}
+
+.sidebar-account-summary {
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 0.35rem 0.9rem 0.35rem 0.4rem;
+    gap: 10px;
+    min-height: 50px;
+    padding: 7px 8px;
     color: #334155;
-    text-decoration: none;
-    border-radius: 999px;
-    background: transparent;
-    transition: color 0.18s ease;
+    border-radius: 12px;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.18s ease;
 }
 
-.topbar-profile-link:hover {
-    color: #ea580c;
-    background: transparent;
-    box-shadow: none;
+.sidebar-account-summary::-webkit-details-marker {
+    display: none;
 }
 
-.topbar-profile-link span.text-dark {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: inherit !important;
+.sidebar-account-summary:hover,
+.sidebar-account-menu[open] .sidebar-account-summary {
+    background: #f5f7f6;
 }
 
-.topbar-breadcrumb-center {
+.sidebar-account-avatar {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.sidebar-account-copy {
     display: flex;
-    align-items: center;
-    margin-left: 1.5rem;
-    user-select: none;
-    pointer-events: none;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    line-height: 1.25;
 }
 
-#topbar-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 0.78rem;
+.sidebar-account-copy strong,
+.sidebar-account-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.bc-muted {
-    color: #94a3b8;
-    font-weight: 400;
+.sidebar-account-copy strong {
+    color: #253047;
+    font-size: 0.84rem;
+    font-weight: 650;
 }
 
-.bc-current {
-    color: #ea580c;
-    font-weight: 600;
+.sidebar-account-copy small {
+    margin-top: 2px;
+    color: #8b9692;
+    font-size: 0.68rem;
+    text-transform: capitalize;
 }
 
-.bc-sep {
-    color: #cbd5e1;
-    font-size: 0.72rem;
-    line-height: 1;
+.sidebar-account-chevron {
+    width: 16px;
+    min-width: 16px;
+    transition: transform 0.18s ease;
 }
 
-/* Footer */
-footer.footer {
+.sidebar-account-menu[open] .sidebar-account-chevron {
+    transform: rotate(180deg);
+}
+
+.sidebar-account-popover {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    left: 0;
+    z-index: 1100;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #dfe5e2;
+    border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+}
+
+.sidebar-account-popover a,
+.sidebar-account-popover button,
+.sidebar-login-link {
     display: flex;
+    width: 100%;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 1.25rem 24px;
-    margin-top: auto;
+    gap: 10px;
+    padding: 9px 10px;
+    color: #3f4b46;
+    font: inherit;
+    font-size: 0.82rem;
     text-align: left;
-    background: #f8f9fa;
-    border-top: 1px solid rgba(226, 232, 240, 0.9);
-    width: auto;
-    box-sizing: border-box;
+    text-decoration: none;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
 }
 
-.footer-branding {
-    margin: 0 0 2px;
-    color: #9ca3af;
-    font-size: 0.8rem;
-    font-weight: 400;
-}
-
-.footer-brand-highlight {
+.sidebar-account-popover a:hover,
+.sidebar-account-popover button:hover,
+.sidebar-login-link:hover {
     color: #ea580c;
-    font-weight: 600;
+    background: #fff7ed;
 }
 
-.footer-meta {
-    color: #c4c9d4;
-    font-size: 0.72rem;
+.sidebar-account-popover svg,
+.sidebar-login-link svg {
+    width: 17px;
+    height: 17px;
 }
 
-.status-dot-online {
-    color: #22c55e;
+.sidebar-login-link {
+    justify-content: center;
+    border: 1px solid #dfe5e2;
+}
+
+.mobile-sidebar-toggle {
+    display: none;
+}
+
+.main {
+    min-height: 100vh;
+}
+
+@media (min-width: 992px) {
+    .sidebar {
+        width: 260px;
+        transition: width 0.25s ease, min-width 0.25s ease, max-width 0.25s ease;
+    }
+
+    .sidebar.collapsed {
+        width: 72px;
+        min-width: 72px;
+        max-width: 72px;
+        margin-left: 0;
+    }
+
+    .sidebar.collapsed .sidebar-content,
+    .sidebar.collapsed .simplebar-content,
+    .sidebar.collapsed .simplebar-content-wrapper {
+        width: 72px;
+    }
+
+    .sidebar.collapsed .sidebar-topbar {
+        justify-content: center;
+        padding-inline: 10px;
+    }
+
+    .sidebar.collapsed .sidebar-brand,
+    .sidebar.collapsed .sidebar-link > span,
+    .sidebar.collapsed .sidebar-link .chevron-icon,
+    .sidebar.collapsed .sidebar-account-copy,
+    .sidebar.collapsed .sidebar-account-chevron {
+        display: none;
+    }
+
+    .sidebar.collapsed .sidebar-collapse-icon {
+        display: none;
+    }
+
+    .sidebar.collapsed .sidebar-expand-icon {
+        display: block;
+    }
+
+    .sidebar.collapsed .sidebar-submenu {
+        display: none;
+    }
+
+    .sidebar.collapsed .sidebar-link {
+        justify-content: center;
+        gap: 0;
+        margin-inline: 10px;
+        padding-inline: 0;
+    }
+
+    .sidebar.collapsed .sidebar-link > svg:not(.chevron-icon) {
+        margin: 0;
+    }
+
+    .sidebar.collapsed .sidebar-account-area {
+        padding-inline: 10px;
+    }
+
+    .sidebar.collapsed .sidebar-account-summary {
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    .sidebar.collapsed .sidebar-account-popover {
+        position: fixed;
+        right: auto;
+        bottom: 12px;
+        left: 80px;
+        width: 210px;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .mobile-sidebar-toggle {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 1025;
+        display: inline-grid;
+        background: rgba(255, 255, 255, 0.94);
+        border-color: #dfe5e2;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
+    }
+
+    .sidebar {
+        z-index: 1030;
+    }
 }
 
 /* Camera pages */
@@ -555,23 +722,6 @@ footer.footer {
 
 .camera-page-title-accent {
     color: #ea580c;
-}
-
-@media (max-width: 767.98px) {
-    .topbar-actions {
-        gap: 6px;
-    }
-
-    .topbar-breadcrumb-center {
-        display: none !important;
-    }
-
-    footer.footer {
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 1rem 12px;
-        width: auto;
-    }
 }
 
 #cameraModal .modal-content {
