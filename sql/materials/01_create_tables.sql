@@ -14,8 +14,19 @@ BEGIN
         id INT IDENTITY(1,1) PRIMARY KEY,
         code NVARCHAR(50) NOT NULL UNIQUE,
         name NVARCHAR(100) NOT NULL,
-        description NVARCHAR(500) NULL
+        description NVARCHAR(500) NULL,
+        icon NVARCHAR(50) NULL
     );
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.columns
+    WHERE object_id = OBJECT_ID('materials.teams') AND name = 'icon'
+)
+BEGIN
+    ALTER TABLE materials.teams ADD icon NVARCHAR(50) NULL;
 END
 GO
 
@@ -29,8 +40,8 @@ BEGIN
         code NVARCHAR(50) NOT NULL UNIQUE,
         name NVARCHAR(100) NOT NULL,
         description NVARCHAR(500) NULL
-    )
-END 
+    );
+END
 GO
 
 -- ============================================================
@@ -40,7 +51,6 @@ IF OBJECT_ID('materials.machines', 'U') IS NULL
 BEGIN
     CREATE TABLE materials.machines (
         id INT IDENTITY(1,1) PRIMARY KEY,
-        team_id INT NOT NULL,
         workshop_id INT NOT NULL,
         code NVARCHAR(50) NULL UNIQUE,
         name NVARCHAR(200) NOT NULL,
@@ -52,7 +62,6 @@ BEGIN
         status NVARCHAR(50) NOT NULL DEFAULT 'Active',
         created_at DATETIME NOT NULL DEFAULT GETDATE(),
         updated_at DATETIME NOT NULL DEFAULT GETDATE(),
-        CONSTRAINT fk_materials_machines_team FOREIGN KEY (team_id) REFERENCES materials.teams(id),
         CONSTRAINT fk_materials_machines_workshop FOREIGN KEY (workshop_id) REFERENCES materials.workshops(id)
     );
 END
@@ -61,29 +70,140 @@ GO
 -- ============================================================
 -- Bảng: materials.materials (master data, không chứa stock)
 -- ============================================================
+--
 IF OBJECT_ID('materials.materials', 'U') IS NULL
 BEGIN
     CREATE TABLE materials.materials (
         id INT IDENTITY(1,1) PRIMARY KEY,
         code NVARCHAR(50) NULL UNIQUE,
         name NVARCHAR(200) NOT NULL,
+        english_name NVARCHAR(200) NULL,
+        expiry_date DATE NULL,
+        operating_life_months INT NULL,
         model NVARCHAR(150) NULL,
         supplier NVARCHAR(150) NULL,
-        number_of_uses INT NULL,
         unit NVARCHAR(20) NULL,
         minimum_stock INT NOT NULL DEFAULT 2,
-        remark NVARCHAR(MAX) NULL, 
-        is_active BIT NOT NULL DEFAULT 1,
+        remark NVARCHAR(MAX) NULL,
         current_stock INT NOT NULL DEFAULT 0, -- cache, chỉ cập nhật qua service
         created_at DATETIME NOT NULL DEFAULT GETDATE(),
-        updated_at DATETIME NOT NULL DEFAULT GETDATE()
+        updated_at DATETIME NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT ck_materials_operating_life_months_positive
+            CHECK (operating_life_months IS NULL OR operating_life_months > 0)
     );
+END
+GO
+
+-- number_of_uses was not used by inventory calculations or history reporting.
+-- Usage history is calculated from materials.inventory_transactions instead.
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('materials.materials') AND name = 'number_of_uses'
+)
+BEGIN
+    ALTER TABLE materials.materials DROP COLUMN number_of_uses;
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('materials.materials') AND name = 'expiry_date'
+)
+BEGIN
+    ALTER TABLE materials.materials ADD expiry_date DATE NULL;
+END
+GO
+
+-- A machine may be managed by multiple responsible teams.
+IF OBJECT_ID('materials.machine_teams', 'U') IS NULL
+BEGIN
+    CREATE TABLE materials.machine_teams (
+        machine_id INT NOT NULL,
+        team_id INT NOT NULL,
+        CONSTRAINT pk_materials_machine_teams PRIMARY KEY (machine_id, team_id),
+        CONSTRAINT fk_materials_machine_teams_machine FOREIGN KEY (machine_id) REFERENCES materials.machines(id) ON DELETE CASCADE,
+        CONSTRAINT fk_materials_machine_teams_team FOREIGN KEY (team_id) REFERENCES materials.teams(id)
+    );
+    CREATE INDEX ix_materials_machine_teams_team ON materials.machine_teams(team_id, machine_id);
+END
+GO
+
+IF COL_LENGTH('materials.machines', 'team_id') IS NOT NULL
+BEGIN
+    INSERT INTO materials.machine_teams (machine_id, team_id)
+    SELECT id, team_id FROM materials.machines m
+    WHERE team_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM materials.machine_teams mt WHERE mt.machine_id=m.id AND mt.team_id=m.team_id);
+
+    DECLARE @machineTeamFk NVARCHAR(128);
+    SELECT TOP 1 @machineTeamFk = fk.name
+    FROM sys.foreign_keys fk
+    JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id
+    JOIN sys.columns c ON c.object_id=fkc.parent_object_id AND c.column_id=fkc.parent_column_id
+    WHERE fk.parent_object_id=OBJECT_ID('materials.machines') AND c.name='team_id';
+    IF @machineTeamFk IS NOT NULL EXEC('ALTER TABLE materials.machines DROP CONSTRAINT [' + @machineTeamFk + ']');
+    ALTER TABLE materials.machines DROP COLUMN team_id;
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('materials.materials') AND name = 'operating_life_months'
+)
+BEGIN
+    ALTER TABLE materials.materials ADD operating_life_months INT NULL;
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID('materials.materials')
+      AND name = 'ck_materials_operating_life_months_positive'
+)
+BEGIN
+    ALTER TABLE materials.materials
+        ADD CONSTRAINT ck_materials_operating_life_months_positive
+        CHECK (operating_life_months IS NULL OR operating_life_months > 0);
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.columns
+    WHERE object_id = OBJECT_ID('materials.materials') AND name = 'english_name'
+)
+BEGIN
+    ALTER TABLE materials.materials ADD english_name NVARCHAR(200) NULL;
+END
+GO
+
+-- `is_active` was only used as a soft-delete flag for materials. Materials are
+-- now deleted only when they have no assignment or transaction history.
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns
+    WHERE object_id = OBJECT_ID('materials.materials') AND name = 'is_active'
+)
+BEGIN
+    DECLARE @materialsIsActiveDefaultConstraint NVARCHAR(128);
+    SELECT @materialsIsActiveDefaultConstraint = dc.name
+    FROM sys.default_constraints dc
+    JOIN sys.columns c
+        ON c.default_object_id = dc.object_id
+    WHERE c.object_id = OBJECT_ID('materials.materials')
+        AND c.name = 'is_active';
+
+    IF @materialsIsActiveDefaultConstraint IS NOT NULL
+        EXEC('ALTER TABLE materials.materials DROP CONSTRAINT [' + @materialsIsActiveDefaultConstraint + ']');
+
+    ALTER TABLE materials.materials DROP COLUMN is_active;
 END
 GO
 
 -- ============================================================
 -- Bảng: materials.machine_bom (SHOULD HAVE) (bảng này dùng để xác đinh vật tư cần thiết cho máy, hiện tại chưa có api để gọi bảng này)
 -- ============================================================
+-- Đây là bảng chưa có api để gọi, tính năng sẽ được bổ sung sau.
 IF OBJECT_ID('materials.machine_bom', 'U') IS NULL
 BEGIN
     CREATE TABLE materials.machine_bom (

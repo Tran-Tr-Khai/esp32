@@ -10,6 +10,7 @@ import {
     removeMaterial,
     removeMaterialFromMachineHandler,
     removeMaterialUsageHandler,
+    replaceMachineMaterialHandler,
     searchMaterialSuggestionsHandler,
     searchMachineSuggestionsHandler,
     updateMaterialHandler,
@@ -24,51 +25,29 @@ import {
     getInventorySummary,
     getMachineDetail,
     getMachinesByWorkshop,
-    getTeam,
     getTeams,
-    getWorkshopsByTeam,
-    syncMaterialsSchema
-} from '../../models/materials.model.js';
-
-syncMaterialsSchema().catch((error) => console.error('[materials] Schema sync failed:', error));
-
-let inventorySchemaReady = false;
-
-async function ensureInventorySchema() {
-    if (inventorySchemaReady) return;
-    await syncMaterialsSchema();
-    inventorySchemaReady = true;
-}
+    getWorkshop,
+    getWorkshops
+} from '../../services/materials/compat.js';
 
 const router = express.Router();
 router.use(authenticate);
-router.use(async (_req, _res, next) => {
-    try {
-        await ensureInventorySchema();
-        next();
-    } catch (error) {
-        next(error);
-    }
-});
 
 router.get('/', async (_req, res) => {
     try {
-        const teams = await getTeams();
-        const totalMachines = teams.reduce(
-            (total, team) => total + Number(team.machine_count || 0),
-            0
-        );
+        const workshops = await getWorkshops();
+        const totalMachines = workshops.reduce((total, workshop) => total + Number(workshop.machine_count || 0), 0);
         res.render('materials/index', {
             title: 'Materials',
             materialsPage: true,
             materialsOverview: true,
-            teams,
+            workshops,
             totalMachines,
-            teamMachineChart: {
-                labels: teams.map((team) => team.name),
-                data: teams.map((team) => Number(team.machine_count || 0))
+            workshopMachineChart: {
+                labels: workshops.map((workshop) => workshop.code),
+                data: workshops.map((workshop) => Number(workshop.machine_count || 0))
             },
-            breadcrumbs: [{ name: 'Team', url: '/materials' }]
+            breadcrumbs: [{ name: 'Home', url: '/materials' }]
         });
     } catch (error) {
         console.error('[materials] GET /:', error);
@@ -117,52 +96,32 @@ router.get('/api/inventory/:materialId/history', async (req, res) => {
     }
 });
 
-router.get('/team/:teamId', async (req, res) => {
-    const teamId = Number.parseInt(req.params.teamId, 10);
-    try {
-        const team = await getTeam(teamId);
-        if (!team) return res.status(404).render('error', { message: 'Materials team not found.' });
-        const workshops = (await getWorkshopsByTeam(teamId)).map((workshop) => ({
-            ...workshop,
-            team_id: team.id
-        }));
-        res.render('materials/index', {
-            title: `Materials - ${team.name}`,
-            materialsPage: true,
-            team,
-            workshops,
-            breadcrumbs: [
-                { name: 'Team', url: '/materials' },
-                { name: team.name, url: `/materials/team/${team.id}` }
-            ]
-        });
-    } catch (error) {
-        console.error('[materials] GET /team:', error);
-        res.status(500).render('error', { message: 'Failed to load Materials workshops.' });
-    }
-});
-
 router.get('/workshop/:workshopId', async (req, res) => {
     const workshopId = Number.parseInt(req.params.workshopId, 10);
     const teamId = Number.parseInt(req.query.team, 10);
+    const keyword = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     try {
-        const team = await getTeam(teamId);
-        if (!team || !workshopId)
-            return res.status(404).render('error', { message: 'Materials workshop not found.' });
-        const workshops = await getWorkshopsByTeam(teamId);
-        const workshop = workshops.find((item) => item.id === workshopId);
+        const workshop = await getWorkshop(workshopId);
         if (!workshop)
             return res.status(404).render('error', { message: 'Materials workshop not found.' });
+        const teams = await getTeams();
+        const teamFilter = Number.isInteger(teamId) && teamId > 0 ? teamId : null;
+        const [machines, machineOptions] = await Promise.all([
+            getMachinesByWorkshop(workshopId, { teamId: teamFilter, keyword }),
+            getMachinesByWorkshop(workshopId)
+        ]);
         res.render('materials/index', {
             title: `Materials - ${workshop.name}`,
             materialsPage: true,
-            team,
+            teams,
             workshop,
-            machines: await getMachinesByWorkshop(teamId, workshopId),
+            selectedTeamId: teamFilter,
+            machineSearch: keyword,
+            machines,
+            machineOptions,
             breadcrumbs: [
-                { name: 'Team', url: '/materials' },
-                { name: team.name, url: `/materials/team/${team.id}` },
-                { name: workshop.name, url: `/materials/workshop/${workshop.id}?team=${team.id}` }
+                { name: 'Home', url: '/materials' },
+                { name: workshop.name, url: `/materials/workshop/${workshop.id}` }
             ]
         });
     } catch (error) {
@@ -178,16 +137,17 @@ router.get('/machine/:machineId', async (req, res) => {
         if (!detail)
             return res.status(404).render('error', { message: 'Materials machine not found.' });
         const { machine } = detail;
+        const teams = await getTeams();
         res.render('materials/index', {
             title: `Materials - ${machine.name}`,
             materialsPage: true,
             detail,
+            teams,
             breadcrumbs: [
-                { name: 'Team', url: '/materials' },
-                { name: machine.team_name, url: `/materials/team/${machine.team_id}` },
+                { name: 'Home', url: '/materials' },
                 {
                     name: machine.workshop_name,
-                    url: `/materials/workshop/${machine.workshop_id}?team=${machine.team_id}`
+                    url: `/materials/workshop/${machine.workshop_id}`
                 },
                 { name: machine.name, url: `/materials/machine/${machine.id}` }
             ]
@@ -199,14 +159,14 @@ router.get('/machine/:machineId', async (req, res) => {
 });
 
 const manageMaterials = authorize(['ADMIN', 'USER1', 'SYSADMIN']);
-router.post('/api/inventory/items', manageMaterials, async (req, res, next) => {
+router.post('/api/inventory/items', manageMaterials, upload.single('image'), async (req, res, next) => {
     try {
         return createInventoryItemHandler(req, res);
     } catch (error) {
         return next(error);
     }
 });
-router.put('/api/inventory/items/:materialId', manageMaterials, async (req, res, next) => {
+router.put('/api/inventory/items/:materialId', manageMaterials, upload.single('image'), async (req, res, next) => {
     try {
         return updateInventoryItemHandler(req, res);
     } catch (error) {
@@ -250,14 +210,19 @@ router.delete(
     removeMaterialFromMachineHandler
 );
 router.post(
-    '/api/machines/:machineId/materials/:materialId/use',
+    '/api/machines/:machineId/materials/:materialId/install',
     manageMaterials,
     addMaterialUsageHandler
 );
 router.post(
-    '/api/machines/:machineId/materials/:materialId/unuse',
+    '/api/machines/:machineId/materials/:materialId/return',
     manageMaterials,
     removeMaterialUsageHandler
+);
+router.post(
+    '/api/machines/:machineId/materials/:materialId/replace',
+    manageMaterials,
+    replaceMachineMaterialHandler
 );
 router.delete('/api/materials/:materialId', manageMaterials, removeMaterial);
 router.put(

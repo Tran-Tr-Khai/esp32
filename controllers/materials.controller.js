@@ -13,6 +13,7 @@ import {
     addMaterialUsage,
     removeMaterialFromMachine,
     removeMaterialUsage,
+    replaceMachineMaterial,
     recordInventoryMovement,
     searchMaterialSuggestions,
     searchMachineSuggestions,
@@ -20,7 +21,7 @@ import {
     updateInventoryItem,
     updateMaterial,
     updateMachine
-} from '../models/materials.model.js';
+} from '../services/materials/compat.js';
 
 const PUBLIC_ENDPOINT = (process.env.MINIO_PUBLIC_URL || process.env.MINIO_ENDPOINT || '').replace(
     /\/$/,
@@ -66,35 +67,86 @@ function nonNegativeInteger(value, fallback = 0) {
     return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
+function optionalNonNegativeInteger(value) {
+    if (value === undefined || value === null || value === '') return null;
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function optionalPositiveInteger(value) {
+    if (value === undefined || value === null || value === '') return null;
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 function positiveInteger(value) {
     const parsed = Number.parseInt(value, 10);
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+function positiveIntegerList(value) {
+    const values = Array.isArray(value) ? value : String(value || '').split(',');
+    return [...new Set(values.map((item) => Number.parseInt(item, 10)).filter((item) => item > 0))];
+}
+
+function nonNegativeDecimal(value) {
+    if (value === undefined || value === null || value === '') return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
 function requestUser(req) {
-    return req.session?.user?.username || req.session?.user?.name || null;
+    return Number.parseInt(req.session?.user?.id, 10) || null;
 }
 
 const INVENTORY_MANUAL_SOURCE = 'Manual inventory adjustment';
-const INVENTORY_MOVEMENT_REASONS = new Set(['Add stock', 'Wrong entry correction']);
+const INVENTORY_MOVEMENT_REASONS = {
+    IN: new Set(['RECEIVED']),
+    SCRAP: new Set(['DAMAGED', 'EXPIRED'])
+};
 
 export async function createInventoryItemHandler(req, res) {
-    if (!requiredText(req.body.name)) {
-        return res.status(400).json({ error: 'Material name is required.' });
+    if (!requiredText(req.body.code) || !requiredText(req.body.name)) {
+        return res.status(400).json({ error: 'Material code and name are required.' });
     }
     try {
         const item = await createInventoryItem({
+            code: req.body.code.trim(),
             name: req.body.name.trim(),
+            englishName: req.body.englishName,
+            expiryDate: req.body.expiryDate,
+            operatingLifeMonths: optionalPositiveInteger(req.body.operatingLifeMonths),
             model: req.body.model,
             supplier: req.body.supplier,
             minimumStock: nonNegativeInteger(req.body.minimumStock, 2),
             initialStock: nonNegativeInteger(req.body.initialStock),
+            unitPrice: nonNegativeDecimal(req.body.unitPrice),
             source: req.body.source,
             remark: req.body.remark,
             createdBy: requestUser(req)
         });
+        if (req.file) {
+            const objectKey = buildObjectKey('material', req.file.originalname);
+            await s3.send(
+                new PutObjectCommand({
+                    Bucket: BUCKET,
+                    Key: objectKey,
+                    Body: req.file.buffer,
+                    ContentType: req.file.mimetype,
+                    ContentDisposition: 'inline'
+                })
+            );
+            await saveImage(item.id, 'material', {
+                fileName: req.file.originalname,
+                fileUrl: buildPublicUrl(objectKey),
+                objectKey
+            });
+        }
         return res.status(201).json(item);
     } catch (error) {
+        if (error.number === 2601 || error.number === 2627) {
+            return res.status(409).json({ error: 'This material code already exists.' });
+        }
         console.error('[materials] createInventoryItem:', error);
         return res.status(500).json({ error: 'Failed to create inventory item.' });
     }
@@ -102,20 +154,48 @@ export async function createInventoryItemHandler(req, res) {
 
 export async function updateInventoryItemHandler(req, res) {
     const materialId = Number.parseInt(req.params.materialId, 10);
-    if (!materialId || !requiredText(req.body.name)) {
-        return res.status(400).json({ error: 'materialId and name are required.' });
+    if (!materialId || !requiredText(req.body.code) || !requiredText(req.body.name)) {
+        return res.status(400).json({ error: 'materialId, code and name are required.' });
     }
     try {
         const item = await updateInventoryItem(materialId, {
+            code: req.body.code.trim(),
             name: req.body.name.trim(),
+            englishName: req.body.englishName,
+            expiryDate: req.body.expiryDate,
+            operatingLifeMonths: optionalPositiveInteger(req.body.operatingLifeMonths),
             model: req.body.model,
             supplier: req.body.supplier,
+            unitPrice: nonNegativeDecimal(req.body.unitPrice),
             minimumStock: nonNegativeInteger(req.body.minimumStock, 2),
             remark: req.body.remark
         });
         if (!item) return res.status(404).json({ error: 'Material not found.' });
+        if (req.file) {
+            const previousImage = await getImage(materialId, 'material');
+            const objectKey = buildObjectKey('material', req.file.originalname);
+            await s3.send(
+                new PutObjectCommand({
+                    Bucket: BUCKET,
+                    Key: objectKey,
+                    Body: req.file.buffer,
+                    ContentType: req.file.mimetype,
+                    ContentDisposition: 'inline'
+                })
+            );
+            await deleteImage(materialId, 'material');
+            await saveImage(materialId, 'material', {
+                fileName: req.file.originalname,
+                fileUrl: buildPublicUrl(objectKey),
+                objectKey
+            });
+            await deleteObject(previousImage);
+        }
         return res.json(item);
     } catch (error) {
+        if (error.number === 2601 || error.number === 2627) {
+            return res.status(409).json({ error: 'This material code already exists.' });
+        }
         console.error('[materials] updateInventoryItem:', error);
         return res.status(500).json({ error: 'Failed to update inventory item.' });
     }
@@ -125,14 +205,14 @@ export async function recordInventoryMovementHandler(req, res) {
     const materialId = Number.parseInt(req.params.materialId, 10);
     const transactionType = String(req.body.transactionType || '').toUpperCase();
     const quantity = positiveInteger(req.body.quantity);
-    const allowedTypes = ['IMPORT', 'WRITE_OFF'];
+    const allowedTypes = ['IN', 'SCRAP'];
     const reason = String(req.body.reason || '').trim();
     if (!materialId || !quantity || !allowedTypes.includes(transactionType)) {
         return res
             .status(400)
             .json({ error: 'A material, movement type, and positive quantity are required.' });
     }
-    if (!INVENTORY_MOVEMENT_REASONS.has(reason)) {
+    if (!INVENTORY_MOVEMENT_REASONS[transactionType]?.has(reason)) {
         return res.status(400).json({ error: 'Please select a valid reason for inventory adjustment.' });
     }
     try {
@@ -140,6 +220,7 @@ export async function recordInventoryMovementHandler(req, res) {
             materialId,
             transactionType,
             quantity,
+            unitPrice: transactionType === 'IN' ? nonNegativeDecimal(req.body.unitPrice) : null,
             supplier: req.body.supplier,
             source: INVENTORY_MANUAL_SOURCE,
             machineId: null,
@@ -157,14 +238,14 @@ export async function recordInventoryMovementHandler(req, res) {
 }
 
 export async function createMachineHandler(req, res) {
-    const teamId = Number.parseInt(req.body.teamId, 10);
     const workshopId = Number.parseInt(req.body.workshopId, 10);
-    if (!teamId || !workshopId || !requiredText(req.body.name)) {
-        return res.status(400).json({ error: 'teamId, workshopId and name are required.' });
+    const teamIds = positiveIntegerList(req.body.responsibleTeamIds);
+    if (!workshopId || !teamIds.length || !requiredText(req.body.name)) {
+        return res.status(400).json({ error: 'Workshop, responsible teams and name are required.' });
     }
     try {
         const machine = await createMachine({
-            teamId,
+            teamIds,
             workshopId,
             name: req.body.name.trim(),
             model: req.body.model,
@@ -258,11 +339,13 @@ export async function removeMachine(req, res) {
 
 export async function updateMachineHandler(req, res) {
     const machineId = Number.parseInt(req.params.machineId, 10);
-    if (!machineId || !requiredText(req.body.name)) {
-        return res.status(400).json({ error: 'machineId and name are required.' });
+    const teamIds = positiveIntegerList(req.body.responsibleTeamIds);
+    if (!machineId || !teamIds.length || !requiredText(req.body.name)) {
+        return res.status(400).json({ error: 'machineId, responsible teams and name are required.' });
     }
     try {
         const machine = await updateMachine(machineId, {
+            teamIds,
             name: req.body.name.trim(),
             model: req.body.model,
             manufacturer: req.body.manufacturer,
@@ -307,41 +390,30 @@ export async function updateMachineHandler(req, res) {
 
 export async function createMaterialHandler(req, res) {
     const machineId = Number.parseInt(req.params.machineId, 10);
-    if (!machineId || !requiredText(req.body.name)) {
-        return res.status(400).json({ error: 'machineId and name are required.' });
+    const materialId = Number.parseInt(req.body.materialId, 10);
+    if (!machineId || !materialId) {
+        return res.status(400).json({ error: 'Select a material from Inventory first.' });
     }
     try {
         const material = await createMaterialForMachine(machineId, {
+            materialId,
             name: req.body.name.trim(),
+            englishName: req.body.englishName,
+            expiryDate: req.body.expiryDate,
+            operatingLifeMonths: optionalNonNegativeInteger(req.body.operatingLifeMonths),
             model: req.body.model,
             supplier: req.body.supplier,
-            numberOfUses: nonNegativeInteger(req.body.numberOfUses, null),
-            inventory: nonNegativeInteger(req.body.inventory),
             quantityUsed: nonNegativeInteger(req.body.quantityUsed),
             remark: req.body.remark,
             quantityRequired: nonNegativeInteger(req.body.quantityRequired, 1) || 1,
             createdBy: requestUser(req)
         });
-        if (req.file) {
-            const objectKey = buildObjectKey('material', req.file.originalname);
-            await s3.send(
-                new PutObjectCommand({
-                    Bucket: BUCKET,
-                    Key: objectKey,
-                    Body: req.file.buffer,
-                    ContentType: req.file.mimetype,
-                    ContentDisposition: 'inline'
-                })
-            );
-            await saveImage(material.id, 'material', {
-                fileName: req.file.originalname,
-                fileUrl: buildPublicUrl(objectKey),
-                objectKey
-            });
-        }
         return res.status(201).json(material);
     } catch (error) {
         console.error('[materials] createMaterial:', error);
+        if (error.message === 'Selected material was not found in inventory.') {
+            return res.status(404).json({ error: error.message });
+        }
         if (error.message === 'Insufficient material inventory.') {
             return res.status(409).json({ error: error.message });
         }
@@ -356,6 +428,9 @@ export async function removeMaterial(req, res) {
         const result = await deleteMaterial(materialId);
         if (result.inUse) {
             return res.status(409).json({ error: 'Material is still assigned to a machine.' });
+        }
+        if (result.hasHistory) {
+            return res.status(409).json({ error: 'Material with inventory history cannot be deleted.' });
         }
         if (!result.deleted) return res.status(404).json({ error: 'Material not found.' });
         await Promise.all(result.objectKeys.map(deleteObjectKey));
@@ -374,10 +449,15 @@ export async function updateMaterialHandler(req, res) {
     try {
         const material = await updateMaterial(materialId, {
             name: req.body.name.trim(),
+            englishName: req.body.englishName,
+            expiryDate: req.body.expiryDate,
+            operatingLifeMonths: optionalNonNegativeInteger(req.body.operatingLifeMonths),
             model: req.body.model,
             supplier: req.body.supplier,
-            numberOfUses: nonNegativeInteger(req.body.numberOfUses, null),
-            inventory: nonNegativeInteger(req.body.inventory),
+            inventory:
+                req.body.inventory === undefined
+                    ? undefined
+                    : nonNegativeInteger(req.body.inventory),
             remark: req.body.remark,
             createdBy: requestUser(req)
         });
@@ -444,6 +524,9 @@ export async function addMaterialUsageHandler(req, res) {
         }
         return res.json(result);
     } catch (error) {
+        if (error.code === 'MATERIAL_NOT_ASSIGNED') {
+            return res.status(404).json({ error: 'Material assignment not found.' });
+        }
         console.error('[materials] addMaterialUsage:', error);
         return res.status(500).json({ error: 'Failed to add material usage.' });
     }
@@ -459,13 +542,36 @@ export async function removeMaterialUsageHandler(req, res) {
     try {
         const result = await removeMaterialUsage(machineId, materialId, quantity, requestUser(req));
         if (result.insufficientUsage) {
-            return res.status(409).json({ error: 'Cannot reverse more usage than recorded.' });
+            return res.status(409).json({ error: 'Cannot return more material than is installed on this machine.' });
         }
         if (result.notFound) return res.status(404).json({ error: 'Material not found.' });
         return res.json(result);
     } catch (error) {
+        if (error.code === 'INSUFFICIENT_INSTALLED') {
+            return res.status(409).json({ error: error.message });
+        }
         console.error('[materials] removeMaterialUsage:', error);
-        return res.status(500).json({ error: 'Failed to reverse material usage.' });
+        return res.status(500).json({ error: 'Failed to return material to stock.' });
+    }
+}
+
+export async function replaceMachineMaterialHandler(req, res) {
+    const machineId = Number.parseInt(req.params.machineId, 10);
+    const materialId = Number.parseInt(req.params.materialId, 10);
+    const quantity = Number.parseInt(req.body.quantity, 10);
+    if (!machineId || !materialId || !Number.isInteger(quantity) || quantity < 1) {
+        return res.status(400).json({ error: 'A positive quantity is required.' });
+    }
+    try {
+        const result = await replaceMachineMaterial(machineId, materialId, quantity, requestUser(req));
+        if (result.notFound) return res.status(404).json({ error: 'Material assignment not found.' });
+        return res.json(result);
+    } catch (error) {
+        if (error.code === 'INSUFFICIENT_INSTALLED') {
+            return res.status(409).json({ error: 'Cannot replace more material than is installed on this machine.' });
+        }
+        console.error('[materials] replaceMachineMaterial:', error);
+        return res.status(500).json({ error: 'Failed to record the maintenance replacement.' });
     }
 }
 
