@@ -117,9 +117,11 @@ router.get('/api/workshop-report/excel', async (req, res) => {
 
 router.get('/ws2', authenticate, async (req, res, next) => {
     try {
+        await updateMachinesData();
         let machines = MACHINES_DATA;
         res.render('machine/workshop2.hbs', {
-            machines
+            machines,
+            timeServer: MACHINE_TIME_SERVER || getCurrentTime()
         });
     } catch (e) {
         console.log(e);

@@ -2,9 +2,6 @@
     <div class="container-fluid p-0">
         <div class="machine-page-top mb-3">
             <div class="machine-page-heading">
-                <span class="machine-page-icon" aria-hidden="true">
-                    <i class="bi bi-cpu-fill"></i>
-                </span>
                 <div>
                     <h2 class="h3 mb-0 machine-page-title">Machine for Workshop 2</h2>
                     <p class="machine-page-subtitle">Real-time production status and performance</p>
@@ -359,8 +356,9 @@
         return machines;
     }
 
-    let machines = generateMachines();
-    let time_server = null;
+    const initialMachines = {{{json machines}}};
+    let machines = initialMachines.length ? initialMachines : generateMachines();
+    let time_server = {{{json timeServer}}};
     let last_low_performing_machines = new Set(); 
     let last_overview_data = [];
 
@@ -419,6 +417,30 @@
         }
     }
 
+    function updateRealtimeOverview() {
+        let running_count = 0;
+        let stopped_count = 0;
+        let changeover_count = 0;
+
+        machines.forEach(machine => {
+            if (Number(machine.machine_id) > 252) return;
+
+            switch (getStatusDisplay(machine.status, machine.update_time)) {
+                case 'status-running':
+                    running_count++;
+                    break;
+                case 'status-stopped':
+                    stopped_count++;
+                    break;
+                case 'status-changeover':
+                    changeover_count++;
+                    break;
+            }
+        });
+
+        showOverviewInfo(running_count, stopped_count, changeover_count);
+    }
+
     const grid = document.getElementById('machineGrid');
     let current_filter = 'all';
 
@@ -470,9 +492,9 @@
 
                 col.innerHTML = `
                     <div class="machine-card machine-card-compact d-flex flex-column align-items-center justify-content-center border rounded"
-                         title="Machine #${machine.id} - ${machine.status}"
-                         data-id="${machine.id}">
-                        <div class="fw-bold small">#${machine.id}</div>
+                         title="Machine #${machine.machine_id} - ${machine.status}"
+                         data-id="${machine.machine_id}">
+                        <div class="fw-bold small">#${machine.machine_id}</div>
                         <div class="status-indicator ${statusClass}"></div>
                     </div>
                 `;
@@ -480,7 +502,7 @@
                 col.querySelector('.machine-card').addEventListener('click', () => {
                     let modalElement = document.getElementById('machineDashboardModal');
                     console.log("set data id", machine);
-                    modalElement.setAttribute('data-id', machine.id);
+                    modalElement.setAttribute('data-id', machine.machine_id);
                     const modal = new bootstrap.Modal(modalElement);
                     modal.show();
                 });
@@ -516,7 +538,6 @@
         //console.log("DATA: ", data);
         let machine_states = data.machine_states;
         time_server = data.time_server;
-        let running_count = 0, stopped_count = 0, changeover_count = 0; 
         for (let i = 0; i < machine_states.length; i++) {
             let machine_id = machine_states[i].machine_id;
             let index = machines.findIndex((item) => item.machine_id == machine_id);
@@ -525,25 +546,10 @@
                 machines[index].machine_id = machine_states[i].machine_id;
                 machines[index].status = machine_states[i].status;
                 machines[index].update_time = machine_states[i].update_time;
-
-                // Chỉ đếm cho 252 máy đã setup IoT (machine_id <= 252)
-                if (machine_id <= 252) {
-                    switch(machine_states[i].status) {
-                        case "running":
-                            running_count++;
-                            break;
-                        case "stopped":
-                            stopped_count++;
-                            break;
-                        case "changeover":
-                            changeover_count++;
-                            break;
-                    }
-                }
             }
         }
         renderMachines(current_filter);
-        showOverviewInfo(running_count, stopped_count, changeover_count);
+        updateRealtimeOverview();
     });
 
     /**
@@ -626,6 +632,7 @@
 
     // Initial render
     renderMachines();
+    updateRealtimeOverview();
 
     // Add event listener to filter
     document.querySelectorAll('input[name="statusFilter"]').forEach(radio => {
