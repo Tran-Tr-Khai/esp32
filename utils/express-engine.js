@@ -1,4 +1,5 @@
 import { engine } from 'express-handlebars';
+import { formatMachineSpecifications, formatTimestamp } from './helpers.js';
 
 export const expressEngine = engine({
     defaultLayout: 'main.hbs',
@@ -48,6 +49,8 @@ export const expressEngine = engine({
             }
             return options.inverse(this);
         },
-        json: (context) => JSON.stringify(context, null, 2)
+        json: (context) => JSON.stringify(context, null, 2),
+        formatTimestamp,
+        formatMachineSpecifications
     }
 });

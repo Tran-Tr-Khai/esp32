@@ -8,9 +8,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const searchUrl = form.dataset.materialSearchUrl || '/materials/api/materials/suggestions';
         const modelInput = form.elements.model;
+        const englishNameInput = form.elements.englishName;
         const supplierInput = form.elements.supplier;
-        const inventoryInput = form.elements.inventory;
-        const usesInput = form.elements.numberOfUses;
+        const materialIdInput = form.elements.materialId;
+        const materialNameValue = form.elements.name;
 
         let debounceTimer = null;
         let requestSequence = 0;
@@ -69,12 +70,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 optionButton.addEventListener('mousedown', (event) => {
                     event.preventDefault();
                     nameInput.value = item.name || '';
+                    if (materialNameValue) materialNameValue.value = nameInput.value;
+                    if (materialIdInput) materialIdInput.value = item.id || '';
                     if (modelInput) modelInput.value = item.model || '';
+                    if (englishNameInput) englishNameInput.value = item.english_name || '';
                     if (supplierInput) supplierInput.value = item.supplier || '';
-                    if (inventoryInput) inventoryInput.value = String(item.inventory || 0);
-                    if (usesInput && item.numberOfUses != null) {
-                        usesInput.value = String(item.numberOfUses);
-                    }
+                    if (form.elements.expiryDate) form.elements.expiryDate.value = item.expiry_date || '';
                     closeMenu();
                 });
 
@@ -98,8 +99,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 220);
         };
 
-        nameInput.addEventListener('focus', () => requestAndRender(nameInput.value.trim()));
-        nameInput.addEventListener('input', () => requestAndRender(nameInput.value.trim()));
+        nameInput.addEventListener('focus', () => {
+            nameInput.removeAttribute('readonly');
+            requestAndRender(nameInput.value.trim());
+        });
+        nameInput.addEventListener('input', () => {
+            if (materialIdInput) materialIdInput.value = '';
+            if (materialNameValue) materialNameValue.value = nameInput.value;
+            requestAndRender(nameInput.value.trim());
+        });
         nameInput.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') closeMenu();
         });
@@ -120,12 +128,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!nameInput) return;
 
         const searchUrl = form.dataset.machineSearchUrl || '/materials/api/machines/suggestions';
-        const teamId = form.dataset.teamId;
         const workshopId = form.dataset.workshopId;
         const modelInput = form.elements.model;
         const manufacturerInput = form.elements.manufacturer;
         const statusInput = form.elements.status;
         const storageLocationInput = form.elements.storageLocation;
+        const machineNameValue = form.elements.name;
 
         let debounceTimer = null;
         let requestSequence = 0;
@@ -148,7 +156,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 q: keyword,
                 limit: '12'
             });
-            if (teamId) params.set('teamId', teamId);
             if (workshopId) params.set('workshopId', workshopId);
 
             const response = await fetch(`${searchUrl}?${params.toString()}`);
@@ -188,6 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 optionButton.addEventListener('mousedown', (event) => {
                     event.preventDefault();
                     nameInput.value = item.name || '';
+                    if (machineNameValue) machineNameValue.value = nameInput.value;
                     if (modelInput) modelInput.value = item.model || '';
                     if (manufacturerInput) manufacturerInput.value = item.manufacturer || '';
                     if (statusInput && item.status) statusInput.value = item.status;
@@ -217,8 +225,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 220);
         };
 
-        nameInput.addEventListener('focus', () => requestAndRender(nameInput.value.trim()));
-        nameInput.addEventListener('input', () => requestAndRender(nameInput.value.trim()));
+        nameInput.addEventListener('focus', () => {
+            nameInput.removeAttribute('readonly');
+            requestAndRender(nameInput.value.trim());
+        });
+        nameInput.addEventListener('input', () => {
+            if (machineNameValue) machineNameValue.value = nameInput.value;
+            requestAndRender(nameInput.value.trim());
+        });
         nameInput.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') closeMenu();
         });
@@ -231,45 +245,111 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setupMachineAutocomplete();
 
-    const chartCanvas = document.getElementById('materials-team-machine-chart');
-    const chartData = window.materialsTeamMachineChart;
-    if (chartCanvas && chartData && window.Chart) {
-        new Chart(chartCanvas, {
+    const workshopChartCanvas = document.getElementById('materials-workshop-machine-chart');
+    const workshopChartData = window.materialsWorkshopMachineChart;
+    if (workshopChartCanvas && workshopChartData && window.Chart) {
+        new Chart(workshopChartCanvas, {
             type: 'bar',
             data: {
-                labels: chartData.labels,
-                datasets: [
-                    {
-                        label: 'Machines',
-                        data: chartData.data,
-                        backgroundColor: '#da700d',
-                        borderRadius: 5,
-                        borderSkipped: false,
-                        maxBarThickness: 42
-                    }
-                ]
+                labels: workshopChartData.labels,
+                datasets: [{
+                    data: workshopChartData.data,
+                    backgroundColor: '#da700d',
+                    borderRadius: 5,
+                    borderSkipped: false,
+                    maxBarThickness: 46
+                }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { displayColors: false }
-                },
+                plugins: { legend: { display: false }, tooltip: { displayColors: false } },
                 scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { color: '#718087', font: { size: 11 } }
-                    },
-                    y: {
-                        beginAtZero: true,
-                        ticks: { precision: 0, color: '#718087', font: { size: 11 } },
-                        grid: { color: '#e8eeeb' }
-                    }
+                    x: { grid: { display: false }, ticks: { color: '#687771' } },
+                    y: { beginAtZero: true, ticks: { precision: 0, color: '#687771' }, grid: { color: '#e8eeeb' } }
                 }
             }
         });
     }
+
+    const teamFilter = document.querySelector('[data-selected-team]');
+    if (teamFilter?.dataset.selectedTeam) teamFilter.value = teamFilter.dataset.selectedTeam;
+
+    const machineToolbar = document.querySelector('.materials-machine-toolbar');
+    const machineSearch = machineToolbar?.querySelector('[name="q"]');
+    const machineSearchField = machineSearch?.closest('.materials-toolbar-search-field');
+    const workshopMachines = Array.isArray(window.materialsWorkshopMachineOptions)
+        ? window.materialsWorkshopMachineOptions
+        : [];
+    const machineSearchMenu = document.createElement('div');
+    machineSearchMenu.className = 'materials-autocomplete-menu materials-toolbar-search-menu';
+    machineSearchMenu.hidden = true;
+    machineSearchField?.append(machineSearchMenu);
+    let machineFilterTimer;
+
+    const closeMachineSearchMenu = () => {
+        machineSearchMenu.hidden = true;
+        machineSearchMenu.replaceChildren();
+    };
+
+    const renderMachineSearchMenu = () => {
+        const keyword = machineSearch.value.trim().toLocaleLowerCase();
+        const matches = workshopMachines
+            .filter((machine) => [machine.name, machine.model, machine.manufacturer]
+                .filter(Boolean)
+                .some((value) => value.toLocaleLowerCase().includes(keyword)))
+            .slice(0, 10);
+        machineSearchMenu.replaceChildren();
+        matches.forEach((machine) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'materials-autocomplete-item';
+            const primary = document.createElement('span');
+            primary.className = 'materials-autocomplete-primary';
+            primary.textContent = machine.name;
+            const secondary = document.createElement('span');
+            secondary.className = 'materials-autocomplete-secondary';
+            secondary.textContent = [machine.model, machine.manufacturer].filter(Boolean).join(' • ') || 'No model/manufacturer';
+            option.append(primary, secondary);
+            option.addEventListener('mousedown', (event) => {
+                event.preventDefault();
+                clearTimeout(machineFilterTimer);
+                machineSearch.value = machine.name;
+                closeMachineSearchMenu();
+                machineToolbar.requestSubmit();
+            });
+            machineSearchMenu.append(option);
+        });
+        machineSearchMenu.hidden = matches.length === 0;
+    };
+
+    machineSearch?.addEventListener('focus', renderMachineSearchMenu);
+    machineSearch?.addEventListener('input', () => {
+        renderMachineSearchMenu();
+        clearTimeout(machineFilterTimer);
+        machineFilterTimer = setTimeout(() => machineToolbar.requestSubmit(), 450);
+    });
+    teamFilter?.addEventListener('change', () => machineToolbar?.requestSubmit());
+    document.addEventListener('click', (event) => {
+        if (!machineSearchField?.contains(event.target)) closeMachineSearchMenu();
+    });
+
+        document
+        .querySelectorAll('.materials-material-search-input, .materials-machine-search-input, .materials-workshop-search-input')
+        .forEach((input) => input.setAttribute('autocomplete', 'off'));
+
+    document.querySelectorAll('[data-select-all-teams]').forEach((toggle) => {
+        const fieldset = toggle.closest('.materials-team-selector');
+        const teamInputs = Array.from(fieldset.querySelectorAll('[name="responsibleTeamIds"]'));
+        toggle.addEventListener('change', () => {
+            teamInputs.forEach((input) => {
+                input.checked = toggle.checked;
+            });
+        });
+        teamInputs.forEach((input) => input.addEventListener('change', () => {
+            toggle.checked = teamInputs.length > 0 && teamInputs.every((item) => item.checked);
+        }));
+    });
 
     const requestJson = async (url, options) => {
         const response = await fetch(url, options);
@@ -301,6 +381,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             form.elements.description.value = button.dataset.machineDescription || '';
             form.elements.specifications.value = button.dataset.machineSpecifications || '';
+            const selectedTeams = new Set((button.dataset.machineTeamIds || '').split(',').filter(Boolean));
+            form.querySelectorAll('[name="responsibleTeamIds"]').forEach((input) => {
+                input.checked = selectedTeams.has(input.value);
+            });
             const modal = document.getElementById(button.dataset.modal);
             if (modal) modal.setAttribute('aria-hidden', 'false');
         });
@@ -329,7 +413,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.materials-modal').forEach((modal) => {
         modal.addEventListener('click', (event) => {
-            if (event.target === modal) modal.setAttribute('aria-hidden', 'true');
+            if (event.target === modal && !modal.hasAttribute('data-static-backdrop')) {
+                modal.setAttribute('aria-hidden', 'true');
+            }
         });
     });
 
@@ -356,12 +442,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const form = event.currentTarget;
             const button = form.querySelector('.materials-submit-button');
             button.disabled = true;
+            const formData = new FormData(form);
+            formData.set('workshopId', form.dataset.workshopId);
             requestJson('/materials/api/machines', {
                 method: 'POST',
-                body: new FormData(form)
+                body: formData
             })
                 .then(() => {
-                    window.location.href = `/materials/workshop/${form.dataset.workshopId}?team=${form.dataset.teamId}`;
+                    window.location.href = `/materials/workshop/${form.dataset.workshopId}`;
                 })
                 .catch((error) => {
                     window.alert(error.message);
@@ -374,6 +462,10 @@ document.addEventListener('DOMContentLoaded', () => {
         ?.addEventListener('submit', (event) => {
             event.preventDefault();
             const form = event.currentTarget;
+            if (!form.elements.materialId?.value) {
+                window.alert('Please select a material from Inventory first.');
+                return;
+            }
             const button = form.querySelector('.materials-submit-button');
             button.disabled = true;
             fetch(`/materials/api/machines/${form.dataset.machineId}/materials`, {
@@ -393,27 +485,62 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
         });
 
+    const removalModal = document.getElementById('material-removal-modal');
+    let pendingRemovalForm = null;
+
+    const submitMaterialMovement = async (form, operation, button) => {
+        button.disabled = true;
+        try {
+            await requestJson(
+                `/materials/api/machines/${form.dataset.machineId}/materials/${form.dataset.materialId}/${operation}`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ quantity: form.elements.quantity.value })
+                }
+            );
+            window.location.reload();
+        } catch (error) {
+            window.alert(error.message);
+            button.disabled = false;
+        }
+    };
+
     document.querySelectorAll('.materials-use-form').forEach((form) => {
-        form.addEventListener('submit', async (event) => {
+        form.addEventListener('submit', (event) => {
             event.preventDefault();
-            const button = event.submitter || form.querySelector('button');
-            button.disabled = true;
-            try {
-                const operation = button.dataset.operation === 'remove' ? 'unuse' : 'use';
-                await requestJson(
-                    `/materials/api/machines/${form.dataset.machineId}/materials/${form.dataset.materialId}/${operation}`,
-                    {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ quantity: form.elements.quantity.value })
-                    }
-                );
-                window.location.reload();
-            } catch (error) {
-                window.alert(error.message);
-                button.disabled = false;
-            }
+            const button = event.submitter || form.querySelector('.materials-use-plus');
+            submitMaterialMovement(form, 'install', button);
         });
+    });
+
+    document.querySelectorAll('.materials-use-minus').forEach((button) => {
+        button.addEventListener('click', () => {
+            pendingRemovalForm = button.closest('.materials-use-form');
+            if (removalModal && pendingRemovalForm) removalModal.setAttribute('aria-hidden', 'false');
+        });
+    });
+
+    document.querySelectorAll('[data-removal-operation]').forEach((button) => {
+        button.addEventListener('click', () => {
+            if (!pendingRemovalForm) return;
+            const form = pendingRemovalForm;
+            pendingRemovalForm = null;
+            removalModal?.setAttribute('aria-hidden', 'true');
+            submitMaterialMovement(form, button.dataset.removalOperation, button);
+        });
+    });
+
+    removalModal?.querySelector('[data-modal-close]')?.addEventListener('click', () => {
+        pendingRemovalForm = null;
+    });
+    removalModal?.addEventListener('click', (event) => {
+        if (
+            event.target === removalModal &&
+            !removalModal.hasAttribute('data-static-backdrop')
+        ) {
+            pendingRemovalForm = null;
+        }
     });
 
     document.querySelectorAll('.materials-open-material-edit').forEach((button) => {
@@ -423,10 +550,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!form) return;
             form.elements.materialId.value = button.dataset.materialId;
             form.elements.name.value = button.dataset.materialName || '';
+            form.elements.englishName.value = button.dataset.materialEnglishName || '';
             form.elements.model.value = button.dataset.materialModel || '';
             form.elements.supplier.value = button.dataset.materialSupplier || '';
-            form.elements.numberOfUses.value = button.dataset.materialUses || '';
-            form.elements.inventory.value = button.dataset.materialInventory || '0';
+            form.elements.expiryDate.value = button.dataset.materialExpiryDate || '';
+            if (form.elements.operatingLifeMonths) {
+                form.elements.operatingLifeMonths.value = button.dataset.materialOperatingLifeMonths || '';
+            }
             form.elements.remark.value = button.dataset.materialRemark || '';
             const modal = document.getElementById(button.dataset.modal);
             if (modal) modal.setAttribute('aria-hidden', 'false');

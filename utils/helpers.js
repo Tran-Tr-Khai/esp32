@@ -5,6 +5,15 @@ export const formatTimestamp = (date) => {
     return moment.utc(date).format("HH:mm:ss DD/MM/YYYY");
 };
 
+export const formatMachineSpecifications = (value) => {
+    if (value == null || value === '') return '';
+    return String(value)
+        .replace(/\s*[x×]\s*/gi, ' × ')
+        .replace(/\s*\(\s*mm\s*\)/gi, ' mm')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+};
+
 export const formatToTime = (date) => {
     return moment.utc(date).format("HH:mm:ss");
 };

@@ -6,6 +6,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const itemForm = document.getElementById('inventory-item-form');
     const movementModal = document.getElementById('inventory-movement-modal');
     const movementForm = document.getElementById('inventory-movement-form');
+    const machineListModal = document.getElementById('inventory-machine-list-modal');
+    const machineList = document.getElementById('inventory-machine-list');
+    const imageModal = document.getElementById('inventory-image-modal');
+    const imagePreview = document.getElementById('inventory-image-preview');
+    const recordCount = document.getElementById('inventory-record-count');
+    const previousPageButton = document.getElementById('inventory-page-previous');
+    const nextPageButton = document.getElementById('inventory-page-next');
+    const itemSubmitLabel = document.getElementById('inventory-item-submit-label');
+    const materialImageInput = document.getElementById('inventory-material-image');
+    const materialImagePreview = document.getElementById('inventory-material-image-preview');
+    const materialImageDropZone = document.querySelector('.inventory-image-upload');
+    const pageSize = 50;
+    let currentPage = 1;
 
     const requestJson = async (url, options) => {
         const response = await fetch(url, options);
@@ -38,9 +51,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const setEditModeFromSuggestion = (item) => {
             itemForm.elements.materialId.value = String(item.id || '');
+            itemForm.elements.code.value = item.code || '';
             itemForm.elements.name.value = item.name || '';
+            nameInput.value = item.name || '';
+            itemForm.elements.englishName.value = item.english_name || '';
             itemForm.elements.model.value = item.model || '';
             itemForm.elements.supplier.value = item.supplier || '';
+            itemForm.elements.expiryDate.value = item.expiry_date || '';
+            itemForm.elements.operatingLifeMonths.value = item.operating_life_months ?? '';
             itemForm.elements.minimumStock.value = String(item.minimumStock ?? 2);
             itemForm.elements.remark.value = item.remark || '';
             document.getElementById('inventory-item-form-title').textContent = 'Edit material';
@@ -108,7 +126,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 220);
         };
 
-        nameInput.addEventListener('focus', () => requestAndRender(nameInput.value.trim()));
+        nameInput.addEventListener('focus', () => {
+            nameInput.removeAttribute('readonly');
+            requestAndRender(nameInput.value.trim());
+        });
         nameInput.addEventListener('input', () => {
             itemForm.elements.materialId.value = '';
             requestAndRender(nameInput.value.trim());
@@ -129,18 +150,142 @@ document.addEventListener('DOMContentLoaded', () => {
         modal?.setAttribute('aria-hidden', String(!isOpen));
     };
 
+    const setItemFormMode = (isEdit) => {
+        if (!itemForm) return;
+        itemForm.dataset.mode = isEdit ? 'edit' : 'add';
+        document.getElementById('inventory-item-form-title').textContent = isEdit
+            ? 'Edit material'
+            : 'Add material';
+        if (itemSubmitLabel) itemSubmitLabel.textContent = isEdit ? 'Save changes' : 'Add material';
+        document.getElementById('inventory-initial-stock-row').hidden = isEdit;
+    };
+
+    const showMaterialImagePreview = (source = '') => {
+        if (!materialImagePreview) return;
+        materialImagePreview.hidden = !source;
+        if (source) materialImagePreview.src = source;
+        else materialImagePreview.removeAttribute('src');
+        materialImageDropZone?.classList.toggle('has-preview', Boolean(source));
+    };
+
+    const previewSelectedMaterialImage = () => {
+        const file = materialImageInput?.files?.[0];
+        if (!file) return showMaterialImagePreview();
+        showMaterialImagePreview(URL.createObjectURL(file));
+    };
+
+    materialImageInput?.addEventListener('change', previewSelectedMaterialImage);
+    materialImageDropZone?.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        materialImageDropZone.classList.add('is-dragging');
+    });
+    materialImageDropZone?.addEventListener('dragleave', () => {
+        materialImageDropZone.classList.remove('is-dragging');
+    });
+    materialImageDropZone?.addEventListener('drop', (event) => {
+        event.preventDefault();
+        materialImageDropZone.classList.remove('is-dragging');
+        const file = event.dataTransfer?.files?.[0];
+        if (!file || !file.type.startsWith('image/') || !materialImageInput) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        materialImageInput.files = transfer.files;
+        previewSelectedMaterialImage();
+    });
+
+    const supplierNames = new Map();
+    document.querySelectorAll('.inventory-table tbody tr[data-material-supplier]').forEach((row) => {
+        const supplier = row.dataset.materialSupplier?.trim();
+        if (supplier && !supplierNames.has(supplier.toLocaleLowerCase())) {
+            supplierNames.set(supplier.toLocaleLowerCase(), supplier);
+        }
+    });
+    const suppliers = Array.from(supplierNames.values()).sort((a, b) => a.localeCompare(b));
+    const supplierInput = itemForm?.querySelector('.inventory-supplier-search-input');
+    const supplierValue = itemForm?.elements?.supplier;
+    const supplierField = supplierInput?.closest('.materials-sheet-row');
+    const supplierMenu = document.createElement('div');
+    supplierMenu.className = 'materials-autocomplete-menu';
+    supplierMenu.hidden = true;
+    supplierField?.append(supplierMenu);
+
+    const closeSupplierMenu = () => {
+        supplierMenu.hidden = true;
+        supplierMenu.replaceChildren();
+    };
+    const renderSupplierMenu = () => {
+        const keyword = supplierInput.value.trim().toLocaleLowerCase();
+        const matches = suppliers.filter((supplier) => supplier.toLocaleLowerCase().includes(keyword)).slice(0, 10);
+        supplierMenu.replaceChildren();
+        matches.forEach((supplier) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'materials-autocomplete-item';
+            option.textContent = supplier;
+            option.addEventListener('mousedown', (event) => {
+                event.preventDefault();
+                supplierInput.value = supplier;
+                if (supplierValue) supplierValue.value = supplier;
+                closeSupplierMenu();
+            });
+            supplierMenu.append(option);
+        });
+        supplierMenu.hidden = matches.length === 0;
+    };
+    supplierInput?.addEventListener('focus', () => {
+        supplierInput.removeAttribute('readonly');
+        renderSupplierMenu();
+    });
+    supplierInput?.addEventListener('input', renderSupplierMenu);
+    document.addEventListener('click', (event) => {
+        if (!supplierField?.contains(event.target)) closeSupplierMenu();
+    });
+
+    supplierInput?.addEventListener('input', () => {
+        if (supplierValue) supplierValue.value = supplierInput.value;
+    });
+
+    document
+        .querySelectorAll('#inventory-search, .inventory-material-search-input, .inventory-supplier-search-input')
+        .forEach((input) => input.setAttribute('autocomplete', 'off'));
+
     const filterRows = () => {
         const term = searchInput?.value.trim().toLowerCase() || '';
         const status = statusFilter?.value || 'all';
-        document.querySelectorAll('.inventory-table tbody tr[data-material-id]').forEach((row) => {
+        const rows = Array.from(
+            document.querySelectorAll('.inventory-table tbody tr[data-material-id]')
+        );
+        rows.forEach((row) => {
             const matchesSearch = row.textContent.toLowerCase().includes(term);
             const isLowStock = Boolean(row.querySelector('.inventory-status.low'));
             const matchesStatus =
                 status === 'all' ||
                 (status === 'low' && isLowStock) ||
                 (status === 'healthy' && !isLowStock);
-            row.hidden = !matchesSearch || !matchesStatus;
+            row.dataset.inventoryMatchesFilter = String(matchesSearch && matchesStatus);
         });
+        currentPage = 1;
+        renderPagination(rows);
+    };
+
+    const renderPagination = (allRows = Array.from(document.querySelectorAll('.inventory-table tbody tr[data-material-id]'))) => {
+        const matchingRows = allRows.filter((row) => row.dataset.inventoryMatchesFilter !== 'false');
+        const total = matchingRows.length;
+        const pageCount = Math.max(1, Math.ceil(total / pageSize));
+        currentPage = Math.min(currentPage, pageCount);
+        const firstIndex = (currentPage - 1) * pageSize;
+        const lastIndex = Math.min(firstIndex + pageSize, total);
+
+        allRows.forEach((row) => {
+            const rowIndex = matchingRows.indexOf(row);
+            row.hidden = rowIndex < firstIndex || rowIndex >= lastIndex;
+        });
+
+        if (recordCount) {
+            recordCount.textContent = total ? `${firstIndex + 1}\u2013${lastIndex} of ${total.toLocaleString()}` : '0 of 0';
+        }
+        if (previousPageButton) previousPageButton.disabled = currentPage === 1;
+        if (nextPageButton) nextPageButton.disabled = currentPage === pageCount;
     };
 
     const addCell = (row, value) => {
@@ -202,6 +347,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     searchInput?.addEventListener('input', filterRows);
     statusFilter?.addEventListener('change', filterRows);
+    previousPageButton?.addEventListener('click', () => {
+        if (currentPage <= 1) return;
+        currentPage -= 1;
+        renderPagination();
+    });
+    nextPageButton?.addEventListener('click', () => {
+        const matchingRows = document.querySelectorAll(
+            '.inventory-table tbody tr[data-material-id][data-inventory-matches-filter="true"]'
+        );
+        if (currentPage >= Math.ceil(matchingRows.length / pageSize)) return;
+        currentPage += 1;
+        renderPagination();
+    });
+    filterRows();
+    const initialSearch = new URLSearchParams(window.location.search).get('search');
+    if (initialSearch && searchInput) {
+        searchInput.value = initialSearch;
+        filterRows();
+    }
 
     const filterDropdown = document.getElementById('inventory-filter-dropdown');
     const filterTrigger = document.getElementById('inventory-filter-trigger');
@@ -243,6 +407,61 @@ document.addEventListener('DOMContentLoaded', () => {
         button.addEventListener('click', () => openHistory(button));
     });
 
+    const openMachineList = (button) => {
+        let machines = [];
+        try {
+            machines = JSON.parse(button.dataset.machineList || '[]');
+        } catch (_error) {
+            machines = [];
+        }
+        const materialName = button.closest('tr')?.dataset.materialName || 'Material';
+        document.getElementById('inventory-machine-list-title').textContent =
+            `Machine list: ${materialName}`;
+        machineList?.replaceChildren();
+        if (!machines.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 2;
+            cell.textContent = 'No machines are using this material.';
+            row.append(cell);
+            machineList?.append(row);
+        }
+        machines.forEach((machine) => {
+            const row = document.createElement('tr');
+            const nameCell = document.createElement('td');
+            nameCell.textContent = machine.name || '-';
+            const linkCell = document.createElement('td');
+            const link = document.createElement('a');
+            link.href = `/materials/machine/${machine.id}`;
+            link.textContent = 'Open';
+            link.setAttribute('aria-label', `Open ${machine.name || 'machine'}`);
+            linkCell.append(link);
+            row.append(nameCell, linkCell);
+            machineList?.append(row);
+        });
+        setModalState(machineListModal, true);
+    };
+
+    document.querySelectorAll('.inventory-machine-list-btn').forEach((button) => {
+        button.addEventListener('click', () => openMachineList(button));
+    });
+
+    document.querySelector('[data-machine-list-modal-close]')?.addEventListener('click', () => {
+        setModalState(machineListModal, false);
+    });
+
+    document.querySelectorAll('[data-inventory-image]').forEach((button) => {
+        button.addEventListener('click', () => {
+            imagePreview.src = button.dataset.inventoryImage;
+            imagePreview.alt = button.dataset.inventoryImageAlt || 'Material image';
+            setModalState(imageModal, true);
+        });
+    });
+    document.querySelector('[data-inventory-image-close]')?.addEventListener('click', () => {
+        setModalState(imageModal, false);
+        imagePreview.removeAttribute('src');
+    });
+
     document.querySelector('[data-close-drawer]')?.addEventListener('click', () => {
         drawer?.classList.remove('open');
         drawer?.setAttribute('aria-hidden', 'true');
@@ -253,8 +472,9 @@ document.addEventListener('DOMContentLoaded', () => {
         itemForm.elements.materialId.value = '';
         itemForm.elements.minimumStock.value = '2';
         itemForm.elements.initialStock.value = '0';
-        document.getElementById('inventory-item-form-title').textContent = 'Add material';
-        document.getElementById('inventory-initial-stock-row').hidden = false;
+        itemForm.elements.unitPrice.value = '';
+        setItemFormMode(false);
+        showMaterialImagePreview();
         setModalState(itemModal, true);
     });
 
@@ -262,13 +482,23 @@ document.addEventListener('DOMContentLoaded', () => {
         button.addEventListener('click', () => {
             const row = button.closest('tr');
             itemForm.elements.materialId.value = row.dataset.materialId;
+            itemForm.elements.code.value = row.dataset.materialCode || '';
             itemForm.elements.name.value = row.dataset.materialName || '';
+            itemForm.querySelector('.inventory-material-search-input').value = row.dataset.materialName || '';
+            itemForm.elements.englishName.value = row.dataset.materialEnglishName || '';
             itemForm.elements.model.value = row.dataset.materialModel || '';
             itemForm.elements.supplier.value = row.dataset.materialSupplier || '';
+            itemForm.querySelector('.inventory-supplier-search-input').value = row.dataset.materialSupplier || '';
+            itemForm.elements.expiryDate.value = row.dataset.materialExpiryDate || '';
+            itemForm.elements.operatingLifeMonths.value = row.dataset.materialOperatingLifeMonths || '';
             itemForm.elements.minimumStock.value = row.dataset.materialMinimumStock || '2';
             itemForm.elements.remark.value = row.dataset.materialRemark || '';
-            document.getElementById('inventory-item-form-title').textContent = 'Edit material';
-            document.getElementById('inventory-initial-stock-row').hidden = true;
+            itemForm.elements.unitPrice.value = row.dataset.materialUnitPrice || '';
+            itemForm.elements.image.value = '';
+            setItemFormMode(true);
+            showMaterialImagePreview(
+                row.querySelector('[data-inventory-image]')?.dataset.inventoryImage || ''
+            );
             setModalState(itemModal, true);
         });
     });
@@ -276,7 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
     itemForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
         const materialId = itemForm.elements.materialId.value;
-        const data = Object.fromEntries(new FormData(itemForm));
+        const data = new FormData(itemForm);
         try {
             await requestJson(
                 materialId
@@ -284,8 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     : '/materials/api/inventory/items',
                 {
                     method: materialId ? 'PUT' : 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
+                    body: data
                 }
             );
             window.location.reload();
@@ -294,15 +523,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const syncMovementReasons = () => {
+        if (!movementForm) return;
+        const allowedReasons =
+            movementForm.elements.transactionType.value === 'IN'
+                ? new Set(['RECEIVED'])
+                : new Set(['DAMAGED', 'EXPIRED']);
+        Array.from(movementForm.elements.reason.options).forEach((option) => {
+            if (!option.value) return;
+            const isAllowed = allowedReasons.has(option.value);
+            option.disabled = !isAllowed;
+            option.hidden = !isAllowed;
+        });
+        if (!allowedReasons.has(movementForm.elements.reason.value)) {
+            movementForm.elements.reason.value = '';
+        }
+    };
+
+    movementForm?.elements.transactionType.addEventListener('change', syncMovementReasons);
+
     document.querySelectorAll('.inventory-movement-btn').forEach((button) => {
         button.addEventListener('click', () => {
             const row = button.closest('tr');
             movementForm?.reset();
             movementForm.elements.materialId.value = row.dataset.materialId;
-            movementForm.elements.transactionType.value = 'IMPORT';
+            movementForm.elements.transactionType.value = 'IN';
             movementForm.elements.quantity.value = '1';
             movementForm.elements.source.value = 'Manual inventory adjustment';
             movementForm.elements.reason.value = '';
+            syncMovementReasons();
             document.getElementById('inventory-movement-title').textContent =
                 `Adjust stock: ${row.dataset.materialName}`;
             setModalState(movementModal, true);
@@ -345,11 +594,4 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     });
 
-    document
-        .querySelectorAll('#inventory-item-modal, #inventory-movement-modal')
-        .forEach((modal) => {
-            modal.addEventListener('click', (event) => {
-                if (event.target === modal) setModalState(modal, false);
-            });
-        });
 });

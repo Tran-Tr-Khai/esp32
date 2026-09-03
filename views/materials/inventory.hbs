@@ -28,25 +28,6 @@
             {{/each}}
         </nav>
 
-        <section class='inventory-overview'>
-            <article class='inventory-kpi-card'>
-                <span>Total items</span>
-                <strong>{{summary.totalItems}}</strong>
-            </article>
-            <article class='inventory-kpi-card'>
-                <span>Total stock</span>
-                <strong>{{summary.totalStock}}</strong>
-            </article>
-            <article class='inventory-kpi-card warning'>
-                <span>Low stock</span>
-                <strong>{{summary.lowStock}}</strong>
-            </article>
-            <article class='inventory-kpi-card'>
-                <span>Recent movements</span>
-                <strong>{{summary.recentMovements}}</strong>
-            </article>
-        </section>
-
         <section class='inventory-toolbar'>
             <div class='inventory-toolbar-left'>
                 <div class='inventory-search-wrap'>
@@ -55,6 +36,10 @@
                         id='inventory-search'
                         type='search'
                         placeholder='Search material, supplier, location...'
+                        autocomplete='off'
+                        autocorrect='off'
+                        autocapitalize='off'
+                        spellcheck='false'
                     />
                 </div>
                 <div class='inventory-filter-dropdown' id='inventory-filter-dropdown'>
@@ -88,25 +73,53 @@
                     </select>
                 </div>
             </div>
-            {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
-                <button class='inventory-btn primary' type='button' data-inventory-create>
-                    <i data-feather='plus'></i>
-                    Add item
-                </button>
-            {{/ifRole}}
+            <div class='inventory-toolbar-right'>
+                {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+                    <button class='inventory-btn primary' type='button' data-inventory-create>
+                        <i data-feather='plus'></i>
+                        Add item
+                    </button>
+                {{/ifRole}}
+            </div>
         </section>
 
         <div class='inventory-table-wrap'>
-            <table class='inventory-table'>
+            <table class='inventory-table inventory-main-table'>
+                <colgroup>
+                    <col class='inventory-col-machine' />
+                    <col class='inventory-col-image' />
+                    <col class='inventory-col-code-width' />
+                    <col class='inventory-col-name' />
+                    <col class='inventory-col-english-name' />
+                    <col class='inventory-col-model' />
+                    <col class='inventory-col-supplier' />
+                    <col class='inventory-col-history' />
+                    <col class='inventory-col-expiry' />
+                    <col class='inventory-col-life' />
+                    <col class='inventory-col-status' />
+                    <col class='inventory-col-price' />
+                    <col class='inventory-col-min-stock' />
+                    <col class='inventory-col-stock' />
+                    <col class='inventory-col-movement' />
+                    <col class='inventory-col-actions' />
+                </colgroup>
                 <thead>
                     <tr>
+                        <th>Machine List</th>
                         <th class='inventory-th-image'>Image</th>
-                        <th>Material</th>
+                        <th class='inventory-th-code'>Code</th>
+                        <th>Name</th>
+                        <th>English Name</th>
                         <th>Model</th>
-                        <th>Supplier</th>
-                        <th>Stock</th>
-                        <th>Min</th>
+                        <th class='inventory-th-supplier'>Supplier</th>
+                        <th>History Stock</th>
+                        <th>Expiry Date</th>
+                        <th class='inventory-th-operating-life'>Operating<br />Life</th>
                         <th>Status</th>
+                        <th>Price / Unit</th>
+                        <th>Min Stock</th>
+                        <th class='inventory-th-stock'>Stock</th>
+                        <th class='inventory-th-movement'>Import /<br />Export</th>
                         <th class='inventory-th-action'>Action</th>
                     </tr>
                 </thead>
@@ -114,32 +127,75 @@
                     {{#each items}}
                         <tr
                             data-material-id='{{id}}'
+                            data-material-code='{{code}}'
                             data-material-name='{{name}}'
+                            data-material-english-name='{{english_name}}'
                             data-material-model='{{model}}'
                             data-material-supplier='{{supplier}}'
                             data-material-minimum-stock='{{minimum_stock}}'
                             data-material-remark='{{remark}}'
+                            data-material-unit-price='{{unit_price}}'
+                            data-material-expiry-date='{{expiry_date}}'
+                            data-material-operating-life-months='{{operating_life_months}}'
                         >
+                            <td>
+                                {{#if machine_name}}
+                                    <button
+                                        class='inventory-machine-list-btn'
+                                        type='button'
+                                        data-machine-list='{{machine_list_json}}'
+                                        aria-label='Show machines using {{name}}'
+                                    >List</button>
+                                {{else}}
+                                    -
+                                {{/if}}
+                            </td>
                             <td>
                                 <div class='inventory-item-image'>
                                     {{#if image_url}}
-                                        <img src='{{image_url}}' alt='{{name}}' />
+                                        <button
+                                            class='inventory-image-trigger'
+                                            type='button'
+                                            data-inventory-image='{{image_url}}'
+                                            data-inventory-image-alt='{{name}}'
+                                            aria-label='View {{name}} image'
+                                        ><img src='{{image_url}}' alt='{{name}}' /></button>
                                     {{else}}
                                         <i data-feather='box'></i>
                                     {{/if}}
                                 </div>
                             </td>
+                            <td class='inventory-col-code'>{{code}}</td>
                             <td>{{name}}</td>
+                            <td>{{english_name}}</td>
                             <td>{{model}}</td>
-                            <td>{{supplier}}</td>
-                            <td>{{inventory}}</td>
-                            <td>{{minimum_stock}}</td>
+                            <td class='inventory-td-supplier'>{{supplier}}</td>
+                            <td>{{history_stock}}</td>
+                            <td>{{expiry_date}}</td>
+                            <td class='inventory-operating-life'>{{#if operating_life_months}}{{operating_life_months}} months{{/if}}</td>
                             <td>
                                 {{#if (lt inventory minimum_stock)}}
                                     <span class='inventory-status low'>Low stock</span>
                                 {{else}}
                                     <span class='inventory-status ok'>Healthy</span>
                                 {{/if}}
+                            </td>
+                            <td>{{unit_price}}</td>
+                            <td>{{minimum_stock}}</td>
+                            <td class='inventory-stock-focus'>
+                                <strong>{{inventory}}</strong>
+                            </td>
+                            <td class='inventory-td-movement'>
+                                {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+                                    <button
+                                        class='inventory-icon-btn inventory-movement-btn'
+                                        type='button'
+                                        title='Import / Export material'
+                                        aria-label='Import or export {{name}}'
+                                    >
+                                        <i data-feather='repeat'></i>
+                                    </button>
+                                {{/ifRole}}
                             </td>
                             <td class='inventory-td-action'>
                                 <div class='inventory-action-group'>
@@ -157,13 +213,6 @@
                                             <i data-feather='edit-2'></i>
                                         </button>
                                         <button
-                                            class='inventory-icon-btn inventory-movement-btn'
-                                            type='button'
-                                            title='Record stock movement'
-                                        >
-                                            <i data-feather='repeat'></i>
-                                        </button>
-                                        <button
                                             class='inventory-icon-btn danger inventory-delete-btn'
                                             type='button'
                                             title='Delete material'
@@ -176,11 +225,22 @@
                         </tr>
                     {{else}}
                         <tr>
-                            <td colspan='8' class='inventory-empty'>No inventory records found.</td>
+                        <td colspan='16' class='inventory-empty'>No inventory records found.</td>
                         </tr>
                     {{/each}}
                 </tbody>
             </table>
+        </div>
+        <div class='inventory-table-footer'>
+            <div class='inventory-pagination' aria-label='Inventory pagination'>
+                <span id='inventory-record-count' aria-live='polite'></span>
+                <button id='inventory-page-previous' type='button' aria-label='Previous page'>
+                    <i data-feather='chevron-left'></i>
+                </button>
+                <button id='inventory-page-next' type='button' aria-label='Next page'>
+                    <i data-feather='chevron-right'></i>
+                </button>
+            </div>
         </div>
     </div>
 </main>
@@ -245,11 +305,37 @@
     </div>
 </aside>
 
+<div class='materials-modal inventory-image-modal' id='inventory-image-modal' aria-hidden='true' data-static-backdrop>
+    <div class='inventory-image-modal-content'>
+        <button class='materials-modal-close' type='button' data-inventory-image-close>
+            <i data-feather='x'></i>
+        </button>
+        <img id='inventory-image-preview' src='' alt='' />
+    </div>
+</div>
+
+<div class='materials-modal' id='inventory-machine-list-modal' aria-hidden='true' data-static-backdrop>
+    <section class='materials-modal-card materials-sheet' aria-labelledby='inventory-machine-list-title'>
+        <button class='materials-modal-close' type='button' data-machine-list-modal-close><i
+                data-feather='x'
+            ></i></button>
+        <span class='materials-kicker'>Material usage</span>
+        <h3 id='inventory-machine-list-title'>Machine list</h3>
+        <div class='inventory-machine-list-wrap'>
+            <table class='inventory-machine-list'>
+                <thead><tr><th>Machine</th><th>Link</th></tr></thead>
+                <tbody id='inventory-machine-list'></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
 {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
-    <div class='materials-modal' id='inventory-item-modal' aria-hidden='true'>
+    <div class='materials-modal' id='inventory-item-modal' aria-hidden='true' data-static-backdrop>
         <form
             class='materials-modal-card materials-sheet'
             id='inventory-item-form'
+            data-mode='add'
             data-material-search-url='/materials/api/materials/suggestions'
             autocomplete='off'
         >
@@ -259,73 +345,75 @@
             <span class='materials-kicker'>Inventory item</span>
             <h3 id='inventory-item-form-title'>Add material</h3>
             <input type='hidden' name='materialId' />
-            <div class='materials-sheet-row'><label>Material name *</label><input
-                    name='name'
-                    class='inventory-material-search-input'
-                    required
-                    autocomplete='new-password'
-                    autocorrect='off'
-                    autocapitalize='off'
-                    spellcheck='false'
-                /></div>
-            <div class='materials-sheet-row'><label>Model</label><input name='model' /></div>
-            <div class='materials-sheet-row'><label>Supplier</label><input name='supplier' /></div>
-            <div class='materials-sheet-row'><label>Minimum stock</label><input
-                    name='minimumStock'
-                    type='number'
-                    min='0'
-                    value='2'
-                    required
-                /></div>
-            <div class='materials-sheet-row' id='inventory-initial-stock-row'><label>Initial stock</label><input
-                    name='initialStock'
-                    type='number'
-                    min='0'
-                    value='0'
-                /></div>
-            <div class='materials-sheet-row'><label>Remark</label><input name='remark' /></div>
-            <button class='materials-submit-button inventory-form-save' type='submit'><i
-                    data-feather='check'
-                ></i>Save</button>
+            <section class='inventory-form-section'>
+                <h4>Basic information</h4>
+                <div class='inventory-form-grid'>
+                    <div class='materials-sheet-row inventory-field-compact'><label>Material code *</label><input name='code' required maxlength='50' autocomplete='off' /></div>
+                    <div class='materials-sheet-row inventory-field-span-2'><label>Material name *</label><input class='inventory-material-search-input' required autocomplete='off' readonly autocorrect='off' autocapitalize='off' spellcheck='false' /><input type='hidden' name='name' required /></div>
+                    <div class='materials-sheet-row'><label>English name</label><input name='englishName' /></div>
+                    <div class='materials-sheet-row'><label>Model</label><input name='model' /></div>
+                    <div class='materials-sheet-row'><label>Supplier</label><input class='inventory-supplier-search-input' autocomplete='off' readonly autocorrect='off' autocapitalize='off' spellcheck='false' /><input type='hidden' name='supplier' /></div>
+                </div>
+            </section>
+
+            <section class='inventory-form-section'>
+                <h4>Stock &amp; lifecycle</h4>
+                <div class='inventory-form-grid'>
+                    <div class='materials-sheet-row inventory-field-compact'><label>Minimum stock</label><input name='minimumStock' type='number' min='0' value='2' required /></div>
+                    <div class='materials-sheet-row inventory-field-compact' id='inventory-unit-price-row'><label>Price / Unit</label><input name='unitPrice' type='number' min='0' step='0.01' /></div>
+                    <div class='materials-sheet-row inventory-field-compact'><label>Operating life (months)</label><input name='operatingLifeMonths' type='number' min='1' step='1' placeholder='e.g. 24' /></div>
+                    <div class='materials-sheet-row inventory-field-compact'><label>Expiry date</label><input name='expiryDate' type='date' /></div>
+                    <div class='materials-sheet-row inventory-field-compact' id='inventory-initial-stock-row'><label>Initial stock</label><input name='initialStock' type='number' min='0' value='0' /></div>
+                </div>
+            </section>
+
+            <section class='inventory-form-section'>
+                <h4>Additional information</h4>
+                <div class='inventory-upload-field'>
+                    <label>Material image</label>
+                    <label class='inventory-image-upload' for='inventory-material-image'>
+                        <img id='inventory-material-image-preview' alt='' hidden />
+                        <span class='inventory-image-upload-icon'><i data-feather='image'></i></span>
+                        <span><strong>Drop image here or Browse</strong><small>PNG, JPG or WEBP</small></span>
+                    </label>
+                    <input id='inventory-material-image' name='image' type='file' accept='image/*' hidden />
+                </div>
+                <div class='materials-sheet-row inventory-remark-field'><label>Remark</label><textarea name='remark' rows='2'></textarea></div>
+            </section>
+            <button class='materials-submit-button inventory-form-save' type='submit'>
+                <i class='inventory-submit-add-icon' data-feather='plus'></i>
+                <i class='inventory-submit-edit-icon' data-feather='check'></i>
+                <span id='inventory-item-submit-label'>Add material</span>
+            </button>
         </form>
     </div>
 
-    <div class='materials-modal' id='inventory-movement-modal' aria-hidden='true'>
-        <form class='materials-modal-card materials-sheet' id='inventory-movement-form'>
+    <div class='materials-modal' id='inventory-movement-modal' aria-hidden='true' data-static-backdrop>
+        <form class='materials-modal-card materials-sheet inventory-modern-form' id='inventory-movement-form'>
             <button class='materials-modal-close' type='button' data-inventory-modal-close><i
                     data-feather='x'
                 ></i></button>
-            <span class='materials-kicker'>Stock movement</span>
+            <span class='materials-kicker'>Import / Export</span>
             <h3 id='inventory-movement-title'>Adjust stock</h3>
             <input type='hidden' name='materialId' />
-            <div class='materials-sheet-row'><label>Action</label>
-                <select name='transactionType'>
-                    <option value='IMPORT'>Add stock (+)</option>
-                    <option value='WRITE_OFF'>Reduce stock (-)</option>
-                </select>
-            </div>
-            <div class='materials-sheet-row'><label>Quantity *</label><input
-                    name='quantity'
-                    type='number'
-                    min='1'
-                    value='1'
-                    required
-                /></div>
-            <div class='materials-sheet-row'><label>Source</label><input
-                    name='source'
-                    value='Manual inventory adjustment'
-                    readonly
-                /></div>
-            <div class='materials-sheet-row'><label>Reason *</label>
-                <select name='reason' required>
-                    <option value='' selected disabled>Select reason</option>
-                    <option value='Add stock'>Add stock</option>
-                    <option value='Wrong entry correction'>Wrong entry correction</option>
-                </select>
-            </div>
-            <button class='materials-submit-button inventory-form-save' type='submit'><i
-                    data-feather='check'
-                ></i>Save</button>
+            <section class='inventory-form-section'>
+                <h4>Movement details</h4>
+                <div class='inventory-movement-grid'>
+                    <div class='inventory-modern-field'><label>Action</label><select name='transactionType'>
+                        <option value='IN'>Add stock (+)</option>
+                        <option value='SCRAP'>Reduce stock (-)</option>
+                    </select></div>
+                    <div class='inventory-modern-field'><label>Quantity *</label><input name='quantity' type='number' min='1' value='1' required /></div>
+                    <div class='inventory-modern-field'><label>Reason *</label><select name='reason' required>
+                        <option value='' selected disabled>Select reason</option>
+                        <option value='RECEIVED'>Received</option>
+                        <option value='DAMAGED'>Damaged</option>
+                        <option value='EXPIRED'>Expired</option>
+                    </select></div>
+                    <div class='inventory-modern-field inventory-movement-span-3'><label>Source</label><input name='source' value='Manual inventory adjustment' readonly /></div>
+                </div>
+            </section>
+            <button class='materials-submit-button inventory-form-save' type='submit'><i data-feather='check'></i><span>Save movement</span></button>
         </form>
     </div>
 {{/ifRole}}
