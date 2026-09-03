@@ -500,11 +500,9 @@ function getCurrentTime() {
 // WebSocket route for machine data
 router.ws('/socket/ws2', (ws, req) => {
     try {
-        console.log('WebSocket client connected');
         clients.add(ws);
 
         ws.on('close', () => {
-            console.log('Client disconnected');
             clients.delete(ws);
         });
         ws.on('error', () => clients.delete(ws));

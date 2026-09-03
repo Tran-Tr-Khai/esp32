@@ -37,10 +37,10 @@ expressWs(app, server);
 // The relay owns FFmpeg lifecycle and enforces WebSocket backpressure limits.
 const rtspRelay = createRtspRelay();
 const RESOURCE_MONITOR_INTERVAL_MS = Number.parseInt(
-    process.env.RESOURCE_MONITOR_INTERVAL_MS || '60000',
+    process.env.RESOURCE_MONITOR_INTERVAL_MS || '0',
     10
 );
-const resourceMonitor = setInterval(
+const resourceMonitor = RESOURCE_MONITOR_INTERVAL_MS > 0 ? setInterval(
     () => {
         const memory = process.memoryUsage();
         const relay = rtspRelay.getStats();
@@ -57,11 +57,9 @@ const resourceMonitor = setInterval(
             rtspBufferedMB: toMb(relay.bufferedBytes)
         });
     },
-    Number.isFinite(RESOURCE_MONITOR_INTERVAL_MS) && RESOURCE_MONITOR_INTERVAL_MS > 0
-        ? RESOURCE_MONITOR_INTERVAL_MS
-        : 60_000
-);
-resourceMonitor.unref?.();
+    RESOURCE_MONITOR_INTERVAL_MS
+) : null;
+resourceMonitor?.unref?.();
 
 app.use(express.static('public'));
 app.use('/', express.static(path.join(process.cwd(), 'public')));
@@ -144,7 +142,7 @@ const shutdownServer = async () => {
         console.log('Stopping Water realtime service...');
         waterRealtimeService.stop();
         stopMachineRealtimeService();
-        clearInterval(resourceMonitor);
+        if (resourceMonitor) clearInterval(resourceMonitor);
         closeSessionStore();
         rtspRelay.closeAll();
 
