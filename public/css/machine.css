@@ -24,15 +24,45 @@
     opacity: 0.3;
 }
 
-.machine-page-title {
+.machine-workshop-page {
+    padding: 16px 20px 24px;
+    background: #f5f7fa;
+}
+
+.machine-page-top .machine-page-title {
     color: #1e293b;
     font-weight: 700;
     letter-spacing: -0.02em;
-    font-size: clamp(1.9rem, 2vw, 2.4rem);
+    font-size: clamp(1.3rem, 1.6vw, 1.55rem);
+    line-height: 1.25;
 }
 
 .machine-page-top {
-    margin-bottom: 8px;
+    margin-bottom: 20px;
+    padding: 16px 24px;
+    background: #fff;
+    border: 1px solid #f1f5f9;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.machine-page-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.machine-page-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    border-radius: 12px;
+    color: #ea580c;
+    background: #fff1e8;
+    font-size: 1.55rem;
 }
 
 .machine-page-title-block {
@@ -61,9 +91,9 @@
 }
 
 .machine-page-subtitle {
-    margin: 0;
-    color: #64748b;
-    font-size: 0.98rem;
+    margin: 3px 0 0;
+    color: #94a3b8;
+    font-size: 0.82rem;
 }
 
 .machine-page-layout {
@@ -92,6 +122,7 @@
 .machine-filter-bar {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
     margin-left: 0 !important;
 }
@@ -104,10 +135,25 @@
     padding: 10px 14px !important;
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.machine-filter-bar .form-check-inline:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+}
+
+.machine-filter-bar .form-check-inline:has(.form-check-input:checked) {
+    border-color: #fdba74;
+    background: #fff7ed;
+    box-shadow: 0 1px 3px rgba(234, 88, 12, 0.1);
 }
 
 .machine-filter-bar .form-check-input {
+    float: none;
+    margin-left: 0;
     margin-top: 0;
     accent-color: #ea580c;
 }

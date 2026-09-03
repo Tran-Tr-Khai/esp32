@@ -1,33 +1,42 @@
-<main class="content">
+<main class="content machine-workshop-page">
     <div class="container-fluid p-0">
         <div class="machine-page-top mb-3">
-            <h2 class="h3 mb-3 machine-page-title">Machine for Workshop 2</h2>
-            <div class="machine-filter-bar mb-3" id="statusFilterGroup">
-                <label class="form-check form-check-inline px-3">
-                    <input class="form-check-input" type="radio" name="statusFilter" value="all" checked>
-                    <span class="form-check-label">All</span>
-                </label>
-                <label class="form-check form-check-inline px-3">
-                    <input class="form-check-input" type="radio" name="statusFilter" value="running">
-                    <span>Running</span>
-                    <div class="legend-box-filter running"></div>
-                </label>
-                <label class="form-check form-check-inline px-3">
-                    <input class="form-check-input" type="radio" name="statusFilter" value="stopped">
-                    <span>Stopped</span>
-                    <div class="legend-box-filter stopped"></div>
-                </label>
-                <label class="form-check form-check-inline px-3">
-                    <input class="form-check-input" type="radio" name="statusFilter" value="changeover">
-                    <span>Changeover</span>
-                    <div class="legend-box-filter changeover"></div>
-                </label>
-                <label class="form-check form-check-inline px-3">
-                    <input class="form-check-input" type="radio" name="statusFilter" value="disconnected">
-                    <span>Disconnected</span>
-                    <div class="legend-box-filter disconnected"></div>
-                </label>
+            <div class="machine-page-heading">
+                <span class="machine-page-icon" aria-hidden="true">
+                    <i class="bi bi-cpu-fill"></i>
+                </span>
+                <div>
+                    <h2 class="h3 mb-0 machine-page-title">Machine for Workshop 2</h2>
+                    <p class="machine-page-subtitle">Real-time production status and performance</p>
+                </div>
             </div>
+        </div>
+
+        <div class="machine-filter-bar mb-3" id="statusFilterGroup">
+            <label class="form-check form-check-inline px-3">
+                <input class="form-check-input" type="radio" name="statusFilter" value="all" checked>
+                <span class="form-check-label">All</span>
+            </label>
+            <label class="form-check form-check-inline px-3">
+                <input class="form-check-input" type="radio" name="statusFilter" value="running">
+                <span>Running</span>
+                <div class="legend-box-filter running"></div>
+            </label>
+            <label class="form-check form-check-inline px-3">
+                <input class="form-check-input" type="radio" name="statusFilter" value="stopped">
+                <span>Stopped</span>
+                <div class="legend-box-filter stopped"></div>
+            </label>
+            <label class="form-check form-check-inline px-3">
+                <input class="form-check-input" type="radio" name="statusFilter" value="changeover">
+                <span>Changeover</span>
+                <div class="legend-box-filter changeover"></div>
+            </label>
+            <label class="form-check form-check-inline px-3">
+                <input class="form-check-input" type="radio" name="statusFilter" value="disconnected">
+                <span>Disconnected</span>
+                <div class="legend-box-filter disconnected"></div>
+            </label>
         </div>
 
         <div class="machine-page-layout">
