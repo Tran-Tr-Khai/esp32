@@ -63,23 +63,14 @@ window.addEventListener('resize', resizeCanvas);
 window.addEventListener('beforeunload', closeWebSocket);
 
 async function adjustCameraPositions() {
-    const factoryImage = document.getElementById("factory-layout");
     const cameraElements = document.querySelectorAll(".camera");
 
     cameraElements.forEach(camera => {
         const dataId = camera.getAttribute("data-id");
-        const position = cameras[dataId].position; // Assume cameraPositions is an object storing original positions
+        const position = cameras[dataId].position;
 
-        if (factoryImage) {
-            const imageWidth = factoryImage.clientWidth;
-            const imageHeight = factoryImage.clientHeight;
-
-            const xPos = (position[0] / 100) * imageWidth;
-            const yPos = (position[1] / 100) * imageHeight;
-
-            camera.style.left = `${xPos}px`;
-            camera.style.top = `${yPos}px`;
-        }
+        camera.style.left = `${position[0]}%`;
+        camera.style.top = `${position[1]}%`;
     });
 }
 
@@ -98,6 +89,11 @@ document.addEventListener("DOMContentLoaded", function () {
     // Update positions when window resizes
     window.addEventListener("load", adjustCameraPositions);
     window.addEventListener("resize", adjustCameraPositions);
+
+    // Sidebar collapse/expand resizes the image without firing a window "resize" event, so watch it directly
+    if (window.ResizeObserver) {
+        new ResizeObserver(adjustCameraPositions).observe(factoryImage);
+    }
 });
 
 let socket = null; // Store WebSocket instance globally

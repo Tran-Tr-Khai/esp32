@@ -227,6 +227,7 @@
 #factory-layout {
     min-width: 600px; /* Adjust this value as needed */
     height: auto;
+    display: block;
 }
 
 /* Responsive Camera Indicators */
@@ -694,19 +695,99 @@ a.sidebar-link.has-submenu .chevron-icon {
 }
 
 @media (max-width: 991.98px) {
-    .mobile-sidebar-toggle {
-        position: fixed;
-        top: 12px;
-        left: 12px;
-        z-index: 1025;
-        display: inline-grid;
-        background: rgba(255, 255, 255, 0.94);
-        border-color: #dfe5e2;
-        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
+    .sidebar {
+        width: 72px;
+        min-width: 72px;
+        max-width: 72px;
+        margin-left: 0;
+        z-index: 1030;
     }
 
-    .sidebar {
-        z-index: 1030;
+    .sidebar .sidebar-content,
+    .sidebar .simplebar-content,
+    .sidebar .simplebar-content-wrapper {
+        width: 72px;
+    }
+
+    .sidebar .sidebar-topbar {
+        justify-content: center;
+        padding-inline: 10px;
+    }
+
+    .sidebar .sidebar-brand,
+    .sidebar .sidebar-link > span,
+    .sidebar .sidebar-link .chevron-icon,
+    .sidebar .sidebar-account-copy,
+    .sidebar .sidebar-account-chevron,
+    .sidebar .sidebar-submenu {
+        display: none;
+    }
+
+    .sidebar .sidebar-collapse-icon {
+        display: none;
+    }
+
+    .sidebar .sidebar-expand-icon {
+        display: block;
+    }
+
+    .sidebar .sidebar-link {
+        justify-content: center;
+        gap: 0;
+        margin-inline: 10px;
+        padding-inline: 0;
+    }
+
+    .sidebar .sidebar-link > svg:not(.chevron-icon) {
+        margin: 0;
+    }
+
+    .sidebar.collapsed {
+        width: 260px;
+        min-width: 260px;
+        max-width: 260px;
+        margin-left: 0;
+    }
+
+    .sidebar.collapsed .sidebar-content,
+    .sidebar.collapsed .simplebar-content,
+    .sidebar.collapsed .simplebar-content-wrapper {
+        width: 260px;
+    }
+
+    .sidebar.collapsed .sidebar-topbar {
+        justify-content: space-between;
+    }
+
+    .sidebar.collapsed .sidebar-brand,
+    .sidebar.collapsed .sidebar-link > span,
+    .sidebar.collapsed .sidebar-link .chevron-icon,
+    .sidebar.collapsed .sidebar-account-copy,
+    .sidebar.collapsed .sidebar-account-chevron {
+        display: inline-flex;
+    }
+
+    .sidebar.collapsed .sidebar-collapse-icon {
+        display: block;
+    }
+
+    .sidebar.collapsed .sidebar-expand-icon {
+        display: none;
+    }
+
+    .sidebar.collapsed .sidebar-link {
+        justify-content: flex-start;
+        gap: 12px;
+        margin-inline: 10px;
+        padding-inline: 14px;
+    }
+
+    .sidebar.collapsed .sidebar-link > svg:not(.chevron-icon) {
+        margin: 0;
+    }
+
+    .sidebar.collapsed .sidebar-submenu.show {
+        display: block;
     }
 }
 

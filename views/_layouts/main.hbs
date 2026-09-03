@@ -373,9 +373,6 @@
 				<span class="popup-pre-rotation-progress" id="popup-pre-rotation-progress" aria-hidden="true"></span>
 			</div>
 			{{else}}
-			<button class="mobile-sidebar-toggle" type="button" data-sidebar-rail-toggle title="Open navigation" aria-label="Open navigation">
-				<i data-feather="menu"></i>
-			</button>
 			{{/if}}
 
 			{{{body}}}
@@ -571,9 +568,11 @@
 					}
 					
 					const sidebar = document.getElementById('sidebar');
-					const isCollapsedDesktop = window.matchMedia('(min-width: 992px)').matches
-						&& sidebar?.classList.contains('collapsed');
-					if (isCollapsedDesktop) {
+					const isDesktop = window.matchMedia('(min-width: 992px)').matches;
+					const isSidebarRail = sidebar && (isDesktop
+						? sidebar.classList.contains('collapsed')
+						: !sidebar.classList.contains('collapsed'));
+					if (isSidebarRail) {
 						document.querySelector('[data-sidebar-rail-toggle]')?.click();
 						submenu.classList.add('show');
 						this.classList.remove('collapsed');
