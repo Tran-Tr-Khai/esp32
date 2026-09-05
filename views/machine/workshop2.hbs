@@ -514,21 +514,8 @@
         });
     }
 
-    function getHost() {
-        let host = window.location.host;
-        let match = host.match(/^([\w.-]+):(\d+)$/); // Match IP:port
-
-        if (!match) {
-            host = `${host}:4344`;
-        }
-        else if (match[2] == '80') {
-            host = `${match[1]}:4344`;
-        }
-        return host;
-    }
-
-    const host = getHost();
-    const url = `ws://${host}/machine/socket/ws2`;
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = `${wsProtocol}//${window.location.host}/machine/socket/ws2`;
     console.log(url);
     const socket = new WebSocket(url);
 
