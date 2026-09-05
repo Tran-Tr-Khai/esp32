@@ -132,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         nameInput.addEventListener('input', () => {
             itemForm.elements.materialId.value = '';
+            itemForm.elements.name.value = nameInput.value;
             requestAndRender(nameInput.value.trim());
         });
         nameInput.addEventListener('keydown', (event) => {

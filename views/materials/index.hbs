@@ -107,6 +107,7 @@
                                         type='button'
                                         data-modal='machine-edit-modal'
                                         data-machine-id='{{id}}'
+                                        data-machine-code='{{code}}'
                                         data-machine-name='{{name}}'
                                         data-machine-model='{{model}}'
                                         data-machine-manufacturer='{{manufacturer}}'
@@ -130,6 +131,7 @@
                                     </button>
                                 {{/ifRole}}
                                 <h3>{{name}}</h3>
+                                {{#if code}}<p>{{code}}</p>{{/if}}
                                 <p>
                                     {{manufacturer}}
                                     <span>/</span>
@@ -463,6 +465,7 @@
                         <h3>Edit machine</h3>
                         <input type='hidden' name='machineId' />
                         <section class='inventory-form-section'><h4>Basic information</h4><div class='materials-machine-form-grid'>
+                            <div class='materials-machine-field'><label>Machine code *</label><input name='code' maxlength='50' required /></div>
                             <div class='materials-machine-field materials-machine-span-2'><label>Machine name *</label><input name='name' required /></div>
                             <div class='materials-machine-field'><label>Status</label><select name='status'><option value='Active'>Active</option><option value='Inactive'>Inactive</option><option value='Maintenance'>Maintenance</option></select></div>
                             <div class='materials-machine-field'><label>Model</label><input name='model' /></div>
@@ -497,6 +500,7 @@
                         <span class='materials-kicker'>{{workshop.name}}</span>
                         <h3>Add machine</h3>
                         <section class='inventory-form-section'><h4>Basic information</h4><div class='materials-machine-form-grid'>
+                            <div class='materials-machine-field'><label>Machine code *</label><input name='code' maxlength='50' required autocomplete='off' /></div>
                             <div class='materials-machine-field materials-machine-span-2'><label>Machine name *</label><input class='materials-machine-search-input' required autocomplete='off' readonly autocorrect='off' autocapitalize='off' spellcheck='false' /><input type='hidden' name='name' required /></div>
                             <div class='materials-machine-field'><label>Status</label><select name='status'><option value='Active'>Active</option><option value='Inactive'>Inactive</option><option value='Maintenance'>Maintenance</option></select></div>
                             <div class='materials-machine-field'><label>Model</label><input name='model' autocomplete='off' /></div>

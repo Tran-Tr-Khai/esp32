@@ -53,6 +53,7 @@ export async function create(data, request = null) {
     const query = request ? request() : (await getConnection()).request();
     const result = await query
         .input('workshopId', sql.Int, data.workshopId)
+        .input('code', sql.NVarChar(50), data.code)
         .input('name', sql.NVarChar(200), data.name)
         .input('model', sql.NVarChar(150), data.model || null)
         .input('manufacturer', sql.NVarChar(150), data.manufacturer || null)
@@ -60,8 +61,8 @@ export async function create(data, request = null) {
         .input('description', sql.NVarChar(sql.MAX), data.description || null)
         .input('specifications', sql.NVarChar(sql.MAX), data.specifications || null)
         .input('status', sql.NVarChar(50), data.status || 'Active').query(`
-        INSERT INTO materials.machines (workshop_id, name, model, manufacturer, storage_location, description, specifications, status)
-        OUTPUT INSERTED.* VALUES (@workshopId, @name, @model, @manufacturer, @storageLocation, @description, @specifications, @status)
+        INSERT INTO materials.machines (workshop_id, code, name, model, manufacturer, storage_location, description, specifications, status)
+        OUTPUT INSERTED.* VALUES (@workshopId, @code, @name, @model, @manufacturer, @storageLocation, @description, @specifications, @status)
     `);
     return result.recordset[0];
 }
@@ -80,6 +81,7 @@ export async function update(id, data, request = null) {
     const query = request ? request() : (await getConnection()).request();
     const result = await query
         .input('id', sql.Int, id)
+        .input('code', sql.NVarChar(50), data.code)
         .input('name', sql.NVarChar(200), data.name)
         .input('model', sql.NVarChar(150), data.model || null)
         .input('manufacturer', sql.NVarChar(150), data.manufacturer || null)
@@ -87,7 +89,7 @@ export async function update(id, data, request = null) {
         .input('description', sql.NVarChar(sql.MAX), data.description || null)
         .input('specifications', sql.NVarChar(sql.MAX), data.specifications || null)
         .input('status', sql.NVarChar(50), data.status || 'Active').query(`
-        UPDATE materials.machines SET name=@name, model=@model, manufacturer=@manufacturer, storage_location=@storageLocation, description=@description, specifications=@specifications, status=@status, updated_at=GETDATE() OUTPUT INSERTED.* WHERE id=@id
+        UPDATE materials.machines SET code=@code, name=@name, model=@model, manufacturer=@manufacturer, storage_location=@storageLocation, description=@description, specifications=@specifications, status=@status, updated_at=GETDATE() OUTPUT INSERTED.* WHERE id=@id
     `);
     return result.recordset[0] || null;
 }

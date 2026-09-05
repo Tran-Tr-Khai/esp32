@@ -240,13 +240,14 @@ export async function recordInventoryMovementHandler(req, res) {
 export async function createMachineHandler(req, res) {
     const workshopId = Number.parseInt(req.body.workshopId, 10);
     const teamIds = positiveIntegerList(req.body.responsibleTeamIds);
-    if (!workshopId || !teamIds.length || !requiredText(req.body.name)) {
-        return res.status(400).json({ error: 'Workshop, responsible teams and name are required.' });
+    if (!workshopId || !teamIds.length || !requiredText(req.body.code) || !requiredText(req.body.name)) {
+        return res.status(400).json({ error: 'Machine code, workshop, responsible teams and name are required.' });
     }
     try {
         const machine = await createMachine({
             teamIds,
             workshopId,
+            code: req.body.code.trim(),
             name: req.body.name.trim(),
             model: req.body.model,
             manufacturer: req.body.manufacturer,
@@ -282,6 +283,9 @@ export async function createMachineHandler(req, res) {
         return res.status(201).json(machine);
     } catch (error) {
         console.error('[materials] createMachine:', error);
+        if (error.number === 2627 || error.number === 2601) {
+            return res.status(409).json({ error: 'Machine code already exists.' });
+        }
         return res.status(500).json({ error: 'Failed to create machine.' });
     }
 }
@@ -340,12 +344,13 @@ export async function removeMachine(req, res) {
 export async function updateMachineHandler(req, res) {
     const machineId = Number.parseInt(req.params.machineId, 10);
     const teamIds = positiveIntegerList(req.body.responsibleTeamIds);
-    if (!machineId || !teamIds.length || !requiredText(req.body.name)) {
-        return res.status(400).json({ error: 'machineId, responsible teams and name are required.' });
+    if (!machineId || !teamIds.length || !requiredText(req.body.code) || !requiredText(req.body.name)) {
+        return res.status(400).json({ error: 'machineId, machine code, responsible teams and name are required.' });
     }
     try {
         const machine = await updateMachine(machineId, {
             teamIds,
+            code: req.body.code.trim(),
             name: req.body.name.trim(),
             model: req.body.model,
             manufacturer: req.body.manufacturer,
@@ -384,6 +389,9 @@ export async function updateMachineHandler(req, res) {
         return res.json(machine);
     } catch (error) {
         console.error('[materials] updateMachine:', error);
+        if (error.number === 2627 || error.number === 2601) {
+            return res.status(409).json({ error: 'Machine code already exists.' });
+        }
         return res.status(500).json({ error: 'Failed to update machine.' });
     }
 }

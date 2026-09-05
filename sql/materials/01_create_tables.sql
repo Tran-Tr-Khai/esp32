@@ -52,7 +52,7 @@ BEGIN
     CREATE TABLE materials.machines (
         id INT IDENTITY(1,1) PRIMARY KEY,
         workshop_id INT NOT NULL,
-        code NVARCHAR(50) NULL UNIQUE,
+        code NVARCHAR(50) NOT NULL,
         name NVARCHAR(200) NOT NULL,
         model NVARCHAR(150) NULL,
         manufacturer NVARCHAR(150) NULL,
@@ -65,6 +65,44 @@ BEGIN
         CONSTRAINT fk_materials_machines_workshop FOREIGN KEY (workshop_id) REFERENCES materials.workshops(id)
     );
 END
+GO
+
+-- Older deployments may contain machines without a code. The application now
+-- requires one for every new or edited machine; this filtered index preserves
+-- uniqueness while allowing those legacy records to remain until updated.
+DECLARE @machineCodeConstraint sysname;
+SELECT @machineCodeConstraint = kc.name
+FROM sys.key_constraints kc
+JOIN sys.index_columns ic
+    ON ic.object_id = kc.parent_object_id
+    AND ic.index_id = kc.unique_index_id
+    AND ic.key_ordinal = 1
+JOIN sys.columns c
+    ON c.object_id = ic.object_id
+    AND c.column_id = ic.column_id
+WHERE kc.parent_object_id = OBJECT_ID('materials.machines')
+  AND kc.type = 'UQ'
+  AND c.name = 'code'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM sys.index_columns additionalColumn
+      WHERE additionalColumn.object_id = kc.parent_object_id
+        AND additionalColumn.index_id = kc.unique_index_id
+        AND additionalColumn.key_ordinal > 1
+  );
+
+IF @machineCodeConstraint IS NOT NULL
+    EXEC('ALTER TABLE materials.machines DROP CONSTRAINT [' + @machineCodeConstraint + ']');
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE object_id = OBJECT_ID('materials.machines')
+      AND name = 'ux_materials_machines_code_not_null'
+)
+    CREATE UNIQUE INDEX ux_materials_machines_code_not_null
+        ON materials.machines(code)
+        WHERE code IS NOT NULL;
 GO
 
 -- ============================================================

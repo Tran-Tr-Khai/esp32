@@ -372,6 +372,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const form = document.querySelector('.materials-edit-machine-form');
             if (!form) return;
             form.elements.machineId.value = button.dataset.machineId;
+            form.elements.code.value = button.dataset.machineCode || '';
             form.elements.name.value = button.dataset.machineName || '';
             form.elements.model.value = button.dataset.machineModel || '';
             form.elements.manufacturer.value = button.dataset.machineManufacturer || '';
