@@ -115,7 +115,6 @@ BEGIN
         id INT IDENTITY(1,1) PRIMARY KEY,
         code NVARCHAR(50) NULL UNIQUE,
         name NVARCHAR(200) NOT NULL,
-        english_name NVARCHAR(200) NULL,
         expiry_date DATE NULL,
         operating_life_months INT NULL,
         model NVARCHAR(150) NULL,
@@ -205,13 +204,13 @@ BEGIN
 END
 GO
 
-IF NOT EXISTS (
+IF EXISTS (
     SELECT 1
     FROM sys.columns
     WHERE object_id = OBJECT_ID('materials.materials') AND name = 'english_name'
 )
 BEGIN
-    ALTER TABLE materials.materials ADD english_name NVARCHAR(200) NULL;
+    ALTER TABLE materials.materials DROP COLUMN english_name;
 END
 GO
 

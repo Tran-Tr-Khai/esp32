@@ -3,7 +3,7 @@ export async function getByMachineId(machineId, request = null) {
     const result = await (request ? request() : (await getConnection()).request())
         .input('machineId', sql.Int, machineId)
         .query(
-            `SELECT m.id, mi.machine_id, mi.quantity_installed, m.code, m.name, m.model, m.supplier,
+            `SELECT m.id, mi.machine_id, mi.quantity_installed, mi.location AS machine_part, m.code, m.name, m.model, m.supplier,
                     m.remark, m.current_stock, f.object_key, mi.updated_at AS last_change,
                     COALESCE(usage_history.total_issued, 0) AS total_issued
             FROM materials.machine_items mi JOIN materials.materials m

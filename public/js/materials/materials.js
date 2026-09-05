@@ -8,7 +8,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const searchUrl = form.dataset.materialSearchUrl || '/materials/api/materials/suggestions';
         const modelInput = form.elements.model;
-        const englishNameInput = form.elements.englishName;
         const supplierInput = form.elements.supplier;
         const materialIdInput = form.elements.materialId;
         const materialNameValue = form.elements.name;
@@ -73,7 +72,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (materialNameValue) materialNameValue.value = nameInput.value;
                     if (materialIdInput) materialIdInput.value = item.id || '';
                     if (modelInput) modelInput.value = item.model || '';
-                    if (englishNameInput) englishNameInput.value = item.english_name || '';
                     if (supplierInput) supplierInput.value = item.supplier || '';
                     if (form.elements.expiryDate) form.elements.expiryDate.value = item.expiry_date || '';
                     closeMenu();
@@ -551,7 +549,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!form) return;
             form.elements.materialId.value = button.dataset.materialId;
             form.elements.name.value = button.dataset.materialName || '';
-            form.elements.englishName.value = button.dataset.materialEnglishName || '';
             form.elements.model.value = button.dataset.materialModel || '';
             form.elements.supplier.value = button.dataset.materialSupplier || '';
             form.elements.expiryDate.value = button.dataset.materialExpiryDate || '';

@@ -113,7 +113,6 @@ export async function createInventoryItemHandler(req, res) {
         const item = await createInventoryItem({
             code: req.body.code.trim(),
             name: req.body.name.trim(),
-            englishName: req.body.englishName,
             expiryDate: req.body.expiryDate,
             operatingLifeMonths: optionalPositiveInteger(req.body.operatingLifeMonths),
             model: req.body.model,
@@ -161,7 +160,6 @@ export async function updateInventoryItemHandler(req, res) {
         const item = await updateInventoryItem(materialId, {
             code: req.body.code.trim(),
             name: req.body.name.trim(),
-            englishName: req.body.englishName,
             expiryDate: req.body.expiryDate,
             operatingLifeMonths: optionalPositiveInteger(req.body.operatingLifeMonths),
             model: req.body.model,
@@ -406,11 +404,11 @@ export async function createMaterialHandler(req, res) {
         const material = await createMaterialForMachine(machineId, {
             materialId,
             name: req.body.name.trim(),
-            englishName: req.body.englishName,
             expiryDate: req.body.expiryDate,
             operatingLifeMonths: optionalNonNegativeInteger(req.body.operatingLifeMonths),
             model: req.body.model,
             supplier: req.body.supplier,
+            machinePart: req.body.machinePart,
             quantityUsed: nonNegativeInteger(req.body.quantityUsed),
             remark: req.body.remark,
             quantityRequired: nonNegativeInteger(req.body.quantityRequired, 1) || 1,
@@ -457,7 +455,6 @@ export async function updateMaterialHandler(req, res) {
     try {
         const material = await updateMaterial(materialId, {
             name: req.body.name.trim(),
-            englishName: req.body.englishName,
             expiryDate: req.body.expiryDate,
             operatingLifeMonths: optionalNonNegativeInteger(req.body.operatingLifeMonths),
             model: req.body.model,

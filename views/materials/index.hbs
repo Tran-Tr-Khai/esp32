@@ -237,7 +237,7 @@
                                     <col class='related-width-image' />
                                     <col class='related-width-code' />
                                     <col class='related-width-name' />
-                                    <col class='related-width-english' />
+                                    <col class='related-width-part' />
                                     <col class='related-width-model' />
                                     <col class='related-width-supplier' />
                                     <col class='related-width-total' />
@@ -251,7 +251,7 @@
                                         <th class='inventory-th-image related-col-image'>Image</th>
                                         <th class='related-col-text related-col-code'>Code</th>
                                         <th class='related-col-text'>Name</th>
-                                        <th class='related-col-text'>English Name</th>
+                                        <th class='related-col-text related-col-part'>Machine<br />Part</th>
                                         <th class='related-col-text'>Model</th>
                                         <th class='related-col-text related-col-supplier'>Supplier</th>
                                         <th class='related-col-number'>Total<br />Used</th>
@@ -278,7 +278,7 @@
                                                 <a class='materials-inventory-link' href='/materials/inventory?search={{name}}'>{{name}}</a>
                                                 {{#if remark}}<small>{{remark}}</small>{{/if}}
                                             </td>
-                                            <td class='related-col-text'>{{english_name}}</td>
+                                            <td class='related-col-text related-col-part'>{{machine_part}}</td>
                                             <td class='related-col-text'>{{model}}</td>
                                             <td class='related-col-text related-col-supplier'>{{supplier}}</td>
                                             <td class='materials-related-number related-col-number'>{{total_issued}}</td>
@@ -368,13 +368,13 @@
                                         spellcheck='false'
                                     /></div>
                                 <div class='materials-related-field'><label>Model</label><input name='model' autocomplete='off' readonly /></div>
-                                <div class='materials-related-field'><label>English name</label><input name='englishName' autocomplete='off' readonly /></div>
                                 <div class='materials-related-field'><label>Supplier</label><input name='supplier' autocomplete='off' readonly /></div>
                             </div>
                         </section>
                         <section class='inventory-form-section'>
                             <h4>Machine assignment</h4>
                             <div class='materials-related-form-grid'>
+                                <div class='materials-related-field'><label>Machine part</label><input name='machinePart' maxlength='150' placeholder='e.g. Drive assembly' /></div>
                                 <div class='materials-related-field'><label>Installed qty</label><input name='quantityUsed' type='number' min='0' value='1' /></div>
                                 <div class='materials-related-field'><label>Required qty</label><input name='quantityRequired' type='number' min='1' value='1' /></div>
                                 <div class='materials-related-field'><label>Expiry date</label><input name='expiryDate' type='date' readonly /></div>
@@ -406,9 +406,6 @@
                             /></div>
                         <div class='materials-sheet-row'><label>Model</label><input
                                 name='model'
-                            /></div>
-                        <div class='materials-sheet-row'><label>English name</label><input
-                                name='englishName'
                             /></div>
                         <div class='materials-sheet-row'><label>Supplier</label><input
                                 name='supplier'

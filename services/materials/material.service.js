@@ -129,12 +129,13 @@ export async function createForMachine(machineId, data) {
         await request()
             .input('machineId', sql.Int, machineId)
             .input('materialId', sql.Int, material.id)
-            .input('quantity', sql.Decimal(18, 2), quantityUsed).query(`
+            .input('quantity', sql.Decimal(18, 2), quantityUsed)
+            .input('machinePart', sql.NVarChar(150), data.machinePart?.trim() || null).query(`
 			MERGE materials.machine_items AS target
 			USING (SELECT @machineId AS machine_id, @materialId AS material_id) AS source
 			ON target.machine_id=source.machine_id AND target.material_id=source.material_id
-			WHEN MATCHED THEN UPDATE SET quantity_installed=@quantity, status='Installed', removed_at=NULL, installed_at=COALESCE(installed_at, GETDATE()), updated_at=GETDATE()
-				WHEN NOT MATCHED THEN INSERT (machine_id,material_id,quantity_installed,installed_at) VALUES (@machineId,@materialId,@quantity,GETDATE());
+			WHEN MATCHED THEN UPDATE SET quantity_installed=@quantity, location=COALESCE(@machinePart, location), status='Installed', removed_at=NULL, installed_at=COALESCE(installed_at, GETDATE()), updated_at=GETDATE()
+				WHEN NOT MATCHED THEN INSERT (machine_id,material_id,quantity_installed,location,installed_at) VALUES (@machineId,@materialId,@quantity,@machinePart,GETDATE());
             `);
         await request()
             .input('machineId', sql.Int, machineId)

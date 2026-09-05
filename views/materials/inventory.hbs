@@ -90,7 +90,6 @@
                     <col class='inventory-col-image' />
                     <col class='inventory-col-code-width' />
                     <col class='inventory-col-name' />
-                    <col class='inventory-col-english-name' />
                     <col class='inventory-col-model' />
                     <col class='inventory-col-supplier' />
                     <col class='inventory-col-history' />
@@ -109,7 +108,6 @@
                         <th class='inventory-th-image'>Image</th>
                         <th class='inventory-th-code'>Code</th>
                         <th>Name</th>
-                        <th>English Name</th>
                         <th>Model</th>
                         <th class='inventory-th-supplier'>Supplier</th>
                         <th>History Stock</th>
@@ -129,7 +127,6 @@
                             data-material-id='{{id}}'
                             data-material-code='{{code}}'
                             data-material-name='{{name}}'
-                            data-material-english-name='{{english_name}}'
                             data-material-model='{{model}}'
                             data-material-supplier='{{supplier}}'
                             data-material-minimum-stock='{{minimum_stock}}'
@@ -167,7 +164,6 @@
                             </td>
                             <td class='inventory-col-code'>{{code}}</td>
                             <td>{{name}}</td>
-                            <td>{{english_name}}</td>
                             <td>{{model}}</td>
                             <td class='inventory-td-supplier'>{{supplier}}</td>
                             <td>{{history_stock}}</td>
@@ -350,7 +346,6 @@
                 <div class='inventory-form-grid'>
                     <div class='materials-sheet-row inventory-field-compact'><label>Material code *</label><input name='code' required maxlength='50' autocomplete='off' /></div>
                     <div class='materials-sheet-row inventory-field-span-2'><label>Material name *</label><input class='inventory-material-search-input' required autocomplete='off' readonly autocorrect='off' autocapitalize='off' spellcheck='false' /><input type='hidden' name='name' required /></div>
-                    <div class='materials-sheet-row'><label>English name</label><input name='englishName' /></div>
                     <div class='materials-sheet-row'><label>Model</label><input name='model' /></div>
                     <div class='materials-sheet-row'><label>Supplier</label><input class='inventory-supplier-search-input' autocomplete='off' readonly autocorrect='off' autocapitalize='off' spellcheck='false' /><input type='hidden' name='supplier' /></div>
                 </div>

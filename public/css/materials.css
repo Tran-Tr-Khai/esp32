@@ -2015,13 +2015,13 @@ body.materials-layout-page .main {
 
 /* Keep compact visual cells centered in both inventory tables. */
 .inventory-main-table tbody td:nth-child(2),
-.inventory-main-table tbody td:nth-child(11),
+.inventory-main-table tbody td:nth-child(10),
 .materials-related-main-table tbody td.related-col-image {
     text-align: center !important;
     vertical-align: middle;
 }
 
-.inventory-main-table tbody td:nth-child(11) .inventory-status {
+.inventory-main-table tbody td:nth-child(10) .inventory-status {
     margin-inline: auto;
 }
 
@@ -2670,7 +2670,6 @@ body.materials-layout-page .main {
 .inventory-main-table .inventory-col-image { width: 60px; }
 .inventory-main-table .inventory-col-code-width { width: 74px; }
 .inventory-main-table .inventory-col-name { width: 142px; }
-.inventory-main-table .inventory-col-english-name { width: 112px; }
 .inventory-main-table .inventory-col-model { width: 112px; }
 .inventory-main-table .inventory-col-supplier { width: 100px; }
 .inventory-main-table .inventory-col-history { width: 82px; }
@@ -2914,9 +2913,9 @@ body.materials-layout-page .main {
 
 .materials-related-main-table .related-width-image { width: 60px; }
 .materials-related-main-table .related-width-code { width: 84px; }
-.materials-related-main-table .related-width-name { width: 280px; }
-.materials-related-main-table .related-width-english { width: 130px; }
-.materials-related-main-table .related-width-model { width: 130px; }
+.materials-related-main-table .related-width-name { width: 250px; }
+.materials-related-main-table .related-width-part { width: 150px; }
+.materials-related-main-table .related-width-model { width: 125px; }
 .materials-related-main-table .related-width-supplier { width: 120px; }
 .materials-related-main-table .related-width-total { width: 85px; }
 .materials-related-main-table .related-width-stock { width: 70px; }
@@ -2952,6 +2951,10 @@ body.materials-layout-page .main {
 .materials-related-main-table .related-col-code,
 .materials-related-main-table .related-col-text {
     overflow-wrap: anywhere;
+}
+
+.materials-related-main-table .related-col-part {
+    color: #52615b;
 }
 
 .materials-related-main-table .materials-use-form button {
