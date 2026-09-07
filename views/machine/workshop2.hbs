@@ -603,8 +603,12 @@
                 let total_running = document.getElementById('total-running');
                 let total_percent = document.getElementById('total-percent');
 
-                total_running.innerHTML = `${Math.floor(running_hours)} hours`;
-                total_percent.innerHTML = `${Math.round(percent_running)}%`;
+                if (total_running) {
+                    total_running.textContent = `${Math.floor(running_hours)} hours`;
+                }
+                if (total_percent) {
+                    total_percent.textContent = `${Math.round(percent_running)}%`;
+                }
                 
             },
             error: function () {
