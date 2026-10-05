@@ -29,6 +29,7 @@ import {
 } from '../../utils/helpers.js';
 
 const DELAY_SEND_WS = 1000;
+const MACHINE_INIT_RETRY_MS = 15_000;
 const parsedMachineRequestTimeoutMs = Number.parseInt(
     process.env.MACHINE_REQUEST_TIMEOUT_MS || '5000',
     10
@@ -586,6 +587,9 @@ machineBroadcastTimer.unref?.();
 
 export function stopMachineRealtimeService() {
     clearInterval(machineBroadcastTimer);
+    machineInitializationStopped = true;
+    if (machineInitRetryTimer) clearTimeout(machineInitRetryTimer);
+    machineInitRetryTimer = null;
     for (const client of clients) {
         client.terminate?.();
     }
@@ -594,19 +598,63 @@ export function stopMachineRealtimeService() {
 
 let MACHINES_DATA = [];
 let MACHINE_TIME_SERVER;
-await initMachines();
+let machineInitRetryTimer = null;
+let machineInitWarningLogged = false;
+let machineInitializationStopped = false;
+
+// Do not hold up application startup while SQL Server is unavailable. Load the
+// machine configuration in the background and retry until it is available.
+async function initializeMachinesInBackground() {
+    if (machineInitializationStopped) return;
+    const initialized = await initMachines();
+    if (machineInitializationStopped) return;
+    if (initialized) {
+        machineInitWarningLogged = false;
+        if (machineInitRetryTimer) clearTimeout(machineInitRetryTimer);
+        machineInitRetryTimer = null;
+        return;
+    }
+
+    if (!machineInitWarningLogged) {
+        console.warn('[machine] SQL configuration unavailable; retrying in 15 seconds.');
+        machineInitWarningLogged = true;
+    }
+    machineInitRetryTimer = setTimeout(() => {
+        machineInitRetryTimer = null;
+        void initializeMachinesInBackground();
+    }, MACHINE_INIT_RETRY_MS);
+    machineInitRetryTimer.unref?.();
+}
+
+void initializeMachinesInBackground();
 
 async function updateMachinesData() {
-    let data = await getMachineData();
-    if (Object.keys(data).length == 0) return false;
-    let machines = data.machine_states;
-    MACHINE_TIME_SERVER = data.current_time;
-    for (let i = 0; i < MACHINES_DATA.length; i++) {
-        let sensor_id = MACHINES_DATA[i].sensor_id;
-        if (machines[sensor_id]) {
-            MACHINES_DATA[i].status = machines[sensor_id].status;
-            MACHINES_DATA[i].update_time = machines[sensor_id].update_time;
-        }
+    const data = await getMachineData();
+    if (!data || !data.machine_states) return false;
+
+    // The sensor service has returned both an object keyed by sensor ID and
+    // an array of state records. Normalize both forms before matching them.
+    const states = Array.isArray(data.machine_states)
+        ? data.machine_states
+        : Object.entries(data.machine_states).map(([key, state]) => ({
+              ...state,
+              sensor_id: state?.sensor_id ?? key
+          }));
+    const statesBySensor = new Map();
+    const statesByMachine = new Map();
+    for (const state of states) {
+        if (!state || typeof state !== 'object') continue;
+        if (state.sensor_id != null) statesBySensor.set(String(state.sensor_id), state);
+        if (state.machine_id != null) statesByMachine.set(String(state.machine_id), state);
+    }
+
+    MACHINE_TIME_SERVER = data.current_time || data.time_server || getCurrentTime();
+    for (const machine of MACHINES_DATA) {
+        const state = statesBySensor.get(String(machine.sensor_id)) ||
+            statesByMachine.get(String(machine.machine_id));
+        if (!state) continue;
+        if (state.status != null) machine.status = String(state.status).toLowerCase();
+        if (state.update_time) machine.update_time = state.update_time;
     }
     return true;
 }
@@ -616,6 +664,7 @@ async function initMachines() {
         // get machines config from db
         let machinesConfig = [];
         machinesConfig = await getListMachines();
+        if (!machinesConfig.length) return false;
 
         // init array machines data
         let machines = [];

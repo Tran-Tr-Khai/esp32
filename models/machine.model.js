@@ -15,7 +15,7 @@ export async function getListMachines() {
 
         return result.recordset || [];
     } catch (err) {
-        console.error(err);
+        console.error('[machine] Failed to load machine configuration:', err.message);
         return [];
     }
 }

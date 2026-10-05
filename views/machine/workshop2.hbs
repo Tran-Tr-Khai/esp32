@@ -521,18 +521,30 @@
 
     // Listen for incoming data from WebSocket server
     socket.addEventListener('message', function (event) {
-        let data = JSON.parse(event.data);
-        //console.log("DATA: ", data);
-        let machine_states = data.machine_states;
-        time_server = data.time_server;
-        for (let i = 0; i < machine_states.length; i++) {
-            let machine_id = machine_states[i].machine_id;
-            let index = machines.findIndex((item) => item.machine_id == machine_id);
-            if (index != -1) {
-                machines[index].sensor_id = machine_states[i].sensor_id;
-                machines[index].machine_id = machine_states[i].machine_id;
-                machines[index].status = machine_states[i].status;
-                machines[index].update_time = machine_states[i].update_time;
+        let data;
+        try {
+            data = JSON.parse(event.data);
+        } catch (error) {
+            console.error('Invalid machine status message', error);
+            return;
+        }
+        const rawStates = data?.machine_states;
+        if (!rawStates) return;
+        const machine_states = Array.isArray(rawStates)
+            ? rawStates
+            : Object.entries(rawStates).map(([sensor_id, state]) => ({
+                ...state,
+                sensor_id: state?.sensor_id ?? sensor_id
+            }));
+        time_server = data.time_server || data.current_time || time_server;
+        for (const state of machine_states) {
+            if (!state) continue;
+            const index = machines.findIndex((item) =>
+                String(item.machine_id) === String(state.machine_id) ||
+                String(item.sensor_id) === String(state.sensor_id)
+            );
+            if (index !== -1) {
+                machines[index] = { ...machines[index], ...state };
             }
         }
         renderMachines(current_filter);
