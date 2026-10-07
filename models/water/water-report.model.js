@@ -80,11 +80,12 @@ export async function getDailyVolumeByLocation(locations, fromDate, toDate) {
                     MAX(fh.total) as max_total
                 FROM ${HISTORY_TABLE} fh
                 INNER JOIN ${CONFIG_TABLE} fc ON fc.fm_id = fh.fm_id
-                WHERE fh.timestamp >= DATEADD(day, -1, @fromDate) 
-                  AND fh.timestamp <= @toDate
-                  AND fc.fm_location IS NOT NULL 
-                  AND fc.fm_location <> ''
-                  ${locationFilter}
+                WHERE fh.timestamp >= DATEADD(day, -1, @fromDate)
+                    AND fh.timestamp <= @toDate
+                    AND fh.total > 0
+                    AND fc.fm_location IS NOT NULL
+                    AND fc.fm_location <> ''
+                    ${locationFilter}
                 GROUP BY CAST(fh.timestamp AS DATE), fc.fm_location
             ),
             DailyUsage AS (
