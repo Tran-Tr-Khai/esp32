@@ -11,7 +11,7 @@ import popupPageRoute from './routes/popup/index.route.js';
 import solarRoute from './routes/solar/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
-import machineRoute, { stopMachineRealtimeService } from './routes/machine/index.route.js';
+import machineRoute from './routes/machine/index.route.js';
 import electricityRoute, { powermeterRealtimeService } from './routes/electricity/index.route.js';
 import waterRoute, { waterRealtimeService } from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
@@ -19,6 +19,7 @@ import managementRoute from './routes/management/index.route.js';
 import docsRoute, { stopDocsSchemaRetry } from './routes/docs/index.route.js';
 import materialsRoute from './routes/materials/index.route.js';
 import { closeConnection, closeConnection2 } from './db.js';
+import { closePostgres } from './utils/postgres.js';
 import { closeSessionStore, sessionConfig } from './middlewares/middleware.js';
 import { getTeams } from './models/docs.model.js';
 import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
@@ -86,6 +87,11 @@ app.use(async (req, res, next) => {
     next();
 });
 
+// Nginx uses this internal endpoint to authorize direct machine WebSocket upgrades.
+app.get('/internal/auth/machine-websocket', (req, res) => {
+    res.sendStatus(req.session.user ? 204 : 401);
+});
+
 app.set('views', './views');
 
 app.get('/', (req, res) => {
@@ -141,7 +147,6 @@ const shutdownServer = async () => {
         powermeterRealtimeService.stop();
         console.log('Stopping Water realtime service...');
         waterRealtimeService.stop();
-        stopMachineRealtimeService();
         stopDocsSchemaRetry();
         if (resourceMonitor) clearInterval(resourceMonitor);
         closeSessionStore();
@@ -149,7 +154,7 @@ const shutdownServer = async () => {
 
         // 2. Đóng kết nối Database trước
         console.log('Đang đóng kết nối Database...');
-        await Promise.allSettled([closeConnection(), closeConnection2()]);
+        await Promise.allSettled([closeConnection(), closeConnection2(), closePostgres()]);
 
         // 3. Chờ các kết nối HTTP/WebSocket đã được yêu cầu đóng hoàn tất.
         console.log('Đang đóng HTTP/WebSocket Server...');
