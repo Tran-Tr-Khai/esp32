@@ -1,3 +1,5 @@
+import { toLocalDateKey } from '../../core/date-formatters.js';
+
 const MONTH_OPTIONS = Object.freeze([
     { value: '01', label: 'Jan' },
     { value: '02', label: 'Feb' },
@@ -44,13 +46,17 @@ export function getCurrentYearMonthParts(date = new Date()) {
     };
 }
 
-export function populateMonthSelect(select, selectedMonth, { includePlaceholder = false, monthLabels = null } = {}) {
+export function populateMonthSelect(
+    select,
+    selectedMonth,
+    { includePlaceholder = false, monthLabels = null } = {}
+) {
     if (!select) {
         return;
     }
 
     const normalizedMonth = padMonth(selectedMonth) || '01';
-    select.innerHTML = '';
+    select.replaceChildren();
 
     if (includePlaceholder) {
         const placeholder = document.createElement('option');
@@ -84,7 +90,7 @@ export function populateYearSelect(select, selectedYear, { startYear, endYear } 
     const toYear = Number.isFinite(Number(endYear)) ? Number(endYear) : currentYear + 1;
     const normalizedYear = Number(selectedYear) || currentYear;
 
-    select.innerHTML = '';
+    select.replaceChildren();
 
     for (let year = fromYear; year <= toYear; year += 1) {
         const option = document.createElement('option');
@@ -107,29 +113,4 @@ export function buildYearMonthKey(year, month) {
     }
 
     return `${normalizedYear}-${normalizedMonth}`;
-}
-
-export function syncDateToYearMonth(dateInput, year, month, fallbackDateKey = '') {
-    if (!dateInput) {
-        return fallbackDateKey;
-    }
-
-    const yearValue = Number(year);
-    const monthValue = Number(month);
-    if (!Number.isFinite(yearValue) || !Number.isFinite(monthValue)) {
-        return dateInput.value || fallbackDateKey;
-    }
-
-    const currentDay = Number(String(dateInput.value || fallbackDateKey || '').split('-')[2] || 1);
-    const lastDay = new Date(yearValue, monthValue, 0).getDate();
-    const day = Math.min(Math.max(currentDay, 1), lastDay);
-    const nextDate = [
-        yearValue,
-        padMonth(monthValue),
-        String(day).padStart(2, '0')
-    ].join('-');
-
-    dateInput.value = nextDate;
-    dateInput.max = new Date().toISOString().slice(0, 10);
-    return nextDate;
 }

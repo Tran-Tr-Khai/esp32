@@ -5,7 +5,7 @@ import {
     getCurrentYearMonthParts,
     populateMonthSelect,
     populateYearSelect
-} from '../electricity/electricity-period-controls.js';
+} from '../electricity/period-controls.js';
 import { WATER_REPORT } from './config.js';
 
 if (typeof document !== 'undefined') {

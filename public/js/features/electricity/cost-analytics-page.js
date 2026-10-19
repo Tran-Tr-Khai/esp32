@@ -1,30 +1,28 @@
-import { createChartJsFactory } from '/js/charts/chart-factory.js';
+import { createChartJsFactory } from '../../charts/chart-factory.js';
 import {
     CHART_COLORS,
     chartLegendMarginPlugin,
     createCartesianChartOptions,
     withAlpha
-} from '/js/charts/chart-theme.js';
-import { createElectricityApiClient } from './electricity-api-client.js';
+} from '../../charts/chart-theme.js';
+import { toLocalMonthKey } from '../../core/date-formatters.js';
+import { createElectricityApiClient } from './api-client.js';
 import { createSolarApiClient } from '../solar/solar-api-client.js';
+import { extractSolarBarValues, formatKwh } from './report-transformers.js';
 import {
-    buildDailyBalance,
     buildMonthlyDayBalanceSeries,
     buildMonthlyCostOverview,
     buildMonthlyOverview,
     buildMonthlyYearBalanceSeries
-} from './electricity-cost-analytics-calculator.js';
-import {
-    createKwhDonutConfig,
-    donutCenterTextPlugin
-} from './electricity-report-shared.js';
+} from './cost-analytics-calculator.js';
+import { createKwhDonutConfig, donutCenterTextPlugin } from './report-charts.js';
 import {
     buildYearMonthKey,
     MONTH_LABELS_LONG,
     getCurrentYearMonthParts,
     populateMonthSelect,
     populateYearSelect
-} from './electricity-period-controls.js';
+} from './period-controls.js';
 
 const charts = createChartJsFactory();
 const electricityApi = createElectricityApiClient();
@@ -36,22 +34,12 @@ const EVN_COLOR = '#5b8fd1';
 const state = {
     started: false,
     monthKey: '',
-    dateKey: '',
     unit: 'vnd',
-    dayBalance: null,
-    monthDayBalance: null
+    refreshToken: 0
 };
-
-const trendCache = new Map();
 
 function getEl(id) {
     return document.getElementById(id);
-}
-
-function formatKwh(value) {
-    return `${Number(value || 0).toLocaleString('vi-VN', {
-        maximumFractionDigits: 1
-    })} kWh`;
 }
 
 function formatCurrency(value) {
@@ -70,21 +58,6 @@ function formatValueByUnit(value, unit) {
     return unit === 'vnd' ? formatCurrency(value) : formatKwh(value);
 }
 
-function toCurrentMonthKey(now = new Date()) {
-    return [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, '0')
-    ].join('-');
-}
-
-function toCurrentDateKey(now = new Date()) {
-    return [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, '0'),
-        String(now.getDate()).padStart(2, '0')
-    ].join('-');
-}
-
 function setNoData(containerId, message) {
     const container = getEl(containerId);
     if (!container) {
@@ -92,7 +65,10 @@ function setNoData(containerId, message) {
     }
 
     charts.destroy(containerId);
-    container.innerHTML = `<div class="cost-analytics-empty-state">${message}</div>`;
+    const emptyState = document.createElement('div');
+    emptyState.className = 'cost-analytics-empty-state';
+    emptyState.textContent = message;
+    container.replaceChildren(emptyState);
 }
 
 function getSelectedUnit() {
@@ -105,8 +81,10 @@ function prepareCanvas(containerId, canvasId) {
         return null;
     }
 
-    container.innerHTML = `<canvas id="${canvasId}"></canvas>`;
-    return container.querySelector('canvas');
+    const canvas = document.createElement('canvas');
+    canvas.id = canvasId;
+    container.replaceChildren(canvas);
+    return canvas;
 }
 
 function createDayModeChartOptions() {
@@ -145,17 +123,24 @@ function createDayModeChartOptions() {
 }
 
 function createSplitLegendItemForUnit(label, value, color, unit) {
-    return `
-        <div class="cost-analytics-legend-item" style="--legend-color: ${color};">
-            <div class="cost-analytics-legend-item__main">
-                <span class="cost-analytics-legend-item__swatch"></span>
-                <span class="cost-analytics-legend-item__label">${label}</span>
-            </div>
-            <div class="cost-analytics-legend-item__value">
-                ${formatValueByUnit(value, unit)}
-            </div>
-        </div>
-    `;
+    const item = document.createElement('div');
+    item.className = 'cost-analytics-legend-item';
+    item.style.setProperty('--legend-color', color);
+
+    const main = document.createElement('div');
+    main.className = 'cost-analytics-legend-item__main';
+    const swatch = document.createElement('span');
+    swatch.className = 'cost-analytics-legend-item__swatch';
+    const labelElement = document.createElement('span');
+    labelElement.className = 'cost-analytics-legend-item__label';
+    labelElement.textContent = label;
+    main.append(swatch, labelElement);
+
+    const valueElement = document.createElement('div');
+    valueElement.className = 'cost-analytics-legend-item__value';
+    valueElement.textContent = formatValueByUnit(value, unit);
+    item.append(main, valueElement);
+    return item;
 }
 
 function createDonutPercentLabelsPlugin() {
@@ -187,7 +172,7 @@ function createDonutPercentLabelsPlugin() {
                 const angle = (Number(arc.startAngle || 0) + Number(arc.endAngle || 0)) / 2;
                 const outerRadius = Number(arc.outerRadius || 0);
                 const innerRadius = Number(arc.innerRadius || 0);
-                const radius = innerRadius + ((outerRadius - innerRadius) * 0.5);
+                const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
                 const x = Number(arc.x || 0) + Math.cos(angle) * radius;
                 const y = Number(arc.y || 0) + Math.sin(angle) * radius;
                 const text = `${percent.toFixed(0)}%`;
@@ -198,29 +183,6 @@ function createDonutPercentLabelsPlugin() {
             ctx.restore();
         }
     };
-}
-
-function extractSolarDailyTotal(response) {
-    return Number(response?.data?.meter_production_kwh || response?.data?.total_meter_kwh || 0);
-}
-
-async function loadMonthlySolarDailyValues(period, daysInMonth) {
-    const cacheKey = `cost-analytics-solar-daily:${period}`;
-    const cachedValues = trendCache.get(cacheKey);
-    if (cachedValues) {
-        return cachedValues;
-    }
-
-    const values = await Promise.all(
-        Array.from({ length: daysInMonth }, (_, index) => {
-            const day = String(index + 1).padStart(2, '0');
-            const date = `${period}-${day}`;
-            return solarApi.getDailyKpi(date).then((response) => extractSolarDailyTotal(response));
-        })
-    );
-
-    trendCache.set(cacheKey, values);
-    return values;
 }
 
 function renderMonthlyDailyBalance(monthDayBalance, monthKey) {
@@ -307,7 +269,8 @@ function createMonthHistoryChartOptions(unit) {
     };
     options.scales.y.beginAtZero = true;
     options.plugins.tooltip.callbacks = {
-        label: (context) => ` ${context.dataset.label}: ${isKwh ? formatKwh(context.parsed.y) : formatCurrency(context.parsed.y)}`
+        label: (context) =>
+            ` ${context.dataset.label}: ${isKwh ? formatKwh(context.parsed.y) : formatCurrency(context.parsed.y)}`
     };
     options.layout = {
         padding: {
@@ -372,7 +335,9 @@ function renderMonthHistory(yearBalance, unit) {
     const options = createMonthHistoryChartOptions(unit);
     const solarValues = isKwh ? yearBalance.solarKwh : yearBalance.solarCost;
     const evnValues = isKwh ? yearBalance.evnKwh : yearBalance.evnCost;
-    const webBaseValues = Array.isArray(yearBalance.evnWebMonthlyCosts) ? yearBalance.evnWebMonthlyCosts : [];
+    const webBaseValues = Array.isArray(yearBalance.evnWebMonthlyCosts)
+        ? yearBalance.evnWebMonthlyCosts
+        : [];
     const webValues = isKwh
         ? []
         : webBaseValues.map((value, index) => {
@@ -406,7 +371,9 @@ function renderMonthHistory(yearBalance, unit) {
                 const value = context.parsed.y;
                 if (context.dataset.type === 'line') {
                     const estimated = Number(evnValues?.[context.dataIndex] || 0);
-                    const actual = Number((context.dataset.tooltipValues?.[context.dataIndex] ?? value) || 0);
+                    const actual = Number(
+                        (context.dataset.tooltipValues?.[context.dataIndex] ?? value) || 0
+                    );
                     const diffPct = estimated > 0 ? ((actual - estimated) / estimated) * 100 : 0;
                     return ` ${label}: ${formatCurrency(actual)} (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(0)}%)`;
                 }
@@ -475,7 +442,9 @@ function renderMonthHistory(yearBalance, unit) {
         options,
         plugins: [
             chartLegendMarginPlugin,
-            ...(showWebLine ? [createMonthWebDifferenceLabelsPlugin(webBaseValues, webDiffValues)] : [])
+            ...(showWebLine
+                ? [createMonthWebDifferenceLabelsPlugin(webBaseValues, webDiffValues)]
+                : [])
         ]
     });
 }
@@ -494,7 +463,7 @@ function renderMonthlySplit(monthOverview, unit) {
     const evnValue = isKwh ? monthOverview.estimatedEvnKwh : monthOverview.estimatedEvnCostVnd;
 
     if (totalValue <= 0) {
-        legend.innerHTML = '';
+        legend.replaceChildren();
         setNoData(
             'cost-analytics-solar-chart',
             isKwh ? 'No monthly consumption data available' : 'No monthly cost data available'
@@ -518,9 +487,16 @@ function renderMonthlySplit(monthOverview, unit) {
         'Estimated EVN': EVN_COLOR
     };
 
-    legend.innerHTML = items
-        .map((item) => createSplitLegendItemForUnit(item.location, item.monthly_kwh, colorMap[item.location], unit))
-        .join('');
+    legend.replaceChildren(
+        ...items.map((item) =>
+            createSplitLegendItemForUnit(
+                item.location,
+                item.monthly_kwh,
+                colorMap[item.location],
+                unit
+            )
+        )
+    );
 
     prepareCanvas('cost-analytics-solar-chart', 'cost-analytics-solar-chart-canvas');
     const config = createKwhDonutConfig(items, colorMap, totalValue);
@@ -556,36 +532,40 @@ function setButtonLoading(isLoading) {
 }
 
 async function refreshAnalytics() {
+    const requestToken = ++state.refreshToken;
     const monthValue = getEl('cost-analytics-month')?.value || '01';
     const yearValue = getEl('cost-analytics-year')?.value || String(new Date().getFullYear());
-    const monthKey = buildYearMonthKey(yearValue, monthValue) || state.monthKey || toCurrentMonthKey();
-    const dateKey = state.dateKey || toCurrentDateKey();
+    const monthKey =
+        buildYearMonthKey(yearValue, monthValue) || state.monthKey || toLocalMonthKey();
     const unit = getSelectedUnit();
 
     state.monthKey = monthKey;
-    state.dateKey = dateKey;
     state.unit = unit;
     setButtonLoading(true);
 
     try {
         charts.destroyAll();
 
-        const [consumptionMonthResponse, solarMonthResponse, consumptionTodayResponse, solarTodayResponse, evnYearHistoryResponse, solarYearMonthlyResponses] = await Promise.all([
-            electricityApi.getConsumptionMonth(monthKey),
-            solarApi.getMonthlyKpi(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7))),
-            electricityApi.getConsumptionToday(dateKey),
-            solarApi.getGenerationToday(dateKey),
-            electricityApi.getKpiYearlyCostHistory({
+        const year = Number(monthKey.slice(0, 4));
+        const month = Number(monthKey.slice(5, 7));
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const [
+            consumptionMonthResponse,
+            solarMonthResponse,
+            evnYearHistoryResponse,
+            solarYearMonthlyResponse,
+            solarDailyResponse
+        ] = await Promise.all([
+            electricityApi.consumption.month(monthKey),
+            solarApi.getMonthlyKpi(year, month),
+            electricityApi.kpis.yearlyCost({
                 location: 'EVN',
-                year: Number(monthKey.slice(0, 4))
+                year
             }),
-            Promise.all(
-                Array.from({ length: 12 }, (_, index) =>
-                    solarApi.getMonthlyKpi(Number(monthKey.slice(0, 4)), index + 1)
-                        .catch(() => null)
-                )
-            )
+            solarApi.getBarChart({ mode: 'monthly', year }),
+            solarApi.getBarChart({ mode: 'daily', year, month })
         ]);
+        if (requestToken !== state.refreshToken) return;
 
         const monthOverview = buildMonthlyOverview({
             yearMonth: monthKey,
@@ -597,21 +577,17 @@ async function refreshAnalytics() {
             evnYearHistoryResponse,
             solarMonthResponse
         });
-        const dayBalance = buildDailyBalance({
-            date: dateKey,
-            consumptionTodayResponse,
-            solarTodayResponse
+        const solarDailyValues = extractSolarBarValues(solarDailyResponse, {
+            length: daysInMonth,
+            mode: 'daily'
         });
-        state.dayBalance = dayBalance;
-        const daysInMonth = new Date(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)), 0).getDate();
-        const solarDailyValues = await loadMonthlySolarDailyValues(monthKey, daysInMonth);
         const monthDayBalance = buildMonthlyDayBalanceSeries({
             consumptionMonthResponse,
             solarDailyValues
         });
         const yearBalance = buildMonthlyYearBalanceSeries({
             evnYearHistoryResponse,
-            solarMonthlyResponse: solarYearMonthlyResponses
+            solarMonthlyResponse: solarYearMonthlyResponse
         });
 
         const monthLabel = getEl('cost-analytics-month-label');
@@ -621,22 +597,23 @@ async function refreshAnalytics() {
         }
 
         renderMonthlySplit({ ...monthOverview, ...monthCostOverview }, unit);
-        state.dayBalance = dayBalance;
-        state.monthDayBalance = monthDayBalance;
         renderMonthlyDailyBalance(monthDayBalance, monthKey);
         renderMonthHistory(yearBalance, unit);
     } catch (error) {
+        if (requestToken !== state.refreshToken) return;
         console.error('Cost analytics refresh failed:', error);
         const legend = getEl('cost-analytics-solar-legend');
         if (legend) {
-            legend.innerHTML = '';
+            legend.replaceChildren();
         }
         setNoData('cost-analytics-solar-chart', 'Failed to load monthly data');
         setNoData('cost-analytics-hourly-chart', 'Failed to load hourly data');
 
         setNoData('cost-analytics-month-chart', 'Failed to load monthly data');
     } finally {
-        setButtonLoading(false);
+        if (requestToken === state.refreshToken) {
+            setButtonLoading(false);
+        }
     }
 }
 
@@ -654,8 +631,7 @@ function bindEvents() {
 
 function initDefaults() {
     const current = getCurrentYearMonthParts();
-    const todayKey = toCurrentDateKey(new Date());
-    const monthKey = buildYearMonthKey(current.year, current.month) || toCurrentMonthKey(new Date());
+    const monthKey = buildYearMonthKey(current.year, current.month) || toLocalMonthKey();
     const monthInput = getEl('cost-analytics-month');
     const yearInput = getEl('cost-analytics-year');
     const unitInput = getEl('cost-analytics-unit');
@@ -668,8 +644,9 @@ function initDefaults() {
         endYear: current.year + 1
     });
 
-    state.monthKey = buildYearMonthKey(yearInput?.value || current.year, monthInput?.value || current.month) || monthKey;
-    state.dateKey = todayKey;
+    state.monthKey =
+        buildYearMonthKey(yearInput?.value || current.year, monthInput?.value || current.month) ||
+        monthKey;
     if (unitInput && !unitInput.value) {
         unitInput.value = 'vnd';
     }

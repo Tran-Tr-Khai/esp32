@@ -1,4 +1,6 @@
-import { createElectricityApiClient } from './electricity-api-client.js';
+import { createElectricityApiClient } from './api-client.js';
+import { toLocalDateKey } from '../../core/date-formatters.js';
+import { formatMeterCellValue } from './report-transformers.js';
 
 export function createElectricityReportDataModule({
     api = createElectricityApiClient(),
@@ -24,6 +26,8 @@ export function createElectricityReportDataModule({
     const evnPageSize = 50;
     let started = false;
     let evnInitialized = false;
+    let tableLoadToken = 0;
+    let evnLoadToken = 0;
 
     function getEl(id) {
         if (root === document) {
@@ -33,61 +37,52 @@ export function createElectricityReportDataModule({
     }
 
     function formatColumnName(col) {
-        return col
-            .replace(/_/g, ' ')
-            .replace(/\b\w/g, (l) => l.toUpperCase());
+        return col.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
     }
 
     function getColumnClass(col) {
         if (col === 'timestamp') return 'col-timestamp';
         if (col === 'pm_location') return 'col-location';
         if (col === 'pm_name') return 'col-name';
-        if (col.includes('power') || col.includes('current') || col.includes('voltage') || col.includes('energy')) {
+        if (
+            col.includes('power') ||
+            col.includes('current') ||
+            col.includes('voltage') ||
+            col.includes('energy')
+        ) {
             return 'col-numeric';
         }
         return '';
     }
 
-    function formatCellValue(col, value) {
-        if (value === null || value === undefined) return '--';
-        if (col === 'timestamp') return formatTimestamp(value);
-        if (col === 'power_factor') return parseFloat(value).toFixed(3);
-        if (col.includes('power') || col.includes('current') || col.includes('voltage')) {
-            return parseFloat(value).toFixed(2);
-        }
-        if (col.includes('energy')) {
-            return parseFloat(value).toFixed(4);
-        }
-        return value;
+    function createOption(value, label) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        return option;
     }
 
-    function formatEVNCell(key, val) {
-        if (val === null || val === undefined) return '--';
-        if (key === 'timestamp') return formatTimestamp(val);
-        if (key === 'power_factor') return parseFloat(val).toFixed(3);
-        if (key === 'power_total' || key === 'current_avg' || key === 'voltage_LN_avg') return parseFloat(val).toFixed(2);
-        if (key.startsWith('energy_')) return parseFloat(val).toFixed(4);
-        return val;
+    function normalizePagination(pagination, fallbackPage) {
+        const page = Math.max(1, Number(pagination?.page) || fallbackPage);
+        const totalPages = Math.max(page, Number(pagination?.totalPages) || 1);
+        return {
+            page,
+            totalPages,
+            totalRows: Math.max(0, Number(pagination?.totalRows) || 0)
+        };
     }
 
-    function formatTimestamp(timestamp) {
-        if (!timestamp) return '--';
-        const date = new Date(timestamp);
-        return date.toLocaleString('en-GB', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false
-        });
-    }
+    function renderTableMessage(tableBody, columnCount, message, { isError = false } = {}) {
+        if (!tableBody) return;
 
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = columnCount;
+        cell.className = 'no-data';
+        cell.textContent = message;
+        if (isError) cell.style.color = 'red';
+        row.appendChild(cell);
+        tableBody.replaceChildren(row);
     }
 
     function initTableTabs() {
@@ -95,8 +90,10 @@ export function createElectricityReportDataModule({
         getEl('tab-evn')?.addEventListener('click', () => switchTableSource('evn'));
     }
 
-    const TAB_ACTIVE_STYLE = 'background:#fff3e0; border:1px solid #FFA726; color:#e65100; font-weight:600;';
-    const TAB_INACTIVE_STYLE = 'background:#fff; border:1px solid #dee2e6; color:#6c757d; font-weight:normal;';
+    const TAB_ACTIVE_STYLE =
+        'background:#fff3e0; border:1px solid #FFA726; color:#e65100; font-weight:600;';
+    const TAB_INACTIVE_STYLE =
+        'background:#fff; border:1px solid #dee2e6; color:#6c757d; font-weight:normal;';
 
     function switchTableSource(source) {
         if (tableSource === source) return;
@@ -104,8 +101,14 @@ export function createElectricityReportDataModule({
 
         const iotBtn = getEl('tab-iot');
         const evnBtn = getEl('tab-evn');
-        iotBtn?.setAttribute('style', `font-size:13px; padding:5px 14px; ${source === 'iot' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`);
-        evnBtn?.setAttribute('style', `font-size:13px; padding:5px 14px; ${source === 'evn' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`);
+        iotBtn?.setAttribute(
+            'style',
+            `font-size:13px; padding:5px 14px; ${source === 'iot' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`
+        );
+        evnBtn?.setAttribute(
+            'style',
+            `font-size:13px; padding:5px 14px; ${source === 'evn' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`
+        );
 
         const iotFilters = getEl('filters-iot');
         const evnFilters = getEl('filters-evn');
@@ -126,16 +129,9 @@ export function createElectricityReportDataModule({
     }
 
     function initializeDatePickers() {
-        const today = new Date();
-        const formatDate = (date) => {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        };
-
-        currentFilters.dateFrom = formatDate(today);
-        currentFilters.dateTo = formatDate(today);
+        const today = toLocalDateKey();
+        currentFilters.dateFrom = today;
+        currentFilters.dateTo = today;
 
         const dateFrom = getEl('filter-date-from');
         const dateTo = getEl('filter-date-to');
@@ -161,11 +157,11 @@ export function createElectricityReportDataModule({
 
     async function loadLocationFilter() {
         try {
-            const data = await api.getPmLocations();
+        const data = await api.meters.locations();
             const select = getEl('filter-location');
             if (!select) return;
 
-            select.innerHTML = '<option value="">All Locations</option>';
+            select.replaceChildren(createOption('', 'All Locations'));
             (data.locations || []).forEach((loc) => {
                 if (!String(loc || '').includes('EVN')) {
                     const option = document.createElement('option');
@@ -185,9 +181,9 @@ export function createElectricityReportDataModule({
             if (!select) return;
 
             const location = getEl('filter-location')?.value || '';
-            const data = await api.getPmDevices(location || null);
+        const data = await api.meters.list(location || null);
 
-            select.innerHTML = '<option value="">All Names</option>';
+            select.replaceChildren(createOption('', 'All Names'));
             if (Array.isArray(data.devices)) {
                 data.devices.forEach((d) => {
                     const option = document.createElement('option');
@@ -236,6 +232,8 @@ export function createElectricityReportDataModule({
         const tableContent = getEl('table-content');
         if (!tableLoading || !tableContent) return;
 
+        const loadToken = ++tableLoadToken;
+
         try {
             tableLoading.style.display = 'block';
             tableContent.style.display = 'none';
@@ -251,17 +249,20 @@ export function createElectricityReportDataModule({
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
 
-            const result = await api.getReportDetailedHistory(Object.fromEntries(new URLSearchParams(params)));
+        const result = await api.reports.meterHistory(Object.fromEntries(params));
+            if (loadToken !== tableLoadToken) return;
 
             tableLoading.style.display = 'none';
             tableContent.style.display = 'block';
-            if (result.data && result.data.length > 0) {
-                renderTable(result.data);
-                updatePagination(result.pagination);
+            const rows = Array.isArray(result?.data) ? result.data : [];
+            if (rows.length > 0) {
+                renderTable(rows);
+                updatePagination(result?.pagination);
             } else {
                 showNoData();
             }
         } catch (error) {
+            if (loadToken !== tableLoadToken) return;
             console.error('Error loading table data:', error);
             tableLoading.style.display = 'none';
             tableContent.style.display = 'block';
@@ -281,20 +282,20 @@ export function createElectricityReportDataModule({
         const tableBody = getEl('table-body');
         if (!headerRow || !tableBody) return;
 
-        headerRow.innerHTML = '';
+        headerRow.replaceChildren();
         tableColumns.forEach((col) => {
             const th = document.createElement('th');
             th.textContent = formatColumnName(col);
             headerRow.appendChild(th);
         });
 
-        tableBody.innerHTML = '';
+        tableBody.replaceChildren();
         data.forEach((row) => {
             const tr = document.createElement('tr');
             tableColumns.forEach((col) => {
                 const td = document.createElement('td');
                 td.className = getColumnClass(col);
-                td.textContent = formatCellValue(col, row[col]);
+                td.textContent = formatMeterCellValue(col, row[col]);
                 tr.appendChild(td);
             });
             tableBody.appendChild(tr);
@@ -302,9 +303,10 @@ export function createElectricityReportDataModule({
     }
 
     function updatePagination(pagination) {
-        currentPage = pagination.page;
-        totalPages = pagination.totalPages;
-        totalRows = pagination.totalRows;
+        const normalized = normalizePagination(pagination, currentPage);
+        currentPage = normalized.page;
+        totalPages = normalized.totalPages;
+        totalRows = normalized.totalRows;
 
         getEl('current-page') && (getEl('current-page').textContent = currentPage);
         getEl('total-pages') && (getEl('total-pages').textContent = totalPages);
@@ -337,7 +339,7 @@ export function createElectricityReportDataModule({
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
 
-            const result = await api.getReportDetailedHistory(Object.fromEntries(new URLSearchParams(params)));
+        const result = await api.reports.meterHistory(Object.fromEntries(params));
             if (!result.data || result.data.length === 0) {
                 alert('No data to export');
                 return;
@@ -347,20 +349,25 @@ export function createElectricityReportDataModule({
             const columns = Object.keys(allData[0]);
             const ws_data = [
                 columns.map(formatColumnName),
-                ...allData.map((row) => columns.map((col) => formatCellValue(col, row[col])))
+                ...allData.map((row) => columns.map((col) => formatMeterCellValue(col, row[col])))
             ];
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(ws_data);
             const colWidths = columns.map((col) => {
                 const maxLen = Math.max(
                     formatColumnName(col).length,
-                    ...allData.slice(0, 100).map((row) => String(formatCellValue(col, row[col])).length)
+                    ...allData
+                        .slice(0, 100)
+                        .map((row) => String(formatMeterCellValue(col, row[col])).length)
                 );
                 return { wch: Math.min(maxLen + 2, 50) };
             });
             ws['!cols'] = colWidths;
             XLSX.utils.book_append_sheet(wb, ws, 'Power Meter Data');
-            XLSX.writeFile(wb, `pm_report_${currentFilters.dateFrom}_${currentFilters.dateTo}.xlsx`);
+            XLSX.writeFile(
+                wb,
+                `pm_report_${currentFilters.dateFrom}_${currentFilters.dateTo}.xlsx`
+            );
         } catch (error) {
             console.error('Error exporting Excel:', error);
             alert('Failed to export Excel: ' + error.message);
@@ -371,7 +378,7 @@ export function createElectricityReportDataModule({
         const tableBody = getEl('table-body');
         const colCount = tableColumns.length || 10;
         if (tableBody) {
-            tableBody.innerHTML = `<tr><td colspan="${colCount}" class="no-data">No data found for selected filters</td></tr>`;
+            renderTableMessage(tableBody, colCount, 'No data found for selected filters');
         }
         getEl('table-pagination') && (getEl('table-pagination').style.display = 'none');
     }
@@ -380,7 +387,7 @@ export function createElectricityReportDataModule({
         const tableBody = getEl('table-body');
         const colCount = tableColumns.length || 10;
         if (tableBody) {
-            tableBody.innerHTML = `<tr><td colspan="${colCount}" class="no-data" style="color: red;">${escapeHtml(message)}</td></tr>`;
+            renderTableMessage(tableBody, colCount, message, { isError: true });
         }
         getEl('table-pagination') && (getEl('table-pagination').style.display = 'none');
     }
@@ -401,19 +408,29 @@ export function createElectricityReportDataModule({
         if (evnInitialized) return;
         evnInitialized = true;
 
-        const today = new Date();
-        const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        evnFilters.dateFrom = fmt(today);
-        evnFilters.dateTo = fmt(today);
+        const today = toLocalDateKey();
+        evnFilters.dateFrom = today;
+        evnFilters.dateTo = today;
         getEl('evn-date-from') && (getEl('evn-date-from').value = evnFilters.dateFrom);
         getEl('evn-date-to') && (getEl('evn-date-to').value = evnFilters.dateTo);
 
-        getEl('evn-date-from')?.addEventListener('change', (e) => { evnFilters.dateFrom = e.target.value; });
-        getEl('evn-date-to')?.addEventListener('change', (e) => { evnFilters.dateTo = e.target.value; });
-        getEl('evn-time-from')?.addEventListener('change', (e) => { evnFilters.timeFrom = e.target.value; });
-        getEl('evn-time-to')?.addEventListener('change', (e) => { evnFilters.timeTo = e.target.value; });
+        getEl('evn-date-from')?.addEventListener('change', (e) => {
+            evnFilters.dateFrom = e.target.value;
+        });
+        getEl('evn-date-to')?.addEventListener('change', (e) => {
+            evnFilters.dateTo = e.target.value;
+        });
+        getEl('evn-time-from')?.addEventListener('change', (e) => {
+            evnFilters.timeFrom = e.target.value;
+        });
+        getEl('evn-time-to')?.addEventListener('change', (e) => {
+            evnFilters.timeTo = e.target.value;
+        });
 
-        getEl('btn-evn-apply')?.addEventListener('click', () => { evnPage = 1; loadEVNTable(); });
+        getEl('btn-evn-apply')?.addEventListener('click', () => {
+            evnPage = 1;
+            loadEVNTable();
+        });
         getEl('btn-evn-export')?.addEventListener('click', exportEVNExcel);
 
         getEl('evn-btn-first')?.addEventListener('click', () => goEVNPage(1));
@@ -439,6 +456,8 @@ export function createElectricityReportDataModule({
         const body = getEl('evn-table-body');
         if (!loading || !content || !body) return;
 
+        const loadToken = ++evnLoadToken;
+
         loading.style.display = 'block';
         content.style.display = 'none';
         try {
@@ -450,34 +469,44 @@ export function createElectricityReportDataModule({
                 page: evnPage,
                 pageSize: evnPageSize
             });
-            const result = await api.getReportEvnHistory(Object.fromEntries(new URLSearchParams(params)));
+        const result = await api.reports.evnHistory(Object.fromEntries(params));
+            if (loadToken !== evnLoadToken) return;
             loading.style.display = 'none';
             content.style.display = 'block';
-            if (result.data && result.data.length > 0) {
-                renderEVNTable(result.data);
-                updateEVNPagination(result.pagination);
+            const rows = Array.isArray(result?.data) ? result.data : [];
+            if (rows.length > 0) {
+                renderEVNTable(rows);
+                updateEVNPagination(result?.pagination);
             } else {
-                body.innerHTML = `<tr><td colspan="${EVN_COLUMNS.length}" class="no-data">No EVN data found for selected filters</td></tr>`;
-                getEl('evn-table-pagination') && (getEl('evn-table-pagination').style.display = 'none');
+                renderTableMessage(
+                    body,
+                    EVN_COLUMNS.length,
+                    'No EVN data found for selected filters'
+                );
+                getEl('evn-table-pagination') &&
+                    (getEl('evn-table-pagination').style.display = 'none');
             }
         } catch (error) {
+            if (loadToken !== evnLoadToken) return;
             console.error('loadEVNTable error:', error);
             loading.style.display = 'none';
             content.style.display = 'block';
-            body.innerHTML = `<tr><td colspan="${EVN_COLUMNS.length}" class="no-data" style="color:red;">Failed to load EVN data</td></tr>`;
+            renderTableMessage(body, EVN_COLUMNS.length, 'Failed to load EVN data', {
+                isError: true
+            });
         }
     }
 
     function renderEVNTable(data) {
         const tbody = getEl('evn-table-body');
         if (!tbody) return;
-        tbody.innerHTML = '';
+        tbody.replaceChildren();
         data.forEach((row) => {
             const tr = document.createElement('tr');
             EVN_COLUMNS.forEach((column) => {
                 const td = document.createElement('td');
                 td.className = column.key === 'timestamp' ? 'col-timestamp' : 'col-numeric';
-                td.textContent = formatEVNCell(column.key, row[column.key]);
+                td.textContent = formatMeterCellValue(column.key, row[column.key]);
                 tr.appendChild(td);
             });
             tbody.appendChild(tr);
@@ -485,11 +514,12 @@ export function createElectricityReportDataModule({
     }
 
     function updateEVNPagination(pagination) {
-        evnPage = pagination.page;
-        evnTotalPages = pagination.totalPages;
+        const normalized = normalizePagination(pagination, evnPage);
+        evnPage = normalized.page;
+        evnTotalPages = normalized.totalPages;
         getEl('evn-current-page') && (getEl('evn-current-page').textContent = evnPage);
         getEl('evn-total-pages') && (getEl('evn-total-pages').textContent = evnTotalPages);
-        getEl('evn-total-rows') && (getEl('evn-total-rows').textContent = pagination.totalRows);
+        getEl('evn-total-rows') && (getEl('evn-total-rows').textContent = normalized.totalRows);
         getEl('evn-btn-first') && (getEl('evn-btn-first').disabled = evnPage === 1);
         getEl('evn-btn-prev') && (getEl('evn-btn-prev').disabled = evnPage === 1);
         getEl('evn-btn-next') && (getEl('evn-btn-next').disabled = evnPage === evnTotalPages);
@@ -514,7 +544,7 @@ export function createElectricityReportDataModule({
                 page: 1,
                 pageSize: 100000
             });
-            const result = await api.getReportEvnHistory(Object.fromEntries(new URLSearchParams(params)));
+        const result = await api.reports.evnHistory(Object.fromEntries(params));
             if (!result.data || result.data.length === 0) {
                 alert('No EVN data to export');
                 return;
@@ -522,11 +552,15 @@ export function createElectricityReportDataModule({
 
             const ws_data = [
                 EVN_COLUMNS.map((column) => column.label),
-                ...result.data.map((row) => EVN_COLUMNS.map((column) => formatEVNCell(column.key, row[column.key])))
+                ...result.data.map((row) =>
+                    EVN_COLUMNS.map((column) => formatMeterCellValue(column.key, row[column.key]))
+                )
             ];
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(ws_data);
-            ws['!cols'] = EVN_COLUMNS.map((column) => ({ wch: Math.min(column.label.length + 4, 30) }));
+            ws['!cols'] = EVN_COLUMNS.map((column) => ({
+                wch: Math.min(column.label.length + 4, 30)
+            }));
             XLSX.utils.book_append_sheet(wb, ws, 'EVN Meter Data');
             XLSX.writeFile(wb, `evn_report_${evnFilters.dateFrom}_${evnFilters.dateTo}.xlsx`);
         } catch (error) {

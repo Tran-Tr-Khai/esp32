@@ -11,19 +11,20 @@ import {
     getEVNHourlyCostBreakdown,
     getEVNMonthlyDailyCostBreakdown
 } from '../../models/electricity/evn-kpi.model.js';
+import { todayInVietnam } from '../../utils/postgres.js';
 
 const router = express.Router();
 
-router.get('/cost_summary', async (req, res) => {
+router.get('/cost-summary', async (req, res) => {
     try {
         const location = req.query.location;
         if (!location) return res.status(400).json({ error: 'location is required' });
 
-        const today = new Date();
-        const toDate = req.query.date || req.query.to || today.toISOString().slice(0, 10);
+        const today = todayInVietnam();
+        const toDate = req.query.date || req.query.to || today;
         const fromDate =
             req.query.from ||
-            new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+            `${today.slice(0, 7)}-01`;
         const excludeDates = req.query.exclude ? req.query.exclude.split(',') : [];
 
         const summary = location.includes('EVN')
@@ -35,18 +36,18 @@ router.get('/cost_summary', async (req, res) => {
     }
 });
 
-router.get('/hourly_breakdown', async (req, res) => {
+router.get('/hourly-breakdown', async (req, res) => {
     try {
         const location = req.query.location;
         if (!location) return res.status(400).json({ error: 'location is required' });
 
-        const targetDate = req.query.date || new Date().toISOString().slice(0, 10);
+        const targetDate = req.query.date || todayInVietnam();
         const compareDate = req.query.compareDate || null;
         const breakdown = location.includes('EVN')
             ? await getEVNHourlyCostBreakdown(targetDate, compareDate)
             : await getHourlyCostBreakdown(location, targetDate, compareDate);
 
-        console.log('[KPI] hourly_breakdown', {
+        console.log('[KPI] hourly-breakdown', {
             location,
             targetDate,
             compareDate,
@@ -59,20 +60,20 @@ router.get('/hourly_breakdown', async (req, res) => {
     }
 });
 
-router.get('/monthly_daily_breakdown', async (req, res) => {
+router.get('/monthly-breakdown', async (req, res) => {
     try {
         const location = req.query.location;
         if (!location) return res.status(400).json({ error: 'location is required' });
 
-        const today = new Date();
+        const today = todayInVietnam();
         const yearMonth =
             req.query.yearMonth ||
-            `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+            today.slice(0, 7);
         const breakdown = location.includes('EVN')
             ? await getEVNMonthlyDailyCostBreakdown(yearMonth)
             : await getMonthlyDailyCostBreakdown(location, yearMonth);
 
-        console.log('[KPI] monthly_daily_breakdown', {
+        console.log('[KPI] monthly-breakdown', {
             location,
             yearMonth,
             rows: breakdown.length
@@ -83,12 +84,12 @@ router.get('/monthly_daily_breakdown', async (req, res) => {
     }
 });
 
-router.get('/yearly_cost_history', async (req, res) => {
+router.get('/yearly-cost', async (req, res) => {
     try {
         const location = req.query.location;
         if (!location) return res.status(400).json({ error: 'location is required' });
 
-        const requestedYear = parseInt(req.query.year) || new Date().getFullYear();
+        const requestedYear = parseInt(req.query.year, 10) || Number(todayInVietnam().slice(0, 4));
         const previousYear = requestedYear - 1;
 
         const monthlySumForYear = async (year) => {
@@ -121,7 +122,7 @@ router.get('/yearly_cost_history', async (req, res) => {
             currentYearLabel: requestedYear.toString()
         });
     } catch (err) {
-        console.error('[KPI] yearly_cost_history error', err);
+        console.error('[KPI] yearly-cost error', err);
         res.status(500).json({ error: err.message });
     }
 });

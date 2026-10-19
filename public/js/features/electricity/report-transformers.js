@@ -1,0 +1,188 @@
+const DEFAULT_PALETTE = [
+    '#2E86AB',
+    '#F39C12',
+    '#8E44AD',
+    '#27AE60',
+    '#E74C3C',
+    '#5D6D7E',
+    '#16A085',
+    '#D35400',
+    '#7D3C98',
+    '#3498DB'
+];
+
+function sumItemValues(items, key) {
+    return (items || []).reduce((total, item) => total + Number(item?.[key] || 0), 0);
+}
+
+function isSourceSummaryLocation(location) {
+    const value = String(location || '')
+        .trim()
+        .toLowerCase();
+    return value.includes('evn') || value.includes('solar');
+}
+
+function isOtherSummaryLocation(location) {
+    return (
+        String(location || '')
+            .trim()
+            .toLowerCase() === 'other'
+    );
+}
+
+export function formatKwh(value) {
+    return `${Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} kWh`;
+}
+
+export function formatMeterCellValue(column, value) {
+    if (value === null || value === undefined) return '--';
+    if (column === 'timestamp') return formatTimestamp(value);
+    if (column === 'power_factor') return formatDecimal(value, 3);
+    if (column.includes('power') || column.includes('current') || column.includes('voltage')) {
+        return formatDecimal(value, 2);
+    }
+    if (column.includes('energy')) return formatDecimal(value, 4);
+    return value;
+}
+
+function formatDecimal(value, fractionDigits) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number.toFixed(fractionDigits) : '--';
+}
+
+function formatTimestamp(value) {
+    if (!value) return '--';
+
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? '--'
+        : date.toLocaleString('en-GB', {
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              hour12: false
+          });
+}
+
+export function buildLocationColorMap(items, { valueKey = 'monthly_kwh' } = {}) {
+    const colorMap = {};
+
+    (items || [])
+        .slice()
+        .sort((left, right) => Number(right?.[valueKey] || 0) - Number(left?.[valueKey] || 0))
+        .forEach((item, index) => {
+            if (!item?.location) return;
+            colorMap[item.location] = DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
+        });
+
+    return colorMap;
+}
+
+export function buildOtherSummaryLocation(items, { sourceTodayKwh } = {}) {
+    const sourceItems = (items || []).filter(
+        (item) => item && isSourceSummaryLocation(item.location)
+    );
+    const regularItems = (items || []).filter(
+        (item) =>
+            item &&
+            item.location &&
+            !isSourceSummaryLocation(item.location) &&
+            !isOtherSummaryLocation(item.location)
+    );
+
+    return {
+        location: 'Other',
+        monthly_cost: Math.max(
+            0,
+            Math.round(
+                sumItemValues(sourceItems, 'monthly_cost') -
+                    sumItemValues(regularItems, 'monthly_cost')
+            )
+        ),
+        monthly_kwh: Math.max(
+            0,
+            sumItemValues(sourceItems, 'monthly_kwh') - sumItemValues(regularItems, 'monthly_kwh')
+        ),
+        today_kwh: Math.max(
+            0,
+            Number(sourceTodayKwh ?? sumItemValues(sourceItems, 'today_kwh')) -
+                sumItemValues(regularItems, 'today_kwh')
+        )
+    };
+}
+
+function sumSeries(values) {
+    return (values || []).reduce((sum, value) => sum + Number(value || 0), 0);
+}
+
+function toTrendSeriesMap(response) {
+    return new Map(
+        (response?.series || []).map((series) => [
+            series.key,
+            Array.isArray(series.values) ? series.values : []
+        ])
+    );
+}
+
+export function buildDailyConsumptionTrendSeries(response) {
+    const seriesMap = toTrendSeriesMap(response);
+    const labels = Array.isArray(response?.labels) ? response.labels : [];
+    const values = labels.map((_, index) =>
+        sumSeries([
+            seriesMap.get('offPeak')?.[index],
+            seriesMap.get('normal')?.[index],
+            seriesMap.get('rushHour')?.[index]
+        ])
+    );
+
+    return {
+        labels,
+        values,
+        xTitle: 'Day of Month',
+        yTitle: 'Energy (kWh)'
+    };
+}
+
+export function buildMonthlyConsumptionTrendSeries(monthResponses) {
+    const labels = Array.from({ length: 12 }, (_, index) => `T${index + 1}`);
+    const values = Array(12).fill(0);
+
+    (monthResponses || []).slice(0, 12).forEach((response, index) => {
+        const seriesMap = toTrendSeriesMap(response);
+        values[index] = sumSeries([
+            sumSeries(seriesMap.get('offPeak')),
+            sumSeries(seriesMap.get('normal')),
+            sumSeries(seriesMap.get('rushHour'))
+        ]);
+    });
+
+    return {
+        labels,
+        values,
+        xTitle: 'Month',
+        yTitle: 'Energy (kWh)'
+    };
+}
+
+export function extractSolarBarValues(response, { length, mode = 'daily' } = {}) {
+    const source = response?.data && !Array.isArray(response.data) ? response.data : response;
+    const values = Array.isArray(source?.solarTotal) ? source.solarTotal : [];
+    const labels = Array.isArray(source?.labels) ? source.labels : [];
+    const expectedLength = Number.isInteger(length) && length > 0 ? length : values.length;
+    const normalized = Array(expectedLength).fill(0);
+
+    values.forEach((value, index) => {
+        const label = labels[index];
+        const dayIndex = Number.parseInt(String(label), 10) - 1;
+        const targetIndex = mode === 'daily' && Number.isInteger(dayIndex) ? dayIndex : index;
+
+        if (targetIndex >= 0 && targetIndex < expectedLength) {
+            normalized[targetIndex] = Number(value) || 0;
+        }
+    });
+
+    return normalized;
+}

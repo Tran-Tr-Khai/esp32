@@ -1,4 +1,4 @@
-import '../../charts/chart-operation.js';
+import '../../charts/universal-dashboard.js';
 import './water-monitor.js';
 import { WATER_API, WATER_OPERATIONAL } from './config.js';
 

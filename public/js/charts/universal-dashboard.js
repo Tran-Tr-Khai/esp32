@@ -1,53 +1,56 @@
 class UniversalDashboard {
     constructor(config = {}) {
-        this.config = this._deepMerge({
-            chartId: 'universal-dashboard',
-            api: {
-                locations: '',
-                params: '',
-                history: '',
-                devices: ''
+        this.config = this._deepMerge(
+            {
+                chartId: 'universal-dashboard',
+                api: {
+                    locations: '',
+                    params: '',
+                    history: '',
+                    devices: ''
+                },
+                selectors: {
+                    locationSelect: 'dashboard-loc',
+                    deviceSelect: 'dashboard-id',
+                    fromInput: 'dashboard-from',
+                    toInput: 'dashboard-to',
+                    exceptInput: 'dashboard-except',
+                    exceptList: 'dashboard-except-list',
+                    paramsMenu: 'menuParams',
+                    paramsToggle: 'btnParamsToggle',
+                    updateBtn: 'btn-update'
+                },
+                queryParams: {
+                    location: 'location',
+                    id: 'id',
+                    param: 'param',
+                    from: 'from',
+                    to: 'to',
+                    granularity: 'granularity'
+                },
+                defaults: {
+                    location: null,
+                    id: null,
+                    param: null
+                },
+                adapters: {
+                    transformLocations: (data) => data.locations || data,
+                    transformParams: (data) => data.params || data,
+                    transformDevices: (data) => data.devices || data,
+                    transformHistory: (data) => data.series || []
+                },
+                hooks: {
+                    isDeviceRequired: () => true,
+                    extractUnit: (p) => p.unit || p.uom || p.unit_name || null,
+                    onBeforeFetch: null,
+                    onLocationChange: null,
+                    getGranularity: () => 'raw',
+                    validateDateRange: () => true,
+                    modifyChartOptions: (options) => options
+                }
             },
-            selectors: {
-                locationSelect: 'dashboard-loc',
-                deviceSelect: 'dashboard-id',
-                fromInput: 'dashboard-from',
-                toInput: 'dashboard-to',
-                exceptInput: 'dashboard-except',
-                exceptList: 'dashboard-except-list',
-                paramsMenu: 'menuParams',
-                paramsToggle: 'btnParamsToggle',
-                updateBtn: 'btn-update'
-            },
-            queryParams: {
-                location: 'location',
-                id: 'id',
-                param: 'param',
-                from: 'from',
-                to: 'to',
-                granularity: 'granularity'
-            },
-            defaults: {
-                location: null,
-                id: null,
-                param: null
-            },
-            adapters: {
-                transformLocations: (data) => data.locations || data,
-                transformParams: (data) => data.params || data,
-                transformDevices: (data) => data.devices || data,
-                transformHistory: (data) => data.series || []
-            },
-            hooks: {
-                isDeviceRequired: () => true,
-                extractUnit: (p) => p.unit || p.uom || p.unit_name || null,
-                onBeforeFetch: null,
-                onLocationChange: null,
-                getGranularity: () => 'raw',
-                validateDateRange: () => true,
-                modifyChartOptions: (options) => options
-            }
-        }, config);
+            config
+        );
 
         this.apexCharts = {};
         this.paramMeta = {};
@@ -103,6 +106,20 @@ class UniversalDashboard {
         return response.json();
     }
 
+    async requestApi(request, params = {}) {
+        if (typeof request === 'function') {
+            return request(params);
+        }
+
+        const query = new URLSearchParams(
+            Object.entries(params).filter(
+                ([, value]) => value !== undefined && value !== null && value !== ''
+            )
+        ).toString();
+
+        return this.fetchJson(query ? `${request}?${query}` : request);
+    }
+
     getEl(key) {
         return document.getElementById(this.config.selectors[key]);
     }
@@ -119,8 +136,8 @@ class UniversalDashboard {
             await this.ensureApexCharts();
 
             const [locResp, paramsResp] = await Promise.all([
-                this.fetchJson(this.config.api.locations),
-                this.fetchJson(this.config.api.params)
+                this.requestApi(this.config.api.locations),
+                this.requestApi(this.config.api.params)
             ]);
 
             this.setupControls(
@@ -143,11 +160,13 @@ class UniversalDashboard {
         const menuParams = this.getEl('paramsMenu');
 
         if (locSelect && Array.isArray(locations)) {
-            locSelect.innerHTML = locations.map((item) => {
-                const value = typeof item === 'string' ? item : (item.id || item.value);
-                const label = typeof item === 'string' ? item : (item.name || item.label);
-                return `<option value="${value}">${label}</option>`;
-            }).join('');
+            locSelect.innerHTML = locations
+                .map((item) => {
+                    const value = typeof item === 'string' ? item : item.id || item.value;
+                    const label = typeof item === 'string' ? item : item.name || item.label;
+                    return `<option value="${value}">${label}</option>`;
+                })
+                .join('');
         }
 
         if (deviceSelect) {
@@ -174,11 +193,12 @@ class UniversalDashboard {
             return;
         }
 
-        menuParams.innerHTML = params.map((param) => {
-            const unit = this.config.hooks.extractUnit(param);
-            this.paramMeta[param.key] = { label: param.label, unit };
+        menuParams.innerHTML = params
+            .map((param) => {
+                const unit = this.config.hooks.extractUnit(param);
+                this.paramMeta[param.key] = { label: param.label, unit };
 
-            return `
+                return `
                 <div class="form-check mb-1">
                     <input class="form-check-input param-checkbox" type="checkbox"
                            value="${param.key}" id="chk-${param.key}" style="cursor:pointer;">
@@ -186,7 +206,8 @@ class UniversalDashboard {
                            style="cursor:pointer; user-select:none;">${param.label}</label>
                 </div>
             `;
-        }).join('');
+            })
+            .join('');
     }
 
     initFlatpickr() {
@@ -236,7 +257,9 @@ class UniversalDashboard {
                 allowInput: false,
                 maxDate: todayIso,
                 onChange: (selectedDates) => {
-                    this.exceptDates = new Set(selectedDates.map((date) => this.getLocalDateStr(date)));
+                    this.exceptDates = new Set(
+                        selectedDates.map((date) => this.getLocalDateStr(date))
+                    );
                     this.renderExceptList();
                 }
             });
@@ -249,7 +272,9 @@ class UniversalDashboard {
             return;
         }
 
-        const optionExists = [...locSelect.options].some((option) => option.value === this.config.defaults.location);
+        const optionExists = [...locSelect.options].some(
+            (option) => option.value === this.config.defaults.location
+        );
         if (!optionExists) {
             return;
         }
@@ -263,7 +288,9 @@ class UniversalDashboard {
         }
 
         if (this.config.defaults.param) {
-            const checkbox = document.querySelector(`input.param-checkbox[value="${this.config.defaults.param}"]`);
+            const checkbox = document.querySelector(
+                `input.param-checkbox[value="${this.config.defaults.param}"]`
+            );
             if (checkbox) {
                 checkbox.checked = true;
                 this.handleParamChangeEvent();
@@ -279,7 +306,9 @@ class UniversalDashboard {
         const paramsMenu = this.getEl('paramsMenu');
 
         if (locSelect) {
-            locSelect.addEventListener('change', (event) => this.handleLocationChange(event.target.value));
+            locSelect.addEventListener('change', (event) =>
+                this.handleLocationChange(event.target.value)
+            );
         }
 
         if (updateBtn) {
@@ -312,7 +341,9 @@ class UniversalDashboard {
     }
 
     async handleLocationChange(location) {
-        const checkedParams = Array.from(document.querySelectorAll('.param-checkbox:checked')).map((checkbox) => checkbox.value);
+        const checkedParams = Array.from(document.querySelectorAll('.param-checkbox:checked')).map(
+            (checkbox) => checkbox.value
+        );
         const deviceRequired = this.config.hooks.isDeviceRequired(location);
         const deviceSelect = this.getEl('deviceSelect');
 
@@ -368,16 +399,20 @@ class UniversalDashboard {
         select.disabled = true;
 
         try {
-            const url = `${this.config.api.devices}?${this.config.queryParams.location}=${encodeURIComponent(location)}`;
-            const response = await this.fetchJson(url);
+            const response = await this.requestApi(this.config.api.devices, {
+                [this.config.queryParams.location]: location
+            });
             const list = this.config.adapters.transformDevices(response);
-            select.innerHTML = '<option value="">-- Select Device --</option>' +
+            select.innerHTML =
+                '<option value="">-- Select Device --</option>' +
                 (Array.isArray(list)
-                    ? list.map((item) => {
-                        const value = item.id || item.pm_id || item;
-                        const label = item.name || item.pm_name || value;
-                        return `<option value="${value}">${label}</option>`;
-                    }).join('')
+                    ? list
+                          .map((item) => {
+                              const value = item.id || item.pm_id || item;
+                              const label = item.name || item.pm_name || value;
+                              return `<option value="${value}">${label}</option>`;
+                          })
+                          .join('')
                     : '');
         } catch (error) {
             console.error('populateDevices failed:', error);
@@ -390,8 +425,9 @@ class UniversalDashboard {
 
     async reloadParams(location) {
         try {
-            const url = `${this.config.api.params}?${this.config.queryParams.location}=${encodeURIComponent(location)}`;
-            const response = await this.fetchJson(url);
+            const response = await this.requestApi(this.config.api.params, {
+                [this.config.queryParams.location]: location
+            });
             this.renderParamCheckboxes(this.config.adapters.transformParams(response));
         } catch (error) {
             console.error('reloadParams failed:', error);
@@ -452,20 +488,22 @@ class UniversalDashboard {
         }
 
         list.innerHTML = '';
-        Array.from(this.exceptDates).sort().forEach((date) => {
-            const badge = document.createElement('span');
-            badge.className = 'badge bg-secondary me-1';
-            badge.style.cursor = 'pointer';
-            badge.textContent = date;
-            badge.addEventListener('click', () => {
-                this.exceptDates.delete(date);
-                if (this._fpExcept) {
-                    this._fpExcept.setDate(Array.from(this.exceptDates).sort(), true);
-                }
-                this.renderExceptList();
+        Array.from(this.exceptDates)
+            .sort()
+            .forEach((date) => {
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-secondary me-1';
+                badge.style.cursor = 'pointer';
+                badge.textContent = date;
+                badge.addEventListener('click', () => {
+                    this.exceptDates.delete(date);
+                    if (this._fpExcept) {
+                        this._fpExcept.setDate(Array.from(this.exceptDates).sort(), true);
+                    }
+                    this.renderExceptList();
+                });
+                list.appendChild(badge);
             });
-            list.appendChild(badge);
-        });
     }
 
     syncExceptDates() {
@@ -499,7 +537,9 @@ class UniversalDashboard {
         const id = this.getEl('deviceSelect')?.value;
         const from = this.getEl('fromInput')?.value;
         const to = this.getEl('toInput')?.value;
-        const selectedParams = Array.from(document.querySelectorAll('.param-checkbox:checked')).map((checkbox) => checkbox.value);
+        const selectedParams = Array.from(document.querySelectorAll('.param-checkbox:checked')).map(
+            (checkbox) => checkbox.value
+        );
         const deviceRequired = this.config.hooks.isDeviceRequired(loc);
 
         if ((deviceRequired && !id) || !from || !to || selectedParams.length === 0) {
@@ -515,7 +555,10 @@ class UniversalDashboard {
 
         try {
             const dates = this.datesBetween(from, to).filter((date) => !this.exceptDates.has(date));
-            if (this.config.hooks.validateDateRange && !this.config.hooks.validateDateRange(dates)) {
+            if (
+                this.config.hooks.validateDateRange &&
+                !this.config.hooks.validateDateRange(dates)
+            ) {
                 return;
             }
 
@@ -524,23 +567,33 @@ class UniversalDashboard {
 
             for (const date of dates) {
                 for (const param of selectedParams) {
-                    let url = `${this.config.api.history}?${this.config.queryParams.param}=${encodeURIComponent(param)}&${this.config.queryParams.from}=${date}&${this.config.queryParams.to}=${date}`;
+                    const query = {
+                        [this.config.queryParams.param]: param,
+                        [this.config.queryParams.from]: date,
+                        [this.config.queryParams.to]: date
+                    };
 
                     if (deviceRequired) {
-                        url += `&${this.config.queryParams.id}=${encodeURIComponent(id)}`;
+                        query[this.config.queryParams.id] = id;
                     } else {
-                        url += `&${this.config.queryParams.location}=${encodeURIComponent(loc)}`;
+                        query[this.config.queryParams.location] = loc;
                     }
 
                     if (useRaw) {
-                        url += `&${this.config.queryParams.granularity}=raw`;
+                        query[this.config.queryParams.granularity] = 'raw';
                     }
 
-                    requests.push({ date, param, promise: this.fetchJson(url) });
+                    requests.push({
+                        date,
+                        param,
+                        promise: this.requestApi(this.config.api.history, query)
+                    });
                 }
             }
 
-            const results = await Promise.all(requests.map((request) => request.promise.catch((error) => ({ error }))));
+            const results = await Promise.all(
+                requests.map((request) => request.promise.catch((error) => ({ error })))
+            );
             const dataMapByDate = {};
 
             results.forEach((result, index) => {
@@ -548,7 +601,8 @@ class UniversalDashboard {
                 if (!dataMapByDate[request.date]) {
                     dataMapByDate[request.date] = {};
                 }
-                dataMapByDate[request.date][request.param] = this.config.adapters.transformHistory(result);
+                dataMapByDate[request.date][request.param] =
+                    this.config.adapters.transformHistory(result);
             });
 
             const wrapper = document.getElementById(`${this.config.chartId}-wrapper`);
@@ -632,7 +686,10 @@ class UniversalDashboard {
                                 const ratio = current.y / (current.y - next.y);
                                 const currTime = new Date(current.x).getTime();
                                 const nextTime = new Date(next.x).getTime();
-                                const zeroPoint = { x: currTime + (nextTime - currTime) * ratio, y: 0 };
+                                const zeroPoint = {
+                                    x: currTime + (nextTime - currTime) * ratio,
+                                    y: 0
+                                };
                                 positiveData.push(zeroPoint);
                                 negativeData.push(zeroPoint);
                             }
@@ -642,17 +699,30 @@ class UniversalDashboard {
                                 const ratio = -current.y / (next.y - current.y);
                                 const currTime = new Date(current.x).getTime();
                                 const nextTime = new Date(next.x).getTime();
-                                const zeroPoint = { x: currTime + (nextTime - currTime) * ratio, y: 0 };
+                                const zeroPoint = {
+                                    x: currTime + (nextTime - currTime) * ratio,
+                                    y: 0
+                                };
                                 negativeData.push(zeroPoint);
                                 positiveData.push(zeroPoint);
                             }
                         }
                     }
 
-                    series.push({ name: this.paramMeta[paramKey]?.label || paramKey, data: positiveData });
-                    series.push({ name: `${this.paramMeta[paramKey]?.label || paramKey} (Minus)`, data: negativeData, color: '#dc3545' });
+                    series.push({
+                        name: this.paramMeta[paramKey]?.label || paramKey,
+                        data: positiveData
+                    });
+                    series.push({
+                        name: `${this.paramMeta[paramKey]?.label || paramKey} (Minus)`,
+                        data: negativeData,
+                        color: '#dc3545'
+                    });
                 } else {
-                    series.push({ name: this.paramMeta[paramKey]?.label || paramKey, data: mainData });
+                    series.push({
+                        name: this.paramMeta[paramKey]?.label || paramKey,
+                        data: mainData
+                    });
                 }
             } else {
                 const hourlyData = Array.from({ length: hourCount }, () => null);
@@ -681,10 +751,20 @@ class UniversalDashboard {
                             negativeData[index] = current;
                         }
                     }
-                    series.push({ name: this.paramMeta[paramKey]?.label || paramKey, data: positiveData });
-                    series.push({ name: `${this.paramMeta[paramKey]?.label || paramKey} (Minus)`, data: negativeData, color: '#dc3545' });
+                    series.push({
+                        name: this.paramMeta[paramKey]?.label || paramKey,
+                        data: positiveData
+                    });
+                    series.push({
+                        name: `${this.paramMeta[paramKey]?.label || paramKey} (Minus)`,
+                        data: negativeData,
+                        color: '#dc3545'
+                    });
                 } else {
-                    series.push({ name: this.paramMeta[paramKey]?.label || paramKey, data: hourlyData });
+                    series.push({
+                        name: this.paramMeta[paramKey]?.label || paramKey,
+                        data: hourlyData
+                    });
                 }
             }
         });
@@ -698,45 +778,80 @@ class UniversalDashboard {
                 fontFamily: 'Nunito, sans-serif',
                 toolbar: {
                     show: true,
-                    tools: { selection: false, zoom: false, zoomin: true, zoomout: true, pan: false, reset: true }
+                    tools: {
+                        selection: false,
+                        zoom: false,
+                        zoomin: true,
+                        zoomout: true,
+                        pan: false,
+                        reset: true
+                    }
                 },
                 animations: { enabled: true }
             },
-            colors: ['#1f77b4', '#ff7f0e', '#27AE60', '#d62728', '#9467bd', '#8c564b', '#7f7f7f', '#bcbd22', '#17becf'],
+            colors: [
+                '#1f77b4',
+                '#ff7f0e',
+                '#27AE60',
+                '#d62728',
+                '#9467bd',
+                '#8c564b',
+                '#7f7f7f',
+                '#bcbd22',
+                '#17becf'
+            ],
             stroke: { curve: 'smooth', width: 1 },
             fill: { type: 'solid', opacity: 1 },
-            xaxis: anyTimestamped ? { type: 'datetime' } : { categories: Array.from({ length: hourCount }, (_, i) => `${i}:00`), tooltip: { enabled: false } },
+            xaxis: anyTimestamped
+                ? { type: 'datetime' }
+                : {
+                      categories: Array.from({ length: hourCount }, (_, i) => `${i}:00`),
+                      tooltip: { enabled: false }
+                  },
             yaxis: {
                 min: hasFlow ? undefined : 0,
-                labels: { formatter: (value) => (value === null || value === undefined) ? '' : Number(value).toFixed(2) },
+                labels: {
+                    formatter: (value) =>
+                        value === null || value === undefined ? '' : Number(value).toFixed(2)
+                },
                 title: { text: this.paramMeta[paramKeys[0]]?.unit || '' }
             },
             grid: { borderColor: '#e3e6f0', strokeDashArray: 4 },
             markers: { size: 0, hover: { size: 6 } },
             tooltip: {
                 theme: 'light',
-                y: { formatter: (value) => (value === null || value === undefined) ? 'N/A' : Number(value).toFixed(2) }
+                y: {
+                    formatter: (value) =>
+                        value === null || value === undefined ? 'N/A' : Number(value).toFixed(2)
+                }
             },
             legend: { position: 'bottom', horizontalAlign: 'left' },
-            annotations: hasFlow ? {
-                yaxis: [{
-                    y: 0,
-                    strokeDashArray: 2,
-                    borderColor: '#999',
-                    label: {
-                        borderColor: '#999',
-                        style: { color: '#fff', background: '#999', fontSize: '10px' },
-                        text: 'Zero line'
-                    }
-                }]
-            } : undefined
+            annotations: hasFlow
+                ? {
+                      yaxis: [
+                          {
+                              y: 0,
+                              strokeDashArray: 2,
+                              borderColor: '#999',
+                              label: {
+                                  borderColor: '#999',
+                                  style: { color: '#fff', background: '#999', fontSize: '10px' },
+                                  text: 'Zero line'
+                              }
+                          }
+                      ]
+                  }
+                : undefined
         };
 
         if (this.config.hooks.modifyChartOptions) {
             options = this.config.hooks.modifyChartOptions(options, date, paramKeys);
         }
 
-        const chart = new window.ApexCharts(document.querySelector(`#chart-container-${date}`), options);
+        const chart = new window.ApexCharts(
+            document.querySelector(`#chart-container-${date}`),
+            options
+        );
         chart.render().then(() => this.attachWheelPrevention(`#chart-container-${date}`));
         this.apexCharts[date] = chart;
     }
@@ -758,7 +873,10 @@ class UniversalDashboard {
 
             [svgEl, chartDiv, cardEl].forEach((element) => {
                 if (element) {
-                    element.addEventListener('wheel', preventWheel, { passive: false, capture: true });
+                    element.addEventListener('wheel', preventWheel, {
+                        passive: false,
+                        capture: true
+                    });
                 }
             });
         } catch (error) {

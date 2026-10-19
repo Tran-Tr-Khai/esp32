@@ -1,36 +1,42 @@
-import { createChartJsFactory } from '/js/charts/chart-factory.js';
+import { createChartJsFactory } from '../../charts/chart-factory.js';
 import {
     CHART_COLORS,
     chartLegendMarginPlugin,
     createCartesianChartOptions,
     withAlpha
-} from '/js/charts/chart-theme.js';
+} from '../../charts/chart-theme.js';
 import {
     buildLocationColorMap,
     buildOtherSummaryLocation,
     buildDailyConsumptionTrendSeries,
     buildMonthlyConsumptionTrendSeries,
-    createDonutLegendMarkup,
-    createElectricityReportCardElement,
+    extractSolarBarValues,
+    formatKwh
+} from './report-transformers.js';
+import {
+    createDonutLegendElement,
+    createElectricityReportCardElement
+} from './report-components.js';
+import {
     createKwhDonutConfig,
-    formatKwh,
     donutCenterTextPlugin,
     stackedTotalLabelsPlugin,
     trendTotalLabelsPlugin
-} from './electricity-report-shared.js';
+} from './report-charts.js';
 import {
     MONTH_LABELS_LONG,
     getCurrentYearMonthParts,
     populateMonthSelect,
     populateYearSelect
-} from './electricity-period-controls.js';
-import { createElectricityApiClient } from './electricity-api-client.js';
-import { createElectricityKpiDetailModal } from './electricity-kpi-detail-modal.js';
-import { createElectricityReportDataModule } from './electricity-report-data.js';
+} from './period-controls.js';
+import { createElectricityApiClient } from './api-client.js';
+import { createElectricityKpiDetailModal } from './kpi-detail-modal.js';
+import { createElectricityReportDataModule } from './report-data.js';
 import { createSolarApiClient } from '../solar/solar-api-client.js';
+import { toLocalDateKey } from '../../core/date-formatters.js';
 
 // Report & Data - Frontend Controller (Redesigned)
-(function() {
+(function () {
     'use strict';
 
     const charts = createChartJsFactory();
@@ -44,10 +50,11 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
     let cardsYear = null;
     let trendMode = 'day';
     let trendLoadToken = 0;
+    let locationLoadToken = 0;
     const trendCache = new Map();
 
     // Initialize on page load
-    document.addEventListener('DOMContentLoaded', async function() {
+    document.addEventListener('DOMContentLoaded', async function () {
         initializeMainTabs();
         initializePeriodPicker();
         initializeTrendControls();
@@ -171,7 +178,7 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         if (!container) return;
 
         charts.destroy('consumption-trend');
-        container.innerHTML = `<div class="no-data">${message}</div>`;
+        renderMessage(container, 'no-data', message);
     }
 
     function createTrendDataset(label, data, color) {
@@ -254,7 +261,9 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
                     const deltaValue = comparisonValue - meterValue;
                     const color = deltaValue > 0 ? '#dc2626' : '#16a34a';
                     const label = formatTrendDelta(deltaValue);
-                    const pointPosition = point.tooltipPosition ? point.tooltipPosition() : { x: point.x, y: point.y };
+                    const pointPosition = point.tooltipPosition
+                        ? point.tooltipPosition()
+                        : { x: point.x, y: point.y };
                     const x = Number(pointPosition.x || 0);
                     const y = Number(pointPosition.y || 0);
                     const labelY = Math.max(Number(chartArea?.top || 0) + 12, y - 10);
@@ -285,10 +294,6 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         };
     }
 
-    function sumArray(values) {
-        return (values || []).reduce((sum, value) => sum + Number(value || 0), 0);
-    }
-
     function buildEvnSolarDailyLineValues(evnBreakdownRows, solarDailyValues, labelCount) {
         const count = Number(labelCount) || 0;
         const evnValues = Array(count).fill(0);
@@ -308,7 +313,9 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
 
     function buildEvnSolarMonthlyLineValues(evnYearHistory, solarSeries) {
         const values = Array(12).fill(0);
-        const evnMonths = Array.isArray(evnYearHistory?.currentYear) ? evnYearHistory.currentYear : [];
+        const evnMonths = Array.isArray(evnYearHistory?.currentYear)
+            ? evnYearHistory.currentYear
+            : [];
         const solarValues = Array.isArray(solarSeries) ? solarSeries : [];
 
         evnMonths.forEach((row) => {
@@ -322,14 +329,6 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         return values.map((value, index) => value + Number(solarValues[index] || 0));
     }
 
-    function extractSolarDailyTotal(response) {
-        return Number(response?.data?.meter_production_kwh || response?.data?.total_meter_kwh || 0);
-    }
-
-    function extractSolarMonthlyTotal(response) {
-        return Number(response?.data?.total_meter_kwh || response?.data?.meter_production_kwh || 0);
-    }
-
     async function loadDailyTrendComparisonValues(period, labelCount) {
         const cacheKey = `trend-line-day:${period.yearMonth}`;
         const cachedValues = trendCache.get(cacheKey);
@@ -337,21 +336,14 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
             return cachedValues;
         }
 
-        const daysInMonth = Number(labelCount) || 0;
-        const [evnResponse, solarResponses] = await Promise.all([
-            electricityApi.getKpiMonthlyDailyBreakdown({ location: 'EVN', yearMonth: period.yearMonth }),
-            Promise.all(
-                Array.from({ length: daysInMonth }, (_, index) => {
-                    const day = String(index + 1).padStart(2, '0');
-                    const date = `${period.yearMonth}-${day}`;
-                    return solarApi.getDailyKpi(date).then((response) => extractSolarDailyTotal(response));
-                })
-            )
+        const [evnResponse, solarResponse] = await Promise.all([
+            electricityApi.kpis.monthlyBreakdown({ location: 'EVN', yearMonth: period.yearMonth }),
+            solarApi.getBarChart({ mode: 'daily', year: period.year, month: period.month })
         ]);
 
         const values = buildEvnSolarDailyLineValues(
             evnResponse?.breakdown || [],
-            solarResponses || [],
+            extractSolarBarValues(solarResponse, { length: labelCount, mode: 'daily' }),
             labelCount
         );
         trendCache.set(cacheKey, values);
@@ -365,17 +357,15 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
             return cachedValues;
         }
 
-        const solarRequests = Array.from({ length: 12 }, (_, index) => {
-            const month = index + 1;
-            return solarApi.getMonthlyKpi(period.year, month).then((response) => extractSolarMonthlyTotal(response));
-        });
-
         const [evnResponse, solarResponse] = await Promise.all([
-            electricityApi.getKpiYearlyCostHistory({ location: 'EVN', year: period.year }),
-            Promise.all(solarRequests)
+            electricityApi.kpis.yearlyCost({ location: 'EVN', year: period.year }),
+            solarApi.getBarChart({ mode: 'monthly', year: period.year })
         ]);
 
-        const values = buildEvnSolarMonthlyLineValues(evnResponse, solarResponse || []);
+        const values = buildEvnSolarMonthlyLineValues(
+            evnResponse,
+            extractSolarBarValues(solarResponse, { length: 12, mode: 'monthly' })
+        );
         trendCache.set(cacheKey, values);
         return values;
     }
@@ -389,7 +379,9 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
             return;
         }
 
-        container.innerHTML = '<canvas id="consumption-trend-chart-canvas"></canvas>';
+        const canvas = document.createElement('canvas');
+        canvas.id = 'consumption-trend-chart-canvas';
+        container.replaceChildren(canvas);
         container.style.position = 'relative';
 
         const options = createCartesianChartOptions({
@@ -462,7 +454,7 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
                             return Promise.resolve(cachedResponse);
                         }
 
-                        return electricityApi.getConsumptionMonth(monthKey).then((response) => {
+            return electricityApi.consumption.month(monthKey).then((response) => {
                             trendCache.set(monthCacheKey, response);
                             return response;
                         });
@@ -484,7 +476,7 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
             const cacheKey = `trend-day:${period.yearMonth}`;
             let monthResponse = trendCache.get(cacheKey);
             if (!monthResponse) {
-                monthResponse = await electricityApi.getConsumptionMonth(period.yearMonth);
+            monthResponse = await electricityApi.consumption.month(period.yearMonth);
                 trendCache.set(cacheKey, monthResponse);
             }
 
@@ -495,48 +487,64 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
                 dailySeries.labels?.length || 0
             );
             if (loadToken !== trendLoadToken) return;
-            if (periodLabel) periodLabel.textContent = `Month: ${String(period.month).padStart(2, '0')}/${period.year}`;
+            if (periodLabel)
+                periodLabel.textContent = `Month: ${String(period.month).padStart(2, '0')}/${period.year}`;
             renderConsumptionTrendChart(dailySeries);
         } catch (error) {
+            if (loadToken !== trendLoadToken) return;
             console.error('Error loading consumption trend chart:', error);
             setConsumptionTrendNoData('Failed to load trend data');
         }
     }
 
-    /**
-     * Initialize Flatpickr date pickers
-     */
-    /**
-     * Load location cards with monthly summary
-     */
+    /** Load location cards with monthly summary. */
     async function loadLocationCards() {
         const container = document.getElementById('location-cards-grid');
-        
-        try {
-            container.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Loading...</p></div>';
+        if (!container) return;
 
-            const data = await electricityApi.getReportAllLocationsSummary({
+        const loadToken = ++locationLoadToken;
+
+        try {
+            renderMessage(
+                container,
+                'loading-spinner',
+                'Loading...',
+                'fas fa-spinner fa-spin fa-2x'
+            );
+
+            const data = await electricityApi.reports.locationsSummary({
                 month: cardsMonth,
                 year: cardsYear
             });
+            if (loadToken !== locationLoadToken) return;
 
-            if (data.locations && data.locations.length > 0) {
-                const todayDate = new Date().toISOString().slice(0, 10);
+            const locations = Array.isArray(data?.locations) ? data.locations : [];
+            if (locations.length > 0) {
+                const todayDate = toLocalDateKey();
                 const solarTodayKwh = await loadSolarTodayKwh(todayDate);
-                const todaySummaryResults = await Promise.all(
-                    data.locations.map((loc) => {
+                if (loadToken !== locationLoadToken) return;
+
+                const todaySummaryResults = await Promise.allSettled(
+                    locations.map((loc) => {
                         const location = loc.location || '';
-                        return electricityApi.getKpiCostSummary({ location, date: todayDate });
+            return electricityApi.kpis.costSummary({ location, date: todayDate });
                     })
                 );
-                
-                const locsWithOther = data.locations.map((item, index) => {
-                    const isSolarLocation = String(item.location || '').trim().toLowerCase().includes('solar');
+                if (loadToken !== locationLoadToken) return;
+
+                const locsWithOther = locations.map((item, index) => {
+                    const result = todaySummaryResults[index];
+                    const isSolarLocation = String(item.location || '')
+                        .trim()
+                        .toLowerCase()
+                        .includes('solar');
                     return {
                         ...item,
                         today_kwh: isSolarLocation
                             ? solarTodayKwh
-                            : Number(todaySummaryResults[index]?.todayKwh || 0)
+                            : result?.status === 'fulfilled'
+                              ? Number(result.value?.todayKwh || 0)
+                              : 0
                     };
                 });
                 const evnTodayKwh = locsWithOther.reduce((sum, item) => {
@@ -554,16 +562,25 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
                 // Generate color map for all locations (including Other)
                 const colorMap = buildLocationColorMap(locsForChart);
 
-                container.innerHTML = '';
-                data.locations.forEach((loc, index) => {
+                container.replaceChildren();
+                locations.forEach((loc, index) => {
+                    const result = todaySummaryResults[index];
                     const color = colorMap[loc.location] || '#95a5a6';
-                    const isSolarLocation = String(loc.location || '').trim().toLowerCase().includes('solar');
-                    const card = createLocationCard({
-                        ...loc,
-                        today_kwh: isSolarLocation
-                            ? solarTodayKwh
-                            : Number(todaySummaryResults[index]?.todayKwh || 0)
-                    }, color);
+                    const isSolarLocation = String(loc.location || '')
+                        .trim()
+                        .toLowerCase()
+                        .includes('solar');
+                    const card = createLocationCard(
+                        {
+                            ...loc,
+                            today_kwh: isSolarLocation
+                                ? solarTodayKwh
+                                : result?.status === 'fulfilled'
+                                  ? Number(result.value?.todayKwh || 0)
+                                  : 0
+                        },
+                        color
+                    );
                     container.appendChild(card);
                 });
 
@@ -578,8 +595,17 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
 
                 // Render donut with kWh total and color map (donut slices include Other)
                 try {
-                    const donutLocations = locsForChart.filter((item) => item && item.location && !item.location.toString().toLowerCase().includes('evn') && !item.location.toString().toLowerCase().includes('solar'));
-                    const donutTotal = donutLocations.reduce((sum, item) => sum + Number(item.monthly_kwh || 0), 0);
+                    const donutLocations = locsForChart.filter(
+                        (item) =>
+                            item &&
+                            item.location &&
+                            !item.location.toString().toLowerCase().includes('evn') &&
+                            !item.location.toString().toLowerCase().includes('solar')
+                    );
+                    const donutTotal = donutLocations.reduce(
+                        (sum, item) => sum + Number(item.monthly_kwh || 0),
+                        0
+                    );
                     renderCostDistributionChart(donutLocations, donutTotal, colorMap);
                 } catch (e) {
                     console.warn('Cost distribution chart failed:', e);
@@ -589,14 +615,23 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
                     console.warn('Consumption trend chart failed:', error);
                 });
             } else {
-                container.innerHTML = '<div class="no-data">No location data available</div>';
+                renderMessage(container, 'no-data', 'No location data available');
+                setCostDistributionNoData(
+                    document.getElementById('cost-distribution-chart'),
+                    'No location data available'
+                );
                 await loadConsumptionTrendChart().catch((error) => {
                     console.warn('Consumption trend chart failed:', error);
                 });
             }
         } catch (err) {
+            if (loadToken !== locationLoadToken) return;
             console.error('Error loading location cards:', err);
-            container.innerHTML = '<div class="error-message">Failed to load location data</div>';
+            renderMessage(container, 'error-message', 'Failed to load location data');
+            setCostDistributionNoData(
+                document.getElementById('cost-distribution-chart'),
+                'Failed to load location data'
+            );
             await loadConsumptionTrendChart().catch((error) => {
                 console.warn('Consumption trend chart failed:', error);
             });
@@ -643,7 +678,7 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
      */
     function createLocationCard(location, color) {
         const card = createElectricityReportCardElement({
-            location: escapeHtml(location.location),
+            location: location.location,
             color,
             rank: '',
             monthValue: location.monthly_kwh,
@@ -690,19 +725,32 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         });
     }
 
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+    function renderMessage(container, className, message, iconClass = '') {
+        const state = document.createElement('div');
+        state.className = className;
+
+        if (iconClass) {
+            const icon = document.createElement('i');
+            icon.className = iconClass;
+            state.appendChild(icon);
+        }
+
+        const text = document.createElement(iconClass ? 'p' : 'span');
+        text.textContent = message;
+        state.appendChild(text);
+        container.replaceChildren(state);
     }
 
     function setCostDistributionNoData(container, message) {
         charts.destroy('cost-distribution');
-        container.innerHTML = `<div class="no-data">${message}</div>`;
+        if (!container) return;
+        renderMessage(container, 'no-data', message);
     }
 
     function prepareCostDistributionCanvas(container) {
-        container.innerHTML = '<canvas id="cost-distribution-chart-canvas"></canvas>';
+        const canvas = document.createElement('canvas');
+        canvas.id = 'cost-distribution-chart-canvas';
+        container.replaceChildren(canvas);
     }
 
     // Render donut using Chart.js; expects array with Other included and color map
@@ -710,7 +758,10 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         const container = document.getElementById('cost-distribution-chart');
         if (!container) return;
 
-        container.classList.add('popup-electric-report__chart--donut', 'popup-electric-report__chart--donut--report');
+        container.classList.add(
+            'popup-electric-report__chart--donut',
+            'popup-electric-report__chart--donut--report'
+        );
 
         // Match the popup chart: show real site locations plus Other, but not EVN / Solar.
         const subs = (locations || []).filter((l) => {
@@ -725,7 +776,9 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
         }
 
         // Prepare {label, kwh} and sort descending
-        const items = subs.map(l => ({ label: l.location, kwh: Number(l.monthly_kwh || 0) })).filter(i => i.kwh > 0);
+        const items = subs
+            .map((l) => ({ label: l.location, kwh: Number(l.monthly_kwh || 0) }))
+            .filter((i) => i.kwh > 0);
         if (items.length === 0) {
             setCostDistributionNoData(container, 'No consumption data available');
             return;
@@ -733,15 +786,14 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
 
         items.sort((a, b) => b.kwh - a.kwh);
 
-        const labels = items.map(i => i.label);
+        const labels = items.map((i) => i.label);
 
         // Use color map
-        const colors = labels.map(label => colorMap[label] || '#95a5a6');
+        const colors = labels.map((label) => colorMap[label] || '#95a5a6');
 
         prepareCostDistributionCanvas(container);
-        container.insertAdjacentHTML(
-            'beforeend',
-            createDonutLegendMarkup(
+        container.appendChild(
+            createDonutLegendElement(
                 items.map((item) => ({ location: item.label, monthly_kwh: item.kwh })),
                 colorMap,
                 totalKwh
@@ -760,5 +812,4 @@ import { createSolarApiClient } from '../solar/solar-api-client.js';
 
         charts.create('cost-distribution', 'cost-distribution-chart-canvas', config);
     }
-
 })();

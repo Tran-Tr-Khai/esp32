@@ -12,7 +12,7 @@ import solarRoute from './routes/solar/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
-import electricityRoute, { powermeterRealtimeService } from './routes/electricity/index.route.js';
+import electricityRoute from './routes/electricity/index.route.js';
 import waterRoute, { waterRealtimeService } from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import managementRoute from './routes/management/index.route.js';
@@ -92,6 +92,10 @@ app.get('/internal/auth/machine-websocket', (req, res) => {
     res.sendStatus(req.session.user ? 204 : 401);
 });
 
+app.get('/internal/auth/power-websocket', (req, res) => {
+    res.sendStatus(req.session.user ? 204 : 401);
+});
+
 app.set('views', './views');
 
 app.get('/', (req, res) => {
@@ -119,7 +123,6 @@ app.get('/mes', (req, res) => {
 
 // 5. Lắng nghe server (thay vì app.listen)
 server.listen(PORT, () => {
-    powermeterRealtimeService.start();
     waterRealtimeService.start();
     console.log('Server is Successfully Running on port ' + PORT);
 });
@@ -143,8 +146,6 @@ const shutdownServer = async () => {
             server.close(resolve);
         });
 
-        console.log('Stopping Power Meter realtime service...');
-        powermeterRealtimeService.stop();
         console.log('Stopping Water realtime service...');
         waterRealtimeService.stop();
         stopDocsSchemaRetry();

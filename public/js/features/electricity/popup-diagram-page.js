@@ -1,7 +1,6 @@
-import { createElectricityApiClient } from './electricity-api-client.js';
+import { createElectricityApiClient } from './api-client.js';
 import { onReady, setText } from '../../core/dom-utils.js';
-
-const REFRESH_INTERVAL_MS = 10_000;
+import { createReconnectingWebSocket } from './realtime-websocket.js';
 const CARD_WIDTH = 150;
 const CARD_HEIGHT = 70;
 
@@ -18,13 +17,21 @@ const SENSOR_LAYOUT = [
         matchLocations: ['electric station 2', 'Electric Station 2', 'PNS CHUN'],
         cardScale: 1.5,
         isStation: true,
-        position: [620, 1100] 
+        position: [620, 1100]
     },
     { location: 'Workshop 2', matchLocations: ['Workshop 2'], position: [205, 760] },
     { location: 'Workshop 3', matchLocations: ['Workshop 3'], position: [340, 500] },
     { location: 'boiler', matchLocations: ['boiler', 'Boiler'], position: [630, 265] },
-    { location: 'Circulation', matchLocations: ['Circulation', 'Circulation '], position: [115, 610] },
-    { location: 'dirty water', matchLocations: ['dirty water', 'Dirty water', 'Dirty Water'], position: [465, 100]},
+    {
+        location: 'Circulation',
+        matchLocations: ['Circulation', 'Circulation '],
+        position: [115, 610]
+    },
+    {
+        location: 'dirty water',
+        matchLocations: ['dirty water', 'Dirty water', 'Dirty Water'],
+        position: [465, 100]
+    },
     { location: 'Workshop 4', matchLocations: ['Workshop 4'], position: [425, 650] },
     { location: 'Workshop 1', matchLocations: ['Workshop 1'], position: [290, 910] },
     { location: 'Domitory', matchLocations: ['Domitory'], position: [641.728, 698.58667] }
@@ -108,7 +115,10 @@ function buildLocationCard(spec) {
         group.classList.add('is-station');
     }
     group.setAttribute('data-electric-location', spec.location);
-    group.setAttribute('transform', `translate(${spec.position[1]}, ${spec.position[0]}) scale(${cardScale})`);
+    group.setAttribute(
+        'transform',
+        `translate(${spec.position[1]}, ${spec.position[0]}) scale(${cardScale})`
+    );
     group.setAttribute('role', 'img');
     group.setAttribute('aria-label', `${spec.location} electricity card`);
 
@@ -166,14 +176,7 @@ function buildLocationCard(spec) {
         return element;
     };
 
-    group.appendChild(
-        makeText(
-            left + 12,
-            row1Y,
-            'Power',
-            'popup-electric-diagram__sensor-label'
-        )
-    );
+    group.appendChild(makeText(left + 12, row1Y, 'Power', 'popup-electric-diagram__sensor-label'));
 
     const kwValue = makeText(
         cardWidth / 2 - 12,
@@ -186,14 +189,7 @@ function buildLocationCard(spec) {
     kwValue.appendChild(makeTspan('kW', 'popup-electric-diagram__sensor-value-unit', { dx: '4' }));
     group.appendChild(kwValue);
 
-    group.appendChild(
-        makeText(
-            left + 12,
-            row2Y,
-            'Energy',
-            'popup-electric-diagram__sensor-label'
-        )
-    );
+    group.appendChild(makeText(left + 12, row2Y, 'Energy', 'popup-electric-diagram__sensor-label'));
 
     const kwhValue = makeText(
         cardWidth / 2 - 12,
@@ -203,7 +199,9 @@ function buildLocationCard(spec) {
         { id: `popup-electric-kwh-${id}`, 'text-anchor': 'end' }
     );
     kwhValue.appendChild(makeTspan('--', 'popup-electric-diagram__sensor-value-number'));
-    kwhValue.appendChild(makeTspan('kWh', 'popup-electric-diagram__sensor-value-unit', { dx: '4' }));
+    kwhValue.appendChild(
+        makeTspan('kWh', 'popup-electric-diagram__sensor-value-unit', { dx: '4' })
+    );
     group.appendChild(kwhValue);
 
     return group;
@@ -215,7 +213,10 @@ function setSensorOnlineStatus(spec, isOnline) {
         return;
     }
 
-    indicator.setAttribute('class', `popup-electric-diagram__sensor-status ${isOnline ? 'is-online' : 'is-offline'}`);
+    indicator.setAttribute(
+        'class',
+        `popup-electric-diagram__sensor-status ${isOnline ? 'is-online' : 'is-offline'}`
+    );
 }
 
 function setSensorValues(spec, values) {
@@ -254,25 +255,27 @@ function aggregateLocation(snapshot, deviceIds) {
     );
 }
 
-export function createElectricityPopupDiagramPage({
-    api = createElectricityApiClient(),
-    refreshIntervalMs = REFRESH_INTERVAL_MS
-} = {}) {
+export function createElectricityPopupDiagramPage({ api = createElectricityApiClient() } = {}) {
     const deviceMap = new Map();
-    let refreshTimer = null;
     let clockTimer = null;
+    let wsClient = null;
+    let started = false;
+    let startPromise = null;
+    let removePageLifecycle = null;
+    let stopped = false;
 
     async function loadDeviceMap() {
         await Promise.all(
             SENSOR_LAYOUT.map(async (spec) => {
-                const locationsToTry = Array.isArray(spec.matchLocations) && spec.matchLocations.length > 0
-                    ? spec.matchLocations
-                    : [spec.location];
+                const locationsToTry =
+                    Array.isArray(spec.matchLocations) && spec.matchLocations.length > 0
+                        ? spec.matchLocations
+                        : [spec.location];
                 let ids = [];
 
                 for (const locationName of locationsToTry) {
                     try {
-                        const response = await api.getPmDevices(locationName);
+                        const response = await api.meters.list(locationName);
                         ids = Array.isArray(response.devices)
                             ? response.devices
                                   .map((device) => String(device.id || device.pm_id || '').trim())
@@ -283,7 +286,10 @@ export function createElectricityPopupDiagramPage({
                             break;
                         }
                     } catch (error) {
-                        console.warn(`Failed to load electricity devices for ${locationName}`, error);
+                        console.warn(
+                            `Failed to load electricity devices for ${locationName}`,
+                            error
+                        );
                     }
                 }
 
@@ -298,65 +304,87 @@ export function createElectricityPopupDiagramPage({
             return;
         }
 
-        layer.replaceChildren(
-            ...SENSOR_LAYOUT.map((spec) => buildLocationCard(spec))
-        );
+        layer.replaceChildren(...SENSOR_LAYOUT.map((spec) => buildLocationCard(spec)));
     }
 
-    async function refresh() {
-        try {
-            const response = await api.getPowermeterData();
-            const snapshot = response && response.powermeter_states ? response : { powermeter_states: response };
+    function applySnapshot(snapshot) {
+        if (stopped) return;
 
-            SENSOR_LAYOUT.forEach((spec) => {
-                const deviceIds = deviceMap.get(spec.location) || [];
-                const totals = aggregateLocation(snapshot, deviceIds);
-                setSensorValues(spec, totals);
-                setSensorOnlineStatus(spec, totals.onlineCount > 0);
-            });
+        SENSOR_LAYOUT.forEach((spec) => {
+            const deviceIds = deviceMap.get(spec.location) || [];
+            const totals = aggregateLocation(snapshot, deviceIds);
+            setSensorValues(spec, totals);
+            setSensorOnlineStatus(spec, totals.onlineCount > 0);
+        });
 
-            setNote('');
-        } catch (error) {
-            console.error('Failed to refresh electricity popup diagram', error);
-            SENSOR_LAYOUT.forEach((spec) => resetSensorValues(spec));
-            setNote('Unable to load live electricity data.', true);
-        }
+        setNote('');
     }
 
-    function startTimers() {
-        stopTimers();
+    function startClock() {
+        stopClock();
         clockTimer = window.setInterval(updateClock, 1000);
-        refreshTimer = window.setInterval(() => {
-            void refresh();
-        }, refreshIntervalMs);
     }
 
-    function stopTimers() {
+    function stopClock() {
         if (clockTimer !== null) {
             window.clearInterval(clockTimer);
             clockTimer = null;
         }
-        if (refreshTimer !== null) {
-            window.clearInterval(refreshTimer);
-            refreshTimer = null;
-        }
+    }
+
+    function stop() {
+        started = false;
+        stopped = true;
+        stopClock();
+
+        wsClient?.stop();
+        wsClient = null;
+        removePageLifecycle?.();
+        removePageLifecycle = null;
     }
 
     async function start() {
-        updateClock();
-        renderSensorLayer();
-        await loadDeviceMap();
-        await refresh();
-        startTimers();
+        if (startPromise) return startPromise;
+        if (started) return;
 
-        window.addEventListener('pagehide', stopTimers, { once: true });
-        window.addEventListener('beforeunload', stopTimers, { once: true });
+        started = true;
+        stopped = false;
+        startPromise = (async () => {
+            updateClock();
+            renderSensorLayer();
+            await loadDeviceMap();
+            if (stopped) return;
+
+            startClock();
+            wsClient = createReconnectingWebSocket({
+                path: '/ws/power-status',
+                onOpen: () => setNote(''),
+                onMessage: applySnapshot,
+                onError: (error) => console.error('Electricity WebSocket error', error),
+                onClose: () => {
+                    if (stopped) return;
+                    SENSOR_LAYOUT.forEach(resetSensorValues);
+                    setNote('Unable to load live electricity data. Reconnecting...', true);
+                }
+            });
+
+            const handlePageLifecycle = () => stop();
+            window.addEventListener('pagehide', handlePageLifecycle, { once: true });
+            window.addEventListener('beforeunload', handlePageLifecycle, { once: true });
+            removePageLifecycle = () => {
+                window.removeEventListener('pagehide', handlePageLifecycle);
+                window.removeEventListener('beforeunload', handlePageLifecycle);
+            };
+        })().finally(() => {
+            startPromise = null;
+        });
+
+        return startPromise;
     }
 
     return {
         start,
-        refresh,
-        stop: stopTimers
+        stop
     };
 }
 

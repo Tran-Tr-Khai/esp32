@@ -5,6 +5,8 @@ dotenv.config();
 
 const { Pool, types } = pg;
 
+const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
+
 // PostgreSQL stores machine event timestamps as UTC without a timezone.
 types.setTypeParser(1114, (value) => new Date(`${value}Z`));
 
@@ -26,4 +28,65 @@ export function query(text, values) {
 
 export function closePostgres() {
     return pool.end();
+}
+
+function parseLocalDateTime(value) {
+    const match = String(value)
+        .trim()
+        .match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (!match) throw new Error(`Invalid local date/time: ${value}`);
+
+    const [, year, month, day, hour = '00', minute = '00', second = '00'] = match;
+    return new Date(
+        Date.UTC(
+            Number(year),
+            Number(month) - 1,
+            Number(day),
+            Number(hour),
+            Number(minute),
+            Number(second)
+        ) - VIETNAM_OFFSET_MS
+    );
+}
+
+function formatUtcTimestamp(date) {
+    return date.toISOString().slice(0, 19).replace('T', ' ');
+}
+
+export function localDateRange(fromDate, toDate) {
+    const from = parseLocalDateTime(`${fromDate} 00:00:00`);
+    const to = parseLocalDateTime(`${toDate} 00:00:00`);
+    to.setUTCDate(to.getUTCDate() + 1);
+    return { from: formatUtcTimestamp(from), to: formatUtcTimestamp(to) };
+}
+
+export function localDateTimeRange(date, timeFrom = '00:00:00', timeTo = '23:59:59') {
+    const from = parseLocalDateTime(`${date} ${timeFrom}`);
+    const to = parseLocalDateTime(`${date} ${timeTo}`);
+    to.setUTCSeconds(to.getUTCSeconds() + 1);
+    return { from: formatUtcTimestamp(from), to: formatUtcTimestamp(to) };
+}
+
+export function shiftUtcTimestamp(value, hours) {
+    const date = new Date(`${String(value).replace(' ', 'T')}Z`);
+    if (Number.isNaN(date.getTime())) throw new Error(`Invalid UTC timestamp: ${value}`);
+    date.setUTCHours(date.getUTCHours() + hours);
+    return formatUtcTimestamp(date);
+}
+
+export function localTimestampSql(column = 'timestamp') {
+    return `((${column} AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh')`;
+}
+
+export function toVietnamISOString(value) {
+    const date = value instanceof Date ? value : new Date(`${String(value).replace(' ', 'T')}Z`);
+    if (Number.isNaN(date.getTime())) return null;
+    return new Date(date.getTime() + VIETNAM_OFFSET_MS).toISOString().replace('Z', '+07:00');
+}
+
+export function todayInVietnam() {
+    const date = new Date(Date.now() + VIETNAM_OFFSET_MS);
+    return [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()]
+        .map((part, index) => (index === 0 ? String(part) : String(part).padStart(2, '0')))
+        .join('-');
 }

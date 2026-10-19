@@ -8,10 +8,20 @@ import {
     queryRaw
 } from '../../models/electricity/powermeter.model.js';
 import { getEVNParams, queryEVNHourly, queryEVNRaw } from '../../models/electricity/evn.model.js';
+import { todayInVietnam } from '../../utils/postgres.js';
 
 const router = express.Router();
 
-router.get('/pm_locations', async (req, res) => {
+router.get('/meters', async (req, res) => {
+    try {
+        const location = req.query.location || null;
+        res.json({ devices: await getDevices(location) });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.get('/meters/locations', async (req, res) => {
     try {
         const locations = await getLocations();
         const evnLocation = 'EVN (Electricity Company)';
@@ -24,16 +34,7 @@ router.get('/pm_locations', async (req, res) => {
     }
 });
 
-router.get('/pm_devices', async (req, res) => {
-    try {
-        const location = req.query.location || null;
-        res.json({ devices: await getDevices(location) });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-router.get('/pm_params', async (req, res) => {
+router.get('/meters/parameters', async (req, res) => {
     try {
         const location = req.query.location || '';
         const params = location.includes('EVN') ? await getEVNParams() : await getAvailableParams();
@@ -43,7 +44,7 @@ router.get('/pm_params', async (req, res) => {
     }
 });
 
-router.get('/history', async (req, res) => {
+router.get('/meters/history', async (req, res) => {
     try {
         const meterId = req.query.pm_id || null;
         const meterLocation = req.query.pm_location || req.query.location || null;
@@ -55,7 +56,7 @@ router.get('/history', async (req, res) => {
             return res.status(400).json({ error: 'pm_id or pm_location is required' });
         }
 
-        const today = new Date().toISOString().slice(0, 10);
+        const today = todayInVietnam();
         from = from || today;
         to = to || today;
 
@@ -78,20 +79,18 @@ router.get('/history', async (req, res) => {
             return res.json({ series: await queryEVNHourly(parameter, from, to) });
         }
 
-        const fromDate = `${from} 00:00:00`;
-        const toDate = `${to} 23:59:59`;
         if (wantsRaw) {
-            const rows = await queryRaw(meterId, meterLocation, parameter, fromDate, toDate);
+            const rows = await queryRaw(meterId, meterLocation, parameter, from, to);
             if (!rows || rows.length === 0) {
                 return res.json({
-                    series: await queryHourly(meterId, meterLocation, parameter, fromDate, toDate)
+                    series: await queryHourly(meterId, meterLocation, parameter, from, to)
                 });
             }
             return res.json({ series: rows });
         }
 
         res.json({
-            series: await queryHourly(meterId, meterLocation, parameter, fromDate, toDate)
+            series: await queryHourly(meterId, meterLocation, parameter, from, to)
         });
     } catch (err) {
         res.status(500).json({ error: err.message });

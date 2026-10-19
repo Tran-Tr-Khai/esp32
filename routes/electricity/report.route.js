@@ -4,20 +4,23 @@ import { getAllLocationsSummary, getDetailedHistory } from '../../models/electri
 import { getEVNDetailedHistory } from '../../models/electricity/evn.model.js';
 import { getEVNPeriodCostBreakdown } from '../../models/electricity/evn-kpi.model.js';
 import { getMonthlySummary as getSolarMonthlySummary } from '../../models/solar/solar.model.js';
+import { todayInVietnam } from '../../utils/postgres.js';
 
 const router = express.Router();
 
-router.get('/all_locations_summary', async (req, res) => {
+router.get('/locations-summary', async (req, res) => {
     try {
         const requestedMonth = req.query.month ? parseInt(req.query.month) : null;
         const requestedYear = req.query.year ? parseInt(req.query.year) : null;
         const summary = await getAllLocationsSummary(requestedMonth, requestedYear);
 
-        const now = new Date();
-        const targetYear = requestedYear || now.getFullYear();
-        const targetMonth = requestedMonth ? requestedMonth - 1 : now.getMonth();
-        const firstDay = new Date(targetYear, targetMonth, 1).toISOString().split('T')[0];
-        const lastDay = new Date(targetYear, targetMonth + 1, 0).toISOString().split('T')[0];
+        const today = todayInVietnam();
+        const targetYear = requestedYear || Number(today.slice(0, 4));
+        const targetMonth = requestedMonth || Number(today.slice(5, 7));
+        const firstDay = `${targetYear}-${String(targetMonth).padStart(2, '0')}-01`;
+        const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0))
+            .toISOString()
+            .slice(0, 10);
 
         const evnBreakdown = await getEVNPeriodCostBreakdown(firstDay, lastDay);
         if (evnBreakdown && evnBreakdown.length > 0) {
@@ -32,8 +35,8 @@ router.get('/all_locations_summary', async (req, res) => {
         }
 
         try {
-            const solarYear = requestedYear || now.getFullYear();
-            const solarMonth = requestedMonth || now.getMonth() + 1;
+            const solarYear = targetYear;
+            const solarMonth = targetMonth;
             const solarSummary = await getSolarMonthlySummary(solarYear, solarMonth);
             if (solarSummary) {
                 const totalSolarKwh = Number(solarSummary.total_meter_kwh || 0);
@@ -76,7 +79,7 @@ router.get('/all_locations_summary', async (req, res) => {
     }
 });
 
-router.get('/detailed_history', async (req, res) => {
+router.get('/meter-history', async (req, res) => {
     try {
         const filters = {
             dateFrom: req.query.dateFrom,
@@ -96,7 +99,7 @@ router.get('/detailed_history', async (req, res) => {
     }
 });
 
-router.get('/evn_history', async (req, res) => {
+router.get('/evn-history', async (req, res) => {
     try {
         const filters = {
             dateFrom: req.query.dateFrom,

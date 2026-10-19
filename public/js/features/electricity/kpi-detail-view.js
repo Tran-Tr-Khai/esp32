@@ -6,7 +6,8 @@ import {
     createCartesianChartOptions,
     withAlpha
 } from '../../charts/chart-theme.js';
-import { createElectricityApiClient } from './electricity-api-client.js';
+import { toLocalDateKey } from '../../core/date-formatters.js';
+import { createElectricityApiClient } from './api-client.js';
 
 const KPI_CONFIG = {
     colors: {
@@ -69,7 +70,8 @@ function createChartOptions({ yTitle, unit, xTitle = '', stacked = true }) {
         usePointStyle: true
     };
     options.plugins.tooltip.callbacks = {
-        label: (context) => ` ${context.dataset.label}: ${formatTooltipValue(unit, context.parsed.y)}`
+        label: (context) =>
+            ` ${context.dataset.label}: ${formatTooltipValue(unit, context.parsed.y)}`
     };
 
     return options;
@@ -110,15 +112,15 @@ function createLineDataset(label, data, color, { dashed = false } = {}) {
     };
 }
 
-function createShellMarkup({ showSummaryCards, hideLocationFilter = false, locationLabel = '' }) {
+function createShellMarkup({ showSummaryCards, hideLocationFilter = false }) {
     const locationControl = hideLocationFilter
-        ? `<div class="kpi-location-chip">${locationLabel || '--'}</div>`
+        ? '<div class="kpi-location-chip" data-kpi-location-label></div>'
         : `
             <select id="kpi-location" class="form-control">
                 <option value="">Loading...</option>
             </select>
         `;
-        
+
     return `
         <div class="electricity-kpi-page electricity-kpi-page--embedded">
             <section class="electricity-panel kpi-filters">
@@ -147,7 +149,9 @@ function createShellMarkup({ showSummaryCards, hideLocationFilter = false, locat
                     </div>
                 </div>
             </section>
-            ${showSummaryCards ? `
+            ${
+                showSummaryCards
+                    ? `
             <section class="electricity-panel">
                 <header class="electricity-panel__header">
                     <h2 class="electricity-panel__title">
@@ -178,7 +182,9 @@ function createShellMarkup({ showSummaryCards, hideLocationFilter = false, locat
                     </div>
                 </div>
             </section>
-            ` : ''}
+            `
+                    : ''
+            }
             <div class="kpi-charts-row kpi-charts-row--two">
                 <section class="electricity-panel">
                     <header class="electricity-panel__header">
@@ -227,7 +233,7 @@ function createShellMarkup({ showSummaryCards, hideLocationFilter = false, locat
     `;
 }
 
-export function createElectricityKpiDashboard({
+export function createElectricityKpiDetailView({
     root = document,
     api = createElectricityApiClient(),
     charts = createChartJsFactory(),
@@ -238,6 +244,12 @@ export function createElectricityKpiDashboard({
     fixedLocation = ''
 } = {}) {
     const scope = root === document ? document : root;
+    let started = false;
+    let destroyed = false;
+    let startPromise = null;
+    let refreshToken = 0;
+    const eventBindings = [];
+
     function getEl(id) {
         if (scope === document) {
             return document.getElementById(id);
@@ -248,7 +260,10 @@ export function createElectricityKpiDashboard({
     function setNoData(chartKey, container) {
         charts.destroy(chartKey);
         if (container) {
-            container.innerHTML = `<div class="no-data">${CHART_EMPTY_STATE.message}</div>`;
+            const emptyState = document.createElement('div');
+            emptyState.className = 'no-data';
+            emptyState.textContent = CHART_EMPTY_STATE.message;
+            container.replaceChildren(emptyState);
         }
     }
 
@@ -257,8 +272,10 @@ export function createElectricityKpiDashboard({
             return null;
         }
 
-        container.innerHTML = `<canvas id="${canvasId}"></canvas>`;
-        return container.querySelector('canvas');
+        const canvas = document.createElement('canvas');
+        canvas.id = canvasId;
+        container.replaceChildren(canvas);
+        return canvas;
     }
 
     function getSelectedUnit() {
@@ -283,8 +300,13 @@ export function createElectricityKpiDashboard({
         const todayDate = getEl('kpi-today-date');
         const periodMonth = getEl('kpi-period-month');
 
-        if (todayCost) todayCost.textContent = formatAxisValue(unit, isKwh ? summary.todayKwh : summary.today);
-        if (periodCost) periodCost.textContent = formatAxisValue(unit, isKwh ? summary.totalKwh : summary.total);
+        if (todayCost)
+            todayCost.textContent = formatAxisValue(unit, isKwh ? summary.todayKwh : summary.today);
+        if (periodCost)
+            periodCost.textContent = formatAxisValue(
+                unit,
+                isKwh ? summary.totalKwh : summary.total
+            );
         if (todayUnit) todayUnit.textContent = unitLabel;
         if (periodUnit) periodUnit.textContent = unitLabel;
         if (todayDate) todayDate.textContent = selectedDate;
@@ -379,7 +401,9 @@ export function createElectricityKpiDashboard({
             }
         });
 
-        const dailyTotals = dates.map((_, index) => offPeakData[index] + normalData[index] + rushHourData[index]);
+        const dailyTotals = dates.map(
+            (_, index) => offPeakData[index] + normalData[index] + rushHourData[index]
+        );
         const avgVal = dailyTotals.reduce((sum, value) => sum + value, 0) / dailyTotals.length;
         const targetLine = Array(dates.length).fill(avgVal);
 
@@ -417,31 +441,21 @@ export function createElectricityKpiDashboard({
         let currLabel = 'Current Year';
 
         if (!response) {
-            if (window.KPI_MOCK_YEARLY) {
-                const gen = (base) =>
-                    Array.from({ length: 12 }, (_, index) => ({
-                        month: index + 1,
-                        cost: Math.round(base * (0.6 + Math.random() * 0.8)),
-                        kwh: Math.round((base / 2000) * (0.6 + Math.random() * 0.8))
-                    }));
-
-                response = {
-                    lastYear: gen(6000000),
-                    currentYear: gen(8000000),
-                    lastYearLabel: (new Date().getFullYear() - 1).toString(),
-                    currentYearLabel: new Date().getFullYear().toString()
-                };
-            } else {
-                setNoData('yearly-cost-history-chart', container);
-                return;
-            }
+            setNoData('yearly-cost-history-chart', container);
+            return;
         }
 
         if (Array.isArray(response)) {
             currYearArr = response;
         } else {
-            lastYearArr = response.lastYear || response.previousYear || response.last || response.prev || [];
-            currYearArr = response.currentYear || response.thisYear || response.current || response.curr || [];
+            lastYearArr =
+                response.lastYear || response.previousYear || response.last || response.prev || [];
+            currYearArr =
+                response.currentYear ||
+                response.thisYear ||
+                response.current ||
+                response.curr ||
+                [];
             if (response.lastYearLabel) lastLabel = response.lastYearLabel;
             if (response.currentYearLabel) currLabel = response.currentYearLabel;
         }
@@ -487,13 +501,22 @@ export function createElectricityKpiDashboard({
         const locSelect = getEl('kpi-location');
         if (!locSelect) return;
 
-        const locResp = await api.getPmLocations();
-        if (locResp.locations) {
-            locSelect.innerHTML = locResp.locations.map((location) => `<option value="${location}">${location}</option>`).join('');
+        const locResp = await api.meters.locations();
+        if (Array.isArray(locResp.locations)) {
+            locSelect.replaceChildren(
+                ...locResp.locations.map((location) => {
+                    const option = document.createElement('option');
+                    option.value = location;
+                    option.textContent = location;
+                    return option;
+                })
+            );
 
             const urlLoc = new URLSearchParams(window.location.search).get('location');
             const defaultLoc = initialLocation || urlLoc || 'Workshop 2';
-            const hasDefault = Array.from(locSelect.options).some((option) => option.value === defaultLoc);
+            const hasDefault = Array.from(locSelect.options).some(
+                (option) => option.value === defaultLoc
+            );
 
             if (hasDefault) {
                 locSelect.value = defaultLoc;
@@ -504,8 +527,11 @@ export function createElectricityKpiDashboard({
     }
 
     async function refreshData() {
+        if (destroyed) return;
+
+        const requestToken = ++refreshToken;
         const location = fixedLocation || getEl('kpi-location')?.value;
-        const selectedDate = getEl('kpi-date')?.value || new Date().toISOString().slice(0, 10);
+        const selectedDate = getEl('kpi-date')?.value || toLocalDateKey();
         const yearMonth = selectedDate.slice(0, 7);
 
         if (!location) {
@@ -523,42 +549,57 @@ export function createElectricityKpiDashboard({
 
         try {
             const [summary, hourlyBreakdown, monthlyDailyBreakdown] = await Promise.all([
-                api.getKpiCostSummary({ location, date: selectedDate }),
-                api.getKpiHourlyBreakdown({ location, date: selectedDate }),
-                api.getKpiMonthlyDailyBreakdown({ location, yearMonth })
+                api.kpis.costSummary({ location, date: selectedDate }),
+                api.kpis.hourlyBreakdown({ location, date: selectedDate }),
+                api.kpis.monthlyBreakdown({ location, yearMonth })
             ]);
+            if (destroyed || requestToken !== refreshToken) return;
 
             let yearlyHistory = null;
             try {
-                yearlyHistory = await api.getKpiYearlyCostHistory({ location });
+                yearlyHistory = await api.kpis.yearlyCost({
+                    location,
+                    year: Number(yearMonth.slice(0, 4))
+                });
             } catch (error) {
                 console.warn('Yearly cost history fetch error:', error.message);
             }
+            if (destroyed || requestToken !== refreshToken) return;
 
             state.currentUnit = getSelectedUnit();
             updateSummaryValues(summary, selectedDate, yearMonth, state.currentUnit);
-            getEl('hourly-subtitle') && (getEl('hourly-subtitle').textContent = `Date: ${selectedDate}`);
-            getEl('monthly-daily-subtitle') && (getEl('monthly-daily-subtitle').textContent = `Month: ${yearMonth}`);
+            getEl('hourly-subtitle') &&
+                (getEl('hourly-subtitle').textContent = `Date: ${selectedDate}`);
+            getEl('monthly-daily-subtitle') &&
+                (getEl('monthly-daily-subtitle').textContent = `Month: ${yearMonth}`);
 
             const valueKey = getChartValueKey();
             renderHourlyChart(hourlyBreakdown, valueKey);
             renderMonthlyDailyChart(monthlyDailyBreakdown.breakdown || [], valueKey);
             renderYearlyCostHistory(yearlyHistory, valueKey);
         } catch (error) {
+            if (destroyed || requestToken !== refreshToken) return;
             console.error('Refresh data error:', error);
             alert('Error loading data. Please try again.');
         } finally {
-            if (button) {
+            if (button && !destroyed && requestToken === refreshToken) {
                 button.innerHTML = originalHtml;
                 button.disabled = false;
             }
         }
     }
 
+    function bind(target, eventName, handler) {
+        if (!target) return;
+        target.addEventListener(eventName, handler);
+        eventBindings.push(() => target.removeEventListener(eventName, handler));
+    }
+
     function bindEvents() {
-        getEl('kpi-refresh')?.addEventListener('click', refreshData);
-        getEl('kpi-location')?.addEventListener('change', refreshData);
-        getEl('kpi-unit')?.addEventListener('change', refreshData);
+        if (eventBindings.length > 0) return;
+        bind(getEl('kpi-refresh'), 'click', refreshData);
+        bind(getEl('kpi-location'), 'change', refreshData);
+        bind(getEl('kpi-unit'), 'change', refreshData);
     }
 
     function renderShellIfNeeded() {
@@ -568,39 +609,58 @@ export function createElectricityKpiDashboard({
 
         root.innerHTML = createShellMarkup({
             showSummaryCards,
-            hideLocationFilter,
-            locationLabel: fixedLocation || initialLocation
+            hideLocationFilter
         });
+        root.querySelector('[data-kpi-location-label]')?.append(
+            document.createTextNode(fixedLocation || initialLocation || '--')
+        );
     }
 
     async function start() {
-        state.currentUnit = getSelectedUnit();
-        renderShellIfNeeded();
-        if (!hideLocationFilter) {
-            await setupLocationOptions();
-        }
+        if (destroyed) return api;
+        if (startPromise) return startPromise;
+        if (started) return api;
 
-        const unitSelect = getEl('kpi-unit');
-        if (unitSelect && unitSelect.value !== 'kwh') {
-            unitSelect.value = 'kwh';
-        }
+        started = true;
         state.currentUnit = getSelectedUnit();
-
-        const dateInput = getEl('kpi-date');
-        if (dateInput) {
-            const today = new Date().toISOString().slice(0, 10);
-            if (!dateInput.value) {
-                dateInput.value = today;
+        startPromise = (async () => {
+            renderShellIfNeeded();
+            if (!hideLocationFilter) {
+                await setupLocationOptions();
             }
-            dateInput.max = today;
-        }
+            if (destroyed) return api;
 
-        bindEvents();
-        await refreshData();
-        return api;
+            const unitSelect = getEl('kpi-unit');
+            if (unitSelect && unitSelect.value !== 'kwh') {
+                unitSelect.value = 'kwh';
+            }
+            state.currentUnit = getSelectedUnit();
+
+            const dateInput = getEl('kpi-date');
+            if (dateInput) {
+                const today = toLocalDateKey();
+                if (!dateInput.value) {
+                    dateInput.value = today;
+                }
+                dateInput.max = today;
+            }
+
+            bindEvents();
+            await refreshData();
+            return api;
+        })().finally(() => {
+            startPromise = null;
+        });
+
+        return startPromise;
     }
 
     function destroy() {
+        if (destroyed) return;
+
+        destroyed = true;
+        refreshToken += 1;
+        eventBindings.splice(0).forEach((unbind) => unbind());
         charts.destroyAll();
     }
 

@@ -1,13 +1,9 @@
-import {
-    formatDate,
-    toLocalDateKey,
-    toLocalMonthKey
-} from '../../core/date-formatters.js';
+import { formatDate, toLocalDateKey, toLocalMonthKey } from '../../core/date-formatters.js';
 import { onReady, setHidden, setText } from '../../core/dom-utils.js';
 import { formatEnergy } from '../../core/number-formatters.js';
 import { createPoller } from '../../core/poller.js';
-import { createElectricityApiClient } from './electricity-api-client.js';
-import { createElectricityCharts } from './electricity-charts.js';
+import { createElectricityApiClient } from './api-client.js';
+import { createElectricityCharts } from './charts.js';
 
 const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
 
@@ -60,8 +56,11 @@ export function createElectricityPopupPage({
     charts = createElectricityCharts(),
     intervalMs = REFRESH_INTERVAL_MS
 } = {}) {
+    let started = false;
+    let removePageLifecycle = null;
+
     async function loadTodayConsumption(period) {
-        const data = await api.getConsumptionToday(period.date);
+        const data = await api.consumption.today(period.date);
 
         setChartState('popup-electric-today-chart', 'popup-electric-today-error', false);
         charts.renderToday({
@@ -73,7 +72,7 @@ export function createElectricityPopupPage({
     }
 
     async function loadMonthConsumption(period) {
-        const data = await api.getConsumptionMonth(period.yearMonth);
+        const data = await api.consumption.month(period.yearMonth);
 
         setChartState('popup-electric-month-chart', 'popup-electric-month-error', false);
         charts.renderMonth({
@@ -117,22 +116,34 @@ export function createElectricityPopupPage({
     });
 
     function start() {
+        if (started) return;
+        started = true;
+
         dataPoller.start();
         clockPoller.start();
-        dataPoller.bindToPageLifecycle();
-        clockPoller.bindToPageLifecycle();
-        window.addEventListener('pagehide', charts.destroyAll);
-        window.addEventListener('beforeunload', charts.destroyAll);
+        const handlePageLifecycle = () => stop();
+        window.addEventListener('pagehide', handlePageLifecycle, { once: true });
+        window.addEventListener('beforeunload', handlePageLifecycle, { once: true });
+        removePageLifecycle = () => {
+            window.removeEventListener('pagehide', handlePageLifecycle);
+            window.removeEventListener('beforeunload', handlePageLifecycle);
+        };
+    }
+
+    function stop() {
+        if (!started) return;
+        started = false;
+        removePageLifecycle?.();
+        removePageLifecycle = null;
+        dataPoller.stop();
+        clockPoller.stop();
+        charts.destroyAll();
     }
 
     return {
         refresh,
         start,
-        stop() {
-            dataPoller.stop();
-            clockPoller.stop();
-            charts.destroyAll();
-        }
+        stop
     };
 }
 

@@ -4,7 +4,12 @@ import {
     formatChartBadge,
     formatEnergyTooltip
 } from '../../charts/chart-formatters.js';
-import { CHART_COLORS, createCartesianChartOptions, withAlpha, chartLegendMarginPlugin } from '../../charts/chart-theme.js';
+import {
+    CHART_COLORS,
+    createCartesianChartOptions,
+    withAlpha,
+    chartLegendMarginPlugin
+} from '../../charts/chart-theme.js';
 import { formatCompactNumber } from '../../core/number-formatters.js';
 
 const SERIES_COLORS = Object.freeze({
