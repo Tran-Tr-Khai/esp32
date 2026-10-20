@@ -1,28 +1,40 @@
-import jwt from 'jsonwebtoken';
 import session from 'express-session';
 import dotenv from 'dotenv';
-import { BoundedSessionStore } from './bounded-session-store.js';
+
+import { PostgresSessionStore } from './postgres-session-store.js';
 
 dotenv.config();
-const secretKey = process.env.JWT_SECRET;
+
+const isProduction =
+    process.env.NODE_ENV === 'production' || process.env.ENVIRONMENT === 'production';
+const sessionSecret = process.env.SESSION_SECRET || (!isProduction && 'dev-session-secret');
+const DEFAULT_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+if (!sessionSecret) {
+    throw new Error('SESSION_SECRET is required outside development mode');
+}
+
 const parsedSessionTtlMs = Number.parseInt(
-    process.env.SESSION_TTL_MS || String(12 * 60 * 60 * 1000),
+    process.env.SESSION_TTL_MS || String(DEFAULT_SESSION_TTL_MS),
     10
 );
 const SESSION_TTL_MS =
     Number.isFinite(parsedSessionTtlMs) && parsedSessionTtlMs > 0
         ? parsedSessionTtlMs
-        : 12 * 60 * 60 * 1000;
-const sessionStore = new BoundedSessionStore({
-    ttlMs: SESSION_TTL_MS,
-    maxEntries: process.env.SESSION_MAX_ENTRIES || 10_000
-});
+        : DEFAULT_SESSION_TTL_MS;
+const sessionStore = new PostgresSessionStore({ ttlMs: SESSION_TTL_MS });
+
+export const SESSION_COOKIE_NAME = 'pns.sid';
+const SECONDARY_AUTH_TTL_MS = 60 * 60 * 1000;
 
 export const sessionConfig = session({
-    secret: process.env.JWT_SECRET || 'dev-session-secret',
+    name: SESSION_COOKIE_NAME,
+    secret: sessionSecret,
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
+    rolling: true,
+    proxy: isProduction,
     cookie: {
         httpOnly: true,
         maxAge: SESSION_TTL_MS,
@@ -31,14 +43,24 @@ export const sessionConfig = session({
     }
 });
 
-export function closeSessionStore() {
-    sessionStore.close();
+function isApiRequest(req) {
+    const path = String(req.originalUrl || req.path || '').split('?')[0];
+    return /(?:^|\/)api(?:\/|$)/.test(path);
+}
+
+function loginPath(req) {
+    const next = encodeURIComponent(req.originalUrl || '/');
+    return `/account/login?next=${next}`;
 }
 
 export const authenticate = (req, res, next) => {
     if (!req.session.user) {
-        return res.redirect(`/account/auto-login?next=${encodeURIComponent(req.originalUrl)}`);
+        if (isApiRequest(req)) {
+            return res.status(401).json({ success: false, message: 'Authentication required' });
+        }
+        return res.redirect(loginPath(req));
     }
+
     req.user = req.session.user;
     next();
 };
@@ -57,9 +79,25 @@ export const authorize = (allowedRoles) => {
     };
 };
 
-// Secondary authentication middleware for sensitive features
+export function getSecondaryAuthRemainingMs(sessionData) {
+    const secondaryAuth = sessionData?.secondaryAuth;
+    const userId = sessionData?.user?.id;
+    const timestamp = Number(secondaryAuth?.timestamp);
+
+    if (
+        !secondaryAuth?.verified ||
+        userId == null ||
+        secondaryAuth.userId == null ||
+        String(secondaryAuth.userId) !== String(userId) ||
+        !Number.isFinite(timestamp)
+    ) {
+        return 0;
+    }
+
+    return Math.max(0, SECONDARY_AUTH_TTL_MS - (Date.now() - timestamp));
+}
+
 export const requireSecondaryAuth = (req, res, next) => {
-    // Check if user is logged in
     if (!req.session.user) {
         return res.status(401).json({
             success: false,
@@ -67,26 +105,14 @@ export const requireSecondaryAuth = (req, res, next) => {
         });
     }
 
-    const secondaryAuth = req.session.secondaryAuth;
-    const ONE_HOUR = 60 * 60 * 1000;
-
-    // Check if secondary auth exists and is valid
-    const isValid =
-        secondaryAuth &&
-        secondaryAuth.verified &&
-        secondaryAuth.userId === req.session.user.id &&
-        Date.now() - secondaryAuth.timestamp < ONE_HOUR;
-
-    if (!isValid) {
-        // For API requests, return JSON
-        if (req.path.startsWith('/api/')) {
+    if (!getSecondaryAuthRemainingMs(req.session)) {
+        if (isApiRequest(req)) {
             return res.status(403).json({
                 success: false,
                 message: 'Secondary authentication required',
                 requiresSecondaryAuth: true
             });
         }
-        // For page requests, redirect to a prompt or show error
         return res
             .status(403)
             .send(
@@ -98,65 +124,12 @@ export const requireSecondaryAuth = (req, res, next) => {
 };
 
 export const authenticateWebSocket = (ws, req, next) => {
-    try {
-        const query = new URLSearchParams(req.url.split('?')[1]);
-        const token = query.get('token');
-
-        if (!token) {
-            ws.close(4001, 'No token provided');
-            return;
-        }
-
-        const user = jwt.verify(token, secretKey);
-        req.user = user;
-
-        // Roles normally allowed to start streams
-        const validRoles = ['ADMIN', 'USER1', 'USER2', 'USER3', 'USER4', 'SECURITY', 'SYSADMIN'];
-
-        // Cameras that should be viewable only by SYSADMIN
-        const blockedIPs = [
-            '192.168.10.185', // 11.5
-            '192.168.10.184', // 9.5
-            '192.168.10.124', // 4.8
-            '192.168.10.188', // 7.7
-            '192.168.10.132' // M5
-        ];
-
-        // Extract camera IP robustly: prefer req.params.cameraIP, otherwise find IPv4 in the URL
-        let cameraIP = null;
-        try {
-            if (req.params && req.params.cameraIP) {
-                cameraIP = req.params.cameraIP;
-            } else {
-                const urlPath = req.url || '';
-                const ipMatch = urlPath.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
-                cameraIP = ipMatch ? ipMatch[0] : null;
-            }
-        } catch (e) {
-            cameraIP = null;
-        }
-
-        // If requested camera is in blocked list, only allow SYSADMIN
-        if (cameraIP && blockedIPs.includes(cameraIP)) {
-            const allowed = user.role === 'SYSADMIN';
-            console.log('[WS AUTH] blocked camera request', { cameraIP, role: user.role, allowed });
-            if (allowed) {
-                return next();
-            }
-            ws.close(4003, 'Only SYSADMIN allowed for this camera');
-            return;
-        }
-
-        // Otherwise allow normal roles
-        const allowed = validRoles.includes(user.role);
-        console.log('[WS AUTH] general camera request', { cameraIP, role: user.role, allowed });
-        if (!allowed) {
-            ws.close(4003, 'Unauthorized role');
-            return;
-        }
-
-        next();
-    } catch (err) {
-        ws.close(4002, 'Invalid token');
+    const user = req.session?.user;
+    if (!user) {
+        ws.close(4001, 'Authentication required');
+        return;
     }
+
+    req.user = user;
+    next();
 };

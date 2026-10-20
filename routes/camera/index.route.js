@@ -13,6 +13,14 @@ const NEW_RTSP_USER = process.env.NEW_RTSP_USER || RTSP_USER;
 const NEW_RTSP_PASS = encodeURIComponent(process.env.NEW_RTSP_PASS || process.env.RTSP_PASS || '');
 const COMMON_RTSP_PATH = process.env.CAMERA_RTSP_PATH || '/Streaming/Channels/101';
 const CAMERA_IP_PREFIX = process.env.CAMERA_IP_PREFIX || '192.168.10.';
+const CAMERA_ROLES = new Set(['ADMIN', 'USER1', 'USER2', 'USER3', 'USER4', 'SECURITY', 'SYSADMIN']);
+const SYSADMIN_ONLY_CAMERAS = new Set([
+    '192.168.10.185',
+    '192.168.10.184',
+    '192.168.10.124',
+    '192.168.10.188',
+    '192.168.10.132'
+]);
 
 const CAMERA_STREAM_OVERRIDES = {
     '192.168.10.191': {
@@ -26,7 +34,7 @@ const CAMERA_STREAM_OVERRIDES = {
     '192.168.10.193': {
         user: NEW_RTSP_USER,
         pass: NEW_RTSP_PASS
-    }, 
+    },
     '192.168.10.195': {
         user: NEW_RTSP_USER,
         pass: NEW_RTSP_PASS
@@ -112,9 +120,9 @@ export default function cameraRouter({ proxy }) {
     );
 
     router.ws('/stream/:cameraIP', (ws, req) => {
-        console.log('/api/stream/:cameraIP');
         authenticateWebSocket(ws, req, () => {
             const cameraIP = req.params.cameraIP;
+            if (!authorizeCameraWebSocket(ws, req.user, cameraIP)) return;
             if (!isAllowedCameraIp(cameraIP)) {
                 ws.close(1008, 'Invalid camera address');
                 return;
@@ -133,6 +141,18 @@ export default function cameraRouter({ proxy }) {
             })(ws);
         });
     });
+
+    function authorizeCameraWebSocket(ws, user, cameraIP) {
+        if (!CAMERA_ROLES.has(user?.role)) {
+            ws.close(4003, 'Unauthorized role');
+            return false;
+        }
+        if (SYSADMIN_ONLY_CAMERAS.has(cameraIP) && user.role !== 'SYSADMIN') {
+            ws.close(4003, 'Only SYSADMIN allowed for this camera');
+            return false;
+        }
+        return true;
+    }
 
     async function checkPing(ip) {
         try {

@@ -1,18 +1,6 @@
 import './water-monitor.js';
+import { createCameraWebSocketUrl } from '../../core/camera-websocket.js';
 import { WATER_OPERATIONAL } from './config.js';
-
-function getCameraHost() {
-    let host = window.location.host;
-    const match = host.match(/^([\w.-]+):(\d+)$/);
-
-    if (!match) {
-        host = `${host}:4344`;
-    } else if (match[2] === '80') {
-        host = `${match[1]}:4344`;
-    }
-
-    return host;
-}
 
 function getPopupData() {
     return (typeof window !== 'undefined' && window.waterPopupData) || {};
@@ -58,10 +46,6 @@ function clearLiveCameraState() {
     setLiveCameraState('Connecting...');
 }
 
-function getToken() {
-    return localStorage.getItem('pnsmrotoken');
-}
-
 function getSnapshotCameraList() {
     const popupData = getPopupData();
     return Array.isArray(popupData.cameras) ? popupData.cameras : [];
@@ -97,15 +81,7 @@ function destroyPopupCameras() {
 async function openLiveCamera(camera) {
     const canvas = document.getElementById('popup-water-live-canvas');
     const modal = getLiveModalInstance();
-    const token = getToken();
-
     if (!canvas) return;
-
-    if (!token) {
-        setLiveCameraState('Camera authentication expired. Please sign in again.');
-        modal?.show();
-        return;
-    }
 
     try {
         destroyLiveCamera();
@@ -117,9 +93,8 @@ async function openLiveCamera(camera) {
         setLiveCameraState('Connecting...');
         modal?.show();
 
-        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
         const player = await window.loadPlayer({
-            url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}?token=${encodeURIComponent(token)}`,
+            url: createCameraWebSocketUrl(camera.ip),
             canvas,
             wasmMemorySize: 64 * 1024 * 1024,
             disableGl: true,
@@ -141,22 +116,14 @@ async function openLiveCamera(camera) {
 async function loadSnapshotCamera(camera) {
     const snapshotImage = getSnapshotImageElement(camera.canvasId);
     const snapshotCanvas = document.createElement('canvas');
-    const token = getToken();
-
     if (!snapshotImage) {
         return;
     }
 
     prepareCameraCanvas(snapshotCanvas);
 
-    if (!token) {
-        setCameraState(camera.canvasId, 'Camera authentication expired. Please sign in again.');
-        return;
-    }
-
     try {
         setCameraState(camera.canvasId, 'Loading snapshot...');
-        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
         let player = null;
         let shouldDestroyPlayer = false;
         let snapshotReady = false;
@@ -204,7 +171,7 @@ async function loadSnapshotCamera(camera) {
         };
 
         player = await window.loadPlayer({
-            url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}?token=${encodeURIComponent(token)}`,
+            url: createCameraWebSocketUrl(camera.ip),
             canvas: snapshotCanvas,
             wasmMemorySize: 64 * 1024 * 1024,
             disableGl: true,

@@ -1,6 +1,5 @@
 import express from 'express';
 import axios from 'axios';
-import cors from 'cors';
 import dotenv from 'dotenv';
 
 import { authenticate } from '../../middlewares/middleware.js';
@@ -32,13 +31,6 @@ export const waterRealtimeService = createWaterRealtimeService({
     intervalMs: POLL_INTERVAL_MS,
 });
 const realtimeRoute = createWaterRealtimeRoute({ realtimeService: waterRealtimeService });
-
-router.use(
-    cors({
-        origin: '*',
-        credentials: true,
-    }),
-);
 
 router.use((req, res, next) => {
     if (req.method === 'GET') {

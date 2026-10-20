@@ -161,12 +161,6 @@ async function openModal(cameraIP) {
     const modal = getCameraModalInstance();
 
     try {
-        let token = localStorage.getItem('pnsmrotoken');
-        if (!token) {
-            alert("Phiên xác thực camera đã hết hạn. Vui lòng đăng nhập lại.");
-            return;
-        }
-
         closeWebSocket();
         clearCanvas();
 
@@ -175,21 +169,9 @@ async function openModal(cameraIP) {
             throw new Error('Canvas camera not found');
         }
 
-        function getHost() {
-            let host = window.location.host;
-            let match = host.match(/^([\w.-]+):(\d+)$/);
-
-            if (!match) {
-                host = `${host}:4344`;
-            } else if (match[2] == '80') {
-                host = `${match[1]}:4344`;
-            }
-            return host;
-        }
-
-        const host = getHost();
+        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
         const player = await loadPlayer({
-            url: `ws://${host}/camera/stream/${cameraIP}?token=${token}`,
+            url: `${protocol}://${window.location.host}/camera/stream/${encodeURIComponent(cameraIP)}`,
             canvas: canvas,
             wasmMemorySize: 64 * 1024 * 1024,
             disableGl: true,
