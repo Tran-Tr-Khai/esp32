@@ -1,151 +1,49 @@
-<main class="content">
-    <div class="container-fluid p-0">
-        <div class="row justify-content-between">
-            <h1 class="camera-page-title">Live Camera <span class="camera-page-title-accent">Factory</span></h1>
-            <div style="position: relative; width:auto;">
-                <div id="factory-container" style="position: relative; width: auto; height: auto;">
-                    <img id="factory-layout" src="/img/photos/factory.jpg" style="width: 100%; height: auto;">
+<main class='content'>
+    <div class='container-fluid p-0'>
+        <div class='row justify-content-between'>
+            <h1 class='camera-page-title'>Live Camera
+                <span class='camera-page-title-accent'>{{cameraPage.title}}</span></h1>
+            <div style='position: relative; width:auto;'>
+                <div id='factory-container' style='position: relative; width: auto; height: auto;'>
+                    <img
+                        id='factory-layout'
+                        src='{{cameraPage.image}}'
+                        style='width: 100%; height: auto;'
+                    />
                 </div>
             </div>
         </div>
     </div>
-    <!-- Fullscreen Bootstrap Modal -->
-    <div class="modal fade" id="cameraModal" tabindex="-1" aria-labelledby="modalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-fullscreen">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalTitle">Camera Stream</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+
+    <div
+        class='modal fade'
+        id='cameraModal'
+        tabindex='-1'
+        aria-labelledby='modalTitle'
+        aria-hidden='true'
+    >
+        <div class='modal-dialog modal-fullscreen'>
+            <div class='modal-content'>
+                <div class='modal-header'>
+                    <h5 class='modal-title' id='modalTitle'>Camera Stream</h5>
+                    <button
+                        type='button'
+                        class='btn-close'
+                        data-bs-dismiss='modal'
+                        aria-label='Close'
+                    ></button>
                 </div>
-                <div class="modal-body" id="modalBody">
-                    <canvas id='canvas-camera'></canvas> <!-- Camera Stream Canvas -->
+                <div class='modal-body' id='modalBody'>
+                    <canvas id='canvas-camera'></canvas>
                 </div>
             </div>
         </div>
     </div>
 </main>
+
 <script>
-var cameras = {
-    '1.1.': {
-        position: [14.32, 10.99],
-        ip: "192.168.10.226"
-    },
-    '1.2.': {
-        position: [7.83, 13.28],
-        ip: "192.168.10.218"
-    },
-    '2.1.': {
-        position: [7.83, 38],
-         ip: "192.168.10.220"
-    },
-    '2.2': {
-        position: [7.83, 42.11],
-        ip: "192.168.10.223"
-    },
-    '3.1': {
-        position: [7.83, 59.19],
-        ip: "192.168.10.201"
-    },
-    '3.2': {
-        position: [7.83, 63.87],
-        ip: "192.168.10.217"
-    },
-    '3.3': {
-        position: [7.83, 73.67],
-        ip: "192.168.10.221"
-    },
-    '4.2': {
-        position: [12.75, 98.15],
-        ip: "192.168.10.211"
-    },
-    '5.1': {
-        position: [32.77, 98.15],
-        ip: "192.168.10.213"
-    },
-    '5.2': {
-        position: [37.14, 98.15],
-        ip: "192.168.10.209"
-    },
-    '6.1': {
-        position: [59.06, 98.15],
-        ip: "192.168.10.212"
-    },
-    '6.2': {
-        position: [71.70, 98.15],
-        ip: "192.168.10.202"
-    },
-    '6.3': {
-        position: [76.06, 98.15],
-        ip: "192.168.10.204"
-    },
-    '7.1': {
-        position: [94.41, 98.15],
-        ip: "192.168.10.208"
-    },
-    '7.2': {
-        position: [96.64, 91.84],
-        ip: "192.168.10.207"
-    },
-    '8.1': {
-        position: [91.28, 78.67],
-        ip: "192.168.10.205"
-    },
-    '8.2': {
-        position: [88.37, 73.45],
-        ip: "192.168.10.215"
-    },
-    '9.1': {
-        position: [80.20, 54.08],
-        ip: "192.168.10.216"
-    },
-    '9.2': {
-        position: [78.08, 49.18],
-        ip: "192.168.10.225"
-    },
-    '10.1': {
-        position: [72.26, 34.17],
-        ip: "192.168.10.210"
-    },
-    '10.2': {
-        position: [69.91, 29.27],
-        ip: "192.168.10.206"
-    },
-    '11.1': {
-        position: [63.53, 13.82],
-        ip: "192.168.10.203"
-    },
-    '11.2': {
-        position: [59.84, 11.43],
-        ip: "192.168.10.214"
-    },
-    '12.1': {
-        position: [37.81, 12.19],
-        ip: "192.168.10.219"
-    },
-    '12.2': {
-        position:[33.78, 12.19],
-        ip: "192.168.10.222"
-    },
-    '1.4': {
-        position: [40.04, 14.47],
-        ip: "192.168.10.118"
-    },
-    '1.3': {
-        position: [29.64, 14.36],
-        ip: "192.168.10.121"
-    },
-    '1.2': {
-        position: [48.10, 12.30],
-        ip: "192.168.10.181"
-    },
-    '1.1': {
-        position: [50.11, 14.58],
-        ip: "192.168.10.183"
-    }
-};
-$(document).ready(function () {
-    loadCameras(cameras);
-});
+    var cameraPage =
+    {{{json cameraPage}}}; var cameras = cameraPage.cameras;
 </script>
-<script src="/js/rtsp-relay.js"></script>
-<script src="/js/camera.js"></script>
+<script src='/js/rtsp-relay.js'></script>
+<script src='/js/camera.js'></script>

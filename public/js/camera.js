@@ -1,49 +1,63 @@
-$(document).ready(function () {
-    $(".camera").hover(
-        function () {
-            $(this).addClass("hover-effect");
-        },
-        function () {
-            $(this).removeClass("hover-effect");
-        }
-    );
+document.addEventListener('DOMContentLoaded', () => {
+    loadCameras(cameras);
     adjustCameraPositions();
 });
 
 function removeAllChildElementsByClass(parent, className) {
-    // Selects all descendants of "parent" with the given class
+    if (!parent) return;
+
     const elements = parent.querySelectorAll(`.${className}`);
-    elements.forEach(el => el.remove());
+    elements.forEach((el) => el.remove());
 }
 
-function loadCameras(cameras) {
-    let container = document.getElementById('factory-container');
+function loadCameras(cameraMap) {
+    const container = document.getElementById('factory-container');
+    if (!container) return;
+
     removeAllChildElementsByClass(container, 'cameraElement');
-    for (let key in cameras) {
-        container.innerHTML += createCamera({ ...cameras[key], key });
-    }
+
+    Object.entries(cameraMap).forEach(([cameraId, camera]) => {
+        container.appendChild(createCamera({ ...camera, cameraId }));
+    });
 }
 
 function createCamera(camera) {
-    if (camera.key == '14.10' || camera.key == '14.11' || camera.key == '14.12') {
-        return `<a class="cameraElement" href="javascript:void(0)" onclick="handleCameraClick('${camera.key}')">
-                        <div id=${camera.ip} class="camera floor2" style="left: ${camera.position[0]}%; top: ${camera.position[1]}%;" data-id="${camera.key}">
-                        <span class="camera-text">${camera.key}</span>
-                        </div>
-                    </a>`;
-    }
-    return `<a class="cameraElement" href="javascript:void(0)" onclick="handleCameraClick('${camera.key}')">
-                        <div id=${camera.ip} class="camera" style="left: ${camera.position[0]}%; top: ${camera.position[1]}%;" data-id="${camera.key}">
-                        <span class="camera-text">${camera.key}</span>
-                        </div>
-                    </a>`;
+    const link = document.createElement('a');
+    const marker = document.createElement('div');
+    const label = document.createElement('span');
+
+    link.className = 'cameraElement';
+    link.href = '#';
+    link.dataset.cameraId = camera.cameraId;
+    link.addEventListener('click', (event) => {
+        event.preventDefault();
+        handleCameraClick(camera.cameraId);
+    });
+
+    marker.id = camera.ip;
+    marker.className = ['camera', camera.variant && `camera--${camera.variant}`]
+        .filter(Boolean)
+        .join(' ');
+    marker.style.left = `${camera.position[0]}%`;
+    marker.style.top = `${camera.position[1]}%`;
+    marker.dataset.id = camera.cameraId;
+
+    label.className = 'camera-text';
+    label.textContent = camera.cameraId;
+
+    marker.appendChild(label);
+    link.appendChild(marker);
+    return link;
 }
 
-function handleCameraClick(key) {
-    if (cameras[key].status == "Offline") {
-        alert("Camera Offline: " + cameras[key].ip); // Show IP if offline
+function handleCameraClick(cameraId) {
+    const camera = cameras[cameraId];
+    if (!camera) return;
+
+    if (camera.status === 'Offline') {
+        alert('Camera Offline: ' + camera.ip);
     } else {
-        openModal(cameras[key].ip); // Open modal if online
+        openModal(camera.ip);
     }
 }
 
@@ -62,22 +76,21 @@ resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('beforeunload', closeWebSocket);
 
-async function adjustCameraPositions() {
-    const cameraElements = document.querySelectorAll(".camera");
+function adjustCameraPositions() {
+    const cameraElements = document.querySelectorAll('.camera');
 
-    cameraElements.forEach(camera => {
-        const dataId = camera.getAttribute("data-id");
-        const position = cameras[dataId].position;
+    cameraElements.forEach((camera) => {
+        const dataId = camera.getAttribute('data-id');
+        const position = cameras[dataId]?.position;
+        if (!position) return;
 
         camera.style.left = `${position[0]}%`;
         camera.style.top = `${position[1]}%`;
     });
 }
 
-
-
-document.addEventListener("DOMContentLoaded", function () {
-    const factoryImage = document.getElementById("factory-layout");
+document.addEventListener('DOMContentLoaded', function () {
+    const factoryImage = document.getElementById('factory-layout');
 
     // Run after image is loaded
     if (factoryImage.complete) {
@@ -87,8 +100,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Update positions when window resizes
-    window.addEventListener("load", adjustCameraPositions);
-    window.addEventListener("resize", adjustCameraPositions);
+    window.addEventListener('load', adjustCameraPositions);
+    window.addEventListener('resize', adjustCameraPositions);
 
     // Sidebar collapse/expand resizes the image without firing a window "resize" event, so watch it directly
     if (window.ResizeObserver) {
@@ -101,27 +114,27 @@ let cameraModalInstance = null;
 let currentCameraRequestId = 0;
 
 function getCameraModalInstance() {
-    const modalElement = document.getElementById("cameraModal");
+    const modalElement = document.getElementById('cameraModal');
     if (!modalElement) {
         return null;
     }
 
     if (!cameraModalInstance) {
         cameraModalInstance = bootstrap.Modal.getOrCreateInstance(modalElement);
-        modalElement.addEventListener("hidden.bs.modal", closeWebSocket);
+        modalElement.addEventListener('hidden.bs.modal', closeWebSocket);
     }
 
     return cameraModalInstance;
 }
 
 function closeWebSocket() {
-    console.log("closeWebSocket");
+    console.log('closeWebSocket');
     if (socket) {
-        console.log("close");
+        console.log('close');
         try {
             socket.destroy?.();
         } catch (error) {
-            console.warn("Failed to destroy socket", error);
+            console.warn('Failed to destroy socket', error);
         }
     }
     socket = null;
@@ -134,8 +147,8 @@ function clearCanvas() {
         // 1. Tạo mới hoàn toàn thẻ canvas để giải phóng context bị kẹt
         const newCanvas = document.createElement('canvas');
         newCanvas.id = 'canvas-camera';
-        newCanvas.className = oldCanvas.className; 
-        
+        newCanvas.className = oldCanvas.className;
+
         // Giữ nguyên kích thước buffer nội tại
         newCanvas.width = oldCanvas.width;
         newCanvas.height = oldCanvas.height;
@@ -148,10 +161,10 @@ function clearCanvas() {
 
         // 4. Fill nền xám cho canvas mới
         const ctx = newCanvas.getContext('2d');
-        ctx.fillStyle = "grey";
+        ctx.fillStyle = 'grey';
         ctx.fillRect(0, 0, newCanvas.width, newCanvas.height);
-        
-        console.log("🧹 Canvas Replaced & Reset to prevent context lock!");
+
+        console.log('🧹 Canvas Replaced & Reset to prevent context lock!');
     }
 }
 
@@ -163,7 +176,7 @@ async function openModal(cameraIP) {
     try {
         let token = localStorage.getItem('pnsmrotoken');
         if (!token) {
-            alert("Phiên xác thực camera đã hết hạn. Vui lòng đăng nhập lại.");
+            alert('Phiên xác thực camera đã hết hạn. Vui lòng đăng nhập lại.');
             return;
         }
 
@@ -220,42 +233,30 @@ async function openModal(cameraIP) {
     }
 }
 
-$(document).ready(function () {
-    const ipAddresses = [];
-    for (let key in cameras) {
-        ipAddresses.push(cameras[key].ip);
-    }
+document.addEventListener('DOMContentLoaded', async () => {
+    const camerasByIp = new Map(Object.values(cameras).map((camera) => [camera.ip, camera]));
 
-    $.ajax({
-        url: `http://${location.host}/camera/check-ping`,
-        type: "POST",
-        contentType: "application/json",
-        data: JSON.stringify(ipAddresses),
-        success: function (response) {
-            for (let ping of response) {
-                let element = document.getElementById(ping.ip);
-                //set status
-                for (let key in cameras) {
-                    if (cameras[key].ip == ping.ip) {
-                        cameras[key].status = ping.status;
-                    }
-                }
+    try {
+        const response = await fetch(
+            `/camera/status?layout=${encodeURIComponent(cameraPage.layoutId)}`,
+            { headers: { Accept: 'application/json' } }
+        );
 
-                if (element) { // Ensure element exists
-                    element.classList.remove("ip-online");
-                    element.classList.remove("ip-offline");
-                    if (ping.status === "Online") {
-                        element.classList.add("ip-online");
-                    } else {
-                        element.classList.add("ip-offline"); // ✅ Adds class
-                    }
-                } else {
-                    console.warn("Element not found:", ping.ip);
-                }
-            }
-        },
-        error: function (xhr, status, error) {
-            console.error("Error fetching ping results:", error);
+        if (!response.ok) {
+            throw new Error(`Camera status request failed: ${response.status}`);
         }
-    });
+
+        const statuses = await response.json();
+        statuses.forEach((ping) => {
+            const camera = camerasByIp.get(ping.ip);
+            const element = document.getElementById(ping.ip);
+            if (!camera || !element) return;
+
+            camera.status = ping.status;
+            element.classList.toggle('ip-online', ping.status === 'Online');
+            element.classList.toggle('ip-offline', ping.status !== 'Online');
+        });
+    } catch (error) {
+        console.error('Error fetching camera statuses:', error);
+    }
 });
