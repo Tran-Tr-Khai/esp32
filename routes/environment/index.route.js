@@ -1,5 +1,5 @@
 import axios from 'axios';
-import express from 'express';
+import WebSocket from 'ws';
 
 import { authenticate } from '../../middlewares/middleware.js';
 import {
@@ -7,15 +7,20 @@ import {
     getDataChartByFactoryAndDate,
     getDataChartByFactoryAndMonth,
     getDataChartByDate,
-    getLastDataEachFactory,
     getLastDataSensorsInDate,
     getSensorsByFactory
 } from '../../models/environment.model.js';
 import {
+    EnvironmentCollectorError,
+    getEnvironmentRealtimeUrl,
+    getEnvironmentSnapshot
+} from './environment.collector.js';
+import {
+    buildFactoryStatusFromRealtime,
     buildLatestSensorPayload,
+    EnvironmentRequestError,
     formatDetailRows,
     getLocalTodayDateKey,
-    normalizeFactoryLastData,
     paginateRows,
     readOptionalQuery,
     readRequiredQuery,
@@ -26,69 +31,70 @@ import { createWorkBookSensorData, sendResponseExcelDownload } from '../../utils
 const DEFAULT_LIMIT = 10;
 const WEATHER_LOCATION = Object.freeze({ lat: 15.211005, lon: 108.782677 });
 const WEATHER_KEY = process.env.WEATHER_KEY;
-
 const router = express.Router();
 
-function disableCache(req, res, next) {
-    if (req.method === 'GET' && !req.path.startsWith('/api/')) {
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-        res.setHeader('Pragma', 'no-cache');
-        res.setHeader('Expires', '0');
-    }
+function disableCache(_req, res, next) {
+    res.setHeader('Cache-Control', 'no-store');
     next();
 }
 
-function asyncRoute(label, handler) {
-    return async (req, res) => {
-        try {
-            await handler(req, res);
-        } catch (error) {
-            sendEnvironmentError(res, error, label);
-        }
-    };
-}
-
-function sendEnvironmentError(res, error, label) {
-    console.error(`[environment] ${label}:`, error.message);
-
-    if (res.headersSent) return;
-
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({
-        error: statusCode === 400 ? error.message : 'Internal Server Error'
+function sendApiError(res, error, label) {
+    console.error(`[Environment] ${label}`, error);
+    const status = error instanceof EnvironmentRequestError ? 400 : error instanceof EnvironmentCollectorError ? 502 : 500;
+    res.status(status).json({
+        error: error instanceof EnvironmentRequestError ? error.message : status === 502
+            ? 'Environment collector is unavailable'
+            : 'Internal Server Error'
     });
 }
 
-function readFilters(query) {
-    return {
-        date: resolveDateKey(query.time),
-        factory: readOptionalQuery(query.factory, 'factory'),
-        location: readOptionalQuery(query.location, 'location'),
-        sensorId: readOptionalQuery(query.sensor_id, 'sensor_id', 100)
+function bridgeRealtimeWebSocket(client, req) {
+    if (!req.session?.user) {
+        client.close(1008, 'Authentication required');
+        return;
+    }
+
+    const upstream = new WebSocket(getEnvironmentRealtimeUrl());
+    const closeUpstream = () => {
+        if (upstream.readyState === WebSocket.OPEN || upstream.readyState === WebSocket.CONNECTING) {
+            upstream.close();
+        }
     };
+
+    upstream.on('message', (data, isBinary) => {
+        if (isBinary || client.readyState !== WebSocket.OPEN) return;
+
+        try {
+            const snapshot = JSON.parse(data.toString());
+            client.send(JSON.stringify({ factoryLastData: buildFactoryStatusFromRealtime(snapshot) }));
+        } catch (error) {
+            console.error('[Environment] Invalid realtime collector payload', error.message);
+            client.close(1011, 'Invalid collector payload');
+        }
+    });
+    upstream.on('error', (error) => {
+        console.error('[Environment] Realtime collector connection failed', error.message);
+        if (client.readyState === WebSocket.OPEN) client.close(1011, 'Collector unavailable');
+    });
+    upstream.on('close', () => {
+        if (client.readyState === WebSocket.OPEN) client.close(1011, 'Collector disconnected');
+    });
+    client.on('close', closeUpstream);
+    client.on('error', closeUpstream);
 }
 
-function buildExportFilename({ factory, location, sensorId, date }) {
-    const part = (value) => String(value || 'all').replace(/[^a-zA-Z0-9_-]/g, '_');
-    return `Environment_${part(factory)}_${part(location)}_${part(sensorId)}_${date}.xlsx`;
-}
-
-router.use(disableCache);
-
-router.get('/', authenticate, asyncRoute('render dashboard', renderEnvironmentDashboard));
-
+router.get('/', disableCache, authenticate, (req, res) => renderEnvironmentDashboard(req, res));
+router.ws('/realtime', bridgeRealtimeWebSocket);
 router.use(authenticate);
 
-router.get(
-    '/api/weather',
-    asyncRoute('fetch weather', async (req, res) => {
-        if (!WEATHER_KEY) {
-            return res.status(503).json({ error: 'Weather service unavailable' });
-        }
+router.get('/api/weather', async (_req, res) => {
+    try {
+        if (!WEATHER_KEY) throw new Error('WEATHER_KEY is not configured');
 
         const response = await axios.get('https://api.openweathermap.org/data/2.5/weather', {
             params: {
-                ...WEATHER_LOCATION,
+                lat: 15.211005,
+                lon: 108.782677,
                 appid: WEATHER_KEY,
                 units: 'metric',
                 lang: 'en'
@@ -96,63 +102,61 @@ router.get(
             timeout: 5_000
         });
         res.json(response.data);
-    })
-);
+    } catch (error) {
+        console.error('[Environment] Weather request failed', error.message);
+        res.status(502).json({ error: 'Weather data is unavailable' });
+    }
+});
 
-router.get(
-    '/api/sensor-data/:id',
-    asyncRoute('fetch sensor data', async (req, res) => {
-        const sensorId = readRequiredQuery(req.params.id, 'sensor_id', 100);
-        const date = resolveDateKey(req.query.time);
-        const rows = await getDataByDate(date, '', '', sensorId);
+router.get('/api/sensor-data/:id', async (req, res) => {
+    try {
+        const rows = await getDataByDate(resolveDateKey(req.query.time), '', '', req.params.id);
         res.json(buildLatestSensorPayload(rows[0]));
-    })
-);
+    } catch (error) {
+        sendApiError(res, error, 'Sensor data request failed');
+    }
+});
 
-async function sendSensorSnapshot(req, res) {
-    const date = resolveDateKey(req.query.time);
-    const sensors = await getLastDataSensorsInDate(date);
-    res.json({ sensors: sensors.map(buildLatestSensorPayload) });
-}
+router.get(['/api/sensor-data', '/api/sensor-last-data'], async (req, res) => {
+    try {
+        const sensors = await getLastDataSensorsInDate(resolveDateKey(req.query.time));
+        res.json({ sensors: sensors.map(buildLatestSensorPayload) });
+    } catch (error) {
+        sendApiError(res, error, 'Latest sensor request failed');
+    }
+});
 
-router.get('/api/sensor-data', asyncRoute('fetch sensor snapshots', sendSensorSnapshot));
-router.get('/api/sensor-last-data', asyncRoute('fetch sensor snapshots', sendSensorSnapshot));
+router.get(['/api/factory-last-data', '/api/factory-status'], async (_req, res) => {
+    try {
+        res.json({ factoryLastData: buildFactoryStatusFromRealtime(await getEnvironmentSnapshot()) });
+    } catch (error) {
+        sendApiError(res, error, 'Realtime status request failed');
+    }
+});
 
-async function sendFactoryStatus(req, res) {
-    const factoryLastData = normalizeFactoryLastData(await getLastDataEachFactory());
-    res.json({ factoryLastData });
-}
-
-router.get('/api/factory-last-data', asyncRoute('fetch factory status', sendFactoryStatus));
-router.get('/api/factory-status', asyncRoute('fetch factory status', sendFactoryStatus));
-
-router.get(
-    '/api/chart-data',
-    asyncRoute('fetch hourly chart', async (req, res) => {
-        const factory = readRequiredQuery(req.query.factory, 'factory');
-        const { date, location, sensorId } = readFilters({ ...req.query, factory });
-        const hasSensorFilters = Boolean(location || sensorId);
-        const rows = hasSensorFilters
+router.get('/api/chart-data', async (req, res) => {
+    try {
+        const { factory = '', location = '', sensor_id: sensorId = '', time } = req.query;
+        const date = resolveDateKey(time);
+        const rows = location || sensorId
             ? await getDataChartByDate(factory, location, sensorId, date)
             : await getDataChartByFactoryAndDate(factory, date);
 
         res.json({
-            labels: rows.map((item) => (hasSensorFilters ? `${item.hour}h` : item.hour)),
+            labels: rows.map((item) => `${item.hour}h`),
             temperatures: rows.map((item) => item.avg_temperature),
             humidities: rows.map((item) => item.avg_humidity),
             sounds: rows.map((item) => item.avg_sound),
             lights: rows.map((item) => item.avg_light)
         });
-    })
-);
+    } catch (error) {
+        sendApiError(res, error, 'Chart request failed');
+    }
+});
 
-router.get(
-    '/api/chart-data-daily-average',
-    asyncRoute('fetch daily chart', async (req, res) => {
-        const factory = readRequiredQuery(req.query.factory, 'factory');
-        const date = resolveDateKey(req.query.time);
-        const rows = await getDataChartByFactoryAndMonth(factory, date);
-
+router.get('/api/chart-data-daily-average', async (req, res) => {
+    try {
+        const rows = await getDataChartByFactoryAndMonth(req.query.factory, resolveDateKey(req.query.time));
         res.json({
             rows: rows.map((item) => ({
                 date: item.date,
@@ -162,85 +166,71 @@ router.get(
                 lights: item.avg_light
             }))
         });
-    })
-);
+    } catch (error) {
+        sendApiError(res, error, 'Monthly chart request failed');
+    }
+});
 
-router.get(
-    '/api/filter',
-    asyncRoute('filter environment history', async (req, res) => {
-        const filters = readFilters(req.query);
-        const filteredRows = await getDataByDate(
-            filters.date,
-            filters.factory,
-            filters.location,
-            filters.sensorId
-        );
-        const { paginatedRows, currentPage, totalPages, limit } = paginateRows(
-            filteredRows,
-            req.query.page,
-            DEFAULT_LIMIT
-        );
-
-        res.json({
-            details: formatDetailRows(paginatedRows),
-            currentPage,
-            limit,
-            totalPages
-        });
-    })
-);
-
-router.get(
-    '/api/export-excel',
-    asyncRoute('export environment history', async (req, res) => {
-        const filters = readFilters(req.query);
+router.get('/api/filter', async (req, res) => {
+    try {
         const rows = await getDataByDate(
-            filters.date,
-            filters.factory,
-            filters.location,
-            filters.sensorId
+            resolveDateKey(req.query.time),
+            req.query.factory,
+            req.query.location,
+            req.query.sensor_id
         );
+        const { paginatedRows, currentPage, totalPages, limit } = paginateRows(rows, req.query.page, DEFAULT_LIMIT);
+        res.json({ details: formatDetailRows(paginatedRows), currentPage, limit, totalPages });
+    } catch (error) {
+        sendApiError(res, error, 'Filter request failed');
+    }
+});
 
+router.get('/api/export-excel', async (req, res) => {
+    try {
+        const date = resolveDateKey(req.query.time);
+        const rows = await getDataByDate(date, req.query.factory, req.query.location, req.query.sensor_id);
         await sendResponseExcelDownload(
             res,
-            createWorkBookSensorData(formatDetailRows(rows)),
-            buildExportFilename({
-                factory: filters.factory,
-                location: filters.location,
-                sensorId: filters.sensorId,
-                date: filters.date
-            })
+            createWorkBookSensorData(rows),
+            `SensorData_${req.query.factory || 'all'}_${date}.xlsx`
         );
-    })
-);
+    } catch (error) {
+        sendApiError(res, error, 'Export request failed');
+    }
+});
 
-router.get(
-    '/api/search',
-    asyncRoute('search environment sensors', async (req, res) => {
-        const factory = readOptionalQuery(req.query.factory, 'factory');
-        res.json({ sensors: await getSensorsByFactory(factory) });
-    })
-);
+router.get('/api/search', async (req, res) => {
+    try {
+        res.json({ sensors: await getSensorsByFactory(req.query.factory) });
+    } catch (error) {
+        sendApiError(res, error, 'Sensor search request failed');
+    }
+});
 
-async function renderEnvironmentDashboard(req, res) {
-    const [factoryResults, todayRows] = await Promise.all([
-        getLastDataEachFactory(),
-        getDataByDate(getLocalTodayDateKey())
-    ]);
-    const { paginatedRows, currentPage, totalPages, limit } = paginateRows(
-        todayRows,
-        req.query.page,
-        DEFAULT_LIMIT
-    );
+async function renderEnvironmentDashboard(_req, res) {
+    try {
+        const [snapshot, todayRows] = await Promise.all([
+            getEnvironmentSnapshot(),
+            getDataByDate(getLocalTodayDateKey())
+        ]);
+        const { paginatedRows, currentPage, totalPages, limit } = paginateRows(todayRows, 1, DEFAULT_LIMIT);
 
-    res.locals.pageTitle = 'Environment';
-    res.render('environment/index', {
-        factoryLastData: normalizeFactoryLastData(factoryResults),
-        details: formatDetailRows(paginatedRows),
-        currentPage,
-        totalPages,
-        limit
-    });
+        const factoryLastData = buildFactoryStatusFromRealtime(snapshot);
+        res.locals.pageTitle = 'Environment';
+        res.render('environment/index', {
+            factoryLastData: factoryLastData.map((data) =>
+                data?.status === 'connected' ? data : null
+            ),
+            details: formatDetailRows(paginatedRows),
+            currentPage,
+            totalPages,
+            limit
+        });
+    } catch (error) {
+        console.error('[Environment] Dashboard render failed', error);
+        res.status(503).render('error', { message: 'Environment data is unavailable' });
+    }
 }
 
 export default router;

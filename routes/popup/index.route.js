@@ -1,9 +1,9 @@
 import express from 'express';
 
 import { authenticate, authorize } from '../../middlewares/middleware.js';
-import { getLastDataEachFactory } from '../../models/environment.model.js';
+import { getEnvironmentSnapshot } from '../environment/environment.collector.js';
 import { environmentCameras, environmentFactories } from '../../public/js/features/environment/environment-config.js';
-import { normalizeFactoryLastData } from '../environment/environment.helpers.js';
+import { buildFactoryStatusFromRealtime } from '../environment/environment.helpers.js';
 
 const router = express.Router();
 
@@ -34,7 +34,7 @@ router.get('/', (req, res) => {
 
 router.get('/env', async (req, res) => {
     try {
-        const factoryLastData = normalizeFactoryLastData(await getLastDataEachFactory());
+        const factoryLastData = buildFactoryStatusFromRealtime(await getEnvironmentSnapshot());
 
         res.locals.pageTitle = 'Factory Environment';
         res.render('popup/popup-environment', {
