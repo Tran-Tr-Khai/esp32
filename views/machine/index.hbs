@@ -334,7 +334,9 @@
 <script src="/js/machine-utils.js"></script>
 <script src="/js/timeline.js"></script>
 <script src="/js/workshop-layout.js"></script>
-<script>
+<script type="module">
+    import { createWebSocketClient } from '/js/core/websocket-client.js';
+
     function generateMachines() {
         const statuses = ['running', 'stopped', 'changeover'];
 
@@ -537,22 +539,7 @@
             });
     }
 
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const realtimeUrl = `${wsProtocol}//${window.location.host}/ws/machine-status`;
-    let socket;
-    let reconnectTimer;
-
-    function connectRealtime() {
-        socket = new WebSocket(realtimeUrl);
-
-        socket.addEventListener('message', function (event) {
-        let data;
-        try {
-            data = JSON.parse(event.data);
-        } catch (error) {
-            console.error('Invalid machine status message', error);
-            return;
-        }
+    function handleRealtimeMessage(data) {
         const rawStates = data?.machine_states;
         if (!rawStates) return;
         const machine_states = Array.isArray(rawStates)
@@ -574,17 +561,15 @@
         }
         renderMachines(current_filter);
         updateRealtimeOverview();
-        });
-
-        socket.addEventListener('close', () => {
-            clearTimeout(reconnectTimer);
-            reconnectTimer = setTimeout(connectRealtime, 3000);
-        });
-
-        socket.addEventListener('error', () => socket.close());
     }
 
-    connectRealtime();
+    const realtime = createWebSocketClient({
+        path: '/ws/machine-status',
+        onMessage: handleRealtimeMessage,
+        onMessageError: (error) => console.error('Invalid machine status message', error),
+        onError: (error) => console.error('Machine WebSocket error', error)
+    });
+    realtime.start();
 
     /**
     * Tải dữ liệu tổng quan dựa trên khoảng ngày và ngày loại trừ.
