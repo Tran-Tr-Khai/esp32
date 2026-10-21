@@ -1,9 +1,9 @@
 import { createWebSocketClient } from '../../core/websocket-client.js';
 import { createPoller } from '../../core/poller.js';
+import { createWebSocketClient } from '../../core/websocket-client.js';
 import { environmentCameras, environmentFactories } from './environment-config.js';
 import { createEnvironmentApiClient } from './environment-api-client.js';
 import {
-    buildFactoryStatusFromRealtime,
     buildWeatherWidgetData,
     formatClockTime,
     getDaysInMonth,
@@ -143,14 +143,21 @@ import {
         realtime.start();
     }
 
+    function startRealtimeStatus() {
+        const realtime = createWebSocketClient({
+            path: '/environment/realtime',
+            pauseWhenHidden: true,
+            stopOnPageHide: true,
+            onMessage: ({ factoryLastData }) => renderFactoryStatus(factoryLastData || []),
+            onError: (error) => console.error('Environment realtime connection failed.', error)
+        });
+        realtime.start();
+    }
+
     async function loadWeather() {
         try {
-            const data = await api.getWeather();
-            const weather = buildWeatherWidgetData(data);
-            if (!weather) {
-                return;
-            }
-
+            const weather = buildWeatherWidgetData(await api.getWeather());
+            if (!weather) throw new Error('Weather payload is invalid');
             $('#weather-result').html(renderWeatherWidgetMarkup(weather));
         } catch (error) {
             console.error('Failed to load popup weather', error);
@@ -586,7 +593,7 @@ import {
             dataPoller.start();
             clockPoller.bindToPageLifecycle();
             dataPoller.bindToPageLifecycle();
-            startRealtime();
+            startRealtimeStatus();
 
             loadWeather();
             loadAllCharts();

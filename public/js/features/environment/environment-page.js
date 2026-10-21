@@ -1,8 +1,8 @@
 import { createWebSocketClient } from '../../core/websocket-client.js';
 import { createEnvironmentCharts } from './environment-charts.js';
 import { createEnvironmentApiClient } from './environment-api-client.js';
+import { createWebSocketClient } from '../../core/websocket-client.js';
 import {
-    buildFactoryStatusFromRealtime,
     buildWeatherWidgetData,
     escapeHtml,
     renderFactoryStatusGrid,
@@ -26,9 +26,7 @@ function loadWeather() {
     api.getWeather()
         .then((data) => {
             const weather = buildWeatherWidgetData(data);
-            if (!weather) return;
-
-            $('#weather-result').html(renderWeatherWidgetMarkup(weather));
+            if (weather) $('#weather-result').html(renderWeatherWidgetMarkup(weather));
         })
         .catch(() => {
             $('#weather-result').html(
@@ -75,6 +73,19 @@ function startRealtime() {
     return realtime;
 }
 
+function startRealtimeStatus() {
+    const realtime = createWebSocketClient({
+        path: '/environment/realtime',
+        pauseWhenHidden: true,
+        stopOnPageHide: true,
+        onMessage: ({ factoryLastData }) => {
+            renderFactoryStatusGrid('factory-grid', factoryLastData || []);
+        },
+        onError: (error) => console.error('Environment realtime connection failed.', error)
+    });
+    realtime.start();
+}
+
 function loadSensorSelection(factory) {
     $('#location').html('<option value="">All</option>');
     $('#sensor-select').html('<option value="">All</option>');
@@ -82,20 +93,23 @@ function loadSensorSelection(factory) {
     return api
         .getSearch(factory)
         .then((response) => {
-            const locations = new Set();
-            (response.sensors || []).forEach((sensor) => {
-                if (sensor.location) locations.add(sensor.location);
-                $('#sensor-select').append(
-                    `<option value="${escapeHtml(sensor.sensor_id)}">${escapeHtml(sensor.sensor_id)}</option>`
-                );
-            });
-            [...locations]
-                .sort()
-                .forEach((location) =>
-                    $('#location').append(
-                        `<option value="${escapeHtml(location)}">${escapeHtml(location)}</option>`
-                    )
-                );
+            if (response.sensors) {
+                const locations = new Set();
+                $.each(response.sensors, function (index, sensor) {
+                    locations.add(sensor.location);
+                    $('#sensor-select').append(
+                        `<option value="${escapeHtml(sensor.sensor_id)}">${escapeHtml(sensor.sensor_id)}</option>`
+                    );
+                });
+                [...locations]
+                    .filter(Boolean)
+                    .sort()
+                    .forEach((location) => {
+                        $('#location').append(
+                            `<option value="${escapeHtml(location)}">${escapeHtml(location)}</option>`
+                        );
+                    });
+            }
         })
         .catch((error) => {
             console.error('Error fetching sensor list.', error);
@@ -203,7 +217,7 @@ if ($) {
             const selectedFactory = document.querySelector(
                 'input[name="options-outlined"]:checked'
             ).id;
-            const factory = selectedFactory.replace('factory', 'FACTORY').replace('-chart', '');
+            const factory = selectedFactory.replace('factory', 'F').replace('-chart', '');
             const time = $('#chart-time').val() || new Date().toLocaleDateString('en-GB');
             getDataChart(factory, time);
         });
@@ -221,7 +235,8 @@ if ($) {
         document
             .querySelector('input[name="options-outlined"]:checked')
             .dispatchEvent(new Event('change'));
-        startRealtime();
+        refreshFactoryStatus();
+        startRealtimeStatus();
 
         if ($('#filterForm').length && !detailsPageReady) {
             detailsPageReady = true;

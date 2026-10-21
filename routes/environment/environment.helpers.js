@@ -1,150 +1,129 @@
 import moment from 'moment-timezone';
 
-import { formatToTime } from '../../utils/helpers.js';
-import { todayInVietnam } from '../../utils/postgres.js';
-
 const DATE_TIME_FORMAT = 'HH:mm:ss DD/MM/YYYY';
-const FACTORY_ORDER = ['FACTORY1', 'FACTORY2', 'FACTORY3', 'FACTORY4'];
-const FACTORY_INDEX = new Map(FACTORY_ORDER.map((factory, index) => [factory, index]));
+const LOCAL_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const FACTORY_COUNT = 4;
 
 export class EnvironmentRequestError extends Error {
     constructor(message) {
         super(message);
-        this.statusCode = 400;
+        this.name = 'EnvironmentRequestError';
     }
+}
+
+function factoryIndex(factory) {
+    const match = /^(?:F|FACTORY)\s*([1-4])$/i.exec(String(factory || '').trim());
+    return match ? Number(match[1]) - 1 : -1;
+}
+
+function isValidDate(year, month, day) {
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function parseDateKey(value) {
+    const input = String(value).trim();
+    const match = /^(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})\/(\d{2})\/(\d{4}))$/.exec(input);
+    if (!match) throw new EnvironmentRequestError('Date must use YYYY-MM-DD or DD/MM/YYYY format');
+
+    const year = Number(match[1] || match[6]);
+    const month = Number(match[2] || match[5]);
+    const day = Number(match[3] || match[4]);
+    if (!isValidDate(year, month, day)) throw new EnvironmentRequestError('Invalid date');
+
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function average(rows, key) {
+    const values = rows.map((row) => Number(row[key])).filter(Number.isFinite);
+    if (!values.length) return null;
+    return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
 }
 
 export function formatTimestamp(date) {
-    return moment.utc(date).format(DATE_TIME_FORMAT);
-}
-
-export function getTodayDateKey() {
-    return todayInVietnam();
+    return moment.utc(date).tz(LOCAL_TIME_ZONE).format(DATE_TIME_FORMAT);
 }
 
 export function getLocalTodayDateKey() {
-    return getTodayDateKey();
+    return moment().tz(LOCAL_TIME_ZONE).format('YYYY-MM-DD');
 }
 
-export function resolveDateKey(value) {
-    if (value === undefined || value === null || String(value).trim() === '') {
-        return getTodayDateKey();
-    }
-
-    const input = String(value).trim();
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(input)
-        ? input
-        : /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(input)
-          ? input
-                .split('/')
-                .map((part) => part.padStart(2, '0'))
-                .reverse()
-                .join('-')
-          : null;
-
-    if (!date || !isValidDate(date)) {
-        throw new EnvironmentRequestError('Invalid date');
-    }
-
-    return date;
-}
-
-export function readOptionalQuery(value, name, maxLength = 200) {
-    const normalized = String(value ?? '').trim();
-    if (normalized.length > maxLength) {
-        throw new EnvironmentRequestError(`Invalid ${name}`);
-    }
-    return normalized;
-}
-
-export function readRequiredQuery(value, name, maxLength = 200) {
-    const normalized = readOptionalQuery(value, name, maxLength);
-    if (!normalized) {
-        throw new EnvironmentRequestError(`${name} is required`);
-    }
-    return normalized;
+export function resolveDateKey(time) {
+    return time && String(time).trim() ? parseDateKey(time) : getLocalTodayDateKey();
 }
 
 export function normalizeFactoryLastData(results = []) {
-    const factoryLastData = FACTORY_ORDER.map(() => null);
+    const factoryLastData = Array.from({ length: FACTORY_COUNT }, () => null);
 
-    results.forEach((result) => {
-        const key = normalizeFactoryKey(result?.factory);
-        const index = FACTORY_INDEX.get(key);
-        if (index !== undefined) {
-            factoryLastData[index] = {
-                ...result,
-                max_timestamp: result.max_timestamp
-                    ? formatTimestamp(result.max_timestamp)
-                    : result.max_timestamp
-            };
-        }
-    });
+    for (const result of results) {
+        const index = factoryIndex(result?.factory);
+        if (index === -1) continue;
+
+        factoryLastData[index] = {
+            ...result,
+            max_timestamp: result.max_timestamp ? formatTimestamp(result.max_timestamp) : null
+        };
+    }
 
     return factoryLastData;
 }
 
+export function buildFactoryStatusFromRealtime(snapshot) {
+    const groups = Array.from({ length: FACTORY_COUNT }, () => []);
+
+    for (const state of Object.values(snapshot?.environment_states || {})) {
+        const index = factoryIndex(state?.factory);
+        if (index !== -1) groups[index].push(state);
+    }
+
+    return groups.map((states, index) => {
+        if (!states.length) return null;
+
+        const connectedStates = states.filter((state) => state.status === 'connected');
+        const latestState = states.reduce((latest, state) =>
+            !latest || new Date(state.update_time) > new Date(latest.update_time) ? state : latest
+        );
+
+        return {
+            factory: `FACTORY${index + 1}`,
+            status: connectedStates.length ? 'connected' : 'disconnected',
+            avg_temperature: average(connectedStates, 'temperature'),
+            avg_humidity: average(connectedStates, 'humidity'),
+            avg_sound: average(connectedStates, 'sound'),
+            avg_light: average(connectedStates, 'light'),
+            max_timestamp: latestState?.update_time ? formatTimestamp(latestState.update_time) : null
+        };
+    });
+}
+
 export function paginateRows(rows = [], page = 1, limit = 10) {
-    const currentPage = Math.max(1, Number.parseInt(page, 10) || 1);
-    const pageSize = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 10));
+    const pageSize = Math.max(1, Number.parseInt(limit, 10) || 10);
+    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+    const currentPage = Math.min(totalPages, Math.max(1, Number.parseInt(page, 10) || 1));
     const startIndex = (currentPage - 1) * pageSize;
 
     return {
         paginatedRows: rows.slice(startIndex, startIndex + pageSize),
         currentPage,
         limit: pageSize,
-        totalPages: Math.ceil(rows.length / pageSize)
+        totalPages
     };
 }
 
 export function formatDetailRows(rows = []) {
     return rows.map((row) => ({
         ...row,
-        timestamp: row?.timestamp ? formatTimestamp(row.timestamp) : row?.timestamp
+        timestamp: row.timestamp ? formatTimestamp(row.timestamp) : null
     }));
 }
 
 export function buildLatestSensorPayload(row) {
-    if (!row) {
-        return { temperature: 'N/A', humidity: 'N/A' };
-    }
+    if (!row) return { temperature: 'N/A', humidity: 'N/A' };
 
     return {
         ...row,
-        time: row.timestamp ? formatToTime(row.timestamp) : null,
+        time: row.timestamp ? moment.utc(row.timestamp).tz(LOCAL_TIME_ZONE).format('HH:mm:ss') : null,
         timestamp: row.timestamp ? formatTimestamp(row.timestamp) : null
-    };
-}
-
-export function buildWorkshopSeries(rows = []) {
-    const hours = [...new Set(rows.map((row) => Number(row.hour)).filter(Number.isFinite))].sort(
-        (left, right) => left - right
-    );
-    const factorySeries = new Map(FACTORY_ORDER.map((factory) => [factory, new Map()]));
-
-    for (const row of rows) {
-        const factory = normalizeFactoryKey(row?.factory);
-        const hour = Number(row?.hour);
-
-        if (!factorySeries.has(factory) || !Number.isFinite(hour)) continue;
-        factorySeries.get(factory).set(hour, row);
-    }
-
-    const buildFactoryPayload = (factory) => ({
-        temperatures: hours.map(
-            (hour) => factorySeries.get(factory).get(hour)?.avg_temperature ?? null
-        ),
-        humidities: hours.map((hour) => factorySeries.get(factory).get(hour)?.avg_humidity ?? null),
-        sounds: hours.map((hour) => factorySeries.get(factory).get(hour)?.avg_sound ?? null),
-        lights: hours.map((hour) => factorySeries.get(factory).get(hour)?.avg_light ?? null)
-    });
-
-    return {
-        labels: hours.map((hour) => `${hour}h`),
-        FACTORY1: buildFactoryPayload('FACTORY1'),
-        FACTORY2: buildFactoryPayload('FACTORY2'),
-        FACTORY3: buildFactoryPayload('FACTORY3'),
-        FACTORY4: buildFactoryPayload('FACTORY4')
     };
 }
 

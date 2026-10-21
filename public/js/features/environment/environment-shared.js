@@ -9,6 +9,22 @@ const CLOCK_TIME_OPTIONS = {
 const REALTIME_FACTORY_KEYS = Object.freeze(['FACTORY1', 'FACTORY2', 'FACTORY3', 'FACTORY4']);
 const ENVIRONMENT_METRICS = Object.freeze(['temperature', 'humidity', 'sound', 'light']);
 
+function parseEnvironmentDate(value) {
+    const input = String(value || '').trim();
+    const match = /^(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})\/(\d{2})\/(\d{4}))$/.exec(input);
+    if (!match) return null;
+
+    const year = Number(match[1] || match[6]);
+    const month = Number(match[2] || match[5]);
+    const day = Number(match[3] || match[4]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day
+        ? { year, month }
+        : null;
+}
+
 export function escapeHtml(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -38,6 +54,34 @@ export function getDaysInMonth(dateKey) {
 
 export function formatClockTime(date = new Date()) {
     return date.toLocaleTimeString('en-GB', CLOCK_TIME_OPTIONS);
+}
+
+export function getDaysInMonth(date) {
+    const parsed = parseEnvironmentDate(date);
+    return parsed ? new Date(parsed.year, parsed.month, 0).getDate() : 31;
+}
+
+export function buildWeatherWidgetData(data) {
+    const weather = data?.weather?.[0];
+    const temperature = Number(data?.main?.temp);
+    const humidity = Number(data?.main?.humidity);
+    const windSpeed = Number(data?.wind?.speed);
+    if (
+        !weather ||
+        !Number.isFinite(temperature) ||
+        !Number.isFinite(humidity) ||
+        !Number.isFinite(windSpeed)
+    ) {
+        return null;
+    }
+
+    return {
+        iconUrl: `https://openweathermap.org/img/wn/${weather.icon}@2x.png`,
+        temp: Math.round(temperature),
+        main: weather.main || '',
+        humidity,
+        windSpeed: Math.round(windSpeed * 3.6)
+    };
 }
 
 export function renderFactoryCardMarkup(data, index) {
