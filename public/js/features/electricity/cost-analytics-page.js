@@ -562,8 +562,8 @@ async function refreshAnalytics() {
                 location: 'EVN',
                 year
             }),
-            solarApi.getBarChart({ mode: 'monthly', year }),
-            solarApi.getBarChart({ mode: 'daily', year, month })
+            solarApi.getProductionChart({ mode: 'monthly', year }),
+            solarApi.getProductionChart({ mode: 'daily', year, month })
         ]);
         if (requestToken !== state.refreshToken) return;
 

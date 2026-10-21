@@ -25,6 +25,11 @@ export const POWER_METERS = Object.freeze({
     'MSB 4': { position: [226, 583], serverId: 'PM0021' }
 });
 
+export function parsePowerMeterMessage(data) {
+    const message = JSON.parse(data);
+    return message?.type === 'powermeter_update' ? message.payload : message;
+}
+
 export const EVN_BUTTON_CONFIG = {
     groupId: 'evn-frame-group',
     position: [140, 54],

@@ -338,7 +338,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
 
         const [evnResponse, solarResponse] = await Promise.all([
             electricityApi.kpis.monthlyBreakdown({ location: 'EVN', yearMonth: period.yearMonth }),
-            solarApi.getBarChart({ mode: 'daily', year: period.year, month: period.month })
+            solarApi.getProductionChart({ mode: 'daily', year: period.year, month: period.month })
         ]);
 
         const values = buildEvnSolarDailyLineValues(
@@ -359,7 +359,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
 
         const [evnResponse, solarResponse] = await Promise.all([
             electricityApi.kpis.yearlyCost({ location: 'EVN', year: period.year }),
-            solarApi.getBarChart({ mode: 'monthly', year: period.year })
+            solarApi.getProductionChart({ mode: 'monthly', year: period.year })
         ]);
 
         const values = buildEvnSolarMonthlyLineValues(
@@ -454,7 +454,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
                             return Promise.resolve(cachedResponse);
                         }
 
-            return electricityApi.consumption.month(monthKey).then((response) => {
+                        return electricityApi.consumption.month(monthKey).then((response) => {
                             trendCache.set(monthCacheKey, response);
                             return response;
                         });
@@ -476,7 +476,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
             const cacheKey = `trend-day:${period.yearMonth}`;
             let monthResponse = trendCache.get(cacheKey);
             if (!monthResponse) {
-            monthResponse = await electricityApi.consumption.month(period.yearMonth);
+                monthResponse = await electricityApi.consumption.month(period.yearMonth);
                 trendCache.set(cacheKey, monthResponse);
             }
 
@@ -527,7 +527,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
                 const todaySummaryResults = await Promise.allSettled(
                     locations.map((loc) => {
                         const location = loc.location || '';
-            return electricityApi.kpis.costSummary({ location, date: todayDate });
+                        return electricityApi.kpis.costSummary({ location, date: todayDate });
                     })
                 );
                 if (loadToken !== locationLoadToken) return;
@@ -705,7 +705,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
 
     async function loadSolarTodayKwh(date) {
         try {
-            const json = await solarApi.getGenerationToday(date);
+            const json = await solarApi.getTodayGeneration(date);
             if (json && json.total !== undefined) {
                 return Math.max(0, Number(json.total || 0));
             }

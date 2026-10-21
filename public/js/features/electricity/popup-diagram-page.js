@@ -1,6 +1,7 @@
 import { createElectricityApiClient } from './api-client.js';
+import { parsePowerMeterMessage } from './powermeter-config.js';
 import { onReady, setText } from '../../core/dom-utils.js';
-import { createReconnectingWebSocket } from './realtime-websocket.js';
+import { createWebSocketClient } from '../../core/websocket-client.js';
 const CARD_WIDTH = 150;
 const CARD_HEIGHT = 70;
 
@@ -356,8 +357,9 @@ export function createElectricityPopupDiagramPage({ api = createElectricityApiCl
             if (stopped) return;
 
             startClock();
-            wsClient = createReconnectingWebSocket({
+            wsClient = createWebSocketClient({
                 path: '/ws/power-status',
+                parseMessage: parsePowerMeterMessage,
                 onOpen: () => setNote(''),
                 onMessage: applySnapshot,
                 onError: (error) => console.error('Electricity WebSocket error', error),
@@ -367,6 +369,7 @@ export function createElectricityPopupDiagramPage({ api = createElectricityApiCl
                     setNote('Unable to load live electricity data. Reconnecting...', true);
                 }
             });
+            wsClient.start();
 
             const handlePageLifecycle = () => stop();
             window.addEventListener('pagehide', handlePageLifecycle, { once: true });

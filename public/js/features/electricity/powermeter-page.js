@@ -5,6 +5,7 @@ import { onReady } from '../../core/dom-utils.js';
 import {
     EVN_BUTTON_CONFIG,
     GRAFANA_CONFIG,
+    parsePowerMeterMessage,
     POWER_METERS,
     SOLAR_BUTTON_CONFIG
 } from './powermeter-config.js';
@@ -14,7 +15,7 @@ import {
     renderSolarButton,
     updateSensorPositions
 } from './powermeter-diagram.js';
-import { createReconnectingWebSocket } from './realtime-websocket.js';
+import { createWebSocketClient } from '../../core/websocket-client.js';
 
 const AUXILIARY_REFRESH_MS = 4_790;
 const api = createElectricityApiClient();
@@ -28,10 +29,10 @@ function initTrendDashboard() {
     new Dashboard({
         chartId: 'power-timeseries-chart',
         api: {
-        locations: () => api.meters.locations(),
-        params: ({ location } = {}) => api.meters.parameters(location),
-        history: (params) => api.meters.history(params),
-        devices: ({ location } = {}) => api.meters.list(location)
+            locations: () => api.meters.locations(),
+            params: ({ location } = {}) => api.meters.parameters(location),
+            history: (params) => api.meters.history(params),
+            devices: ({ location } = {}) => api.meters.list(location)
         },
         selectors: {
             locationSelect: 'pm-loc',
@@ -218,7 +219,7 @@ function createPowerMeterMonitor({ documentRef = document, windowRef = window } 
     async function fetchAuxiliaryData() {
         const results = await Promise.allSettled([
             api.evn.latestEnergy(),
-            solarApi.getLatestPower()
+            solarApi.getLatestSolarPower()
         ]);
 
         if (destroyed) return;
@@ -241,15 +242,17 @@ function createPowerMeterMonitor({ documentRef = document, windowRef = window } 
         started = true;
         documentRef.addEventListener('visibilitychange', onVisibilityChange);
         poller.start();
-        wsClient = createReconnectingWebSocket({
+        wsClient = createWebSocketClient({
             path: '/ws/power-status',
             windowRef,
+            parseMessage: parsePowerMeterMessage,
             onMessage: applySnapshot,
             onError: (error) => console.warn('[Electricity] WebSocket error', error),
             onOpen: () => console.debug('[Electricity] WebSocket connected'),
             onClose: () =>
                 Object.keys(POWER_METERS).forEach((key) => updateStatusIndicator(key, false))
         });
+        wsClient.start();
     }
 
     function stop() {

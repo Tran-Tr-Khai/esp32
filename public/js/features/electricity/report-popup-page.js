@@ -172,7 +172,7 @@ async function loadReport() {
     if (loadToken !== reportLoadToken) return;
 
     const todayResults = await Promise.allSettled(
-    sorted.map((item) => api.kpis.costSummary({ location: item.location, date: todayDate }))
+        sorted.map((item) => api.kpis.costSummary({ location: item.location, date: todayDate }))
     );
     if (loadToken !== reportLoadToken) return;
 
@@ -250,7 +250,7 @@ async function loadReport() {
 
 async function loadSolarTodayKwh(date) {
     try {
-        const json = await solarApi.getGenerationToday(date);
+        const json = await solarApi.getTodayGeneration(date);
         if (json && json.total !== undefined) {
             return Math.max(0, Number(json.total || 0));
         }
