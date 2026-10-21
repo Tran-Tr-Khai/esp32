@@ -10,7 +10,9 @@ export function createEnvironmentApiClient(clientOrOptions) {
               });
 
     function toQueryString(params) {
-        const filtered = Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '');
+        const filtered = Object.entries(params).filter(
+            ([, value]) => value !== undefined && value !== null && value !== ''
+        );
         return new URLSearchParams(Object.fromEntries(filtered)).toString();
     }
 
@@ -27,8 +29,7 @@ export function createEnvironmentApiClient(clientOrOptions) {
         getSearch: (factory) => client.get(`/search?${toQueryString({ factory })}`),
         getSensorData: (id, time) =>
             client.get(`/sensor-data/${encodeURIComponent(id)}?${toQueryString({ time })}`),
-        getSensorLastData: (time) =>
-            client.get(`/sensor-last-data?${toQueryString({ time })}`),
+        getSensorLastData: (time) => client.get(`/sensor-last-data?${toQueryString({ time })}`),
         getWeather: () => client.get('/weather')
     };
 }

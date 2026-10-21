@@ -1,252 +1,306 @@
-import { getConnection } from "../db.js";
+import { localDateRange, localTimestampSql, query } from '../utils/postgres.js';
 
-const table_name = "sensor_data";
+const CONFIG_TABLE = 'environment.config';
+const CURRENT_STATUS_TABLE = 'environment.current_status';
+const HISTORY_TABLE = 'environment.status_history';
 
-export async function getListSensors() {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-        SELECT *
-        FROM sensors
-        `);
+const LOCAL_RECORDED_AT = localTimestampSql('h.recorded_at');
+const LOCAL_LAST_SEEN_AT = localTimestampSql('cs.last_seen_at');
+const HISTORY_FIELDS = `
+    h.id,
+    h.sensor_id,
+    h.temperature,
+    h.humidity,
+    h.sound,
+    h.light,
+    c.factory,
+    c.location,
+    ${LOCAL_RECORDED_AT} AS timestamp
+`;
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+function normalizeMetric(value) {
+    return value === null || value === undefined ? null : Number(value);
 }
 
-export async function getSensorsByFactory(factory) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-        SELECT *
-        FROM sensors
-        WHERE '${factory}' = '' OR LTRIM(RTRIM(factory)) = '${factory}'
-        `);
+function normalizeSensorRow(row) {
+    if (!row) return row;
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
+    return {
+        ...row,
+        temperature: normalizeMetric(row.temperature),
+        humidity: normalizeMetric(row.humidity),
+        sound: normalizeMetric(row.sound),
+        light: normalizeMetric(row.light)
+    };
+}
+
+function normalizeChartRow(row) {
+    return {
+        ...row,
+        hour: Number(row.hour),
+        avg_temperature: normalizeMetric(row.avg_temperature),
+        avg_humidity: normalizeMetric(row.avg_humidity),
+        avg_sound: normalizeMetric(row.avg_sound),
+        avg_light: normalizeMetric(row.avg_light)
+    };
+}
+
+function normalizeFactoryRow(row) {
+    return {
+        ...row,
+        avg_temperature: normalizeMetric(row.avg_temperature),
+        avg_humidity: normalizeMetric(row.avg_humidity),
+        avg_sound: normalizeMetric(row.avg_sound),
+        avg_light: normalizeMetric(row.avg_light)
+    };
+}
+
+function buildHistoryScope({ factory = '', location = '', sensorId = '', range }) {
+    const values = [range.from, range.to];
+    const conditions = ['h.recorded_at >= $1::timestamp', 'h.recorded_at < $2::timestamp'];
+
+    if (factory) {
+        values.push(factoryAliases(factory));
+        conditions.push(`c.factory = ANY($${values.length}::text[])`);
     }
+
+    for (const [value, column] of [
+        [location, 'c.location'],
+        [sensorId, 'h.sensor_id']
+    ]) {
+        if (!value) continue;
+        values.push(value);
+        conditions.push(`${column} = $${values.length}`);
+    }
+
+    return {
+        values,
+        where: conditions.join(' AND ')
+    };
+}
+
+function getMonthRange(date) {
+    const match = String(date).match(/^(\d{4})-(\d{2})-\d{2}$/);
+    if (!match) throw new Error(`Invalid date: ${date}`);
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    if (month < 1 || month > 12) throw new Error(`Invalid date: ${date}`);
+
+    const nextMonth = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
+    const lastDay = new Date(Date.UTC(nextMonth.year, nextMonth.month - 1, 0)).getUTCDate();
+    const fromDate = `${year}-${String(month).padStart(2, '0')}-01`;
+    const toDate = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    return localDateRange(fromDate, toDate);
+}
+
+export async function getListSensors() {
+    const result = await query(`
+        SELECT sensor_id, factory, location, is_active
+        FROM ${CONFIG_TABLE}
+        WHERE is_active = TRUE
+        ORDER BY factory, location, sensor_id
+    `);
+
+    return result.rows;
+}
+
+export async function getSensorsByFactory(factory = '') {
+    const values = [];
+    const conditions = ['is_active = TRUE'];
+
+    if (factory) {
+        values.push(factoryAliases(factory));
+        conditions.push(`factory = ANY($${values.length}::text[])`);
+    }
+
+    const result = await query(
+        `
+            SELECT sensor_id, factory, location, is_active
+            FROM ${CONFIG_TABLE}
+            WHERE ${conditions.join(' AND ')}
+            ORDER BY factory, location, sensor_id
+        `,
+        values
+    );
+
+    return result.rows;
 }
 
 export async function getLastDataEachSensor() {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-        WITH LatestData AS (
-            SELECT *, 
-                ROW_NUMBER() OVER (PARTITION BY sensor_id ORDER BY timestamp DESC) AS rn
-            FROM ${table_name}
-        )
-        SELECT id, sensor_id, temperature, humidity, sound, light, factory, location, timestamp
-        FROM LatestData
-        WHERE rn = 1
-        ORDER BY factory;
-        `);
+    const result = await query(`
+        SELECT cs.sensor_id,
+               cs.temperature,
+               cs.humidity,
+               cs.sound,
+               cs.light,
+               c.factory,
+               c.location,
+               cs.status,
+               ${LOCAL_LAST_SEEN_AT} AS timestamp
+        FROM ${CURRENT_STATUS_TABLE} cs
+        INNER JOIN ${CONFIG_TABLE} c ON c.sensor_id = cs.sensor_id
+        WHERE c.is_active = TRUE
+        ORDER BY c.factory, cs.sensor_id
+    `);
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-} 
+    return result.rows.map(normalizeSensorRow);
+}
 
 export async function getLastDataEachFactory() {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-WITH LatestData AS (
-    SELECT *, 
-           ROW_NUMBER() OVER (PARTITION BY sensor_id ORDER BY timestamp DESC) AS rn
-    FROM ${table_name}
-),
-FilteredData AS (
-    SELECT *
-    FROM LatestData
-    WHERE rn = 1
-),
-MaxTimestamps AS (
-    SELECT factory, MAX(timestamp) AS max_timestamp
-    FROM FilteredData
-    GROUP BY factory
-)
-SELECT 
-    f.factory,
-    ROUND(AVG(f.temperature), 0) AS avg_temperature,
-    ROUND(AVG(f.humidity), 0) AS avg_humidity,
-    ROUND(AVG(f.sound), 0) AS avg_sound,
-    ROUND(AVG(f.light), 0) AS avg_light,
-    m.max_timestamp
-FROM FilteredData f
-JOIN MaxTimestamps m ON f.factory = m.factory
-WHERE f.timestamp >= DATEADD(MINUTE, -30, m.max_timestamp)
-  AND m.max_timestamp >= DATEADD(MINUTE, -30, GETDATE())
-GROUP BY f.factory, m.max_timestamp
-ORDER BY f.factory;
-        `);
+    const result = await query(`
+        SELECT c.factory,
+               ROUND(AVG(cs.temperature) FILTER (WHERE cs.status = 'connected')::numeric, 2) AS avg_temperature,
+               ROUND(AVG(cs.humidity) FILTER (WHERE cs.status = 'connected')::numeric, 2) AS avg_humidity,
+               ROUND(AVG(cs.sound) FILTER (WHERE cs.status = 'connected')::numeric, 2) AS avg_sound,
+               ROUND(AVG(cs.light) FILTER (WHERE cs.status = 'connected')::numeric, 2) AS avg_light,
+               MAX(${LOCAL_LAST_SEEN_AT}) FILTER (WHERE cs.status = 'connected') AS max_timestamp,
+               CASE
+                   WHEN COUNT(cs.sensor_id) FILTER (WHERE cs.status = 'connected') > 0
+                   THEN 'connected'
+                   ELSE 'disconnected'
+               END AS status
+        FROM ${CONFIG_TABLE} c
+        LEFT JOIN ${CURRENT_STATUS_TABLE} cs ON cs.sensor_id = c.sensor_id
+        WHERE c.is_active = TRUE
+          AND c.factory IS NOT NULL
+          AND c.factory <> ''
+        GROUP BY c.factory
+        ORDER BY c.factory
+    `);
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-} 
+    return result.rows.map(normalizeFactoryRow);
+}
 
-export async function getDataByDate(date, factory = '', location = '', sensor_id = '') {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-SELECT * 
-FROM ${table_name} 
-WHERE CAST(timestamp AS DATE) = '${date}'
-    AND ('${factory}' = '' OR LTRIM(RTRIM(factory)) = '${factory}')
-    AND ('${location}' = '' OR LTRIM(RTRIM(location)) = '${location}')
-    AND ('${sensor_id}' = '' OR LTRIM(RTRIM(sensor_id)) = '${sensor_id}')
-ORDER BY timestamp DESC;
-        `);
+export async function getDataByDate(date, factory = '', location = '', sensorId = '') {
+    const scope = buildHistoryScope({
+        factory,
+        location,
+        sensorId,
+        range: localDateRange(date, date)
+    });
+    const result = await query(
+        `
+            SELECT ${HISTORY_FIELDS}
+            FROM ${HISTORY_TABLE} h
+            INNER JOIN ${CONFIG_TABLE} c ON c.sensor_id = h.sensor_id
+            WHERE c.is_active = TRUE
+              AND ${scope.where}
+            ORDER BY h.recorded_at DESC, h.sensor_id
+        `,
+        scope.values
+    );
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-} 
+    return result.rows.map(normalizeSensorRow);
+}
 
-export async function getDataChartByDate(factory, location, sensor_id, date) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-SELECT 
-    CAST(timestamp AS DATE) AS date,
-    DATEPART(HOUR, timestamp) AS hour,
-    ROUND(AVG(temperature), 2) AS avg_temperature,
-    ROUND(AVG(humidity), 2) AS avg_humidity,
-    ROUND(AVG(sound), 2) AS avg_sound,
-    ROUND(AVG(light), 2) AS avg_light
-FROM ${table_name}
-WHERE CAST(timestamp AS DATE) = '${date}'
-    AND ('${factory}' = '' OR LTRIM(RTRIM(factory)) = '${factory}')
-    AND ('${location}' = '' OR LTRIM(RTRIM(location)) = '${location}')
-    AND ('${sensor_id}' = '' OR LTRIM(RTRIM(sensor_id)) = '${sensor_id}')
-GROUP BY CAST(timestamp AS DATE), DATEPART(HOUR, timestamp)
-ORDER BY date DESC, hour ASC;
-        `);
+export async function getDataChartByDate(factory, location, sensorId, date) {
+    const scope = buildHistoryScope({
+        factory,
+        location,
+        sensorId,
+        range: localDateRange(date, date)
+    });
+    const result = await query(
+        `
+            SELECT TO_CHAR(${LOCAL_RECORDED_AT}, 'YYYY-MM-DD') AS date,
+                   EXTRACT(HOUR FROM ${LOCAL_RECORDED_AT})::int AS hour,
+                   ROUND(AVG(h.temperature)::numeric, 2) AS avg_temperature,
+                   ROUND(AVG(h.humidity)::numeric, 2) AS avg_humidity,
+                   ROUND(AVG(h.sound)::numeric, 2) AS avg_sound,
+                   ROUND(AVG(h.light)::numeric, 2) AS avg_light
+            FROM ${HISTORY_TABLE} h
+            INNER JOIN ${CONFIG_TABLE} c ON c.sensor_id = h.sensor_id
+            WHERE c.is_active = TRUE
+              AND ${scope.where}
+            GROUP BY 1, 2
+            ORDER BY 1, 2
+        `,
+        scope.values
+    );
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+    return result.rows.map(normalizeChartRow);
 }
 
 export async function getDataChartByFactoryAndDate(factory, date) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-SELECT 
-    factory,
-    CAST(timestamp AS DATE) AS date,
-    DATEPART(HOUR, timestamp) AS hour,
-    ROUND(AVG(temperature), 2) AS avg_temperature,
-    ROUND(AVG(humidity), 2) AS avg_humidity,
-    ROUND(AVG(sound), 2) AS avg_sound,
-    ROUND(AVG(light), 2) AS avg_light
-FROM ${table_name}
-WHERE CAST(timestamp AS DATE) = '${date}' and factory = '${factory}'
-GROUP BY factory, CAST(timestamp AS DATE), DATEPART(HOUR, timestamp)
-ORDER BY date DESC, hour ASC;
-        `);
-
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+    return getDataChartByDate(factory, '', '', date);
 }
 
 export async function getDataChartByFactoryAndMonth(factory, date) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-SELECT 
-    CAST(timestamp AS DATE) AS date,
-    ROUND(AVG(temperature), 2) AS avg_temperature,
-    ROUND(AVG(humidity), 2) AS avg_humidity,
-    ROUND(AVG(sound), 2) AS avg_sound,
-    ROUND(AVG(light), 2) AS avg_light
-FROM ${table_name}
-WHERE YEAR(timestamp) = YEAR(CONVERT(date, '${date}'))
-    AND MONTH(timestamp) = MONTH(CONVERT(date, '${date}'))
-    AND factory = '${factory}'
-GROUP BY CAST(timestamp AS DATE)
-ORDER BY date ASC;
-        `);
+    const scope = buildHistoryScope({
+        factory,
+        range: getMonthRange(date)
+    });
+    const result = await query(
+        `
+            SELECT TO_CHAR(${LOCAL_RECORDED_AT}, 'YYYY-MM-DD') AS date,
+                   ROUND(AVG(h.temperature)::numeric, 2) AS avg_temperature,
+                   ROUND(AVG(h.humidity)::numeric, 2) AS avg_humidity,
+                   ROUND(AVG(h.sound)::numeric, 2) AS avg_sound,
+                   ROUND(AVG(h.light)::numeric, 2) AS avg_light
+            FROM ${HISTORY_TABLE} h
+            INNER JOIN ${CONFIG_TABLE} c ON c.sensor_id = h.sensor_id
+            WHERE c.is_active = TRUE
+              AND ${scope.where}
+            GROUP BY 1
+            ORDER BY 1
+        `,
+        scope.values
+    );
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+    return result.rows.map((row) => ({
+        ...row,
+        avg_temperature: normalizeMetric(row.avg_temperature),
+        avg_humidity: normalizeMetric(row.avg_humidity),
+        avg_sound: normalizeMetric(row.avg_sound),
+        avg_light: normalizeMetric(row.avg_light)
+    }));
 }
 
 export async function getDataChartForWorkshop(date) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-SELECT 
-    factory,
-    CAST(timestamp AS DATE) AS date,
-    DATEPART(HOUR, timestamp) AS hour,
-    ROUND(AVG(temperature), 2) AS avg_temperature,
-    ROUND(AVG(humidity), 2) AS avg_humidity,
-    ROUND(AVG(sound), 2) AS avg_sound,
-    ROUND(AVG(light), 2) AS avg_light
-FROM ${table_name}
-WHERE CAST(timestamp AS DATE) = '${date}'
-GROUP BY factory, CAST(timestamp AS DATE), DATEPART(HOUR, timestamp)
-ORDER BY factory ASC, date DESC, hour ASC;
-        `);
+    const scope = buildHistoryScope({ range: localDateRange(date, date) });
+    const result = await query(
+        `
+        SELECT c.factory,
+               TO_CHAR(${LOCAL_RECORDED_AT}, 'YYYY-MM-DD') AS date,
+               EXTRACT(HOUR FROM ${LOCAL_RECORDED_AT})::int AS hour,
+               ROUND(AVG(h.temperature)::numeric, 2) AS avg_temperature,
+               ROUND(AVG(h.humidity)::numeric, 2) AS avg_humidity,
+               ROUND(AVG(h.sound)::numeric, 2) AS avg_sound,
+               ROUND(AVG(h.light)::numeric, 2) AS avg_light
+        FROM ${HISTORY_TABLE} h
+        INNER JOIN ${CONFIG_TABLE} c ON c.sensor_id = h.sensor_id
+        WHERE c.is_active = TRUE
+          AND ${scope.where}
+        GROUP BY c.factory, 2, 3
+        ORDER BY c.factory, 2, 3
+    `,
+        scope.values
+    );
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-} 
+    return result.rows.map(normalizeChartRow);
+}
 
 export async function getLastDataSensorsInDate(date) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-WITH LatestData AS (
-    SELECT *, 
-           ROW_NUMBER() OVER (PARTITION BY sensor_id ORDER BY timestamp DESC) AS rn
-    FROM ${table_name}
-    WHERE CAST(timestamp AS DATE) = '${date}'
-)
-SELECT *
-FROM LatestData
-WHERE rn = 1
-ORDER BY sensor_id;
-        `);
+    const scope = buildHistoryScope({ range: localDateRange(date, date) });
+    const result = await query(
+        `
+        SELECT DISTINCT ON (h.sensor_id) ${HISTORY_FIELDS}
+        FROM ${HISTORY_TABLE} h
+        INNER JOIN ${CONFIG_TABLE} c ON c.sensor_id = h.sensor_id
+        WHERE c.is_active = TRUE
+          AND ${scope.where}
+        ORDER BY h.sensor_id, h.recorded_at DESC
+    `,
+        scope.values
+    );
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-} 
+    return result.rows.map(normalizeSensorRow);
+}
+
+function factoryAliases(value) {
+    const normalized = String(value).trim().toUpperCase();
+    const match = normalized.match(/^(?:F|FACTORY)([1-4])$/);
+
+    return match ? [`F${match[1]}`, `FACTORY${match[1]}`] : [value];
+}
