@@ -1,9 +1,11 @@
-{{!-- views/water/alarm2100.hbs --}}
-{{!-- SCADA Water Alarm Dashboard — Alarm 2100 --}}
-
 <link rel="stylesheet" href="/css/water-alarm.css">
+{{#if waterAlarm.extraStylesheet}}
+<link rel="stylesheet" href="{{waterAlarm.extraStylesheet}}">
+{{/if}}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>window.WA_CONFIG = { systemFilter: 'WS2100', apiUrl: '/water/api/wateralarm/status' };</script>
+<script>
+    window.WA_CONFIG = { systemFilter: '{{waterAlarm.systemId}}' };
+</script>
 
 <div class="wa-dashboard">
     <div class="wa-header">
@@ -12,8 +14,8 @@
                 <i class="fas fa-water"></i>
             </div>
             <div>
-                <h1 class="wa-title">Alarm 2100</h1>
-                <p class="wa-subtitle">실시간 플로트 센서 모니터링</p>
+                <h1 class="wa-title">{{waterAlarm.title}}</h1>
+                <p class="wa-subtitle">Real-time float sensor monitoring</p>
             </div>
         </div>
         <div class="wa-header-right">
@@ -32,24 +34,24 @@
         <div class="schematic-wrapper">
             <div class="schematic-container">
                 <img
-                    src="/img/photos/water-2100.svg"
+                    src="{{waterAlarm.image}}"
                     class="schematic-bg"
-                    alt="Water System Schematic"
+                    alt="{{waterAlarm.imageAlt}}"
                     draggable="false">
 
                 <div class="tank-overlay hot-thu">
                     <div id="ht-water-fill" class="water-fill"></div>
-                    <div id="ht-led-high" class="float-led led-high" title="Hồ Thu — HIGH"></div>
-                    <div id="ht-led-mid" class="float-led led-mid" title="Hồ Thu — MID"></div>
-                    <div id="ht-led-low" class="float-led led-low" title="Hồ Thu — LOW"></div>
+                    <div id="ht-led-high" class="float-led led-high" title="Ho Thu - HIGH"></div>
+                    <div id="ht-led-mid" class="float-led led-mid" title="Ho Thu - MID"></div>
+                    <div id="ht-led-low" class="float-led led-low" title="Ho Thu - LOW"></div>
                     <div id="ht-fault-label" class="fault-label">SENSOR FAULT</div>
                 </div>
 
                 <div class="tank-overlay ho-su-co">
                     <div id="hsc-water-fill" class="water-fill"></div>
-                    <div id="hsc-led-high" class="float-led led-high" title="Hồ Sự Cố — HIGH"></div>
-                    <div id="hsc-led-mid" class="float-led led-mid" title="Hồ Sự Cố — MID"></div>
-                    <div id="hsc-led-low" class="float-led led-low" title="Hồ Sự Cố — LOW"></div>
+                    <div id="hsc-led-high" class="float-led led-high" title="Ho Su Co - HIGH"></div>
+                    <div id="hsc-led-mid" class="float-led led-mid" title="Ho Su Co - MID"></div>
+                    <div id="hsc-led-low" class="float-led led-low" title="Ho Su Co - LOW"></div>
                     <div id="hsc-fault-label" class="fault-label">SENSOR FAULT</div>
                 </div>
             </div>

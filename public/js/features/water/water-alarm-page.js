@@ -1,7 +1,6 @@
 import { createApiClient } from '../../core/api-client.js';
 import { WATER_ALARM, WATER_API } from './config.js';
-
-('use strict');
+import { createWebSocketClient } from '../../core/websocket-client.js';
 
 if (typeof document !== 'undefined') {
     (function () {
@@ -9,18 +8,40 @@ if (typeof document !== 'undefined') {
         /* Constants                                                            */
         /* ------------------------------------------------------------------ */
         /* Config injected per-page by the HBS template via window.WA_CONFIG */
-        const CONFIG = window.WA_CONFIG || WATER_ALARM.defaultConfig;
+        const CONFIG = {
+            ...WATER_ALARM.defaultConfig,
+            ...(window.WA_CONFIG || {})
+        };
         const HISTORY_URL = WATER_API.alarm.history;
+        const WS_URL = CONFIG.wsEndpoint || WATER_API.alarm.ws;
         const api = createApiClient();
 
-        const POLL_INTERVAL_MS = WATER_ALARM.pollIntervalMs;
-        let pollInFlight = false;
+        const RECONNECT_DELAY_MS = WATER_ALARM.reconnectDelayMs;
+        const HISTORY_REFRESH_MS = 30_000;
+        let realtime = null;
+        let historyPromise = null;
+        let historySystemId = null;
+        let historyLoadedAt = 0;
+        let cachedHistory = [];
 
         const VALID_COMBOS = Object.freeze({
             '000': { height: 0, label: 'EMPTY', fault: false },
             '001': { height: 33, label: 'LOW', fault: false },
             '011': { height: 66, label: 'MID', fault: false },
             111: { height: 100, label: 'FULL', fault: false }
+        });
+
+        const FLOAT_LEVEL_FIELDS = Object.freeze([
+            'floatlevel1',
+            'floatlevel2',
+            'floatlevel3',
+            'floatlevel4',
+            'floatlevel5',
+            'floatlevel6'
+        ]);
+        const TANK_LEVEL_FIELDS = Object.freeze({
+            ht: Object.freeze(['floatlevel3', 'floatlevel2', 'floatlevel1']),
+            hsc: Object.freeze(['floatlevel6', 'floatlevel5', 'floatlevel4'])
         });
 
         const DEBUG_SCENARIOS = Object.freeze({
@@ -138,38 +159,38 @@ if (typeof document !== 'undefined') {
             return VALID_COMBOS[key] ?? { height: 100, label: 'FAULT', fault: true };
         }
 
-        /**
-         * Format a "naive" ISO timestamp stored in Vietnam local time.
-         * DB stores Python datetime.now() (UTC+7) without timezone info.
-         * Displaying with timeZone:'UTC' prevents double-offset.
-         */
         function fmtTimestampVN(iso) {
             if (!iso) return 'N/A';
-            try {
-                return new Date(iso).toLocaleString('en-GB', {
-                    timeZone: 'UTC',
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                    hour12: false
-                });
-            } catch {
-                return iso;
-            }
+
+            const date = new Date(iso);
+            if (Number.isNaN(date.getTime())) return String(iso);
+
+            return date.toLocaleString('en-GB', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+        }
+
+        function escapeHtml(value) {
+            const element = document.createElement('div');
+            element.textContent = String(value);
+            return element.innerHTML;
         }
 
         function cloneLevels(levels) {
-            return {
-                floatlevel1: Number(levels.floatlevel1 ?? 0),
-                floatlevel2: Number(levels.floatlevel2 ?? 0),
-                floatlevel3: Number(levels.floatlevel3 ?? 0),
-                floatlevel4: Number(levels.floatlevel4 ?? 0),
-                floatlevel5: Number(levels.floatlevel5 ?? 0),
-                floatlevel6: Number(levels.floatlevel6 ?? 0)
-            };
+            return Object.fromEntries(
+                FLOAT_LEVEL_FIELDS.map((field) => [field, Number(levels?.[field] ?? 0)])
+            );
+        }
+
+        function getTankLevels(levels, tank) {
+            return TANK_LEVEL_FIELDS[tank].map((field) => Number(levels?.[field] ?? 0));
         }
 
         function getDebugSnapshot() {
@@ -184,7 +205,7 @@ if (typeof document !== 'undefined') {
                 data: {
                     [systemId]: {
                         status: scenario.status,
-                        last_network_event: now,
+                        last_seen: now,
                         levels
                     }
                 },
@@ -273,12 +294,12 @@ if (typeof document !== 'undefined') {
 
         /**
          * Build the float status log from the last 10 history records.
-         * @param {object} state   - current system state (status, last_network_event)
+         * @param {object} state   - current system state (status, last_seen)
          * @param {Array}  history - array of wa_status_history rows, newest first
          */
         function buildStatusLog(state, history) {
             const offline = state.status === 'offline';
-            const netTs = fmtTimestampVN(state.last_network_event);
+            const netTs = escapeHtml(fmtTimestampVN(state.last_seen));
             const connTag = offline
                 ? `<span class="wa-log-tag offline">OFFLINE as of ${netTs}</span>`
                 : `<span class="wa-log-tag online">ONLINE since ${netTs}</span>`;
@@ -290,14 +311,9 @@ if (typeof document !== 'undefined') {
 
             const rows = history
                 .map((rec) => {
-                    const fl = (k) => Number(rec[k] ?? 0);
-                    const htH = fl('floatlevel3'),
-                        htM = fl('floatlevel2'),
-                        htL = fl('floatlevel1');
-                    const hscH = fl('floatlevel6'),
-                        hscM = fl('floatlevel5'),
-                        hscL = fl('floatlevel4');
-                    const ts = fmtTimestampVN(rec.recorded_at);
+                    const [htH, htM, htL] = getTankLevels(rec, 'ht');
+                    const [hscH, hscM, hscL] = getTankLevels(rec, 'hsc');
+                    const ts = escapeHtml(fmtTimestampVN(rec.recorded_at));
                     return `
             <div class="wa-log-row">
                 <span class="wa-log-ts">${ts}</span>
@@ -323,14 +339,8 @@ if (typeof document !== 'undefined') {
         function renderOverlay(state) {
             const isOffline = state.status === 'offline';
             const lvl = state.levels || {};
-            const fl = (k) => Number(lvl[k] ?? 0);
-
-            const htH = fl('floatlevel3'),
-                htM = fl('floatlevel2'),
-                htL = fl('floatlevel1');
-            const hscH = fl('floatlevel6'),
-                hscM = fl('floatlevel5'),
-                hscL = fl('floatlevel4');
+            const [htH, htM, htL] = getTankLevels(lvl, 'ht');
+            const [hscH, hscM, hscL] = getTankLevels(lvl, 'hsc');
 
             // Per-tank overflow: all 3 floats active simultaneously
             const htFull = !isOffline && htH === 1 && htM === 1 && htL === 1;
@@ -389,6 +399,7 @@ if (typeof document !== 'undefined') {
                 if (!faultEl) return;
                 faultEl.classList.remove('visible');
             });
+            setScreenFlash(null);
         }
 
         function initDebugPanel() {
@@ -447,13 +458,19 @@ if (typeof document !== 'undefined') {
             function applyDebugState() {
                 debugState.active = toggleEl.checked;
                 debugState.scenario = scenarioEl.value;
-                fetchAndRender();
+
+                if (debugState.active) {
+                    stopRealtime();
+                    renderDebugSnapshot();
+                } else {
+                    startRealtime();
+                }
             }
 
             toggleEl.addEventListener('change', applyDebugState);
             scenarioEl.addEventListener('change', () => {
                 debugState.scenario = scenarioEl.value;
-                if (debugState.active) fetchAndRender();
+                if (debugState.active) renderDebugSnapshot();
             });
 
             document.addEventListener('keydown', (event) => {
@@ -466,77 +483,112 @@ if (typeof document !== 'undefined') {
             syncPanel();
         }
 
-        async function fetchAndRender() {
-            if (pollInFlight) return;
-            pollInFlight = true;
-
-            try {
-                const debugSnapshot = getDebugSnapshot();
-                let data;
-                let history;
-
-                if (debugSnapshot) {
-                    data = debugSnapshot.data;
-                    history = debugSnapshot.history;
-                } else {
-                    const json = await api.get(CONFIG.apiUrl, { cache: 'no-store' });
-                    data = json.data || {};
-                }
-
-                elLastUpdated.textContent = 'Updated: ' + new Date().toLocaleTimeString('vi-VN');
-
-                // Resolve the system to display
-                const keys = Object.keys(data);
-                const matchKey = CONFIG.systemFilter
-                    ? keys.find((k) => k.includes(CONFIG.systemFilter))
-                    : keys[0];
-
-                if (!matchKey) {
-                    elConnBadge.className = 'wa-connection-badge connected';
-                    elConnBadge.innerHTML = '<span class="badge-dot"></span> LIVE';
-                    setScreenFlash(null);
-                    return;
-                }
-
-                const state = data[matchKey];
-
-                // Badge reflects DEVICE status, not just API reachability
-                if (state.status === 'offline') {
-                    elConnBadge.className = 'wa-connection-badge error';
-                    elConnBadge.innerHTML = '<span class="badge-dot"></span> OFFLINE';
-                } else {
-                    elConnBadge.className = 'wa-connection-badge connected';
-                    elConnBadge.innerHTML = '<span class="badge-dot"></span> LIVE';
-                }
-                renderOverlay(state);
-
-                // Fetch last 10 history records and render log
-                const elLog = document.getElementById('wa-status-log');
-                if (history) {
-                    if (elLog) elLog.innerHTML = buildStatusLog(state, history);
-                } else {
-                    let histJson;
-                    try {
-                        histJson = await api.get(
-                            `${HISTORY_URL}?system_id=${encodeURIComponent(matchKey)}&limit=10`,
-                            { cache: 'no-store' }
-                        );
-                    } catch (historyError) {
-                        histJson = { data: [] };
-                    }
-                    if (elLog) elLog.innerHTML = buildStatusLog(state, histJson.data || []);
-                }
-            } catch (err) {
-                console.error('[WaterAlarm] Fetch error:', err);
-                elConnBadge.className = 'wa-connection-badge error';
-                elConnBadge.innerHTML = '<span class="badge-dot"></span> ERROR';
-                setAllOffline();
-            } finally {
-                pollInFlight = false;
-            }
+        function setConnectionBadge(status, label) {
+            if (!elConnBadge) return;
+            elConnBadge.className = 'wa-connection-badge ' + status;
+            elConnBadge.innerHTML = '<span class="badge-dot"></span> ' + label;
         }
 
-        /* ------------------------------------------------------------------ */
+        function selectedState(payload) {
+            const data = payload?.data || {};
+            const keys = Object.keys(data);
+            const key = CONFIG.systemFilter
+                ? (keys.find((item) => item === CONFIG.systemFilter) ??
+                  keys.find((item) => item.includes(CONFIG.systemFilter)))
+                : keys[0];
+
+            return key ? { key, state: data[key] } : null;
+        }
+
+        function renderHistory(state) {
+            const log = document.getElementById('wa-status-log');
+            if (log) log.innerHTML = buildStatusLog(state, cachedHistory);
+        }
+
+        async function loadHistory(systemId, state) {
+            const isFresh =
+                historySystemId === systemId && Date.now() - historyLoadedAt < HISTORY_REFRESH_MS;
+
+            if (isFresh) {
+                renderHistory(state);
+                return;
+            }
+            if (historyPromise) {
+                await historyPromise;
+                renderHistory(state);
+                return;
+            }
+
+            historyPromise = api
+                .get(HISTORY_URL + '?system_id=' + encodeURIComponent(systemId) + '&limit=10', {
+                    cache: 'no-store'
+                })
+                .then((response) => {
+                    cachedHistory = response.data || [];
+                    historySystemId = systemId;
+                    historyLoadedAt = Date.now();
+                })
+                .catch(() => {
+                    cachedHistory = [];
+                    historySystemId = systemId;
+                    historyLoadedAt = Date.now();
+                })
+                .finally(() => {
+                    historyPromise = null;
+                });
+
+            await historyPromise;
+            renderHistory(state);
+        }
+
+        async function renderStatusPayload(payload) {
+            if (debugState.active) return;
+
+            const selected = selectedState(payload);
+            if (elLastUpdated) {
+                elLastUpdated.textContent = 'Updated: ' + new Date().toLocaleTimeString('vi-VN');
+            }
+
+            if (!selected?.state) {
+                setConnectionBadge('error', 'NO DATA');
+                setAllOffline();
+                return;
+            }
+
+            const { key, state } = selected;
+            setConnectionBadge(
+                state.status === 'offline' ? 'error' : 'connected',
+                state.status === 'offline' ? 'OFFLINE' : 'LIVE'
+            );
+            renderOverlay(state);
+            await loadHistory(key, state);
+        }
+
+        function renderDebugSnapshot() {
+            const snapshot = getDebugSnapshot();
+            if (!snapshot) return;
+
+            const selected = selectedState(snapshot);
+            if (!selected) return;
+
+            renderOverlay(selected.state);
+            const log = document.getElementById('wa-status-log');
+            if (log) log.innerHTML = buildStatusLog(selected.state, snapshot.history);
+        }
+
+        function handleRealtimeError(error) {
+            console.error('[WaterAlarm] WebSocket error:', error);
+            setConnectionBadge('error', 'ERROR');
+            setAllOffline();
+        }
+
+        function startRealtime() {
+            if (!debugState.active) realtime?.start();
+        }
+
+        function stopRealtime() {
+            realtime?.stop();
+        }
         /* Init                                                                 */
         /* ------------------------------------------------------------------ */
         document.addEventListener('DOMContentLoaded', () => {
@@ -561,10 +613,23 @@ if (typeof document !== 'undefined') {
             elHscLedL = document.getElementById('hsc-led-low');
             elHscFault = document.getElementById('hsc-fault-label');
 
-            initDebugPanel();
+            realtime = createWebSocketClient({
+                path: WS_URL,
+                onMessage: renderStatusPayload,
+                onError: handleRealtimeError,
+                onMessageError: (error) =>
+                    console.error('[WaterAlarm] Invalid WebSocket payload:', error),
+                onClose: () => {
+                    setConnectionBadge('error', 'DISCONNECTED');
+                    setAllOffline();
+                },
+                reconnectDelayMs: RECONNECT_DELAY_MS,
+                pauseWhenHidden: true,
+                stopOnPageHide: true
+            });
 
-            fetchAndRender();
-            setInterval(fetchAndRender, POLL_INTERVAL_MS);
+            initDebugPanel();
+            startRealtime();
         });
     })();
 }

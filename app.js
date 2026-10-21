@@ -13,7 +13,7 @@ import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
 import electricityRoute from './routes/electricity/index.route.js';
-import waterRoute, { waterRealtimeService } from './routes/water/index.route.js';
+import waterRoute from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import managementRoute from './routes/management/index.route.js';
 import docsRoute, { stopDocsSchemaRetry } from './routes/docs/index.route.js';
@@ -123,7 +123,6 @@ app.get('/mes', (req, res) => {
 
 // 5. Lắng nghe server (thay vì app.listen)
 server.listen(PORT, () => {
-    waterRealtimeService.start();
     console.log('Server is Successfully Running on port ' + PORT);
 });
 
@@ -146,8 +145,6 @@ const shutdownServer = async () => {
             server.close(resolve);
         });
 
-        console.log('Stopping Water realtime service...');
-        waterRealtimeService.stop();
         stopDocsSchemaRetry();
         if (resourceMonitor) clearInterval(resourceMonitor);
         closeSessionStore();
