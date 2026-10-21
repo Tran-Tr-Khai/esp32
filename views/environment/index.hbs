@@ -28,7 +28,7 @@
         </div>
         <div class="env-factory-grid" id="factory-grid">
             {{#each factoryLastData}}
-            {{#if this}}
+            {{#if (eq status "connected")}}
             <div class="env-factory-card">
                 <div class="env-factory-header">
                     <div class="env-factory-name">
@@ -173,10 +173,10 @@
                 <label for="factory">Factory</label>
                 <select name="factory" id="factory" class="form-select form-select-sm">
                     <option value="" selected>All</option>
-                    <option value="F1">Factory 1</option>
-                    <option value="F2">Factory 2</option>
-                    <option value="F3">Factory 3</option>
-                    <option value="F4">Factory 4</option>
+                    <option value="FACTORY1">Factory 1</option>
+                    <option value="FACTORY2">Factory 2</option>
+                    <option value="FACTORY3">Factory 3</option>
+                    <option value="FACTORY4">Factory 4</option>
                 </select>
             </div>
             <div class="col-md-3">

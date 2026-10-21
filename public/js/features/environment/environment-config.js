@@ -1,21 +1,21 @@
 export const environmentFactories = [
     {
-        factory: 'F1',
+        factory: 'FACTORY1',
         title: 'Workshop 1',
         chartId: 'popup-env-chart-f1'
     },
     {
-        factory: 'F2',
+        factory: 'FACTORY2',
         title: 'Workshop 2',
         chartId: 'popup-env-chart-f2'
     },
     {
-        factory: 'F3',
+        factory: 'FACTORY3',
         title: 'Workshop 3',
         chartId: 'popup-env-chart-f3'
     },
     {
-        factory: 'F4',
+        factory: 'FACTORY4',
         title: 'Workshop 4',
         chartId: 'popup-env-chart-f4'
     }

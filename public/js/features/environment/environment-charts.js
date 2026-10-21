@@ -1,5 +1,10 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
-import { CHART_COLORS, createCartesianChartOptions, chartLegendMarginPlugin, withAlpha } from '../../charts/chart-theme.js';
+import {
+    CHART_COLORS,
+    createCartesianChartOptions,
+    chartLegendMarginPlugin,
+    withAlpha
+} from '../../charts/chart-theme.js';
 
 const SERIES_COLORS = Object.freeze({
     temperature: '#f97316',
