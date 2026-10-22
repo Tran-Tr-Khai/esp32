@@ -1,0 +1,31 @@
+<div class='notes-page' id='notesPage'>
+    <main class='notes-workspace'>
+        <section class='notes-editor' id='noteEditor'>
+            <div class='notes-editor-toolbar'>
+                <span class='notes-editor-meta' id='noteMeta'></span>
+            </div>
+
+            <label class='visually-hidden' for='noteContent'>Note content</label>
+            <div
+                class='notes-content-input'
+                id='noteContent'
+                contenteditable='true'
+                role='textbox'
+                aria-multiline='true'
+                data-placeholder='Paste content from ChatGPT here...'
+            ></div>
+
+            <p class='notes-status' id='noteStatus' role='status' aria-live='polite'></p>
+        </section>
+
+        <aside class='notes-history' aria-label='Note history'>
+            <div class='notes-history-header'>
+                <div>
+                    <p>Recent notes</p>
+                </div>
+                <button class='notes-new-button' type='button' id='newNoteButton'>New note</button>
+            </div>
+            <div class='notes-history-list' id='noteHistory' aria-live='polite'></div>
+        </aside>
+    </main>
+</div>

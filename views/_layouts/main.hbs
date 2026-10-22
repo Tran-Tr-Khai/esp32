@@ -23,6 +23,9 @@
 	<link href="/css/machine.css" rel="stylesheet">
 	<link href="/css/machine-dashboard.css" rel="stylesheet">
 	<link href="/css/docs.css" rel="stylesheet">
+	{{#if notesPage}}
+	<link href="/css/notes.css" rel="stylesheet">
+	{{/if}}
 	{{#if materialsPage}}
 	<link href="/css/materials.css" rel="stylesheet">
 	{{/if}}
@@ -31,6 +34,9 @@
 	{{/if}}
 	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+	{{#if notesPage}}
+	<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&display=swap" rel="stylesheet">
+	{{/if}}
 
 
 	<!-- Bootstrap Datepicker -->
@@ -303,6 +309,14 @@
 								</ul>
 							</li>
 						{{/ifRole}}
+						
+						<li class="sidebar-item">
+							<a class="sidebar-link" href="/notes">
+								<i class="align-middle" data-feather="file-text"></i>
+								<span class="align-middle">Notes</span>
+							</a>
+						</li>
+
 
 					</ul>
 
@@ -457,6 +471,9 @@
 	<script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
 	{{#if materialsPage}}
 	<script src="/js/materials/materials.js"></script>
+	{{/if}}
+	{{#if notesPage}}
+	<script src="/js/features/notes/notes-page.js"></script>
 	{{/if}}
 	{{#if isPopupPage}}
 	<script>

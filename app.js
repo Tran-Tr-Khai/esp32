@@ -17,6 +17,7 @@ import waterRoute, { waterRealtimeService } from './routes/water/index.route.js'
 import boilerRoute from './routes/boiler/index.route.js';
 import managementRoute from './routes/management/index.route.js';
 import docsRoute, { stopDocsSchemaRetry } from './routes/docs/index.route.js';
+import notesRoute from './routes/notes/index.route.js';
 import materialsRoute from './routes/materials/index.route.js';
 import { closeConnection, closeConnection2 } from './db.js';
 import { closeSessionStore, sessionConfig } from './middlewares/middleware.js';
@@ -106,6 +107,7 @@ app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/management', managementRoute);
 app.use('/docs', docsRoute);
+app.use('/notes', notesRoute);
 app.use('/materials', materialsRoute);
 app.get('/mes', (req, res) => {
     res.render('mes');
