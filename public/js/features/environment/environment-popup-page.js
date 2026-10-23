@@ -1,6 +1,5 @@
 import { createWebSocketClient } from '../../core/websocket-client.js';
 import { createPoller } from '../../core/poller.js';
-import { createWebSocketClient } from '../../core/websocket-client.js';
 import { environmentCameras, environmentFactories } from './environment-config.js';
 import { createEnvironmentApiClient } from './environment-api-client.js';
 import {
