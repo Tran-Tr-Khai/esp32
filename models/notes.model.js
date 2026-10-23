@@ -11,13 +11,19 @@ const NOTE_ALLOWED_TAGS = new Set([
     'blockquote',
     'br',
     'code',
+    'del',
     'div',
     'em',
     'h1',
     'h2',
     'h3',
+    'h4',
+    'h5',
+    'h6',
     'hr',
     'i',
+    'img',
+    'input',
     'li',
     'ol',
     'p',
@@ -34,11 +40,46 @@ const NOTE_ALLOWED_TAGS = new Set([
     'u',
     'ul'
 ]);
-const NOTE_VOID_TAGS = new Set(['br', 'hr']);
+const NOTE_VOID_TAGS = new Set(['br', 'hr', 'img', 'input']);
+const NOTE_STYLE_PROPERTIES = new Set([
+    'align-items',
+    'background-color',
+    'border',
+    'border-bottom',
+    'border-left',
+    'border-radius',
+    'border-right',
+    'border-top',
+    'color',
+    'display',
+    'flex-direction',
+    'flex-flow',
+    'flex-wrap',
+    'font-family',
+    'font-size',
+    'font-style',
+    'font-weight',
+    'gap',
+    'justify-content',
+    'line-height',
+    'list-style-type',
+    'margin-bottom',
+    'margin-top',
+    'overflow-wrap',
+    'padding',
+    'padding-bottom',
+    'padding-left',
+    'padding-right',
+    'padding-top',
+    'text-align',
+    'text-decoration',
+    'vertical-align',
+    'white-space'
+]);
 
 function escapeHtmlAttribute(value) {
     return value
-        .replaceAll('&', '&amp;')
+        .replace(/&(?!(?:#\d+|#x[\da-f]+|[a-z][a-z0-9]+);)/gi, '&amp;')
         .replaceAll('"', '&quot;')
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;');
@@ -46,6 +87,33 @@ function escapeHtmlAttribute(value) {
 
 function isSafeNoteLink(value) {
     return /^(https?:\/\/|mailto:|\/|#)/i.test(value);
+}
+
+function isSafeNoteImageSource(value) {
+    return /^(https?:\/\/|\/img\/notes-snapshots\/[a-f0-9-]+\.png$|data:image\/(?:png|jpe?g|gif|webp);base64,)/i.test(
+        value
+    );
+}
+
+function sanitizeNoteStyle(value) {
+    return String(value || '')
+        .split(';')
+        .flatMap((declaration) => {
+            const colon = declaration.indexOf(':');
+            const property = declaration.slice(0, colon).trim().toLowerCase();
+            const cssValue = declaration.slice(colon + 1).trim();
+            if (
+                !NOTE_STYLE_PROPERTIES.has(property) ||
+                !cssValue ||
+                cssValue.length > 500 ||
+                !/^[a-z0-9\s#.,()%+\-]+$/i.test(cssValue) ||
+                /url|expression|var\(|attr\(|image|paint/i.test(cssValue)
+            ) {
+                return [];
+            }
+            return [`${property}:${cssValue}`];
+        })
+        .join(';');
 }
 
 function isValidNoteDate(value) {
@@ -75,14 +143,68 @@ export function sanitizeNoteHtml(input) {
         (_match, closing, tag, attributes) => {
             const name = tag.toLowerCase();
             if (!NOTE_ALLOWED_TAGS.has(name)) return '';
+            if (name === 'input') {
+                if (closing) return '';
+                const typeMatch = attributes.match(
+                    /\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i
+                );
+                const type = (typeMatch?.[1] || typeMatch?.[2] || typeMatch?.[3] || '').toLowerCase();
+                if (type !== 'checkbox') return '';
+                const checked = /(^|\s)checked(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/i.test(
+                    attributes
+                );
+                const disabled = /(^|\s)disabled(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/i.test(attributes);
+                return `<input type="checkbox"${checked ? ' checked=""' : ''}${disabled ? ' disabled=""' : ''}>`;
+            }
             if (closing) return `</${name}>`;
+            const classMatch = attributes.match(/(?:^|\s)class\s*=\s*(['"])(.*?)\1/i);
+            const classes = (classMatch?.[2] || '').split(/\s+/).filter((value) =>
+                /^notes-chat-(root|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation)$/.test(value)
+            ).join(' ');
+            const classAttribute = classes ? ` class="${classes}"` : '';
+            if (name === 'img') {
+                const srcMatch = attributes.match(/\bsrc\s*=\s*(['"])(.*?)\1/i);
+                const src = srcMatch?.[2]?.trim() || '';
+                if (!isSafeNoteImageSource(src)) return '';
+                const altMatch = attributes.match(/\balt\s*=\s*(['"])(.*?)\1/i);
+                const alt = altMatch?.[2]?.trim() || '';
+                const styleMatch = attributes.match(/(?:^|\s)style\s*=\s*(['"])(.*?)\1/i);
+                const style = sanitizeNoteStyle(styleMatch?.[2]);
+                return `<img${classAttribute} src="${escapeHtmlAttribute(src)}"${
+                    alt ? ` alt="${escapeHtmlAttribute(alt)}"` : ''
+                }${style ? ` style="${escapeHtmlAttribute(style)}"` : ''}>`;
+            }
             if (NOTE_VOID_TAGS.has(name)) return `<${name}>`;
-            if (name !== 'a') return `<${name}>`;
+            if (name !== 'a') {
+                const styleMatch = attributes.match(/(?:^|\s)style\s*=\s*(['"])(.*?)\1/i);
+                const style = sanitizeNoteStyle(styleMatch?.[2]);
+                const tableAttributes = ['colspan', 'rowspan']
+                    .map((attribute) => {
+                        const match = attributes.match(
+                            new RegExp(`\\b${attribute}\\s*=\\s*(["'])([1-9]\\d*)\\1`, 'i')
+                        );
+                        return match ? `${attribute}="${match[2]}"` : '';
+                    })
+                    .filter(Boolean);
+                const listStartMatch =
+                    name === 'ol' && attributes.match(/\bstart\s*=\s*(["'])([1-9]\d*)\1/i);
+                const safeAttributes = [
+                    classes ? `class="${classes}"` : '',
+                    ...tableAttributes,
+                    listStartMatch ? `start="${listStartMatch[2]}"` : ''
+                ].filter(Boolean);
+                if (style) safeAttributes.push(`style="${escapeHtmlAttribute(style)}"`);
+                return `<${name}${safeAttributes.length ? ` ${safeAttributes.join(' ')}` : ''}>`;
+            }
 
             const hrefMatch = attributes.match(/\bhref\s*=\s*(['"])(.*?)\1/i);
             const href = hrefMatch?.[2]?.trim() || '';
-            if (!href || !isSafeNoteLink(href)) return '<a>';
-            return `<a href="${escapeHtmlAttribute(href)}" target="_blank" rel="noreferrer">`;
+            if (!href || !isSafeNoteLink(href)) return `<a${classAttribute}>`;
+            const styleMatch = attributes.match(/(?:^|\s)style\s*=\s*(['"])(.*?)\1/i);
+            const style = sanitizeNoteStyle(styleMatch?.[2]);
+            return `<a${classAttribute} href="${escapeHtmlAttribute(href)}" target="_blank" rel="noreferrer"${
+                style ? ` style="${escapeHtmlAttribute(style)}"` : ''
+            }>`;
         }
     );
 }
@@ -116,7 +238,9 @@ export function validateNoteInput(input) {
         .replace(/<br\s*\/?>(\s*)/gi, '$1')
         .replace(/<[^>]*>/g, '')
         .trim();
-    if (!textContent) return { valid: false, error: 'Content is required.' };
+    if (!textContent && !/<img\b[^>]*\bsrc\s*=/i.test(value.content)) {
+        return { valid: false, error: 'Content is required.' };
+    }
     if (value.content.length > NOTE_CONTENT_MAX_LENGTH) {
         return {
             valid: false,

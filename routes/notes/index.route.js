@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticate } from '../../middlewares/middleware.js';
+import { buildNotesExtensionArchive } from '../../services/notes-extension-archive.js';
 import {
     createNote,
     deleteNote,
@@ -52,6 +53,16 @@ router.use(async (req, res, next) => {
 
 router.get('/', (_req, res) => {
     res.render('notes/index', { title: 'Notes', notesPage: true });
+});
+
+router.get('/download/chatgpt-extension', async (_req, res) => {
+    try {
+        const archive = await buildNotesExtensionArchive();
+        res.set('Cache-Control', 'no-store');
+        return res.attachment('task-notes-chatgpt-capture.zip').send(archive);
+    } catch (error) {
+        return handleError(res, 'GET /download/chatgpt-extension', error);
+    }
 });
 
 router.get('/api/notes', async (req, res) => {

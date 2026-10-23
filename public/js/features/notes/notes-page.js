@@ -301,7 +301,7 @@
     }
 
     function hasText(content) {
-        return noteText(content).length > 0;
+        return noteText(content).length > 0 || /<img\b[^>]*\bsrc\s*=/i.test(content || '');
     }
 
     async function saveCurrentNote() {
@@ -365,7 +365,7 @@
             state.lastSavedContent = note.content;
             setMeta(state.activeNoteDate);
             if (elements.content.innerHTML === content) {
-                elements.content.innerHTML = note.content;
+                if (content !== note.content) elements.content.innerHTML = note.content;
                 setStatus('Saved', 'success');
             } else {
                 setStatus('Saving latest changes...', 'loading');
@@ -399,13 +399,19 @@
             'blockquote',
             'br',
             'code',
+            'del',
             'div',
             'em',
             'h1',
             'h2',
             'h3',
+            'h4',
+            'h5',
+            'h6',
             'hr',
             'i',
+            'img',
+            'input',
             'li',
             'ol',
             'p',
@@ -422,21 +428,108 @@
             'u',
             'ul'
         ]);
+        const allowedStyleProperties = new Set([
+            'align-items',
+            'background-color',
+            'border',
+            'border-bottom',
+            'border-left',
+            'border-radius',
+            'border-right',
+            'border-top',
+            'color',
+            'display',
+            'flex-direction',
+            'flex-flow',
+            'flex-wrap',
+            'font-family',
+            'font-size',
+            'font-style',
+            'font-weight',
+            'gap',
+            'justify-content',
+            'line-height',
+            'list-style-type',
+            'margin-bottom',
+            'margin-top',
+            'overflow-wrap',
+            'padding',
+            'padding-bottom',
+            'padding-left',
+            'padding-right',
+            'padding-top',
+            'text-align',
+            'text-decoration',
+            'vertical-align',
+            'white-space'
+        ]);
+        const sanitizeStyle = (value) => String(value || '')
+            .split(';')
+            .flatMap((declaration) => {
+                const colon = declaration.indexOf(':');
+                const property = declaration.slice(0, colon).trim().toLowerCase();
+                const cssValue = declaration.slice(colon + 1).trim();
+                if (
+                    !allowedStyleProperties.has(property) ||
+                    !cssValue ||
+                    cssValue.length > 500 ||
+                    !/^[a-z0-9\s#.,()%+\-]+$/i.test(cssValue) ||
+                    /url|expression|var\(|attr\(|image|paint/i.test(cssValue)
+                ) {
+                    return [];
+                }
+                return `${property}:${cssValue}`;
+            })
+            .join(';');
         const template = document.createElement('template');
         template.innerHTML = html;
         template.content
             .querySelectorAll('script,style,iframe,object,embed,svg,math,form')
             .forEach((node) => node.remove());
         template.content.querySelectorAll('*').forEach((element) => {
+            const tagName = element.tagName.toLowerCase();
+            const role = (element.getAttribute('role') || '').toLowerCase();
+            if (role === 'checkbox' && tagName !== 'input') {
+                const state =
+                    element.getAttribute('aria-checked') ||
+                    element.getAttribute('data-state') ||
+                    element.getAttribute('data-checked') ||
+                    '';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                if (/^(true|checked)$/i.test(state)) checkbox.setAttribute('checked', '');
+                const children = [...element.childNodes];
+                element.replaceWith(checkbox, ...children);
+                return;
+            }
             if (!allowedTags.has(element.tagName.toLowerCase())) {
                 element.replaceWith(...element.childNodes);
                 return;
             }
 
+            const classes = [...element.classList].filter((name) => /^notes-chat-(root|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation)$/.test(name));
             const href = element.getAttribute('href');
+            const src = element.getAttribute('src');
+            const alt = element.getAttribute('alt');
+            const style = sanitizeStyle(element.getAttribute('style'));
+            const inputType = (element.getAttribute('type') || '').toLowerCase();
+            const checked = element.hasAttribute('checked');
+            const colspan = element.getAttribute('colspan');
+            const rowspan = element.getAttribute('rowspan');
+            const listStart = element.getAttribute('start');
             [...element.attributes].forEach((attribute) => element.removeAttribute(attribute.name));
+            if (classes.length) element.className = classes.join(' ');
+            if (tagName === 'input') {
+                if (inputType !== 'checkbox') {
+                    element.remove();
+                    return;
+                }
+                element.setAttribute('type', 'checkbox');
+                if (checked) element.setAttribute('checked', '');
+                return;
+            }
             if (
-                element.tagName.toLowerCase() === 'a' &&
+                tagName === 'a' &&
                 href &&
                 /^(https?:\/\/|mailto:|\/|#)/i.test(href)
             ) {
@@ -444,8 +537,44 @@
                 element.setAttribute('target', '_blank');
                 element.setAttribute('rel', 'noreferrer');
             }
+            if (style) element.setAttribute('style', style);
+            if (['td', 'th'].includes(tagName)) {
+                if (/^[1-9]\d*$/.test(colspan || '')) element.setAttribute('colspan', colspan);
+                if (/^[1-9]\d*$/.test(rowspan || '')) element.setAttribute('rowspan', rowspan);
+            }
+            if (tagName === 'ol' && /^[1-9]\d*$/.test(listStart || '')) {
+                element.setAttribute('start', listStart);
+            }
+            if (
+                tagName === 'img' &&
+                src &&
+                /^(https?:\/\/|data:image\/(?:png|jpe?g|gif|webp);base64,)/i.test(src)
+            ) {
+                element.setAttribute('src', src);
+                if (alt) element.setAttribute('alt', alt);
+            } else if (tagName === 'img') {
+                element.remove();
+            }
         });
         return template.innerHTML;
+    }
+
+    function readClipboardImage(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.addEventListener('load', () => resolve(reader.result));
+            reader.addEventListener('error', () => reject(reader.error));
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function hasUsablePastedHtml(html) {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        return Boolean(
+            (template.content.textContent || '').trim() ||
+                template.content.querySelector('img[src], input[type="checkbox"]')
+        );
     }
 
     elements.history.addEventListener('click', (event) => {
@@ -479,6 +608,14 @@
         setStatus('Unsaved changes');
         queueSave();
     });
+    elements.content.addEventListener('change', (event) => {
+        if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'checkbox') {
+            return;
+        }
+        if (event.target.checked) event.target.setAttribute('checked', '');
+        else event.target.removeAttribute('checked');
+        elements.content.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     elements.content.addEventListener('keydown', (event) => {
         const modifier = event.ctrlKey || event.metaKey;
         if (!modifier) return;
@@ -504,25 +641,61 @@
         document.execCommand(command, false, null);
         elements.content.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    elements.content.addEventListener('paste', (event) => {
+    elements.content.addEventListener('paste', async (event) => {
         event.preventDefault();
+        if (!state.ready) return;
         const html = event.clipboardData?.getData('text/html');
         const text = event.clipboardData?.getData('text/plain') || '';
-        const fragment = html
-            ? (() => {
-                  const template = document.createElement('template');
-                  template.innerHTML = sanitizePastedHtml(html);
-                  return template.content;
-              })()
-            : insertPlainText(text);
         const selection = window.getSelection();
         if (!selection?.rangeCount) return;
-        const range = selection.getRangeAt(0);
-        range.deleteContents();
-        range.insertNode(fragment);
-        range.collapse(false);
+        const range = selection.getRangeAt(0).cloneRange();
+        const loadToken = state.loadToken;
+        let insertionHtml = '';
+        let insertionText = '';
+        const sanitizedHtml = html ? sanitizePastedHtml(html) : '';
+        if (hasUsablePastedHtml(sanitizedHtml)) {
+            insertionHtml = sanitizedHtml;
+        } else {
+            const imageItem = [...(event.clipboardData?.items || [])].find(
+                (item) => item.kind === 'file' && /^image\/(png|jpe?g|gif|webp)$/i.test(item.type)
+            );
+            if (imageItem) {
+                try {
+                    const imageUrl = await readClipboardImage(imageItem.getAsFile());
+                    const image = document.createElement('img');
+                    image.src = imageUrl;
+                    image.alt = '';
+                    insertionHtml = image.outerHTML;
+                } catch {
+                    return;
+                }
+            } else {
+                insertionText = text;
+            }
+        }
+        if (
+            loadToken !== state.loadToken ||
+            !elements.content.contains(range.commonAncestorContainer)
+        ) return;
         selection.removeAllRanges();
         selection.addRange(range);
+        const inserted = insertionHtml
+            ? document.execCommand('insertHTML', false, insertionHtml)
+            : document.execCommand('insertText', false, insertionText);
+        if (!inserted) {
+            const fallback = insertionHtml
+                ? (() => {
+                      const template = document.createElement('template');
+                      template.innerHTML = insertionHtml;
+                      return template.content;
+                  })()
+                : insertPlainText(insertionText);
+            range.deleteContents();
+            range.insertNode(fallback);
+            range.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
         elements.content.dispatchEvent(new Event('input', { bubbles: true }));
     });
 

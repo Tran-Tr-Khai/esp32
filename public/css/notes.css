@@ -2,7 +2,10 @@
     --notes-border: #e7e9ee;
     --notes-muted: #77808e;
     --notes-ink: #1f2937;
-    --notes-accent: #f97316;
+    --notes-accent: #d99b73;
+    --notes-accent-strong: #d6976d;
+    --notes-accent-soft: #fff4ec;
+    --notes-accent-line: #e6bda2;
     min-height: calc(100vh - 42px);
     padding: 24px;
     background: #f7f8fa;
@@ -17,6 +20,118 @@
     border-radius: 12px;
     background: #fff;
     box-shadow: 0 8px 26px rgba(35, 42, 52, 0.05);
+}
+
+.notes-intro {
+    display: flex;
+    justify-content: flex-end;
+    margin: -8px 0 4px;
+}
+
+.notes-extension-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.notes-extension-button {
+    position: relative;
+    top: -3px;
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 13px;
+    border: 1px solid #c9845a;
+    border-radius: 8px;
+    color: #f5f2ee;
+    background: #c9845a;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+        background 160ms ease,
+        border-color 160ms ease,
+        transform 160ms ease;
+}
+
+.notes-extension-button:hover,
+.notes-extension-button:focus-visible {
+    border-color: #b9744d;
+    color: #f5f2ee;
+    background: #b9744d;
+    transform: translateY(-1px);
+}
+
+.notes-install-details[open] summary::after {
+    content: '−';
+}
+
+.notes-install-help {
+    position: relative;
+}
+
+.notes-help-button {
+    width: 29px;
+    height: 29px;
+    padding: 0;
+    border: 1px solid var(--notes-border);
+    border-radius: 50%;
+    color: #8a4d28;
+    background: #fff;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.notes-help-button:hover,
+.notes-help-button:focus-visible {
+    border-color: var(--notes-accent-line);
+    outline: 0;
+    background: var(--notes-accent-soft);
+}
+
+.notes-install-popup {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(330px, calc(100vw - 48px));
+    visibility: hidden;
+    margin: 0;
+    padding: 13px 16px 13px 31px;
+    border: 1px solid var(--notes-border);
+    border-radius: 8px;
+    opacity: 0;
+    color: var(--notes-muted);
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(35, 42, 52, 0.12);
+    font-size: 0.76rem;
+    line-height: 1.6;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition:
+        opacity 140ms ease,
+        transform 140ms ease,
+        visibility 140ms ease;
+}
+
+.notes-install-help:hover .notes-install-popup,
+.notes-install-help:focus-within .notes-install-popup {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.notes-install-popup li + li {
+    margin-top: 5px;
+}
+
+.notes-install-popup code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #8a4d28;
+    background: var(--notes-accent-soft);
+    font-size: 0.9em;
 }
 
 .notes-editor {
@@ -47,7 +162,6 @@
     font-weight: 600;
 }
 
-
 .notes-content-input {
     min-height: calc(100vh - 215px);
     padding: 0;
@@ -61,8 +175,8 @@
 }
 
 .notes-content-input:focus {
-    border-color: #f9a36c;
-    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+    border-color: var(--notes-accent-line);
+    box-shadow: 0 0 0 3px rgba(96, 117, 141, 0.14);
 }
 
 .notes-content-input:empty::before {
@@ -88,12 +202,196 @@
 .notes-content-input blockquote {
     margin-left: 0;
     padding-left: 14px;
-    border-left: 3px solid #f9a36c;
+    border-left: 3px solid var(--notes-accent-line);
     color: var(--notes-muted);
+}
+
+/* Static ChatGPT DOM blocks use Notes colors, without ChatGPT application CSS. */
+.notes-content-input .notes-chat-root {
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.notes-content-input .notes-chat-root p {
+    margin: 0;
+}
+
+.notes-content-input .notes-chat-root > * + * {
+    margin-top: 18px;
+}
+
+.notes-content-input .notes-chat-root > * + p {
+    margin-top: 18px;
+}
+
+.notes-content-input .notes-chat-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.notes-content-input .notes-chat-row > * {
+    min-width: 0;
+}
+
+.notes-content-input .notes-chat-row > .notes-chat-column {
+    flex: 1;
+}
+
+.notes-content-input .notes-chat-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.notes-content-input .notes-chat-row > .notes-chat-column:not(.notes-chat-media) {
+    gap: 4px;
+}
+
+.notes-content-input
+    .notes-chat-column
+    > .notes-chat-row:first-child
+    > .notes-chat-column:not(.notes-chat-media)
+    > .notes-chat-title:first-child {
+    margin-top: 0;
+}
+
+.notes-content-input .notes-chat-row > .notes-chat-media {
+    flex: 0 0 clamp(72px, 18%, 124px);
+}
+
+.notes-content-input .notes-chat-image img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 3 / 4;
+    height: auto;
+    object-fit: cover;
+    border-radius: 16px;
+}
+
+.notes-content-input .notes-chat-panel {
+    padding: 12px;
+    border: 1px solid var(--notes-border);
+    border-radius: 16px;
+}
+
+.notes-content-input .notes-chat-title {
+    font-size: 1.15em;
+    margin: 22px 0 12px;
+}
+
+.notes-content-input .notes-chat-strong {
+    font-weight: 600;
+}
+
+.notes-content-input .notes-chat-muted {
+    color: var(--notes-muted);
+    font-size: 0.88em;
+}
+
+.notes-content-input .notes-chat-badge {
+    align-self: flex-start;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #eaf4ec;
+    color: #326442;
+    font-size: 0.8em;
+    font-weight: 600;
+}
+
+.notes-content-input .notes-chat-divider {
+    border-top: 1px solid var(--notes-border);
+    margin: 8px 0;
+}
+
+.notes-content-input .notes-chat-citation {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 5px;
+    max-width: 100%;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #f0f1f4;
+    color: #526070;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 20px;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+.notes-content-input .notes-chat-citation img {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    max-width: none;
+    object-fit: contain;
+}
+
+.notes-content-input .notes-chat-citation span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.notes-content-input a.notes-chat-citation:hover,
+.notes-content-input a.notes-chat-citation:focus-visible {
+    color: #1f2937;
+    text-decoration: underline;
+}
+
+.notes-content-input .notes-chat-choice {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.notes-content-input .notes-chat-radio {
+    display: inline-block;
+    min-width: 1em;
+}
+
+.notes-content-input .notes-chat-button {
+    border-radius: 999px;
+    padding: 5px 12px;
+    background: #f0f1f4;
+    text-align: center;
+    font-size: 0.9em;
+}
+
+.notes-content-input .notes-chat-row > .notes-chat-time {
+    flex: 0 0 48px;
+    text-align: center;
+}
+
+.notes-content-input .notes-chat-inline {
+    display: inline;
+}
+
+.notes-content-input img {
+    max-width: 96%;
+    height: auto;
+}
+
+.notes-content-input img.notes-snapshot-image {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 16px 0;
+}
+
+.notes-content-input input[type='checkbox'] {
+    margin: 0 6px 0 0;
+    accent-color: var(--notes-accent);
+    vertical-align: middle;
 }
 
 .notes-content-input table {
     width: 100%;
+    margin-bottom: 6px;
     border-collapse: collapse;
 }
 
@@ -102,6 +400,23 @@
     padding: 7px 9px;
     border: 1px solid var(--notes-border);
     text-align: left;
+}
+
+.notes-content-input .notes-chat-root table {
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+.notes-content-input .notes-chat-root th,
+.notes-content-input .notes-chat-root td {
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 1px solid var(--notes-border);
+    vertical-align: top;
+}
+
+.notes-content-input .notes-chat-root th {
+    font-weight: 600;
 }
 
 .notes-status {
@@ -169,8 +484,8 @@
 }
 
 .notes-new-button:hover {
-    border-color: #f9a36c;
-    background: #fff7ed;
+    border-color: var(--notes-accent-line);
+    background: var(--notes-accent-soft);
 }
 
 .notes-history-list {
@@ -201,7 +516,7 @@
 
 .notes-history-item:hover,
 .notes-history-item.is-active {
-    background: #fff1e8;
+    background: var(--notes-accent-soft);
 }
 
 .notes-history-item.is-active {
@@ -240,6 +555,11 @@
 @media (max-width: 800px) {
     .notes-page {
         padding: 14px;
+    }
+
+    .notes-extension-actions {
+        align-items: center;
+        justify-content: flex-end;
     }
 
     .notes-workspace {

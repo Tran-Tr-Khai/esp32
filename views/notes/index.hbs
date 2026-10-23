@@ -1,4 +1,38 @@
 <div class='notes-page' id='notesPage'>
+    <section class='notes-intro' aria-label='Note tools'>
+        <div class='notes-extension-actions'>
+            <a
+                class='notes-extension-button'
+                href='/notes/download/chatgpt-extension'
+                download='task-notes-chatgpt-capture.zip'
+            >
+                <span aria-hidden='true'>↓</span>
+                Download extension
+            </a>
+            <div class='notes-install-help'>
+                <button
+                    class='notes-help-button'
+                    type='button'
+                    aria-label='How to install the extension'
+                    aria-describedby='notesInstallPopup'
+                >?</button>
+                <div class='notes-install-popup' id='notesInstallPopup' role='tooltip'>
+                    <ol>
+                        <li>Extract the downloaded ZIP.</li>
+                        <li>Open
+                            <code>chrome://extensions</code>
+                            or
+                            <code>edge://extensions</code>.</li>
+                        <li>Turn on Developer mode and choose Load unpacked.</li>
+                        <li>Select the extracted
+                            <code>task-notes-chatgpt-capture</code>
+                            folder.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <main class='notes-workspace'>
         <section class='notes-editor' id='noteEditor'>
             <div class='notes-editor-toolbar'>
@@ -14,7 +48,6 @@
                 aria-multiline='true'
                 data-placeholder='Paste content from ChatGPT here...'
             ></div>
-
             <p class='notes-status' id='noteStatus' role='status' aria-live='polite'></p>
         </section>
 

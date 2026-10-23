@@ -1,0 +1,14 @@
+{
+    "manifest_version": 3,
+    "name": "Notes ChatGPT DOM Capture",
+    "version": "1.0.0",
+    "description": "Copies selected ChatGPT content as sanitized DOM HTML for Notes.",
+    "permissions": ["clipboardWrite"],
+    "content_scripts": [
+        {
+            "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+            "js": ["content.js"],
+            "run_at": "document_start"
+        }
+    ]
+}
