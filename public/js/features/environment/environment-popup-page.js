@@ -1,17 +1,23 @@
+import { createWebSocketClient } from '../../core/websocket-client.js';
 import { createPoller } from '../../core/poller.js';
+import { createWebSocketClient } from '../../core/websocket-client.js';
 import { environmentCameras, environmentFactories } from './environment-config.js';
 import { createEnvironmentApiClient } from './environment-api-client.js';
 import {
+    buildWeatherWidgetData,
     formatClockTime,
+    getDaysInMonth,
     renderFactoryCardMarkup,
     renderWeatherWidgetMarkup
 } from './environment-shared.js';
 
 (function () {
     const api = createEnvironmentApiClient();
-    const $ = typeof window !== 'undefined' ? (window.jQuery || window.$) : null;
-    const popupData = typeof window !== 'undefined' ? (window.environmentPopupData || {}) : {};
-    const factories = Array.isArray(popupData.factories) ? popupData.factories : environmentFactories;
+    const $ = typeof window !== 'undefined' ? window.jQuery || window.$ : null;
+    const popupData = typeof window !== 'undefined' ? window.environmentPopupData || {} : {};
+    const factories = Array.isArray(popupData.factories)
+        ? popupData.factories
+        : environmentFactories;
     const cameras = Array.isArray(popupData.cameras) ? popupData.cameras : environmentCameras;
     const charts = new Map();
     const snapshotPlayers = new Set();
@@ -19,6 +25,7 @@ import {
     let liveCamera = null;
     let liveModalInstance = null;
     let chartDisplayResizeTimer = null;
+    let realtime = null;
 
     function getChartDisplaySettings() {
         const isPresentation = document.body.classList.contains('popup-pre-page');
@@ -118,32 +125,45 @@ import {
         });
     }
 
-    async function refreshFactoryStatus() {
-        const response = await api.getFactoryStatus();
-        renderFactoryStatus(response.factoryLastData || []);
+    function handleRealtimeSnapshot(snapshot) {
+        renderFactoryStatus(buildFactoryStatusFromRealtime(snapshot));
+    }
+
+    function startRealtime() {
+        if (typeof window.WebSocket !== 'function') return;
+
+        realtime = createWebSocketClient({
+            path: '/ws/environment',
+            pauseWhenHidden: true,
+            stopOnPageHide: true,
+            onMessage: handleRealtimeSnapshot,
+            onMessageError: (error) => console.error('Invalid environment status message', error),
+            onError: (error) => console.error('Environment WebSocket error', error)
+        });
+        realtime.start();
+    }
+
+    function startRealtimeStatus() {
+        const realtime = createWebSocketClient({
+            path: '/environment/realtime',
+            pauseWhenHidden: true,
+            stopOnPageHide: true,
+            onMessage: ({ factoryLastData }) => renderFactoryStatus(factoryLastData || []),
+            onError: (error) => console.error('Environment realtime connection failed.', error)
+        });
+        realtime.start();
     }
 
     async function loadWeather() {
         try {
-            const data = await api.getWeather();
-            if (!data) {
-                return;
-            }
-
-            const temp = Math.round(data.main.temp);
-            const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
-            const windSpeed = Math.round(data.wind.speed * 3.6);
-
-            $('#weather-result').html(renderWeatherWidgetMarkup({
-                iconUrl,
-                temp,
-                main: data.weather[0].main,
-                humidity: data.main.humidity,
-                windSpeed
-            }));
+            const weather = buildWeatherWidgetData(await api.getWeather());
+            if (!weather) throw new Error('Weather payload is invalid');
+            $('#weather-result').html(renderWeatherWidgetMarkup(weather));
         } catch (error) {
             console.error('Failed to load popup weather', error);
-            $('#weather-result').html('<span class="env-weather-loading">Weather unavailable</span>');
+            $('#weather-result').html(
+                '<span class="env-weather-loading">Weather unavailable</span>'
+            );
         }
     }
 
@@ -239,10 +259,7 @@ import {
     }
 
     function buildMonthlyDailyAverageSeries(rows = [], dateKey) {
-        const selectedDate = new Date(dateKey);
-        const daysInMonth = Number.isFinite(selectedDate.getTime())
-            ? new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0).getDate()
-            : 31;
+        const daysInMonth = getDaysInMonth(dateKey);
         const labels = Array.from({ length: daysInMonth }, (_, index) => String(index + 1));
         const temperatures = Array.from({ length: daysInMonth }, () => null);
         const humidities = Array.from({ length: daysInMonth }, () => null);
@@ -278,7 +295,10 @@ import {
             factory: factory.factory,
             time: date
         });
-        createSensorTrendChart(factory.chartId, buildMonthlyDailyAverageSeries(response.rows || [], date));
+        createSensorTrendChart(
+            factory.chartId,
+            buildMonthlyDailyAverageSeries(response.rows || [], date)
+        );
     }
 
     function loadAllCharts() {
@@ -287,7 +307,7 @@ import {
     }
 
     function refreshPopupData() {
-        return Promise.allSettled([refreshFactoryStatus(), loadAllCharts()]);
+        return loadAllCharts();
     }
 
     function getCameraHost() {
@@ -431,7 +451,11 @@ import {
                             snapshotImage.src = snapshotCanvas.toDataURL('image/jpeg', 0.82);
                             setCameraState(camera.canvasId, 'Snapshot', true);
                         } catch (snapshotError) {
-                            console.error('Failed to capture popup camera snapshot', camera, snapshotError);
+                            console.error(
+                                'Failed to capture popup camera snapshot',
+                                camera,
+                                snapshotError
+                            );
                             setCameraState(camera.canvasId, 'Snapshot unavailable');
                         } finally {
                             destroySnapshotPlayer();
@@ -546,7 +570,7 @@ import {
         runImmediately: true
     });
     const dataPoller = createPoller(refreshPopupData, {
-        intervalMs: 300000,
+        intervalMs: 30000,
         runImmediately: false,
         onError: (error) => console.error('Failed to refresh Environment Pop Up', error)
     });
@@ -569,6 +593,7 @@ import {
             dataPoller.start();
             clockPoller.bindToPageLifecycle();
             dataPoller.bindToPageLifecycle();
+            startRealtimeStatus();
 
             loadWeather();
             loadAllCharts();
@@ -594,7 +619,10 @@ import {
 
     if (typeof window !== 'undefined') {
         window.addEventListener('beforeunload', destroyPopupCameras);
-        window.addEventListener('pagehide', destroyPopupCameras);
+        window.addEventListener('pagehide', () => {
+            realtime?.stop();
+            destroyPopupCameras();
+        });
         window.addEventListener('resize', refreshChartDisplaySettings);
     }
 })();
