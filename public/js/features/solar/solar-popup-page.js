@@ -1,9 +1,5 @@
 import { createPoller } from '../../core/poller.js';
-import {
-    formatDate,
-    toLocalDateKey,
-    toLocalMonthKey
-} from '../../core/date-formatters.js';
+import { formatDate, toLocalDateKey, toLocalMonthKey } from '../../core/date-formatters.js';
 import { formatEnergy } from '../../core/number-formatters.js';
 import { onReady, setText } from '../../core/dom-utils.js';
 import { createSolarApiClient } from './solar-api-client.js';
@@ -56,7 +52,7 @@ export function createSolarPopupPage({
     intervalMs = REFRESH_INTERVAL_MS
 } = {}) {
     async function loadTodayGeneration(period) {
-        const data = await api.getGenerationToday(period.date);
+        const data = await api.getTodayGeneration(period.date);
         const generation = data.series?.[0]?.values || [];
 
         charts.renderToday({
@@ -68,7 +64,7 @@ export function createSolarPopupPage({
     }
 
     async function loadPowerChart(period) {
-        const data = await api.getChart5Min(period.date);
+        const data = await api.getPowerChart(period.date);
 
         charts.renderPower5Min({
             ...buildFiveMinuteChartData(data),
@@ -79,7 +75,7 @@ export function createSolarPopupPage({
     }
 
     async function loadMonthGeneration(period) {
-        const data = await api.getGenerationMonth(period.yearMonth);
+        const data = await api.getMonthlyGeneration(period.yearMonth);
         const generation = data.series?.[0]?.values || [];
 
         charts.renderMonth({
@@ -376,7 +372,11 @@ async function loadSnapshotCamera(camera) {
                         snapshotImage.src = snapshotCanvas.toDataURL('image/jpeg', 0.82);
                         setCameraState(camera.canvasId, 'Snapshot', true);
                     } catch (snapshotError) {
-                        console.error('Failed to capture solar popup snapshot', camera, snapshotError);
+                        console.error(
+                            'Failed to capture solar popup snapshot',
+                            camera,
+                            snapshotError
+                        );
                         setCameraState(camera.canvasId, 'Snapshot unavailable');
                     } finally {
                         destroySnapshotPlayer();

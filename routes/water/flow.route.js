@@ -1,0 +1,44 @@
+import express from 'express';
+
+import { getAvailableParams, getHistoryData, getLocations } from '../../models/water/flow.model.js';
+
+const router = express.Router();
+
+router.get('/locations', async (req, res) => {
+    try {
+        res.json({ locations: await getLocations() });
+    } catch (error) {
+        console.error('[water] flow locations error:', error.message);
+        res.status(500).json({ error: 'Failed to fetch flow locations' });
+    }
+});
+
+router.get('/parameters', (req, res) => {
+    res.json({ params: getAvailableParams() });
+});
+
+router.get('/history', async (req, res) => {
+    const { location, devices, param, from, to, granularity = 'hourly' } = req.query;
+    const supportedParam = getAvailableParams().some(({ key }) => key === param);
+    const supportedGranularity = ['raw', 'hourly'].includes(granularity);
+
+    if (!param || !from || !to) {
+        return res.status(400).json({ error: 'param, from and to are required' });
+    }
+    if (!supportedParam) {
+        return res.status(400).json({ error: 'Unsupported flow parameter' });
+    }
+    if (!supportedGranularity) {
+        return res.status(400).json({ error: 'Unsupported flow granularity' });
+    }
+
+    try {
+        const data = await getHistoryData(location, devices, param, from, to, granularity);
+        res.json(data);
+    } catch (error) {
+        console.error('[water] flow history error:', error.message);
+        res.status(500).json({ error: 'Failed to fetch flow history' });
+    }
+});
+
+export default router;
