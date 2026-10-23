@@ -87,7 +87,20 @@ function updateKPIPeriodLabel(date) {
     }
 
     const [year, month] = date.split('-').map(Number);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec'
+    ];
 
     if (state.kpiMode === 'day') {
         el.textContent = date;
@@ -173,9 +186,15 @@ function renderKPICards(data) {
     setText('kpi-esco-cost', formatNumber(Math.round(totalSolarKwh * ESCO_PRICE_VND_PER_KWH)));
     setText('kpi-saving', formatNumber(Math.round(totalSolarKwh * SAVING_PER_KWH)));
     setText('kpi-ws4-kwh', formatEnergy(selfKwh));
-    setText('kpi-ws4-cost-sub', `Equivalent to ${formatNumber(Math.round(selfKwh * SAVING_PER_KWH))} VND saved`);
+    setText(
+        'kpi-ws4-cost-sub',
+        `Equivalent to ${formatNumber(Math.round(selfKwh * SAVING_PER_KWH))} VND saved`
+    );
     setText('kpi-wasted', formatEnergy(surplusKwh));
-    setText('kpi-wasted-cost-sub', `Equivalent to ${formatNumber(Math.round(surplusKwh * SAVING_PER_KWH))} VND saved`);
+    setText(
+        'kpi-wasted-cost-sub',
+        `Equivalent to ${formatNumber(Math.round(surplusKwh * SAVING_PER_KWH))} VND saved`
+    );
 
     const wastedCard = document.querySelector('.solar-kpi-wasted');
     if (wastedCard) {
@@ -200,7 +219,9 @@ function initBarControls() {
 
     const yearOptions = [];
     for (let year = currentYear + 1; year >= currentYear - 4; year -= 1) {
-        yearOptions.push(`<option value="${year}"${year === currentYear ? ' selected' : ''}>${year}</option>`);
+        yearOptions.push(
+            `<option value="${year}"${year === currentYear ? ' selected' : ''}>${year}</option>`
+        );
     }
 
     const dailyYearSelect = document.getElementById('bar-year');
@@ -277,7 +298,7 @@ function setBarMode(mode) {
 
 async function loadProductionChart() {
     try {
-        const json = await api.getBarChart({
+        const json = await api.getProductionChart({
             mode: state.barMode,
             year: state.year,
             month: state.month
@@ -295,7 +316,7 @@ async function loadProductionChart() {
 
 async function loadPower5MinChart(date) {
     try {
-        const json = await api.getChart5Min(date);
+        const json = await api.getPowerChart(date);
 
         if (!json.success) {
             getCharts().renderPower5Min(buildEmptyFiveMinuteChartData());

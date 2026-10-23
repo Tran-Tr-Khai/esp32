@@ -1,262 +1,176 @@
-import { createApiClient } from '../../core/api-client.js';
 import { WATER_OPERATIONAL } from './config.js';
+import { createWebSocketClient } from '../../core/websocket-client.js';
 
-const api = createApiClient();
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export class UniversalMonitor {
-    /**
-     * @param {Object} config - Cấu hình thiết bị & tọa độ { 'UI_KEY': { serverId, position } }
-     * @param {Array} fields - Định nghĩa các dòng hiển thị [{ key, dataProp, unit, decimals }]
-     * @param {Object} settings - Các cài đặt khác (API URL, Data Key...)
-     */
-    constructor(config, fields, settings) {
+export class WaterMonitor {
+    constructor(config, fields, settings = {}) {
         this.config = config;
         this.fields = fields;
+        this.destroyed = false;
+        this.statusPulseTimers = new Map();
+        this.realtime = createWebSocketClient({
+            path: settings.wsEndpoint || WATER_OPERATIONAL.settings.wsEndpoint,
+            onMessage: (payload) => this.handleIncomingData(payload),
+            onError: (error) => {
+                console.error('[Water] WebSocket error:', error);
+                this.setAllOffline();
+            },
+            onClose: () => this.setAllOffline(),
+            reconnectDelayMs:
+                settings.reconnectDelayMs ?? WATER_OPERATIONAL.settings.reconnectDelayMs,
+            pauseWhenHidden: true,
+            stopOnPageHide: true
+        });
 
-        // Cài đặt mặc định lấy từ water-config.js
-        this.wsEndpoint = settings.wsEndpoint || WATER_OPERATIONAL.settings.wsEndpoint;
-        this.apiEndpoint = settings.apiEndpoint || WATER_OPERATIONAL.settings.apiEndpoint;
-        this.dataKey = settings.dataKey || WATER_OPERATIONAL.settings.dataKey; // Key trong JSON trả về
-        this.updateMsgType = settings.updateMsgType || WATER_OPERATIONAL.settings.updateMsgType; // Key type của WS
-
-        this.pollInterval = null;
-        this.pollInFlight = false;
-        this.refreshRate = settings.pollIntervalMs || WATER_OPERATIONAL.settings.pollIntervalMs;
-
-        this.init();
+        this.renderSVGPlaceholders();
+        this.setupEventListeners();
+        this.realtime.start();
     }
 
-    init() {
-        this.renderSVGPlaceholders(); // Tự động vẽ các dòng text ---
-        this.setupEventListeners(); // Resize, Visibility...
-        //this.startWebSocket();        // Kết nối WS
-        this.startPolling(); // Fallback Polling
-    }
-
-    // --- 1. XỬ LÝ GIAO DIỆN SVG ---
     renderSVGPlaceholders() {
         const svg = document.getElementById('power-diagram-svg');
         const layer = svg?.querySelector('#sensor-layer');
         if (!layer) return;
 
-        layer.innerHTML = ''; // Xóa sạch layer cũ
-
-        for (const [uiKey, data] of Object.entries(this.config)) {
-            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            // Set ID và tọa độ
-            g.setAttribute('id', `group-${uiKey}`);
-            g.dataset.posTop = data.position[0];
-            g.dataset.posLeft = data.position[1];
-            g.setAttribute('transform', `translate(${data.position[1]}, ${data.position[0]})`);
-
-            // Tạo các dòng text dựa trên mảng 'fields'
-            const fontSize = 18.0;
-            const rowSpacing = 37;
+        this.sensorLayer = layer;
+        layer.innerHTML = '';
+        for (const [uiKey, meter] of Object.entries(this.config)) {
+            const group = document.createElementNS(SVG_NS, 'g');
             const centerOffset = (this.fields.length - 1) / 2;
-
+            const rowSpacing = 37;
             const topY = -centerOffset * rowSpacing;
 
-            // 2. Cấu hình vị trí: TRÊN ĐẦU (Top-Center)
-            // Mình để circleX = 0 để nó nằm chính giữa trục dọc của nhóm
-            const circleX = 0;
-            // Dịch lên trên dòng đầu tiên 9 đơn vị (bạn có thể chỉnh số 9 này thành 8 hoặc 10 tùy mắt nhìn)
-            const circleY = topY - 20;
+            group.id = `group-${uiKey}`;
+            group.dataset.posTop = meter.position[0];
+            group.dataset.posLeft = meter.position[1];
+            group.setAttribute(
+                'transform',
+                `translate(${meter.position[1]}, ${meter.position[0]})`
+            );
 
-            // ---------------------------------------
-
-            // 3. Vẽ Circle
-            const statusCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            statusCircle.setAttribute('id', `status-${uiKey}`);
+            const statusCircle = document.createElementNS(SVG_NS, 'circle');
+            statusCircle.id = `status-${uiKey}`;
             statusCircle.setAttribute('class', 'status-indicator');
-
-            // Áp dụng tọa độ đã cấu hình
-            statusCircle.setAttribute('cx', String(circleX));
-            statusCircle.setAttribute('cy', String(circleY));
-
-            // Tinh chỉnh giao diện cho kiểu "đèn báo" trên nóc:
-            statusCircle.setAttribute('r', '6'); // Tăng nhẹ radius từ 3 -> 3.5 để trông rõ hơn
+            statusCircle.setAttribute('cx', '0');
+            statusCircle.setAttribute('cy', String(topY - 20));
+            statusCircle.setAttribute('r', '6');
             statusCircle.setAttribute('fill', '#999');
             statusCircle.setAttribute('stroke', '#fff');
-            statusCircle.setAttribute('stroke-width', '0.8'); // Tăng viền trắng lên xíu cho nổi
+            statusCircle.setAttribute('stroke-width', '0.8');
+            group.appendChild(statusCircle);
 
-            g.appendChild(statusCircle);
-
-            this.fields.forEach((field, i) => {
-                const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                t.setAttribute('id', `val-${uiKey}-${field.key}`); // VD: val-WT01-flow
-                t.setAttribute('class', 'sensor-text');
-                t.setAttribute('x', '0');
-                const y = (i - centerOffset) * rowSpacing;
-                t.setAttribute('y', `${y}`);
-                t.setAttribute('font-size', String(fontSize));
-                t.textContent = '---';
-                g.appendChild(t);
+            this.fields.forEach((field, index) => {
+                const text = document.createElementNS(SVG_NS, 'text');
+                text.id = `val-${uiKey}-${field.key}`;
+                text.setAttribute('class', 'sensor-text');
+                text.setAttribute('x', '0');
+                text.setAttribute('y', String((index - centerOffset) * rowSpacing));
+                text.setAttribute('font-size', '18');
+                text.textContent = '---';
+                group.appendChild(text);
             });
 
-            layer.appendChild(g);
+            layer.appendChild(group);
         }
     }
 
-    // Giữ nguyên logic update vị trí khi resize của bạn
     setupEventListeners() {
-        const updatePos = () => {
-            const layer = document.querySelector('#sensor-layer');
-            if (!layer) return;
-            layer.querySelectorAll('g').forEach((g) => {
-                const top = parseFloat(g.dataset.posTop || 0);
-                const left = parseFloat(g.dataset.posLeft || 0);
-                g.setAttribute('transform', `translate(${left}, ${top})`);
-            });
+        this.resizeTimer = null;
+        this.handleResize = () => {
+            window.clearTimeout(this.resizeTimer);
+            this.resizeTimer = window.setTimeout(() => this.updatePositions(), 50);
         };
+        window.addEventListener('resize', this.handleResize);
+    }
 
-        window.addEventListener('resize', () => setTimeout(updatePos, 50));
-
-        // Tự động dừng/chạy khi ẩn tab
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) this.stopPolling();
-            else this.startPolling();
+    updatePositions() {
+        this.sensorLayer?.querySelectorAll(':scope > g').forEach((group) => {
+            const top = Number(group.dataset.posTop || 0);
+            const left = Number(group.dataset.posLeft || 0);
+            group.setAttribute('transform', `translate(${left}, ${top})`);
         });
     }
 
-    // --- 2. XỬ LÝ DỮ LIỆU ---
     handleIncomingData(payload) {
-        // Lấy đúng cục data (ví dụ: payload.flowmeter_states)
-        const states = payload[this.dataKey] || {};
-        const deviceStatuses = payload.device_statuses || {};
+        const states = payload?.flowmeter_states || {};
 
-        // Update từng thiết bị
-        for (const [uiKey, cfg] of Object.entries(this.config)) {
-            const rawData = states[cfg.serverId];
-            if (rawData) {
-                // Update từng trường (field) đã định nghĩa
-                this.fields.forEach((field) => {
-                    const val = rawData[field.dataProp]; // Lấy value từ backend
-                    this.updateText(`val-${uiKey}-${field.key}`, val, field.unit, field.decimals);
-                });
-            }
+        for (const [uiKey, meter] of Object.entries(this.config)) {
+            const state = states[meter.serverId];
 
-            // Update status indicator color
-            const statusInfo = deviceStatuses[cfg.serverId];
-            if (statusInfo) {
-                this.updateStatusIndicator(uiKey, statusInfo.is_online);
-            }
+            this.fields.forEach((field) => {
+                const value = state?.[field.dataProp];
+                this.updateText(`val-${uiKey}-${field.key}`, value, field.unit, field.decimals);
+            });
+
+            this.updateStatusIndicator(uiKey, state?.status === 'connected');
         }
 
-        // Update thời gian chung
-        if (payload.current_time) {
-            const el = document.getElementById('current-datetime');
-            if (el) el.innerText = new Date(payload.current_time).toLocaleString('vi-VN');
+        const timeElement = document.getElementById('current-datetime');
+        if (timeElement && payload?.current_time) {
+            timeElement.textContent = new Date(payload.current_time).toLocaleString('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh'
+            });
         }
     }
 
     updateText(id, value, unit = '', decimals = 1) {
-        const el = document.getElementById(id);
-        if (!el || value === undefined) return;
+        const element = document.getElementById(id);
+        if (!element) return;
 
-        // Format số liệu
-        const n = Number(value);
         let text = '---';
-        if (!isNaN(n)) {
-            // Logic format rút gọn (1M, 1k...) giữ nguyên của bạn
-            if (Math.abs(n) >= 1e6) text = (n / 1e6).toFixed(1) + 'M';
-            else if (Math.abs(n) >= 1e3 && unit !== ' m³')
-                text = (n / 1e3).toFixed(2); // m3 thường để nguyên
-            else text = n.toLocaleString('en-US', { maximumFractionDigits: decimals });
-            text += unit;
+        const number = Number(value);
+        if (value !== null && value !== undefined && Number.isFinite(number)) {
+            const formatted =
+                Math.abs(number) >= 1e6
+                    ? `${(number / 1e6).toFixed(1)}M`
+                    : Math.abs(number) >= 1e3 && unit.trim() !== 'm3'
+                      ? `${(number / 1e3).toFixed(2)}k`
+                      : number.toLocaleString('en-US', { maximumFractionDigits: decimals });
+            text = `${formatted}${unit}`;
         }
 
-        if (el.textContent !== text) {
-            el.textContent = text;
-            // Animation flash
-            el.classList.remove('fm_updated');
-            void el.offsetWidth; // Force reflow
-            el.classList.add('fm_updated');
-        }
+        if (element.textContent === text) return;
+        element.textContent = text;
+        element.classList.remove('fm_updated');
+        void element.offsetWidth;
+        element.classList.add('fm_updated');
     }
 
     updateStatusIndicator(key, isOnline) {
         const circle = document.getElementById(`status-${key}`);
         if (!circle) return;
 
-        // Update color: green for online, red for offline
-        const color = isOnline ? '#4caf50' : '#f44336'; // Green / Red
-        const prevColor = circle.getAttribute('fill');
+        const color = isOnline ? '#4caf50' : '#f44336';
+        if (circle.getAttribute('fill') === color) return;
 
-        if (prevColor !== color) {
-            circle.setAttribute('fill', color);
-
-            // Add pulse animation for state changes
+        window.clearTimeout(this.statusPulseTimers.get(key));
+        circle.setAttribute('fill', color);
+        circle.classList.remove('status-pulse');
+        try {
+            void circle.getBBox();
+        } catch {
+            // SVG elements may not have a layout box while the page is hidden.
+        }
+        circle.classList.add('status-pulse');
+        const timer = window.setTimeout(() => {
             circle.classList.remove('status-pulse');
-            void circle.getBBox(); // Force reflow
-            circle.classList.add('status-pulse');
-
-            // Remove animation class after animation completes
-            setTimeout(() => circle.classList.remove('status-pulse'), 500);
-        }
+            this.statusPulseTimers.delete(key);
+        }, 500);
+        this.statusPulseTimers.set(key, timer);
     }
 
-    // --- 3. KẾT NỐI MẠNG (WS + POLLING) ---
-    startWebSocket() {
-        const protocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
-        const wsUrl = protocol + location.host + this.wsEndpoint;
-
-        const connect = () => {
-            const ws = new WebSocket(wsUrl);
-            ws.onopen = () => {
-                console.log(`[${this.dataKey}] WS Connected`);
-                this.stopPolling(); // Có WS thì tắt polling
-            };
-            ws.onmessage = (evt) => {
-                try {
-                    const msg = JSON.parse(evt.data);
-                    // Accept messages with either `payload` or misspelled `playload` (route uses playload)
-                    const body = msg && (msg.payload || msg.playload || null);
-                    if (
-                        msg &&
-                        (msg.type === this.updateMsgType ||
-                            msg.type === 'flowmeter_states' ||
-                            msg.type === 'flowmeter_update') &&
-                        body
-                    ) {
-                        this.handleIncomingData(body);
-                    }
-                } catch (e) {}
-            };
-            ws.onclose = () => {
-                console.warn(`[${this.dataKey}] WS Closed. Polling fallback...`);
-                this.startPolling(); // Mất WS thì bật polling
-                setTimeout(connect, 3000);
-            };
-        };
-        connect();
+    setAllOffline() {
+        Object.keys(this.config).forEach((key) => this.updateStatusIndicator(key, false));
     }
 
-    startPolling() {
-        if (this.pollInterval) return;
-        const fetchData = async () => {
-            if (this.pollInFlight) return;
-            this.pollInFlight = true;
-            try {
-                const data = await api.get(this.apiEndpoint);
-                this.handleIncomingData(data);
-            } catch (e) {
-                // The next cycle retries transient failures.
-            } finally {
-                this.pollInFlight = false;
-            }
-        };
-        fetchData(); // Gọi ngay lần đầu
-        this.pollInterval = setInterval(fetchData, this.refreshRate);
+    destroy() {
+        if (this.destroyed) return;
+        this.destroyed = true;
+        window.removeEventListener('resize', this.handleResize);
+        window.clearTimeout(this.resizeTimer);
+        this.statusPulseTimers.forEach((timer) => window.clearTimeout(timer));
+        this.statusPulseTimers.clear();
+        this.realtime.stop();
     }
-
-    stopPolling() {
-        if (this.pollInterval) {
-            clearInterval(this.pollInterval);
-            this.pollInterval = null;
-        }
-    }
-}
-
-if (typeof window !== 'undefined') {
-    window.UniversalMonitor = UniversalMonitor;
 }

@@ -1,5 +1,5 @@
-import './water-monitor.js';
 import { WATER_OPERATIONAL } from './config.js';
+import { WaterMonitor } from './water-monitor.js';
 
 function getCameraHost() {
     let host = window.location.host;
@@ -83,6 +83,8 @@ function destroyLiveCamera() {
 }
 
 function destroyPopupCameras() {
+    popupWaterMonitor?.destroy();
+    popupWaterMonitor = null;
     destroyLiveCamera();
     snapshotPlayers.forEach((player) => {
         try {
@@ -194,7 +196,11 @@ async function loadSnapshotCamera(camera) {
                         snapshotImage.src = snapshotCanvas.toDataURL('image/jpeg', 0.82);
                         setCameraState(camera.canvasId, 'Snapshot', true);
                     } catch (snapshotError) {
-                        console.error('Failed to capture water popup snapshot', camera, snapshotError);
+                        console.error(
+                            'Failed to capture water popup snapshot',
+                            camera,
+                            snapshotError
+                        );
                         setCameraState(camera.canvasId, 'Snapshot unavailable');
                     } finally {
                         destroySnapshotPlayer();
@@ -265,9 +271,9 @@ function bindCameraCards() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (document.querySelector('.popup-water') && window.UniversalMonitor && !popupWaterMonitor) {
+    if (document.querySelector('.popup-water') && !popupWaterMonitor) {
         try {
-            popupWaterMonitor = new window.UniversalMonitor(
+            popupWaterMonitor = new WaterMonitor(
                 WATER_OPERATIONAL.meters,
                 WATER_OPERATIONAL.fields,
                 WATER_OPERATIONAL.settings

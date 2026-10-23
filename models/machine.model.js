@@ -1,653 +1,373 @@
-import { getConnection } from "../db.js";
+import { query } from '../utils/postgres.js';
 
-const table_config = "ws2_machine_config";
-const table_data = "ws2_working_status";
+const MACHINE_LIMIT = 252;
+const LOCAL_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const UTC_NOW = "(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')";
+const LOCAL_NOW = `(CURRENT_TIMESTAMP AT TIME ZONE '${LOCAL_TIME_ZONE}')`;
+const NUMERIC_FIELDS = new Set([
+    'changeover_hours',
+    'duration_minutes',
+    'duration_seconds',
+    'low_performance_count_60',
+    'low_performance_count_80',
+    'machine_count',
+    'percent_changeover',
+    'percent_running',
+    'percent_stopped',
+    'running_hours',
+    'stopped_hours'
+]);
+
+function utcDayStart(value) {
+    return `((${value}::date::timestamp AT TIME ZONE '${LOCAL_TIME_ZONE}') AT TIME ZONE 'UTC')`;
+}
+
+const CURRENT_LOCAL_DAY_START = utcDayStart(LOCAL_NOW);
+const DAY_START = utcDayStart('days.date');
+const DAY_END = `${DAY_START} + INTERVAL '1 day'`;
+
+function buildStatusIntervals({ prefix = '', joins = '', where, start, end }) {
+    return `
+    WITH ${prefix}ordered_events AS (
+        SELECT
+            event.machine_id,
+            event.status,
+            event."timestamp" AS start_time,
+            LEAD(event."timestamp") OVER (
+                PARTITION BY event.machine_id
+                ORDER BY event."timestamp"
+            ) AS next_time
+        FROM machine.status_events AS event
+        ${joins}
+        WHERE ${where}
+          AND event."timestamp" >= ${start}
+          AND event."timestamp" < ${end}
+    ),
+    status_intervals AS (
+        SELECT
+            machine_id,
+            status,
+            start_time,
+            CASE
+                WHEN next_time IS NOT NULL
+                    AND next_time - start_time <= INTERVAL '60 minutes'
+                    THEN next_time
+                WHEN next_time IS NULL
+                    AND start_time >= ${CURRENT_LOCAL_DAY_START}
+                    THEN ${UTC_NOW}
+            END AS end_time
+        FROM ordered_events
+    )
+`;
+}
+
+const MACHINE_INTERVALS = buildStatusIntervals({
+    where: 'event.machine_id = $1',
+    start: `${utcDayStart('$2')} - INTERVAL '1 hour'`,
+    end: `${utcDayStart('$3')} + INTERVAL '1 day' + INTERVAL '1 hour'`
+});
+
+const WORKSHOP_INTERVALS = buildStatusIntervals({
+    prefix: `active_machines AS (
+        SELECT DISTINCT machine_id
+        FROM machine.config
+        WHERE is_active
+          AND CASE
+                WHEN machine_id ~ '^[0-9]+$' THEN machine_id::numeric
+              END <= ${MACHINE_LIMIT}
+    ),`,
+    joins: 'JOIN active_machines AS config ON config.machine_id = event.machine_id',
+    where: 'TRUE',
+    start: `${utcDayStart('$1')} - INTERVAL '1 hour'`,
+    end: `${utcDayStart('$2')} + INTERVAL '1 day' + INTERVAL '1 hour'`
+});
+
+const MONTH_MACHINE_INTERVALS = buildStatusIntervals({
+    prefix: `month AS (
+        SELECT date_trunc('month', $2::date)::date AS start_date
+    ),`,
+    joins: 'CROSS JOIN month',
+    where: 'event.machine_id = $1',
+    start: `${utcDayStart('month.start_date')} - INTERVAL '1 hour'`,
+    end: `${utcDayStart('month.start_date')} + INTERVAL '1 month' + INTERVAL '1 hour'`
+});
+
+function normalizeNumericFields(rows) {
+    return rows.map((row) =>
+        Object.fromEntries(
+            Object.entries(row).map(([key, value]) => [
+                key,
+                NUMERIC_FIELDS.has(key) && value !== null ? Number(value) : value
+            ])
+        )
+    );
+}
 
 export async function getListMachines() {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-            SELECT *
-            FROM ${table_config}
-            ORDER BY sensor_id ASC
-        `);
+    const { rows } = await query(`
+        SELECT
+            sensor_id,
+            machine_id,
+            line,
+            'disconnected' AS status,
+            NULL AS update_time
+        FROM machine.config
+        WHERE is_active
+        ORDER BY sensor_id;
+    `);
 
-        return result.recordset || [];
-    } catch (err) {
-        console.error('[machine] Failed to load machine configuration:', err.message);
-        return [];
-    }
-}
-
-export async function getConfigBySensorId(sensorId) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-            SELECT *
-            FROM ${table_config}
-            where sensor_id = '${sensorId}'
-        `);
-
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-}
-
-export async function getConfigByMachineId(machineId) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-            SELECT *
-            FROM ${table_config}
-            where machine_id = '${machineId}'
-        `);
-
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-}
-
-export async function createSensorConfig(config) {
-    let pool;
-    try {
-        pool = await getConnection();
-
-        const result = await pool.request()
-            .input('sensor_id', config.sensor_id)
-            .input('machine_id', config.machine_id)
-            .input('line', config.line)
-            .input('note', config.note || '')
-            .query(`
-                INSERT INTO ${table_config} (sensor_id, machine_id, line, note)
-                VALUES (@sensor_id, @machine_id, @line, @note)
-            `);
-
-        return result.rowsAffected[0] > 0;
-    } catch (err) {
-        console.error('Error creating machine config:', err);
-        return false;
-    }
-}
-
-export async function getLastSensorIdInConfig() {
-    try {
-        const pool = await getConnection();
-        const result = await pool.request().query(`
-            SELECT TOP 1 sensor_id
-            FROM ${table_config}
-            ORDER BY id DESC
-        `);
-        const lastId = result.recordset[0]?.sensor_id || "PZEM0000";
-        return lastId;
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-}
-
-export async function editSensorConfig(config) {
-    try {
-        const {
-            id, sensor_id, machine_id, line, note 
-        } = config;
-        const pool = await getConnection();
-        await pool.request()
-            .input('id', id)
-            .input('sensor_id', sensor_id)
-            .input('machine_id', machine_id)
-            .input('line', line)
-            .input('note', note)
-            .query(`
-                UPDATE ${table_config}
-                SET sensor_id = @sensor_id, machine_id = @machine_id, line = @line, note = @note
-                WHERE id = @id
-            `);
-
-        return true;
-    } catch (err) {
-        console.error('Error creating machine config:', err);
-        return false;
-    }
-}
-
-export async function deleteSensorConfig(id) {
-    try {
-        const pool = await getConnection();
-        await pool.request()
-            .input('id', id)
-            .query(`DELETE FROM ${table_config} WHERE id = @id`);
-        return true;
-    } catch (err) {
-        console.error('Error creating machine config:', err);
-        return false;
-    }
+    return normalizeNumericFields(rows);
 }
 
 export async function getHoursMachineWorkingByStatus(machineId, fromDate, toDate) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-DECLARE @machineId VARCHAR(50) = '${machineId}';
-DECLARE @from_date DATE = '${fromDate}';
-DECLARE @to_date DATE = '${toDate}';
+    const { rows } = await query(
+        `${MACHINE_INTERVALS},
+        days AS (
+            SELECT day::date AS date
+            FROM generate_series($2::date, $3::date, INTERVAL '1 day') AS day
+        ),
+        daily_durations AS (
+            SELECT
+                days.date,
+                status_intervals.status,
+                EXTRACT(EPOCH FROM (
+                    LEAST(status_intervals.end_time, ${DAY_END})
+                    - GREATEST(status_intervals.start_time, ${DAY_START})
+                )) AS duration_seconds
+            FROM days
+            JOIN status_intervals
+              ON status_intervals.end_time > ${DAY_START}
+             AND status_intervals.start_time < ${DAY_END}
+        )
+        SELECT
+            days.date,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'running'), 0)::numeric / 3600, 2)
+                AS running_hours,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'stopped'), 0)::numeric / 3600, 2)
+                AS stopped_hours,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'changeover'), 0)::numeric / 3600, 2)
+                AS changeover_hours
+        FROM days
+        LEFT JOIN daily_durations ON daily_durations.date = days.date
+        GROUP BY days.date
+        ORDER BY days.date;
+        `,
+        [machineId, fromDate, toDate]
+    );
 
-;WITH StatusWithLead AS (
-    SELECT *,
-        LEAD(timestamp) OVER (PARTITION BY machine_id ORDER BY timestamp) AS next_timestamp
-    FROM ws2_working_status
-    WHERE machine_id = @machineId
-      AND timestamp >= @from_date 
-      AND timestamp < DATEADD(DAY, 2, @to_date)
-),
-
-StatusExpanded AS (
-    SELECT 
-        machine_id,
-        status,
-        CAST(timestamp AS DATE) AS [date],
-        timestamp AS start_time,
-        CASE 
-            WHEN next_timestamp IS NOT NULL AND DATEDIFF(MINUTE, timestamp, next_timestamp) <= 60 
-                THEN next_timestamp
-            WHEN next_timestamp IS NULL AND CAST(timestamp AS DATE) = CAST(GETDATE() AS DATE) 
-                THEN GETDATE()
-            ELSE DATEADD(DAY, 1, CAST(timestamp AS DATE))
-        END AS end_time
-    FROM StatusWithLead
-),
-
-FilteredStatus AS (
-    SELECT *,
-        DATEDIFF(SECOND, start_time, end_time) AS duration_seconds
-    FROM StatusExpanded
-    WHERE DATEDIFF(MINUTE, start_time, end_time) <= 60
-),
-
-DailyCalculated AS (
-    SELECT 
-        [date],
-        machine_id,
-        SUM(CASE WHEN status = 'running' THEN duration_seconds ELSE 0 END) / 3600.0 AS calc_running_hours,
-        SUM(CASE WHEN status = 'changeover' THEN duration_seconds ELSE 0 END) / 3600.0 AS calc_changeover_hours,
-        SUM(CASE WHEN status = 'stopped' THEN duration_seconds ELSE 0 END) / 3600.0 AS calc_stopped_hours
-    FROM FilteredStatus
-    GROUP BY machine_id, [date]
-)
-
-SELECT
-    COALESCE(d.[date], wd.[date]) AS [date],
-    COALESCE(d.machine_id, wd.machine_id) AS machine_id,
-
-    ROUND(ISNULL(d.calc_running_hours, wd.running_hours), 2) AS running_hours,
-    ROUND(ISNULL(d.calc_stopped_hours, wd.stopped_hours), 2) AS stopped_hours,
-    ROUND(ISNULL(d.calc_changeover_hours, wd.changeover_hours), 2) AS changeover_hours
-
-FROM DailyCalculated d
-FULL OUTER JOIN ws2_working_date wd
-    ON wd.machine_id = d.machine_id AND wd.[date] = d.[date]
-WHERE 
-    COALESCE(d.machine_id, wd.machine_id) = @machineId
-    AND COALESCE(d.[date], wd.[date]) >= @from_date AND COALESCE(d.[date], wd.[date]) <= @to_date;
-        `);
-
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+    return normalizeNumericFields(rows);
 }
 
 export async function getTimeLineMachineWorking(machineId, date) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-WITH LastStatusBeforeDay AS (
-    SELECT TOP 1 *
-    FROM ws2_working_status
-    WHERE machine_id = '${machineId}'
-      AND timestamp < '${date} 00:00:00'
-    ORDER BY timestamp DESC
-),
+    const dateStart = utcDayStart('$2');
+    const dateEnd = `${dateStart} + INTERVAL '1 day'`;
+    const { rows } = await query(
+        `${MACHINE_INTERVALS}
+        SELECT
+            status,
+            GREATEST(start_time, ${dateStart}) AS start_time,
+            LEAST(end_time, ${dateEnd}) AS end_time,
+            EXTRACT(EPOCH FROM (
+                LEAST(end_time, ${dateEnd})
+                - GREATEST(start_time, ${dateStart})
+            ))::integer AS duration_seconds,
+            ROUND((EXTRACT(EPOCH FROM (
+                LEAST(end_time, ${dateEnd})
+                - GREATEST(start_time, ${dateStart})
+            )) / 60)::numeric, 2) AS duration_minutes
+        FROM status_intervals
+        WHERE end_time > ${dateStart}
+          AND start_time < ${dateEnd}
+        ORDER BY start_time;
+        `,
+        [machineId, date, date]
+    );
 
-NextStatusAfterDay AS (
-    SELECT TOP 1 *
-    FROM ws2_working_status
-    WHERE machine_id = '${machineId}'
-      AND timestamp > '${date} 23:59:59'
-    ORDER BY timestamp
-),
-
-StatusesOnDay AS (
-    SELECT *
-    FROM ws2_working_status
-    WHERE machine_id = '${machineId}'
-      AND CAST(timestamp AS DATE) = '${date}'
-),
-
-CombinedWithEdges AS (
-    SELECT 
-        machine_id, status, CAST('${date} 00:00:00' AS DATETIME) AS timestamp
-    FROM LastStatusBeforeDay
-
-    UNION ALL
-
-    SELECT machine_id, status, timestamp
-    FROM StatusesOnDay
-
-    UNION ALL
-
-    SELECT 
-        machine_id, status, CAST('${date} 23:59:59' AS DATETIME) AS timestamp
-    FROM NextStatusAfterDay
-),
-
-StatusWithLead AS (
-    SELECT *,
-        LEAD(timestamp) OVER (PARTITION BY machine_id ORDER BY timestamp) AS next_timestamp
-    FROM CombinedWithEdges
-),
-
-StatusWithGapHandling AS (
-    SELECT *,
-        DATEDIFF(SECOND, timestamp, next_timestamp) AS duration_seconds,
-        CASE 
-            WHEN DATEDIFF(SECOND, timestamp, next_timestamp) > 3600 THEN 'disconnected'
-            ELSE status
-        END AS adjusted_status
-    FROM StatusWithLead
-),
-
-StatusWithGroup AS (
-    SELECT *,
-        ROW_NUMBER() OVER (ORDER BY timestamp) 
-        - ROW_NUMBER() OVER (PARTITION BY adjusted_status ORDER BY timestamp) AS group_id
-    FROM StatusWithGapHandling
-),
-
-GroupedBlocks AS (
-    SELECT 
-        machine_id,
-        adjusted_status AS status,
-        MIN(timestamp) AS start_time,
-        MAX(next_timestamp) AS end_time,
-        SUM(duration_seconds) AS duration_seconds
-    FROM StatusWithGroup
-    GROUP BY machine_id, adjusted_status, group_id
-)
-
-SELECT 
-    machine_id,
-    status,
-    start_time,
-    end_time,
-    duration_seconds,
-    FORMAT(duration_seconds / 60.0, 'N2') AS duration_minutes,
-    FORMAT(duration_seconds / 3600.0, 'N2') AS duration_hours
-FROM GroupedBlocks
-WHERE start_time >= '${date} 00:00:00' AND start_time <= '${date} 23:59:59'
-ORDER BY start_time;
-        `);
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+    return normalizeNumericFields(rows);
 }
-
 
 export async function getTimeMachineRunningInMonth(machineId, date) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-DECLARE @machineId VARCHAR(50) = '${machineId}';
-DECLARE @monthStart DATE = '${date}';
-DECLARE @monthEnd DATE = EOMONTH(@monthStart);
+    const { rows } = await query(
+        `${MONTH_MACHINE_INTERVALS},
+        days AS (
+            SELECT day::date AS date
+            FROM month,
+                 generate_series(
+                     month.start_date,
+                     month.start_date + INTERVAL '1 month' - INTERVAL '1 day',
+                     INTERVAL '1 day'
+                 ) AS day
+        ),
+        daily_durations AS (
+            SELECT
+                days.date,
+                status_intervals.status,
+                EXTRACT(EPOCH FROM (
+                    LEAST(status_intervals.end_time, ${DAY_END})
+                    - GREATEST(status_intervals.start_time, ${DAY_START})
+                )) AS duration_seconds
+            FROM days
+            JOIN status_intervals
+              ON status_intervals.end_time > ${DAY_START}
+             AND status_intervals.start_time < ${DAY_END}
+        )
+        SELECT
+            days.date,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'running'), 0)::numeric / 3600, 2)
+                AS running_hours,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'changeover'), 0)::numeric / 3600, 2)
+                AS changeover_hours,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'stopped'), 0)::numeric / 3600, 2)
+                AS stopped_hours,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'running'), 0)::numeric / 864, 2)
+                AS percent_running,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'changeover'), 0)::numeric / 864, 2)
+                AS percent_changeover,
+            ROUND(COALESCE(SUM(daily_durations.duration_seconds)
+                FILTER (WHERE daily_durations.status = 'stopped'), 0)::numeric / 864, 2)
+                AS percent_stopped
+        FROM days
+        LEFT JOIN daily_durations ON daily_durations.date = days.date
+        GROUP BY days.date
+        ORDER BY days.date;
+        `,
+        [machineId, date]
+    );
 
-;WITH StatusWithLead AS (
-    SELECT *,
-        LEAD(timestamp) OVER (PARTITION BY machine_id ORDER BY timestamp) AS next_timestamp
-    FROM ws2_working_status
-    WHERE machine_id = @machineId
-      AND timestamp >= @monthStart 
-      AND timestamp < DATEADD(DAY, 1, @monthEnd)
-),
-
-StatusExpanded AS (
-    SELECT 
-        machine_id,
-        status,
-        CAST(timestamp AS DATE) AS [date],
-        timestamp AS start_time,
-        CASE 
-            WHEN next_timestamp IS NOT NULL AND DATEDIFF(MINUTE, timestamp, next_timestamp) <= 60 
-                THEN next_timestamp
-            WHEN next_timestamp IS NULL AND CAST(timestamp AS DATE) = CAST(GETDATE() AS DATE) 
-                THEN GETDATE()
-            ELSE DATEADD(DAY, 1, CAST(timestamp AS DATE))
-        END AS end_time
-    FROM StatusWithLead
-),
-
-FilteredStatus AS (
-    SELECT *,
-        DATEDIFF(SECOND, start_time, end_time) AS duration_seconds
-    FROM StatusExpanded
-    WHERE DATEDIFF(MINUTE, start_time, end_time) <= 60
-),
-
-DailyCalculated AS (
-    SELECT 
-        [date],
-        machine_id,
-        SUM(CASE WHEN status = 'running' THEN duration_seconds ELSE 0 END) / 3600.0 AS running_hours,
-        SUM(CASE WHEN status = 'changeover' THEN duration_seconds ELSE 0 END) / 3600.0 AS changeover_hours,
-        SUM(CASE WHEN status = 'stopped' THEN duration_seconds ELSE 0 END) / 3600.0 AS stopped_hours
-    FROM FilteredStatus
-    GROUP BY machine_id, [date]
-),
-
-Calendar AS (
-    SELECT DATEADD(DAY, number, @monthStart) AS [date]
-    FROM master.dbo.spt_values
-    WHERE type = 'P'
-      AND DATEADD(DAY, number, @monthStart) <= @monthEnd
-)
-
-SELECT 
-    c.[date],
-    @machineId AS machine_id,
-
-    ROUND(ISNULL(dc.running_hours, wd.running_hours), 2) AS running_hours,
-    ROUND(ISNULL(dc.changeover_hours, wd.changeover_hours), 2) AS changeover_hours,
-    ROUND(ISNULL(dc.stopped_hours, wd.stopped_hours), 2) AS stopped_hours,
-
-    CAST(ISNULL(dc.running_hours, wd.running_hours) * 100.0 / 24 AS DECIMAL(5,2)) AS percent_running,
-    CAST(ISNULL(dc.changeover_hours, wd.changeover_hours) * 100.0 / 24 AS DECIMAL(5,2)) AS percent_changeover,
-    CAST(ISNULL(dc.stopped_hours, wd.stopped_hours) * 100.0 / 24 AS DECIMAL(5,2)) AS percent_stopped
-
-FROM Calendar c
-LEFT JOIN DailyCalculated dc ON dc.[date] = c.[date] AND dc.machine_id = @machineId
-LEFT JOIN ws2_working_date wd ON wd.[date] = c.[date] AND wd.machine_id = @machineId
-ORDER BY c.[date];
-        `);
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+    return normalizeNumericFields(rows);
 }
 
-export async function getTimeWorkshop2RunningInMonth(date) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-DECLARE @monthStart DATE = '${date}';
-DECLARE @monthEnd DATE = EOMONTH(@monthStart);
-
-;WITH StatusWithLead AS (
-    SELECT *,
-        LEAD(timestamp) OVER (PARTITION BY machine_id ORDER BY timestamp) AS next_timestamp
-    FROM ws2_working_status
-    WHERE timestamp >= @monthStart AND timestamp < DATEADD(DAY, 1, @monthEnd)
-),
-
-StatusExpanded AS (
-    SELECT 
-        machine_id,
-        status,
-        CAST(timestamp AS DATE) AS [date],
-        timestamp AS start_time,
-        CASE 
-            WHEN next_timestamp IS NOT NULL AND DATEDIFF(MINUTE, timestamp, next_timestamp) <= 60 THEN next_timestamp
-            WHEN next_timestamp IS NULL AND CAST(timestamp AS DATE) = CAST(GETDATE() AS DATE) THEN GETDATE()
-            ELSE DATEADD(DAY, 1, CAST(timestamp AS DATE))
-        END AS end_time
-    FROM StatusWithLead
-),
-
-FilteredStatus AS (
-    SELECT *,
-        DATEDIFF(SECOND, start_time, end_time) AS duration_seconds
-    FROM StatusExpanded
-    WHERE DATEDIFF(MINUTE, start_time, end_time) <= 60
-),
-
-DailyCalculated AS (
-    SELECT 
-        [date],
-        count(DISTINCT  machine_id) as machine_count,
-        SUM(CASE WHEN status = 'running' THEN duration_seconds ELSE 0 END) / 3600.0 AS running_hours,
-        SUM(CASE WHEN status = 'changeover' THEN duration_seconds ELSE 0 END) / 3600.0 AS changeover_hours,
-        SUM(CASE WHEN status = 'stopped' THEN duration_seconds ELSE 0 END) / 3600.0 AS stopped_hours
-    FROM FilteredStatus
-    GROUP BY [date]
-),
-
-StoredSummary AS (
-    SELECT 
-        [date],
-        count(DISTINCT  machine_id) as machine_count,
-        SUM(running_hours) AS running_hours,
-        SUM(changeover_hours) AS changeover_hours,
-        SUM(stopped_hours) AS stopped_hours
-    FROM ws2_working_date
-    WHERE [date] BETWEEN @monthStart AND @monthEnd
-    GROUP BY date
-)
-
-SELECT 
-    COALESCE(c.date, w.date) AS [date],
-
-    ROUND(ISNULL(c.running_hours, w.running_hours), 2) AS running_hours,
-    ROUND(ISNULL(c.changeover_hours, w.changeover_hours), 2) AS changeover_hours,
-    ROUND(ISNULL(c.stopped_hours, w.stopped_hours), 2) AS stopped_hours,
-
-    CAST(ISNULL(c.running_hours, w.running_hours) * 100.0 / (24 * ISNULL(c.machine_count, w.machine_count))  AS DECIMAL(5,2)) AS percent_running,
-    CAST(ISNULL(c.changeover_hours, w.changeover_hours) * 100.0 / (24 * ISNULL(c.machine_count, w.machine_count)) AS DECIMAL(5,2)) AS percent_changeover,
-    CAST(ISNULL(c.stopped_hours, w.stopped_hours) * 100.0 / (24 * ISNULL(c.machine_count, w.machine_count)) AS DECIMAL(5,2)) AS percent_stopped
-
-FROM DailyCalculated c
-FULL OUTER JOIN StoredSummary w
-    ON c.date = w.date
-WHERE COALESCE(c.date, w.date) BETWEEN @monthStart AND @monthEnd
-        `);
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-}
-
-// Giả sử getConnection() đã được định nghĩa nơi khác và trả về pool (mssql)
 export async function getTimeWorkshop2RunningInDate(fromDate, toDate, excludeDates = []) {
-    try {
-        const pool = await getConnection();
-        
-        // Chuẩn bị chuỗi ngày loại trừ (VD: "2023-01-01,2023-01-05")
-        const excludeString = (Array.isArray(excludeDates) && excludeDates.length > 0) 
-            ? excludeDates.join(',') 
-            : null;
+    const { rows } = await query(
+        `${WORKSHOP_INTERVALS},
+        days AS (
+            SELECT day::date AS date
+            FROM generate_series($1::date, $2::date, INTERVAL '1 day') AS day
+            WHERE day::date <> ALL($3::date[])
+        ),
+        daily_machine AS (
+            SELECT
+                days.date,
+                status_intervals.machine_id,
+                COALESCE(SUM(EXTRACT(EPOCH FROM (
+                    LEAST(status_intervals.end_time, ${DAY_END})
+                    - GREATEST(status_intervals.start_time, ${DAY_START})
+                ))) FILTER (WHERE status_intervals.status = 'running'), 0) AS running_seconds,
+                COALESCE(SUM(EXTRACT(EPOCH FROM (
+                    LEAST(status_intervals.end_time, ${DAY_END})
+                    - GREATEST(status_intervals.start_time, ${DAY_START})
+                ))) FILTER (WHERE status_intervals.status = 'changeover'), 0) AS changeover_seconds,
+                COALESCE(SUM(EXTRACT(EPOCH FROM (
+                    LEAST(status_intervals.end_time, ${DAY_END})
+                    - GREATEST(status_intervals.start_time, ${DAY_START})
+                ))) FILTER (WHERE status_intervals.status = 'stopped'), 0) AS stopped_seconds
+            FROM days
+            JOIN status_intervals
+              ON status_intervals.end_time > ${DAY_START}
+             AND status_intervals.start_time < ${DAY_END}
+            GROUP BY days.date, status_intervals.machine_id
+        ),
+        machine_metrics AS (
+            SELECT
+                daily_machine.*,
+                CASE
+                    WHEN daily_machine.date = ${LOCAL_NOW}::date
+                        THEN GREATEST(EXTRACT(EPOCH FROM (
+                            ${LOCAL_NOW} - daily_machine.date::timestamp
+                        )), 1)
+                    ELSE 86400
+                END AS elapsed_seconds
+            FROM daily_machine
+        ),
+        workshop AS (
+            SELECT
+                date,
+                COUNT(*) AS machine_count,
+                SUM(running_seconds) AS running_seconds,
+                SUM(changeover_seconds) AS changeover_seconds,
+                SUM(stopped_seconds) AS stopped_seconds,
+                AVG(running_seconds * 100 / elapsed_seconds) AS percent_running_today,
+                AVG(running_seconds * 100 / 86400) AS percent_running_day
+            FROM machine_metrics
+            GROUP BY date
+        ),
+        comparisons AS (
+            SELECT
+                metrics.*,
+                workshop.machine_count,
+                workshop.percent_running_today,
+                workshop.percent_running_day,
+                (metrics.date = ${LOCAL_NOW}::date
+                    AND metrics.running_seconds * 100 / metrics.elapsed_seconds
+                        < workshop.percent_running_today - 10) AS low_80_today,
+                (metrics.date = ${LOCAL_NOW}::date
+                    AND metrics.running_seconds * 100 / metrics.elapsed_seconds
+                        < workshop.percent_running_today - 20) AS low_60_today
+            FROM machine_metrics AS metrics
+            JOIN workshop ON workshop.date = metrics.date
+        ),
+        low_performance AS (
+            SELECT
+                date,
+                COUNT(*) FILTER (WHERE
+                    CASE WHEN date = ${LOCAL_NOW}::date
+                        THEN low_60_today
+                        ELSE running_seconds * 100 / 86400 < 60
+                    END
+                ) AS low_performance_count_60,
+                STRING_AGG(machine_id, ', ' ORDER BY machine_id::integer) FILTER (WHERE
+                    CASE WHEN date = ${LOCAL_NOW}::date
+                        THEN low_60_today
+                        ELSE running_seconds * 100 / 86400 < 60
+                    END
+                ) AS low_performing_list_60,
+                COUNT(*) FILTER (WHERE
+                    CASE WHEN date = ${LOCAL_NOW}::date
+                        THEN low_80_today
+                        ELSE running_seconds * 100 / 86400 < 80
+                    END
+                ) AS low_performance_count_80,
+                STRING_AGG(machine_id, ', ' ORDER BY machine_id::integer) FILTER (WHERE
+                    CASE WHEN date = ${LOCAL_NOW}::date
+                        THEN low_80_today
+                        ELSE running_seconds * 100 / 86400 < 80
+                    END
+                ) AS low_performing_list_80
+            FROM comparisons
+            GROUP BY date
+        )
+        SELECT
+            workshop.date,
+            ROUND(workshop.running_seconds::numeric / 3600, 2) AS running_hours,
+            ROUND(workshop.changeover_seconds::numeric / 3600, 2) AS changeover_hours,
+            ROUND(workshop.stopped_seconds::numeric / 3600, 2) AS stopped_hours,
+            ROUND((CASE WHEN workshop.date = ${LOCAL_NOW}::date
+                THEN workshop.percent_running_today
+                ELSE workshop.percent_running_day
+            END)::numeric, 2) AS percent_running,
+            ROUND((workshop.changeover_seconds * 100 / (86400 * workshop.machine_count))::numeric, 2)
+                AS percent_changeover,
+            ROUND((workshop.stopped_seconds * 100 / (86400 * workshop.machine_count))::numeric, 2)
+                AS percent_stopped,
+            low_performance.low_performance_count_60,
+            low_performance.low_performance_count_80,
+            COALESCE(low_performance.low_performing_list_60, '') AS low_performing_list_60,
+            COALESCE(low_performance.low_performing_list_80, '') AS low_performing_list_80,
+            workshop.machine_count
+        FROM workshop
+        JOIN low_performance ON low_performance.date = workshop.date
+        ORDER BY workshop.date;
+        `,
+        [fromDate, toDate, excludeDates]
+    );
 
-        const result = await pool.request()
-            .input('FromDate', fromDate)
-            .input('ToDate', toDate)
-            .input('ExcludeDates', excludeString) // Truyền chuỗi, SP sẽ tự tách
-            .input('MachineLimit', 252)           // Có thể đổi số này tùy ý
-            .execute('sp_GetWorkshop2RunningPerformance'); // Gọi tên SP
-
-        return result.recordset || [];
-
-    } catch (err) {
-        console.error("Error executing sp_GetWorkshop2RunningPerformance:", err);
-        return [];
-    }
-}
-
-export async function getWorkshopReport(startDate, endDate) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-DECLARE @startDate DATE = '${startDate}';
-DECLARE @endDate DATE = '${endDate}';
-
-WITH StatusWithLead AS (
-    SELECT *,
-        LEAD(timestamp) OVER (PARTITION BY machine_id ORDER BY timestamp) AS next_timestamp
-    FROM ws2_working_status
-    WHERE timestamp >= @startDate AND timestamp < DATEADD(DAY, 1, @endDate)
-),
-
-StatusExpanded AS (
-    SELECT 
-        machine_id,
-        status,
-        CAST(timestamp AS DATE) AS [date],
-        timestamp AS start_time,
-        CASE 
-            WHEN next_timestamp IS NOT NULL AND DATEDIFF(MINUTE, timestamp, next_timestamp) <= 60 THEN next_timestamp
-            WHEN next_timestamp IS NULL AND CAST(timestamp AS DATE) = CAST(GETDATE() AS DATE) THEN GETDATE()
-            ELSE DATEADD(DAY, 1, CAST(timestamp AS DATE))
-        END AS end_time
-    FROM StatusWithLead
-),
-
-FilteredStatus AS (
-    SELECT *,
-        DATEDIFF(SECOND, start_time, end_time) AS duration_seconds
-    FROM StatusExpanded
-    WHERE DATEDIFF(MINUTE, start_time, end_time) <= 60
-),
-
-DailyCalculated AS (
-    SELECT 
-        machine_id,
-        CAST([date] AS DATE) AS [date],
-        SUM(CASE WHEN status = 'running' THEN duration_seconds ELSE 0 END) / 3600.0 AS running_hours,
-        SUM(CASE WHEN status = 'changeover' THEN duration_seconds ELSE 0 END) / 3600.0 AS changeover_hours,
-        SUM(CASE WHEN status = 'stopped' THEN duration_seconds ELSE 0 END) / 3600.0 AS stopped_hours
-    FROM FilteredStatus
-    GROUP BY machine_id, [date]
-)
-
-SELECT 
-    COALESCE(r.machine_id, w.machine_id) AS machine_id,
-    ISNULL(cfg.line, '-') AS line,
-    COALESCE(r.date, w.date) AS [date],
-
-    ROUND(COALESCE(r.running_hours, w.running_hours, 0), 2) AS running_hours,
-    ROUND(COALESCE(r.changeover_hours, w.changeover_hours, 0), 2) AS changeover_hours,
-    ROUND(COALESCE(r.stopped_hours, w.stopped_hours, 0), 2) AS stopped_hours,
-
-    FORMAT(COALESCE(r.running_hours, w.running_hours, 0) * 100.0 / 24.0, 'N2') AS percent_running,
-    FORMAT(COALESCE(r.changeover_hours, w.changeover_hours, 0) * 100.0 / 24.0, 'N2') AS percent_changeover,
-    FORMAT(COALESCE(r.stopped_hours, w.stopped_hours, 0) * 100.0 / 24.0, 'N2') AS percent_stopped,
-
-    CASE 
-        WHEN r.machine_id IS NOT NULL THEN 'real-time'
-        ELSE 'stored'
-    END AS data_source
-
-FROM DailyCalculated r
-FULL OUTER JOIN ws2_working_date w
-    ON r.machine_id = w.machine_id AND r.date = w.date
-
-LEFT JOIN ws2_machine_config cfg
-    ON COALESCE(r.machine_id, w.machine_id) = cfg.machine_id
-
-WHERE COALESCE(r.date, w.date) BETWEEN @startDate AND @endDate
-ORDER BY machine_id, [date];
-        `);
-
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
-}
-
-export async function getWorkshopMachineRunTime(startDate, endDate) {
-    let pool;
-    try {
-        pool = await getConnection();
-        const result = await pool.request().query(`
-DECLARE @startDate DATE = '${startDate}';
-DECLARE @endDate DATE = '${endDate}';
-
-WITH StatusWithLead AS (
-    SELECT *,
-        LEAD(timestamp) OVER (PARTITION BY machine_id ORDER BY timestamp) AS next_timestamp
-    FROM ws2_working_status
-    WHERE timestamp >= @startDate AND timestamp < DATEADD(DAY, 1, @endDate)
-),
-
-StatusExpanded AS (
-    SELECT 
-        machine_id,
-        line,
-        status,
-        CAST(timestamp AS DATE) AS [date],
-        timestamp AS start_time,
-        CASE 
-            WHEN next_timestamp IS NOT NULL AND DATEDIFF(MINUTE, timestamp, next_timestamp) <= 60 THEN next_timestamp
-            WHEN next_timestamp IS NULL AND CAST(timestamp AS DATE) = CAST(GETDATE() AS DATE) THEN GETDATE()
-            ELSE DATEADD(DAY, 1, CAST(timestamp AS DATE))
-        END AS end_time
-    FROM StatusWithLead
-),
-
-FilteredStatus AS (
-    SELECT *,
-        DATEDIFF(SECOND, start_time, end_time) AS duration_seconds
-    FROM StatusExpanded
-    WHERE DATEDIFF(MINUTE, start_time, end_time) <= 60
-),
-
-DailyCalculated AS (
-    SELECT 
-        machine_id,
-        line,
-        [date],
-        SUM(CASE WHEN status = 'running' THEN duration_seconds ELSE 0 END) / 3600.0 AS running_hours,
-        SUM(CASE WHEN status = 'changeover' THEN duration_seconds ELSE 0 END) / 3600.0 AS changeover_hours,
-        SUM(CASE WHEN status = 'stopped' THEN duration_seconds ELSE 0 END) / 3600.0 AS stopped_hours
-    FROM FilteredStatus
-    GROUP BY machine_id, line, [date]
-)
-
-SELECT 
-    COALESCE(c.machine_id, w.machine_id) AS machine_id,
-    COALESCE(c.date, w.date) AS [date],
-
-    ROUND(COALESCE(c.running_hours, w.running_hours, 0), 2) AS running_hours,
-    ROUND(COALESCE(c.changeover_hours, w.changeover_hours, 0), 2) AS changeover_hours,
-    ROUND(COALESCE(c.stopped_hours, w.stopped_hours, 0), 2) AS stopped_hours,
-
-    FORMAT(COALESCE(c.running_hours, w.running_hours, 0) * 100.0 / 24.0, 'N2') AS percent_running,
-    FORMAT(COALESCE(c.changeover_hours, w.changeover_hours, 0) * 100.0 / 24.0, 'N2') AS percent_changeover,
-    FORMAT(COALESCE(c.stopped_hours, w.stopped_hours, 0) * 100.0 / 24.0, 'N2') AS percent_stopped
-
-FROM ws2_working_date w
-FULL OUTER JOIN DailyCalculated c 
-    ON c.machine_id = w.machine_id AND c.date = w.date
-WHERE COALESCE(c.date, w.date) BETWEEN @startDate AND @endDate
-ORDER BY machine_id, [date];
-        `);
-
-        return result.recordset || [];
-    } catch (err) {
-        console.error(err);
-        return [];
-    }
+    return normalizeNumericFields(rows);
 }

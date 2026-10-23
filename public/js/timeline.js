@@ -1,4 +1,30 @@
 const tooltip = document.getElementById('custom-tooltip');
+const DISPLAY_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const timelineTimeFormatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: DISPLAY_TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+});
+
+function parseUtcTimestamp(value) {
+    if (!value) return null;
+
+    const text = String(value).trim().replace(' ', 'T');
+    const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(text);
+    const parsed = new Date(hasTimezone ? text : `${text}Z`);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function getLocalMinutes(value) {
+    const parts = timelineTimeFormatter.formatToParts(value);
+    const values = Object.fromEntries(parts.map(({ type, value: part }) => [type, part]));
+    return Number(values.hour) * 60 + Number(values.minute);
+}
+
+function formatLocalTime(value) {
+    return timelineTimeFormatter.format(value);
+}
 
 function renderTimeline(containerSelector, data) {
     const container = document.querySelector(containerSelector);
@@ -10,27 +36,29 @@ function renderTimeline(containerSelector, data) {
 
     data.forEach(block => {
         if(!block.start_time || !block.end_time) return; 
-        const start = new Date(block.start_time && block.start_time.replace('Z', ''));
-        const end = new Date(block.end_time && block.end_time.replace('Z', ''));
+        const start = parseUtcTimestamp(block.start_time);
+        const end = parseUtcTimestamp(block.end_time);
+        if (!start || !end) return;
 
-        const startMinutes = start.getHours() * 60 + start.getMinutes();
-        const endMinutes = end.getHours() * 60 + end.getMinutes();
+        const startMinutes = getLocalMinutes(start);
+        let endMinutes = getLocalMinutes(end);
+        if (endMinutes === 0 && startMinutes > 0) endMinutes = totalMinutes;
+        if (endMinutes <= startMinutes) return;
 
-        const widthPercent = ((endMinutes - startMinutes) / totalMinutes) * 100;
-
-        if (widthPercent > 0) {
-            data_blocks.push({
-                status: block.status,
-                start,
-                end,
-                duration_seconds: block.duration_seconds
-            });
-        }
+        data_blocks.push({
+            status: block.status,
+            start,
+            end,
+            startMinutes,
+            endMinutes,
+            duration_seconds: Number(block.duration_seconds) || 0
+        });
     });
 
     for (let i = 1; i < data_blocks.length; i++) {
         if (data_blocks[i].status == data_blocks[i - 1].status) {
             data_blocks[i - 1].end = data_blocks[i].end;
+            data_blocks[i - 1].endMinutes = data_blocks[i].endMinutes;
             data_blocks[i - 1].duration_seconds += data_blocks[i].duration_seconds;
 
             data_blocks.splice(i, 1);
@@ -40,18 +68,15 @@ function renderTimeline(containerSelector, data) {
 
     data_blocks.forEach(block => {
         const { start, end, status, duration_seconds } = block;
-        const startMinutes = start.getHours() * 60 + start.getMinutes();
-        const endMinutes = end.getHours() * 60 + end.getMinutes();
-
-        const leftPercent = (startMinutes / totalMinutes) * 100;
-        const widthPercent = ((endMinutes - startMinutes) / totalMinutes) * 100;
+        const leftPercent = (block.startMinutes / totalMinutes) * 100;
+        const widthPercent = ((block.endMinutes - block.startMinutes) / totalMinutes) * 100;
 
         const div = document.createElement("div");
         div.className = `timeline-block ${status}`;
         div.style.left = `${leftPercent}%`;
         div.style.width = `${widthPercent}%`;
-        div.dataset.start = `${start.getHours()}:${start.getMinutes()}`;
-        div.dataset.end = `${end.getHours()}:${end.getMinutes()}`;
+        div.dataset.start = formatLocalTime(start);
+        div.dataset.end = block.endMinutes === totalMinutes ? '24:00' : formatLocalTime(end);
         div.dataset.duration = `${Math.floor(duration_seconds / 3600)}h${Math.ceil((duration_seconds % 3600) / 60)}m`;
 
         addTooltipEventListener(div);
@@ -101,9 +126,9 @@ function loadLast5Timelines(machine_id, date) {
 
         // 2. Gọi API và render timeline
         $.ajax({
-            url: `/machine/api/machine-timeline`,
+            url: `/machine/api/${machine_id}/timeline`,
             method: "GET",
-            data: { machine_id, date: param },
+            data: { date: param },
             dataType: "json",
             success: function (response) {
                 renderTimeline(`#timeline-${display.replaceAll('/', '')}`, response.data);

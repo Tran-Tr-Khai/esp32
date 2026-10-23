@@ -1,302 +1,246 @@
-import { getConnection2 } from "../../db.js";
+import { query } from '../../utils/postgres.js';
+import {
+    buildCpcDateRange,
+    buildCpcDateTimeRange,
+    completeHourlySeries,
+    CPC_PARAMS,
+    CPC_TABLE,
+    cpcTimestampSql,
+    getCpcEnergyExpression,
+    getCpcParameterExpression,
+    toNumber
+} from './cpc-query.js';
 
-const EVN_TABLE = 'evncpc_final_2';
-
-/**
- * Get available EVN parameters for frontend display
- */
-export async function getEVNParams() {
-    return [
-        { key: 'energy_kWh', label: 'Energy [kWh]', unit: 'kWh' },
-        { key: 'energy_bt', label: 'Energy (Off-Peak) [kWh]', unit: 'kWh' },
-        { key: 'energy_cd', label: 'Energy (Normal) [kWh]', unit: 'kWh' },
-        { key: 'energy_td', label: 'Energy (Peak) [kWh]', unit: 'kWh' },
-        { key: 'voltage_LN_avg', label: 'Voltage (LN avg) [V]', unit: 'V' },
-        { key: 'voltage_AN', label: 'Voltage (AN) [V]' },
-        { key: 'voltage_BN', label: 'Voltage (BN) [V]' },
-        { key: 'voltage_CN', label: 'Voltage (CN) [V]' },
-        { key: 'power_total', label: 'Power (total) [kW]', unit: 'kW' },
-        { key: 'power_A', label: 'Power (A) [kW]', unit: 'kW' },
-        { key: 'power_B', label: 'Power (B) [kW]', unit: 'kW' },
-        { key: 'power_C', label: 'Power (C) [kW]', unit: 'kW' },
-        { key: 'current_avg', label: 'Current (avg) [A]', unit: 'A' },
-        { key: 'current_A', label: 'Current (A) [A]', unit: 'A' },
-        { key: 'current_B', label: 'Current (B) [A]', unit: 'A' },
-        { key: 'current_C', label: 'Current (C) [A]', unit: 'A' },
-        { key: 'power_factor', label: 'Power Factor', unit: '' },
-        { key: 'voltage_LL_avg', label: 'Voltage (LL avg) [V]', unit: 'V' }, 
-        { key: 'voltage_AB', label: 'Voltage (AB) [V]', unit: 'V' },
-        { key: 'voltage_BC', label: 'Voltage (BC) [V]', unit: 'V' },
-        { key: 'voltage_CA', label: 'Voltage (CA) [V]', unit: 'V' }
-    ];
-}
-
-/**
- * Query EVN data aggregated by hour for a specific date range and parameter
- * @param {string} param - Parameter name (e.g., 'energy_kWh', 'voltage_LN_avg')
- * @param {string} fromDate - Start date (YYYY-MM-DD)
- * @param {string} toDate - End date (YYYY-MM-DD)
- * @returns {Promise<Array>} Array of { hour: 0..23, value }
- */
-export async function queryEVNHourly(param, fromDate, toDate) {
-    // Whitelist allowed columns to prevent SQL injection
-    const allowed = new Set([
-        'power_total', 'current_avg', 'power_factor',
-        'voltage_AB', 'voltage_BC', 'voltage_CA', 'voltage_LL_avg',
-        'voltage_AN', 'voltage_BN', 'voltage_CN', 'voltage_LN_avg',
-        'energy_kWh', 'energy_bt', 'energy_cd', 'energy_td'
-    ]);
-    
-    if (!allowed.has(param)) {
-        throw new Error('Invalid parameter');
-    }
-
-    try {
-        // Special handling for energy parameters - compute deltas
-        if (param.startsWith('energy_')) {
-            return await queryEVNEnergyHourly(param, fromDate, toDate);
-        }
-
-        const pool = await getConnection2();
-        const query = `
-            SELECT 
-                DATEPART(HOUR, timestamp) AS hour,
-                AVG(ISNULL([${param}], 0)) AS value
-            FROM ${EVN_TABLE}
-            WHERE timestamp >= @fromDate AND timestamp < DATEADD(DAY, 1, @toDate)
-              AND Is_Interpolated = 0
-            GROUP BY DATEPART(HOUR, timestamp)
-            ORDER BY hour
-        `;
-
-        const result = await pool.request()
-            .input('fromDate', fromDate)
-            .input('toDate', toDate)
-            .query(query);
-
-        // Normalize to ensure all 24 hours are present
-        const map = new Map(result.recordset.map(r => [r.hour, Number(r.value)]));
-        const out = [];
-        for (let h = 0; h < 24; h++) {
-            out.push({ hour: h, value: map.has(h) ? map.get(h) : 0 });
-        }
-        return out;
-    } catch (err) {
-        console.error('queryEVNHourly error', err);
-        return [];
-    }
-}
-
-/**
- * Query raw timestamped EVN data (no aggregation)
- * @param {string} param - Parameter name
- * @param {string} fromDate - Start date (YYYY-MM-DD)
- * @param {string} toDate - End date (YYYY-MM-DD)
- * @returns {Promise<Array>} Array of { timestamp: ISO string, value }
- */
-export async function queryEVNRaw(param, fromDate, toDate) {
-    const allowed = new Set([
-        'power_total', 'current_avg', 'power_factor',
-        'voltage_AB', 'voltage_BC', 'voltage_CA', 'voltage_LL_avg',
-        'voltage_AN', 'voltage_BN', 'voltage_CN', 'voltage_LN_avg',
-        'energy_kWh', 'energy_bt', 'energy_cd', 'energy_td'
-    ]);
-    
-    if (!allowed.has(param)) {
-        throw new Error('Invalid parameter');
-    }
-
-    try {
-        const pool = await getConnection2();
-        const query = `
-            SELECT 
-                timestamp AS ts,
-                [${param}] AS value
-            FROM ${EVN_TABLE}
-            WHERE timestamp >= @fromDate AND timestamp < DATEADD(DAY, 1, @toDate)
-              AND Is_Interpolated = 0
-            ORDER BY timestamp
-        `;
-
-        const result = await pool.request()
-            .input('fromDate', fromDate)
-            .input('toDate', toDate)
-            .query(query);
-
-        return result.recordset.map(r => ({
-            timestamp: (r.ts instanceof Date) ? r.ts.toISOString() : new Date(r.ts).toISOString(),
-            value: r.value === null ? null : Number(r.value)
-        }));
-    } catch (err) {
-        console.error('queryEVNRaw error', err);
-        return [];
-    }
-}
-
-/**
- * Compute per-hour energy consumption by taking lag(delta) of cumulative energy
- * @param {string} energyParam - Energy parameter (energy_kWh, energy_bt, energy_cd, energy_td)
- * @param {string} fromDate - Start date
- * @param {string} toDate - End date
- * @returns {Promise<Array>} Array of { hour: 0..23, value }
- */
-export async function queryEVNEnergyHourly(energyParam, fromDate, toDate) {
-    try {
-        const pool = await getConnection2();
-        const query = `
-            WITH CalculatedData AS (
-                SELECT
-                    timestamp AS VN_Time,
-                    [${energyParam}] - COALESCE(
-                        LAG([${energyParam}]) OVER (ORDER BY timestamp),
-                        (SELECT TOP 1 [${energyParam}] FROM ${EVN_TABLE} 
-                         WHERE timestamp < @fromDate 
-                         ORDER BY timestamp DESC)
-                    ) AS kWh_used
-                FROM ${EVN_TABLE}
-                WHERE timestamp >= @fromDate AND timestamp < DATEADD(DAY, 1, @toDate)
-                  AND Is_Interpolated = 0
+function buildEnergySourceSql(energyExpression) {
+    return `
+        WITH source AS (
+            SELECT r.recorded_at, ${energyExpression} AS energy
+            FROM ${CPC_TABLE} r
+            WHERE r.recorded_at >= $1::timestamp
+              AND r.recorded_at < $2::timestamp
+            UNION ALL
+            SELECT r.recorded_at, ${energyExpression} AS energy
+            FROM ${CPC_TABLE} r
+            WHERE r.recorded_at = (
+                SELECT MAX(previous.recorded_at)
+                FROM ${CPC_TABLE} previous
+                WHERE previous.recorded_at < $1::timestamp
             )
-            SELECT 
-                DATEPART(HOUR, VN_Time) AS hour, 
-                SUM(kWh_used) AS value
-            FROM CalculatedData
-            WHERE kWh_used >= 0
-            GROUP BY DATEPART(HOUR, VN_Time)
-            ORDER BY hour
-        `;
+        ), deltas AS (
+            SELECT recorded_at,
+                   energy - LAG(energy) OVER (ORDER BY recorded_at) AS kwh_used
+            FROM source
+        )
+    `;
+}
 
-        const result = await pool.request()
-            .input('fromDate', fromDate)
-            .input('toDate', toDate)
-            .query(query);
+/** Get the parameters supported by the CPC raw reading schema. */
+export async function getEVNParams() {
+    return CPC_PARAMS;
+}
 
-        // Normalize to ensure all 24 hours present
-        const map = new Map(result.recordset.map(r => [r.hour, Number(r.value)]));
-        const out = [];
-        for (let h = 0; h < 24; h++) {
-            out.push({ hour: h, value: map.has(h) ? map.get(h) : 0 });
-        }
-        return out;
-    } catch (err) {
-        console.error('queryEVNEnergyHourly error', err);
+/** Query a parameter as a 24-hour series in Vietnam local time. */
+export async function queryEVNHourly(param, fromDate, toDate) {
+    const expression = getCpcParameterExpression(param);
+    if (!expression) throw new Error('Invalid parameter');
+
+    if (getCpcEnergyExpression(param)) {
+        return queryEVNEnergyHourly(param, fromDate, toDate);
+    }
+
+    try {
+        const range = buildCpcDateRange(fromDate, toDate);
+        const result = await query(
+            `
+                SELECT EXTRACT(HOUR FROM r.recorded_at)::int AS hour,
+                       AVG(${expression}) AS value
+                FROM ${CPC_TABLE} r
+                WHERE r.recorded_at >= $1::timestamp
+                  AND r.recorded_at < $2::timestamp
+                GROUP BY 1
+                ORDER BY 1
+            `,
+            [range.from, range.to]
+        );
+        return completeHourlySeries(result.rows);
+    } catch (error) {
+        console.error('queryEVNHourly error', error);
         return [];
     }
 }
 
+/** Query a parameter without aggregation for the report/chart raw mode. */
+export async function queryEVNRaw(param, fromDate, toDate) {
+    const expression = getCpcParameterExpression(param);
+    if (!expression) throw new Error('Invalid parameter');
 
-/**
- * Get paginated EVN raw data for the report table
- * @param {Object} filters - { dateFrom, dateTo, timeFrom, timeTo, page, pageSize }
- */
-export async function getEVNDetailedHistory({ dateFrom, dateTo, timeFrom = '00:00', timeTo = '23:59', page = 1, pageSize = 50 }) {
     try {
-        const pool = await getConnection2();
-        const from = `${dateFrom}T${timeFrom}:00`;
-        const to   = `${dateTo}T${timeTo}:59`;
+        const range = buildCpcDateRange(fromDate, toDate);
+        const result = await query(
+            `
+                SELECT ${cpcTimestampSql('r')} AS timestamp,
+                       ${expression} AS value
+                FROM ${CPC_TABLE} r
+                WHERE r.recorded_at >= $1::timestamp
+                  AND r.recorded_at < $2::timestamp
+                ORDER BY r.recorded_at
+            `,
+            [range.from, range.to]
+        );
 
-        const countRes = await pool.request()
-            .input('from', from)
-            .input('to', to)
-            .query(`SELECT COUNT(*) AS total FROM ${EVN_TABLE}
-                    WHERE timestamp >= @from AND timestamp <= @to AND Is_Interpolated = 0`);
+        return result.rows.map((row) => ({
+            timestamp: row.timestamp,
+            value: row.value === null ? null : Number(row.value)
+        }));
+    } catch (error) {
+        console.error('queryEVNRaw error', error);
+        return [];
+    }
+}
 
-        const totalRows = countRes.recordset[0].total;
-        const offset = (page - 1) * pageSize;
+/** Calculate hourly consumption from a cumulative CPC energy counter. */
+export async function queryEVNEnergyHourly(energyParam, fromDate, toDate) {
+    const expression = getCpcEnergyExpression(energyParam);
+    if (!expression) throw new Error('Invalid energy parameter');
 
-        const result = await pool.request()
-            .input('from', from)
-            .input('to', to)
-            .input('offset', offset)
-            .input('pageSize', pageSize)
-            .query(`
-                SELECT
-                    timestamp,
-                    power_total,
-                    current_avg,
-                    voltage_LN_avg,
-                    power_factor,
-                    energy_kWh,
-                    energy_bt,
-                    energy_cd,
-                    energy_td
-                FROM ${EVN_TABLE}
-                WHERE timestamp >= @from AND timestamp <= @to AND Is_Interpolated = 0
-                ORDER BY timestamp DESC
-                OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
-            `);
+    try {
+        const range = buildCpcDateRange(fromDate, toDate);
+        const result = await query(
+            `${buildEnergySourceSql(expression)}
+                SELECT EXTRACT(HOUR FROM recorded_at)::int AS hour,
+                       SUM(kwh_used) AS value
+                FROM deltas
+                WHERE recorded_at >= $1::timestamp
+                  AND recorded_at < $2::timestamp
+                  AND kwh_used >= 0
+                GROUP BY 1
+                ORDER BY 1
+            `,
+            [range.from, range.to]
+        );
+        return completeHourlySeries(result.rows);
+    } catch (error) {
+        console.error('queryEVNEnergyHourly error', error);
+        return [];
+    }
+}
 
+/** Get paginated CPC readings for the EVN report table. */
+export async function getEVNDetailedHistory({
+    dateFrom,
+    dateTo,
+    timeFrom = '00:00',
+    timeTo = '23:59',
+    page = 1,
+    pageSize = 50
+}) {
+    try {
+        const range = buildCpcDateTimeRange(dateFrom, dateTo, timeFrom, timeTo);
+        const currentPage = Math.max(1, Number.parseInt(page, 10) || 1);
+        const limit = Math.min(500, Math.max(1, Number.parseInt(pageSize, 10) || 50));
+        const offset = (currentPage - 1) * limit;
+        const currentAverage = getCpcParameterExpression('current_avg');
+        const voltageAverage = getCpcParameterExpression('voltage_LN_avg');
+        const powerFactor = getCpcParameterExpression('power_factor');
+
+        const [countResult, dataResult] = await Promise.all([
+            query(
+                `
+                    SELECT COUNT(*) AS total
+                    FROM ${CPC_TABLE} r
+                    WHERE r.recorded_at >= $1::timestamp
+                      AND r.recorded_at < $2::timestamp
+                `,
+                [range.from, range.to]
+            ),
+            query(
+                `
+                    SELECT ${cpcTimestampSql('r')} AS timestamp,
+                           r.power_total,
+                           ${currentAverage} AS current_avg,
+                           ${voltageAverage} AS voltage_LN_avg,
+                           ${powerFactor} AS power_factor,
+                           r.energy_kwh,
+                           r.energy_bt,
+                           r.energy_cd,
+                           r.energy_td
+                    FROM ${CPC_TABLE} r
+                    WHERE r.recorded_at >= $1::timestamp
+                      AND r.recorded_at < $2::timestamp
+                    ORDER BY r.recorded_at DESC
+                    OFFSET $3
+                    LIMIT $4
+                `,
+                [range.from, range.to, offset, limit]
+            )
+        ]);
+
+        const totalRows = Number(countResult.rows[0]?.total || 0);
         return {
-            data: result.recordset.map(r => ({
-                timestamp:      r.timestamp instanceof Date ? r.timestamp.toISOString() : r.timestamp,
-                power_total:    r.power_total,
-                current_avg:    r.current_avg,
-                voltage_LN_avg: r.voltage_LN_avg,
-                power_factor:   r.power_factor,
-                energy_kWh:     r.energy_kWh,
-                energy_bt:      r.energy_bt,
-                energy_cd:      r.energy_cd,
-                energy_td:      r.energy_td
+            data: dataResult.rows.map((row) => ({
+                timestamp: row.timestamp,
+                power_total: toNumber(row.power_total),
+                current_avg: toNumber(row.current_avg),
+                voltage_LN_avg: toNumber(row.voltage_ln_avg ?? row.voltage_LN_avg),
+                power_factor: toNumber(row.power_factor),
+                energy_kWh: toNumber(row.energy_kwh),
+                energy_bt: toNumber(row.energy_bt),
+                energy_cd: toNumber(row.energy_cd),
+                energy_td: toNumber(row.energy_td)
             })),
             pagination: {
-                page,
-                pageSize,
+                page: currentPage,
+                pageSize: limit,
                 totalRows,
-                totalPages: Math.max(1, Math.ceil(totalRows / pageSize))
+                totalPages: Math.ceil(totalRows / limit)
             }
         };
-    } catch (err) {
-        console.error('getEVNDetailedHistory error', err);
-        return { data: [], pagination: { page: 1, pageSize, totalRows: 0, totalPages: 0 } };
+    } catch (error) {
+        console.error('getEVNDetailedHistory error', error);
+        return {
+            data: [],
+            pagination: { page: 1, pageSize: 50, totalRows: 0, totalPages: 0 }
+        };
     }
 }
 
-/**
- * Get latest EVN energy readings (meter display values)
- * @returns {Promise<Object>} Object with { energy_total, energy_normal, energy_rush, energy_off, timestamp }
- */
+/** Get the latest cumulative CPC energy values for the dashboard. */
 export async function getLatestEVNEnergy() {
     try {
-        const pool = await getConnection2();
-        const query = `
-            SELECT TOP 1
-                timestamp,
-                energy_kWh AS energy_total,
-                energy_bt AS energy_normal, 
-                energy_cd AS energy_rush,
-                energy_td AS energy_off
-            FROM ${EVN_TABLE}
-            WHERE Is_Interpolated = 0
-            ORDER BY timestamp DESC
-        `;
-
-        const result = await pool.request().query(query);
-        
-        if (result.recordset.length > 0) {
-            const row = result.recordset[0];
-            return {
-                energy_total: Number(row.energy_total) || 0,
-                energy_normal: Number(row.energy_normal) || 0,
-                energy_rush: Number(row.energy_rush) || 0,
-                energy_off: Number(row.energy_off) || 0,
-                timestamp: row.timestamp
-            };
-        }
-        return {
-            energy_total: 0,
-            energy_normal: 0,
-            energy_rush: 0,
-            energy_off: 0,
-            timestamp: null
-        };
-    } catch (err) {
-        console.error('getLatestEVNEnergy error', err);
-        return {
-            energy_total: 0,
-            energy_normal: 0,
-            energy_rush: 0,
-            energy_off: 0,
-            timestamp: null
-        };
+        const result = await query(
+            `
+                SELECT ${cpcTimestampSql('r')} AS timestamp,
+                       r.energy_kwh AS energy_total,
+                       r.energy_bt AS energy_normal,
+                       r.energy_cd AS energy_rush,
+                       r.energy_td AS energy_off
+                FROM ${CPC_TABLE} r
+                ORDER BY r.recorded_at DESC
+                LIMIT 1
+            `
+        );
+        const row = result.rows[0];
+        return row
+            ? {
+                  energy_total: toNumber(row.energy_total),
+                  energy_normal: toNumber(row.energy_normal),
+                  energy_rush: toNumber(row.energy_rush),
+                  energy_off: toNumber(row.energy_off),
+                  timestamp: row.timestamp
+              }
+            : emptyLatestEnergy();
+    } catch (error) {
+        console.error('getLatestEVNEnergy error', error);
+        return emptyLatestEnergy();
     }
+}
+
+function emptyLatestEnergy() {
+    return {
+        energy_total: 0,
+        energy_normal: 0,
+        energy_rush: 0,
+        energy_off: 0,
+        timestamp: null
+    };
 }

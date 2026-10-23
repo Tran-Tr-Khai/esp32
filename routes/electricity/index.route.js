@@ -1,5 +1,4 @@
 import express from 'express';
-import axios from 'axios';
 import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
 import {
@@ -7,20 +6,17 @@ import {
     getCompanyElectricityConsumptionToday
 } from '../../models/electricity/electricity.service.js';
 import {
-    getLocations,
-    getPowerMeterStatuses
+    getLocations
 } from '../../models/electricity/powermeter.model.js';
-import { createPowerMeterRealtimeService } from '../../models/electricity/powermeter-realtime.service.js';
 import { getLatestEVNEnergy } from '../../models/electricity/evn.model.js';
 import {
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown
 } from '../../models/electricity/powermeter-kpi.model.js';
 import { authenticate } from '../../middlewares/middleware.js';
-import kpiApiRoute from './api-kpi.route.js';
-import meterApiRoute from './api-meter.route.js';
-import { createPowerMeterRealtimeRoute } from './realtime.route.js';
-import reportApiRoute from './api-report.route.js';
+import kpiRoute from './kpi.route.js';
+import meterRoute from './meter.route.js';
+import reportRoute from './report.route.js';
 
 dotenv.config();
 
@@ -35,27 +31,6 @@ router.use(cors({
     origin: '*',
     credentials: true
 }))
-
-const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://localhost:5001';
-const POLL_INTERVAL_MS = parseInt(process.env.POLL_INTERVAL_MS || '2000', 10);
-
-export const powermeterRealtimeService = createPowerMeterRealtimeService({
-    configProvider: async () => {
-        console.log(`[Startup] Fetching config from Python (${PYTHON_API_URL})...`);
-        const response = await axios.get(`${PYTHON_API_URL}/powermeter_config`, { timeout: 5000 });
-        return response.data && response.data.powermeter_config;
-    },
-    dataProvider: async () => {
-        const response = await axios.get(`${PYTHON_API_URL}/powermeter_data`, { timeout: 2000 });
-        return response.data && response.data.powermeter_states;
-    },
-    statusProvider: getPowerMeterStatuses,
-    intervalMs: POLL_INTERVAL_MS
-});
-const realtimeRoute = createPowerMeterRealtimeRoute({
-    realtimeService: powermeterRealtimeService,
-    evnEnergyProvider: getLatestEVNEnergy
-});
 
 // --- CÁC API ENDPOINT CHO FRONTEND (Lấy từ RAM, cực nhanh) ---
 
@@ -74,9 +49,16 @@ router.get('/report', disableCache, authenticate, (req, res) => {
     res.render('electricity/report');
 });
 
-router.use('/', realtimeRoute);
-
 router.use('/api', authenticate);
+router.get('/api/evn/latest-energy', async (req, res) => {
+    try {
+        res.json(await getLatestEVNEnergy());
+    } catch (err) {
+        console.error('[Electricity API] evn/latest-energy error', err.message);
+        res.status(500).json({ error: 'EVN data unavailable' });
+    }
+});
+
 router.get('/api/consumption/today', async (req, res) => {
     try {
         const data = await getCompanyElectricityConsumptionToday({
@@ -106,8 +88,8 @@ router.get('/api/consumption/month', async (req, res) => {
     }
 });
 
-router.use('/api', meterApiRoute);
-router.use('/api/kpi', kpiApiRoute);
-router.use('/api/report', reportApiRoute);
+router.use('/api', meterRoute);
+router.use('/api/kpis', kpiRoute);
+router.use('/api/reports', reportRoute);
 
 export default router;
