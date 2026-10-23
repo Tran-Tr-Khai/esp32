@@ -56,11 +56,6 @@ export function formatClockTime(date = new Date()) {
     return date.toLocaleTimeString('en-GB', CLOCK_TIME_OPTIONS);
 }
 
-export function getDaysInMonth(date) {
-    const parsed = parseEnvironmentDate(date);
-    return parsed ? new Date(parsed.year, parsed.month, 0).getDate() : 31;
-}
-
 export function buildWeatherWidgetData(data) {
     const weather = data?.weather?.[0];
     const temperature = Number(data?.main?.temp);
@@ -187,32 +182,6 @@ export function renderWeatherWidgetMarkup({ iconUrl, temp, main, humidity, windS
             </div>
         </div>
     `;
-}
-
-export function buildWeatherWidgetData(data) {
-    const weather = data?.weather?.[0];
-    const main = data?.main;
-    const wind = data?.wind;
-    const icon = String(weather?.icon ?? '');
-    const numericValues = [main?.temp, main?.humidity, wind?.speed];
-
-    if (
-        !weather ||
-        !main ||
-        !wind ||
-        !/^\d{2}[dn]$/.test(icon) ||
-        numericValues.some((value) => typeof value !== 'number' || !Number.isFinite(value))
-    ) {
-        return null;
-    }
-
-    return {
-        iconUrl: `https://openweathermap.org/img/wn/${icon}@2x.png`,
-        temp: Math.round(main.temp),
-        main: weather.main,
-        humidity: main.humidity,
-        windSpeed: Math.round(wind.speed * 3.6)
-    };
 }
 
 function createDisconnectedFactory(factory) {

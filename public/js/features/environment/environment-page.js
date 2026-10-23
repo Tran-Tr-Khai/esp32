@@ -1,7 +1,6 @@
 import { createWebSocketClient } from '../../core/websocket-client.js';
 import { createEnvironmentCharts } from './environment-charts.js';
 import { createEnvironmentApiClient } from './environment-api-client.js';
-import { createWebSocketClient } from '../../core/websocket-client.js';
 import {
     buildWeatherWidgetData,
     escapeHtml,
