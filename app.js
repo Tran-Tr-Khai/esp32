@@ -21,7 +21,7 @@ import notesRoute from './routes/notes/index.route.js';
 import materialsRoute from './routes/materials/index.route.js';
 import { closeConnection, closeConnection2 } from './db.js';
 import { closePostgres } from './utils/postgres.js';
-import { closeSessionStore, sessionConfig } from './middlewares/middleware.js';
+import { sessionConfig } from './middlewares/middleware.js';
 import { getTeams } from './models/docs.model.js';
 import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
 
@@ -63,14 +63,14 @@ const resourceMonitor = RESOURCE_MONITOR_INTERVAL_MS > 0 ? setInterval(
 ) : null;
 resourceMonitor?.unref?.();
 
-app.use(express.static('public'));
 app.use('/', express.static(path.join(process.cwd(), 'public')));
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
 app.set('view engine', 'hbs');
 app.engine('hbs', expressEngine);
 
 // Session Configuration
+app.set('trust proxy', process.env.TRUST_PROXY === 'true');
 app.use(sessionConfig);
 app.use(async (req, res, next) => {
     if (req.session.user) {
@@ -88,12 +88,8 @@ app.use(async (req, res, next) => {
     next();
 });
 
-// Nginx uses this internal endpoint to authorize direct machine WebSocket upgrades.
-app.get('/internal/auth/machine-websocket', (req, res) => {
-    res.sendStatus(req.session.user ? 204 : 401);
-});
-
-app.get('/internal/auth/power-websocket', (req, res) => {
+// Nginx uses this internal endpoint to authorize direct realtime WebSocket upgrades.
+app.get('/internal/auth/session', (req, res) => {
     res.sendStatus(req.session.user ? 204 : 401);
 });
 
@@ -149,7 +145,6 @@ const shutdownServer = async () => {
 
         stopDocsSchemaRetry();
         if (resourceMonitor) clearInterval(resourceMonitor);
-        closeSessionStore();
         rtspRelay.closeAll();
 
         // 2. Đóng kết nối Database trước

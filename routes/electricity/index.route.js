@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors'; // Khuyên dùng để tránh lỗi CORS khi frontend gọi
 import dotenv from 'dotenv';
 import {
     getCompanyElectricityConsumptionMonth,
@@ -26,11 +25,6 @@ function disableCache(req, res, next) {
     res.setHeader('Cache-Control', 'no-store');
     next();
 }
-
-router.use(cors({
-    origin: '*',
-    credentials: true
-}))
 
 // --- CÁC API ENDPOINT CHO FRONTEND (Lấy từ RAM, cực nhanh) ---
 
