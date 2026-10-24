@@ -21,6 +21,11 @@ export const WATER_API = Object.freeze({
     })
 });
 
+export function parseWaterRealtimeMessage(data, expectedType) {
+    const message = typeof data === 'string' ? JSON.parse(data) : data;
+    return message?.type === expectedType ? message.payload : message;
+}
+
 export const WATER_OPERATIONAL = Object.freeze({
     chartId: 'water-timeseries-chart',
     defaults: Object.freeze({

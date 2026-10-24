@@ -1,5 +1,5 @@
 import { createApiClient } from '../../core/api-client.js';
-import { WATER_ALARM, WATER_API } from './config.js';
+import { parseWaterRealtimeMessage, WATER_ALARM, WATER_API } from './config.js';
 import { createWebSocketClient } from '../../core/websocket-client.js';
 
 if (typeof document !== 'undefined') {
@@ -615,6 +615,8 @@ if (typeof document !== 'undefined') {
 
             realtime = createWebSocketClient({
                 path: WS_URL,
+                parseMessage: (data) =>
+                    parseWaterRealtimeMessage(data, 'water_alarm_update'),
                 onMessage: renderStatusPayload,
                 onError: handleRealtimeError,
                 onMessageError: (error) =>

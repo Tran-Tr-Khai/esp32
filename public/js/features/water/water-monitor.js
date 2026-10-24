@@ -1,4 +1,4 @@
-import { WATER_OPERATIONAL } from './config.js';
+import { parseWaterRealtimeMessage, WATER_OPERATIONAL } from './config.js';
 import { createWebSocketClient } from '../../core/websocket-client.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -11,6 +11,7 @@ export class WaterMonitor {
         this.statusPulseTimers = new Map();
         this.realtime = createWebSocketClient({
             path: settings.wsEndpoint || WATER_OPERATIONAL.settings.wsEndpoint,
+            parseMessage: (data) => parseWaterRealtimeMessage(data, 'flowmeter_update'),
             onMessage: (payload) => this.handleIncomingData(payload),
             onError: (error) => {
                 console.error('[Water] WebSocket error:', error);
