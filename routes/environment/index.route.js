@@ -1,3 +1,4 @@
+import express from 'express';
 import axios from 'axios';
 import WebSocket from 'ws';
 
@@ -22,8 +23,6 @@ import {
     formatDetailRows,
     getLocalTodayDateKey,
     paginateRows,
-    readOptionalQuery,
-    readRequiredQuery,
     resolveDateKey
 } from './environment.helpers.js';
 import { createWorkBookSensorData, sendResponseExcelDownload } from '../../utils/helpers.js';
@@ -31,13 +30,14 @@ import { createWorkBookSensorData, sendResponseExcelDownload } from '../../utils
 const DEFAULT_LIMIT = 10;
 const WEATHER_LOCATION = Object.freeze({ lat: 15.211005, lon: 108.782677 });
 const WEATHER_KEY = process.env.WEATHER_KEY;
-const router = express.Router();
+
+export default function environmentRouter() {
+    const router = express.Router();
 
 function disableCache(_req, res, next) {
     res.setHeader('Cache-Control', 'no-store');
     next();
 }
-
 function sendApiError(res, error, label) {
     console.error(`[Environment] ${label}`, error);
     const status = error instanceof EnvironmentRequestError ? 400 : error instanceof EnvironmentCollectorError ? 502 : 500;
@@ -47,7 +47,6 @@ function sendApiError(res, error, label) {
             : 'Internal Server Error'
     });
 }
-
 function bridgeRealtimeWebSocket(client, req) {
     if (!req.session?.user) {
         client.close(1008, 'Authentication required');
@@ -208,6 +207,9 @@ router.get('/api/search', async (req, res) => {
     }
 });
 
+    return router;
+}
+
 async function renderEnvironmentDashboard(_req, res) {
     try {
         const [snapshot, todayRows] = await Promise.all([
@@ -232,5 +234,3 @@ async function renderEnvironmentDashboard(_req, res) {
         res.status(503).render('error', { message: 'Environment data is unavailable' });
     }
 }
-
-export default router;

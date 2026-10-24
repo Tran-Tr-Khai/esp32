@@ -16,13 +16,8 @@ import electricityRoute from './routes/electricity/index.route.js';
 import waterRoute from './routes/water/index.route.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import managementRoute from './routes/management/index.route.js';
-import docsRoute, { stopDocsSchemaRetry } from './routes/docs/index.route.js';
-import notesRoute from './routes/notes/index.route.js';
-import materialsRoute from './routes/materials/index.route.js';
-import { closeConnection, closeConnection2 } from './db.js';
 import { closePostgres } from './utils/postgres.js';
 import { sessionConfig } from './middlewares/middleware.js';
-import { getTeams } from './models/docs.model.js';
 import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
 
 dotenv.config();
@@ -72,14 +67,11 @@ app.engine('hbs', expressEngine);
 // Session Configuration
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
 app.use(sessionConfig);
-app.use(async (req, res, next) => {
+app.use((req, res, next) => {
     if (req.session.user) {
         res.locals.user = req.session.user;
-        try {
-            res.locals.docTeams = await getTeams();
-        } catch (_) {
-            res.locals.docTeams = [];
-        }
+        // Docs are disabled until their SQL Server model is migrated to PostgreSQL.
+        res.locals.docTeams = [];
     }
     res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
     res.locals.isPopupPage = req.path === '/popup' || req.path.startsWith('/popup/');
@@ -100,7 +92,7 @@ app.get('/', (req, res) => {
 });
 
 // Routes
-app.use('/environment', environmentRoute);
+app.use('/environment', environmentRoute());
 app.use('/solar', solarRoute);
 app.use('/popup', popupPageRoute);
 // Truyền proxy vào route camera như cũ
@@ -112,9 +104,7 @@ app.use('/electricity', electricityRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/management', managementRoute);
-app.use('/docs', docsRoute);
-app.use('/notes', notesRoute);
-app.use('/materials', materialsRoute);
+// Legacy SQL Server modules stay out of the runtime until their PostgreSQL migration is complete.
 app.get('/mes', (req, res) => {
     res.render('mes');
 });
@@ -143,13 +133,12 @@ const shutdownServer = async () => {
             server.close(resolve);
         });
 
-        stopDocsSchemaRetry();
         if (resourceMonitor) clearInterval(resourceMonitor);
         rtspRelay.closeAll();
 
         // 2. Đóng kết nối Database trước
         console.log('Đang đóng kết nối Database...');
-        await Promise.allSettled([closeConnection(), closeConnection2(), closePostgres()]);
+        await closePostgres();
 
         // 3. Chờ các kết nối HTTP/WebSocket đã được yêu cầu đóng hoàn tất.
         console.log('Đang đóng HTTP/WebSocket Server...');
