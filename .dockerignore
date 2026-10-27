@@ -6,3 +6,6 @@ test
 coverage
 *.log
 service-account.json
+
+# Tests are not part of the production image.
+**/*.test.js
