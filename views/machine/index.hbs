@@ -540,7 +540,8 @@
     }
 
     function handleRealtimeMessage(data) {
-        const rawStates = data?.machine_states;
+        const payload = data?.payload ?? data;
+        const rawStates = payload?.machine_states;
         if (!rawStates) return;
         const machine_states = Array.isArray(rawStates)
             ? rawStates
@@ -548,7 +549,7 @@
                 ...state,
                 sensor_id: state?.sensor_id ?? sensor_id
             }));
-        time_server = data.time_server || data.current_time || time_server;
+        time_server = payload.time_server || payload.current_time || time_server;
         for (const state of machine_states) {
             if (!state) continue;
             const index = machines.findIndex((item) =>

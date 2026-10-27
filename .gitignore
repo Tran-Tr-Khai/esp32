@@ -12,7 +12,7 @@ public/MES PNS
 .nyc_output
 coverage
 /test/
-
+.vscode
 # Benchmarking
 benchmarks/graphs
 

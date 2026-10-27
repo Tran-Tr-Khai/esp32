@@ -1,10 +1,16 @@
 import express from 'express';
-import http from 'http'; // 1. Thêm import này
+import http from 'http';
 import path from 'path';
 import dotenv from 'dotenv';
 import { expressEngine } from './utils/express-engine.js';
 import expressWs from 'express-ws';
 import { createRtspRelay } from './utils/rtsp-relay.js';
+import {
+    createStartupLogger,
+    registerShutdown,
+    requestTimingMiddleware,
+    startResourceMonitor
+} from './utils/process-lifecycle.js';
 
 import environmentRoute from './routes/environment/index.route.js';
 import popupPageRoute from './routes/popup/index.route.js';
@@ -12,77 +18,73 @@ import solarRoute from './routes/solar/index.route.js';
 import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
+import { bridgeMachineWebSocket } from './routes/machine/machine.collector.js';
 import electricityRoute from './routes/electricity/index.route.js';
+import { bridgePowerMeterWebSocket } from './routes/electricity/electricity.collector.js';
 import waterRoute from './routes/water/index.route.js';
+import {
+    bridgeFlowMeterWebSocket,
+    bridgeWaterAlarmWebSocket
+} from './routes/water/water.collector.js';
 import boilerRoute from './routes/boiler/index.route.js';
 import managementRoute from './routes/management/index.route.js';
+import notesRoute from './routes/notes/index.route.js';
+import materialsRoute from './routes/materials/index.route.js';
+import docsRoute from './routes/docs/index.route.js';
+import { getTeams as getDocsTeams } from './models/docs.model.js';
 import { closePostgres } from './utils/postgres.js';
 import { sessionConfig } from './middlewares/middleware.js';
 import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
 
 dotenv.config();
+const startupDiagnostics = process.env.STARTUP_DIAGNOSTICS === 'true';
+const logStartupStep = createStartupLogger(startupDiagnostics);
+logStartupStep('environment loaded');
 const PORT = process.env.PORT || 10000;
 const app = express();
 
-// 2. Tạo server bằng http module (Chuẩn hơn cho WebSocket)
 const server = http.createServer(app);
 
-// 3. Khởi tạo express-ws trước
-// Nó sẽ lắng nghe sự kiện upgrade trên server này
-expressWs(app, server);
+const webSockets = expressWs(app, server).getWss();
+logStartupStep('Express and WebSocket initialized');
 
-// The relay owns FFmpeg lifecycle and enforces WebSocket backpressure limits.
 const rtspRelay = createRtspRelay();
-const RESOURCE_MONITOR_INTERVAL_MS = Number.parseInt(
-    process.env.RESOURCE_MONITOR_INTERVAL_MS || '0',
-    10
-);
-const resourceMonitor = RESOURCE_MONITOR_INTERVAL_MS > 0 ? setInterval(
-    () => {
-        const memory = process.memoryUsage();
-        const relay = rtspRelay.getStats();
-        const toMb = (bytes) => Math.round(bytes / 1024 / 1024);
-
-        console.log('[RESOURCE]', {
-            pid: process.pid,
-            rssMB: toMb(memory.rss),
-            heapUsedMB: toMb(memory.heapUsed),
-            externalMB: toMb(memory.external),
-            arrayBuffersMB: toMb(memory.arrayBuffers || 0),
-            rtspStreams: relay.streams,
-            rtspClients: relay.clients,
-            rtspBufferedMB: toMb(relay.bufferedBytes)
-        });
-    },
-    RESOURCE_MONITOR_INTERVAL_MS
-) : null;
-resourceMonitor?.unref?.();
+logStartupStep('RTSP relay initialized');
+const resourceMonitor = startResourceMonitor(rtspRelay);
 
 app.use('/', express.static(path.join(process.cwd(), 'public')));
 app.use(express.json({ limit: '1mb' }));
+const requestTiming = requestTimingMiddleware(startupDiagnostics);
+if (requestTiming) app.use(requestTiming);
 
 app.set('view engine', 'hbs');
 app.engine('hbs', expressEngine);
+logStartupStep('middleware and view engine configured');
 
 // Session Configuration
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
 app.use(sessionConfig);
-app.use((req, res, next) => {
+
+// Nginx uses this endpoint to authorize realtime WebSocket upgrades.
+app.get('/internal/auth/session', (req, res) => {
+    res.sendStatus(req.session.user ? 204 : 401);
+});
+
+app.use(async (req, res, next) => {
     if (req.session.user) {
         res.locals.user = req.session.user;
-        // Docs are disabled until their SQL Server model is migrated to PostgreSQL.
-        res.locals.docTeams = [];
+        try {
+            res.locals.docTeams = await getDocsTeams();
+        } catch (error) {
+            console.error('[docs] Could not load teams:', error.message);
+            res.locals.docTeams = [];
+        }
     }
     res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
     res.locals.isPopupPage = req.path === '/popup' || req.path.startsWith('/popup/');
     res.locals.popupPages = popupPages;
     res.locals.popupRotationMs = getPopupRotationMs(process.env.POPUP_ROTATION_SECONDS);
     next();
-});
-
-// Nginx uses this internal endpoint to authorize direct realtime WebSocket upgrades.
-app.get('/internal/auth/session', (req, res) => {
-    res.sendStatus(req.session.user ? 204 : 401);
 });
 
 app.set('views', './views');
@@ -95,7 +97,6 @@ app.get('/', (req, res) => {
 app.use('/environment', environmentRoute());
 app.use('/solar', solarRoute);
 app.use('/popup', popupPageRoute);
-// Truyền proxy vào route camera như cũ
 app.use('/camera', cameraRoute({ proxy: rtspRelay.proxy }));
 
 app.use('/account', accountRoute);
@@ -104,58 +105,30 @@ app.use('/electricity', electricityRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/management', managementRoute);
-// Legacy SQL Server modules stay out of the runtime until their PostgreSQL migration is complete.
+app.use('/notes', notesRoute);
+app.use('/materials', materialsRoute);
+app.use('/docs', docsRoute);
+
+// Realtime collector bridges used by the dashboard pages.
+app.ws('/ws/machine-status', bridgeMachineWebSocket);
+app.ws('/ws/power-status', bridgePowerMeterWebSocket);
+app.ws('/water/ws/flow', bridgeFlowMeterWebSocket);
+app.ws('/water/ws/alarm', bridgeWaterAlarmWebSocket);
+
 app.get('/mes', (req, res) => {
     res.render('mes');
 });
+logStartupStep('routes mounted');
 
-// 5. Lắng nghe server (thay vì app.listen)
 server.listen(PORT, () => {
     console.log('Server is Successfully Running on port ' + PORT);
+    logStartupStep(`server listening on port ${PORT}`);
 });
 
-let isShuttingDown = false;
-const shutdownServer = async () => {
-    if (isShuttingDown) return;
-    isShuttingDown = true;
-    console.log('Đang nhận lệnh tắt server (Ctrl+C)...');
-
-    // 1. CÀI ĐẶT BỘ ĐẾM NGƯỢC (QUAN TRỌNG NHẤT)
-    // Nếu sau 5 giây mà các kết nối chưa đóng xong, bắt buộc tắt máy luôn.
-    // Đây là thứ giúp bạn thoát khỏi tình trạng bấm Ctrl+C mà không ăn.
-    const forceExitTimeout = setTimeout(() => {
-        console.error('Server tắt quá lâu -> Kích hoạt chế độ cưỡng chế tắt (Force Exit)!');
-        process.exit(1);
-    }, 10_000);
-
-    try {
-        const serverClosed = new Promise((resolve) => {
-            server.close(resolve);
-        });
-
-        if (resourceMonitor) clearInterval(resourceMonitor);
-        rtspRelay.closeAll();
-
-        // 2. Đóng kết nối Database trước
-        console.log('Đang đóng kết nối Database...');
-        await closePostgres();
-
-        // 3. Chờ các kết nối HTTP/WebSocket đã được yêu cầu đóng hoàn tất.
-        console.log('Đang đóng HTTP/WebSocket Server...');
-        await serverClosed;
-        console.log('Server đã tắt.');
-        clearTimeout(forceExitTimeout);
-        process.exit(0);
-    } catch (err) {
-        console.error('Có lỗi khi tắt server (nhưng vẫn sẽ tắt):', err.message);
-        process.exit(1);
-    }
-};
-
-// Xóa các trình lắng nghe cũ (để tránh lỗi MaxListenersExceeded)
-process.removeAllListeners('SIGINT');
-process.removeAllListeners('SIGTERM');
-
-// Đăng ký sự kiện tắt
-process.on('SIGINT', shutdownServer); // Bắt sự kiện Ctrl + C
-process.on('SIGTERM', shutdownServer); // Bắt lệnh kill
+registerShutdown({
+    server,
+    webSockets,
+    relay: rtspRelay,
+    monitor: resourceMonitor,
+    closeDatabase: closePostgres
+});

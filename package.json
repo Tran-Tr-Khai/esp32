@@ -5,7 +5,7 @@
   "main": "app.js",
   "scripts": {
     "check": "npm run lint && npm run format:check && npm test",
-    "format:check": "prettier --check \"docs/architecture/**/*.md\" \"public/js/core/**/*.js\" \"public/js/charts/**/*.js\" \"public/js/features/**/*.js\" \"test/**/*.js\" \"eslint.config.js\" \"prettier.config.js\"",
+    "format:check": "prettier --check \"readme.md\" \"public/js/core/**/*.js\" \"public/js/charts/**/*.js\" \"public/js/features/**/*.js\" \"test/**/*.js\" \"eslint.config.js\" \"prettier.config.js\"",
     "lint": "eslint app.js config middlewares models routes utils public/js test --quiet",
     "test": "node --test",
     "start": "node app.js"
@@ -24,20 +24,13 @@
     "express-session": "^1.18.1",
     "express-ws": "^5.0.2",
     "ffmpeg-static": "^5.2.0",
-    "fluent-ffmpeg": "^2.1.3",
     "googleapis": "^171.4.0",
-    "hbs": "^4.2.0",
-    "install": "^0.13.0",
     "moment": "^2.30.1",
     "moment-timezone": "^0.5.47",
-    "mssql": "^11.0.1",
     "multer": "^2.1.1",
-    "node-rtsp-stream": "^0.0.9",
-    "npm": "^11.2.0",
     "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "ping": "^0.4.4",
-    "tedious": "^18.6.1",
     "ws": "^8.18.1"
   },
   "devDependencies": {
