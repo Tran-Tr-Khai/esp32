@@ -18,8 +18,7 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const ENDPOINT = (process.env.MINIO_ENDPOINT).replace(/\/$/, '');
-const PUBLIC_ENDPOINT = (process.env.MINIO_PUBLIC_URL).replace(/\/$/, '');
+const PUBLIC_ENDPOINT = (process.env.MINIO_PUBLIC_URL || process.env.MINIO_ENDPOINT || '').replace(/\/$/, '');
 
 function buildObjectKey(originalName) {
     const ext = path.extname(originalName).toLowerCase().replace(/[^a-z0-9.]/g, '');
@@ -101,6 +100,7 @@ export async function uploadAttachment(req, res) {
 
         res.json(attachment);
     } catch (err) {
+        await deleteFromMinio(buildPublicUrl(key));
         console.error('[docs] uploadAttachment:', err);
         res.status(500).json({ error: 'Upload failed.' });
     }
@@ -193,7 +193,17 @@ export async function insertPdfPagesHandler(req, res) {
         }));
         const newUrl = buildPublicUrl(key);
 
-        await updateAttachmentFile(id, newUrl, newBuffer.length);
+        let updated;
+        try {
+            updated = await updateAttachmentFile(id, newUrl, newBuffer.length, attachment.file_url);
+        } catch (error) {
+            await deleteFromMinio(newUrl);
+            throw error;
+        }
+        if (!updated) {
+            await deleteFromMinio(newUrl);
+            return res.status(409).json({ error: 'Attachment changed; please reload and retry.' });
+        }
         await deleteFromMinio(attachment.file_url);
 
         const pageCount = await getPdfPageCount(newBuffer);
@@ -232,7 +242,17 @@ export async function deletePdfPagesHandler(req, res) {
         }));
         const newUrl = buildPublicUrl(key);
 
-        await updateAttachmentFile(id, newUrl, newBuffer.length);
+        let updated;
+        try {
+            updated = await updateAttachmentFile(id, newUrl, newBuffer.length, attachment.file_url);
+        } catch (error) {
+            await deleteFromMinio(newUrl);
+            throw error;
+        }
+        if (!updated) {
+            await deleteFromMinio(newUrl);
+            return res.status(409).json({ error: 'Attachment changed; please reload and retry.' });
+        }
         await deleteFromMinio(attachment.file_url);
 
         const pageCount = await getPdfPageCount(newBuffer);

@@ -18,41 +18,7 @@ import {
     getChapter, createChapter, updateChapter,
     updateAttachmentTitle, reorderAttachments,
     search, getBreadcrumbs,
-    syncDocsSchema,
 } from '../../models/docs.model.js';
-
-// Auto-create tables on first load (idempotent). Keep retrying in the
-// background if SQL Server is still starting up; this must not delay the app.
-const DOCS_SCHEMA_RETRY_MS = 15_000;
-let docsSchemaRetryTimer = null;
-let docsSchemaRetryStopped = false;
-
-async function ensureDocsSchema() {
-    if (docsSchemaRetryStopped) return;
-    try {
-        await syncDocsSchema();
-        if (docsSchemaRetryTimer) clearTimeout(docsSchemaRetryTimer);
-        docsSchemaRetryTimer = null;
-    } catch (error) {
-        if (docsSchemaRetryStopped) return;
-        console.error(`[docs] Schema sync failed: ${error.message}`);
-        if (!docsSchemaRetryTimer) {
-            docsSchemaRetryTimer = setTimeout(() => {
-                docsSchemaRetryTimer = null;
-                void ensureDocsSchema();
-            }, DOCS_SCHEMA_RETRY_MS);
-            docsSchemaRetryTimer.unref?.();
-        }
-    }
-}
-
-void ensureDocsSchema();
-
-export function stopDocsSchemaRetry() {
-    docsSchemaRetryStopped = true;
-    if (docsSchemaRetryTimer) clearTimeout(docsSchemaRetryTimer);
-    docsSchemaRetryTimer = null;
-}
 
 // ─── Router ───────────────────────────────────────────────────────────────────
 
