@@ -3,12 +3,12 @@ import WebSocket from 'ws';
 const DEFAULT_COLLECTOR_URL = 'http://localhost:5001';
 
 function collectorBaseUrl() {
-    const value = process.env.PYTHON_API_URL || DEFAULT_COLLECTOR_URL;
+    const value = process.env.COLLECTOR_URL || DEFAULT_COLLECTOR_URL;
 
     try {
         return new URL(value);
     } catch (error) {
-        throw new Error('PYTHON_API_URL is invalid', { cause: error });
+        throw new Error('COLLECTOR_URL is invalid', { cause: error });
     }
 }
 

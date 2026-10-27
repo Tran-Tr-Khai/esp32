@@ -8,12 +8,12 @@ export class EnvironmentCollectorError extends Error {
 }
 
 function collectorBaseUrl() {
-    const value = process.env.ENVIRONMENT_COLLECTOR_URL || process.env.PYTHON_API_URL || 'http://localhost:5001';
+    const value = process.env.COLLECTOR_URL || 'http://localhost:5001';
 
     try {
         return new URL(value);
     } catch (error) {
-        throw new EnvironmentCollectorError('ENVIRONMENT_COLLECTOR_URL is invalid', error);
+        throw new EnvironmentCollectorError('COLLECTOR_URL is invalid', error);
     }
 }
 
