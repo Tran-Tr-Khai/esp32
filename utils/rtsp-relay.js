@@ -147,6 +147,7 @@ class RtspStream {
             'mpeg1video',
             '-r',
             '30',
+            '-an',
             ...this.additionalFlags,
             '-'
         ];

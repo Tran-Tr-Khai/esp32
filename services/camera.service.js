@@ -57,10 +57,11 @@ function toStatusResult(ip, probeResult) {
     return { ip, status: probeResult.alive ? 'Online' : 'Offline' };
 }
 
-function toPublicCamera(camera) {
+function toPublicCamera(layout, camera, role) {
     return {
         position: camera.position,
         ip: camera.ip,
+        canView: getCameraRoles(layout, camera).includes(role),
         ...(camera.variant ? { variant: camera.variant } : {})
     };
 }
@@ -82,9 +83,9 @@ export function getCameraPage(layoutId, role) {
         title: layout.title,
         image: layout.image,
         cameras: Object.fromEntries(
-            getLayoutCameras(layoutId, role).map(([cameraId, camera]) => [
+            Object.entries(layout.cameras).map(([cameraId, camera]) => [
                 cameraId,
-                toPublicCamera(camera)
+                toPublicCamera(layout, camera, role)
             ])
         )
     };
