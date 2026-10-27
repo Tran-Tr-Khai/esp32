@@ -192,7 +192,7 @@ function createPowerMeterMonitor({ documentRef = document, windowRef = window } 
                 updateText(`val-${key}-v`, raw.voltage_LL_avg);
                 updateText(`val-${key}-a`, raw.current_avg);
                 updateText(`val-${key}-cos`, raw.power_factor, '', 2);
-                updateText(`val-${key}-kwh`, raw.energy_kWh, '', 0, true);
+                updateText(`val-${key}-kwh`, raw.energy_kWh == null ? raw.energy_kWh : Number.isFinite(Number(raw.energy_kWh)) ? Number(raw.energy_kWh) / 1000 : raw.energy_kWh, '', 3, true);
             }
 
             const status = statuses[config.serverId];
