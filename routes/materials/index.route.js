@@ -1,4 +1,5 @@
 import express from 'express';
+import multer from 'multer';
 import {
     createMachineHandler,
     createMaterialHandler,
@@ -19,7 +20,6 @@ import {
     uploadImage
 } from '../../controllers/materials.controller.js';
 import { authenticate, authorize } from '../../middlewares/middleware.js';
-import { upload } from '../../middlewares/upload.middleware.js';
 import {
     getInventoryHistory,
     getInventorySummary,
@@ -32,6 +32,17 @@ import {
 
 const router = express.Router();
 router.use(authenticate);
+const imageUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (_req, file, done) => {
+        if (['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.mimetype)) return done(null, true);
+        return done(new Error('Only JPEG, PNG, GIF and WebP images are allowed.'));
+    }
+});
+const upload = { single: (field) => (req, res, next) => imageUpload.single(field)(req, res, (error) =>
+    error ? res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: error.message }) : next()
+) };
 
 router.get('/', async (_req, res) => {
     try {

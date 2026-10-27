@@ -9,7 +9,6 @@ import {
     deleteImage,
     deleteMachine,
     deleteMaterial,
-    getImage,
     addMaterialUsage,
     removeMaterialFromMachine,
     removeMaterialUsage,
@@ -58,13 +57,32 @@ async function deleteObjectKey(objectKey) {
     }
 }
 
+async function storeImage(entityId, entityType, file) {
+    const objectKey = buildObjectKey(entityType, file.originalname);
+    try {
+        await s3.send(new PutObjectCommand({
+            Bucket: BUCKET, Key: objectKey, Body: file.buffer,
+            ContentType: file.mimetype, ContentDisposition: 'inline'
+        }));
+        const image = await saveImage(entityId, entityType, {
+            fileName: file.originalname, fileUrl: buildPublicUrl(objectKey), objectKey
+        });
+        await Promise.all(image.replaced_images.map(deleteObject));
+        return image;
+    } catch (error) {
+        await deleteObjectKey(objectKey);
+        throw error;
+    }
+}
+
 function requiredText(value) {
     return typeof value === 'string' && value.trim();
 }
 
 function nonNegativeInteger(value, fallback = 0) {
-    const parsed = Number.parseInt(value, 10);
-    return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
+    if (value === undefined || value === null || value === '') return fallback;
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
 function optionalNonNegativeInteger(value) {
@@ -80,13 +98,13 @@ function optionalPositiveInteger(value) {
 }
 
 function positiveInteger(value) {
-    const parsed = Number.parseInt(value, 10);
+    const parsed = Number(value);
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
 function positiveIntegerList(value) {
     const values = Array.isArray(value) ? value : String(value || '').split(',');
-    return [...new Set(values.map((item) => Number.parseInt(item, 10)).filter((item) => item > 0))];
+    return [...new Set(values.map(Number).filter((item) => Number.isInteger(item) && item > 0))];
 }
 
 function nonNegativeDecimal(value) {
@@ -106,8 +124,11 @@ const INVENTORY_MOVEMENT_REASONS = {
 };
 
 export async function createInventoryItemHandler(req, res) {
-    if (!requiredText(req.body.code) || !requiredText(req.body.name)) {
-        return res.status(400).json({ error: 'Material code and name are required.' });
+    if (!requiredText(req.body.code) || !requiredText(req.body.name) ||
+        nonNegativeInteger(req.body.minimumStock, 2) === null || nonNegativeInteger(req.body.initialStock) === null ||
+        (req.body.unitPrice && nonNegativeDecimal(req.body.unitPrice) === null) ||
+        (req.body.operatingLifeMonths && optionalPositiveInteger(req.body.operatingLifeMonths) === null)) {
+        return res.status(400).json({ error: 'Valid material code, name and non-negative values are required.' });
     }
     try {
         const item = await createInventoryItem({
@@ -125,25 +146,16 @@ export async function createInventoryItemHandler(req, res) {
             createdBy: requestUser(req)
         });
         if (req.file) {
-            const objectKey = buildObjectKey('material', req.file.originalname);
-            await s3.send(
-                new PutObjectCommand({
-                    Bucket: BUCKET,
-                    Key: objectKey,
-                    Body: req.file.buffer,
-                    ContentType: req.file.mimetype,
-                    ContentDisposition: 'inline'
-                })
-            );
-            await saveImage(item.id, 'material', {
-                fileName: req.file.originalname,
-                fileUrl: buildPublicUrl(objectKey),
-                objectKey
-            });
+            try {
+                await storeImage(item.id, 'material', req.file);
+            } catch (error) {
+                console.error('[materials] image upload failed after item creation:', error);
+                return res.status(201).json({ ...item, imageWarning: 'Item created but image upload failed.' });
+            }
         }
         return res.status(201).json(item);
     } catch (error) {
-        if (error.number === 2601 || error.number === 2627) {
+        if (error.code === '23505') {
             return res.status(409).json({ error: 'This material code already exists.' });
         }
         console.error('[materials] createInventoryItem:', error);
@@ -152,8 +164,11 @@ export async function createInventoryItemHandler(req, res) {
 }
 
 export async function updateInventoryItemHandler(req, res) {
-    const materialId = Number.parseInt(req.params.materialId, 10);
-    if (!materialId || !requiredText(req.body.code) || !requiredText(req.body.name)) {
+    const materialId = positiveInteger(req.params.materialId);
+    if (!materialId || !requiredText(req.body.code) || !requiredText(req.body.name) ||
+        nonNegativeInteger(req.body.minimumStock, 2) === null ||
+        (req.body.unitPrice && nonNegativeDecimal(req.body.unitPrice) === null) ||
+        (req.body.operatingLifeMonths && optionalPositiveInteger(req.body.operatingLifeMonths) === null)) {
         return res.status(400).json({ error: 'materialId, code and name are required.' });
     }
     try {
@@ -170,28 +185,16 @@ export async function updateInventoryItemHandler(req, res) {
         });
         if (!item) return res.status(404).json({ error: 'Material not found.' });
         if (req.file) {
-            const previousImage = await getImage(materialId, 'material');
-            const objectKey = buildObjectKey('material', req.file.originalname);
-            await s3.send(
-                new PutObjectCommand({
-                    Bucket: BUCKET,
-                    Key: objectKey,
-                    Body: req.file.buffer,
-                    ContentType: req.file.mimetype,
-                    ContentDisposition: 'inline'
-                })
-            );
-            await deleteImage(materialId, 'material');
-            await saveImage(materialId, 'material', {
-                fileName: req.file.originalname,
-                fileUrl: buildPublicUrl(objectKey),
-                objectKey
-            });
-            await deleteObject(previousImage);
+            try {
+                await storeImage(materialId, 'material', req.file);
+            } catch (error) {
+                console.error('[materials] image upload failed after item update:', error);
+                return res.json({ ...item, imageWarning: 'Item updated but image upload failed.' });
+            }
         }
         return res.json(item);
     } catch (error) {
-        if (error.number === 2601 || error.number === 2627) {
+        if (error.code === '23505') {
             return res.status(409).json({ error: 'This material code already exists.' });
         }
         console.error('[materials] updateInventoryItem:', error);
@@ -200,12 +203,13 @@ export async function updateInventoryItemHandler(req, res) {
 }
 
 export async function recordInventoryMovementHandler(req, res) {
-    const materialId = Number.parseInt(req.params.materialId, 10);
+    const materialId = positiveInteger(req.params.materialId);
     const transactionType = String(req.body.transactionType || '').toUpperCase();
     const quantity = positiveInteger(req.body.quantity);
     const allowedTypes = ['IN', 'SCRAP'];
     const reason = String(req.body.reason || '').trim();
-    if (!materialId || !quantity || !allowedTypes.includes(transactionType)) {
+    if (!materialId || !quantity || !allowedTypes.includes(transactionType) ||
+        (transactionType === 'IN' && req.body.unitPrice != null && req.body.unitPrice !== '' && nonNegativeDecimal(req.body.unitPrice) === null)) {
         return res
             .status(400)
             .json({ error: 'A material, movement type, and positive quantity are required.' });
@@ -236,7 +240,7 @@ export async function recordInventoryMovementHandler(req, res) {
 }
 
 export async function createMachineHandler(req, res) {
-    const workshopId = Number.parseInt(req.body.workshopId, 10);
+    const workshopId = positiveInteger(req.body.workshopId);
     const teamIds = positiveIntegerList(req.body.responsibleTeamIds);
     if (!workshopId || !teamIds.length || !requiredText(req.body.code) || !requiredText(req.body.name)) {
         return res.status(400).json({ error: 'Machine code, workshop, responsible teams and name are required.' });
@@ -254,34 +258,18 @@ export async function createMachineHandler(req, res) {
             specifications: req.body.specifications,
             status: req.body.status
         });
-        let objectKey;
         try {
             if (req.file) {
-                objectKey = buildObjectKey('machine', req.file.originalname);
-                await s3.send(
-                    new PutObjectCommand({
-                        Bucket: BUCKET,
-                        Key: objectKey,
-                        Body: req.file.buffer,
-                        ContentType: req.file.mimetype,
-                        ContentDisposition: 'inline'
-                    })
-                );
-                await saveImage(machine.id, 'machine', {
-                    fileName: req.file.originalname,
-                    fileUrl: buildPublicUrl(objectKey),
-                    objectKey
-                });
+                await storeImage(machine.id, 'machine', req.file);
             }
         } catch (imageError) {
-            if (objectKey) await deleteObjectKey(objectKey);
-            await deleteMachine(machine.id);
-            throw imageError;
+            console.error('[materials] image upload failed after machine creation:', imageError);
+            return res.status(201).json({ ...machine, imageWarning: 'Machine created but image upload failed.' });
         }
         return res.status(201).json(machine);
     } catch (error) {
         console.error('[materials] createMachine:', error);
-        if (error.number === 2627 || error.number === 2601) {
+        if (error.code === '23505') {
             return res.status(409).json({ error: 'Machine code already exists.' });
         }
         return res.status(500).json({ error: 'Failed to create machine.' });
@@ -326,10 +314,11 @@ export async function searchMaterialSuggestionsHandler(req, res) {
 }
 
 export async function removeMachine(req, res) {
-    const machineId = Number.parseInt(req.params.machineId, 10);
+    const machineId = positiveInteger(req.params.machineId);
     if (!machineId) return res.status(400).json({ error: 'Invalid machine id.' });
     try {
         const result = await deleteMachine(machineId);
+        if (result.inUse) return res.status(409).json({ error: 'Machine has installed materials or inventory history.' });
         if (!result.deleted) return res.status(404).json({ error: 'Machine not found.' });
         await Promise.all(result.objectKeys.map(deleteObjectKey));
         return res.json({ success: true });
@@ -340,7 +329,7 @@ export async function removeMachine(req, res) {
 }
 
 export async function updateMachineHandler(req, res) {
-    const machineId = Number.parseInt(req.params.machineId, 10);
+    const machineId = positiveInteger(req.params.machineId);
     const teamIds = positiveIntegerList(req.body.responsibleTeamIds);
     if (!machineId || !teamIds.length || !requiredText(req.body.code) || !requiredText(req.body.name)) {
         return res.status(400).json({ error: 'machineId, machine code, responsible teams and name are required.' });
@@ -360,34 +349,17 @@ export async function updateMachineHandler(req, res) {
         if (!machine) return res.status(404).json({ error: 'Machine not found.' });
 
         if (req.file) {
-            const previousImage = await getImage(machineId, 'machine');
-            const objectKey = buildObjectKey('machine', req.file.originalname);
             try {
-                await s3.send(
-                    new PutObjectCommand({
-                        Bucket: BUCKET,
-                        Key: objectKey,
-                        Body: req.file.buffer,
-                        ContentType: req.file.mimetype,
-                        ContentDisposition: 'inline'
-                    })
-                );
-                await deleteImage(machineId, 'machine');
-                await saveImage(machineId, 'machine', {
-                    fileName: req.file.originalname,
-                    fileUrl: buildPublicUrl(objectKey),
-                    objectKey
-                });
-                await deleteObject(previousImage);
-            } catch (imageError) {
-                await deleteObjectKey(objectKey);
-                throw imageError;
+                await storeImage(machineId, 'machine', req.file);
+            } catch (error) {
+                console.error('[materials] image upload failed after machine update:', error);
+                return res.json({ ...machine, imageWarning: 'Machine updated but image upload failed.' });
             }
         }
         return res.json(machine);
     } catch (error) {
         console.error('[materials] updateMachine:', error);
-        if (error.number === 2627 || error.number === 2601) {
+        if (error.code === '23505') {
             return res.status(409).json({ error: 'Machine code already exists.' });
         }
         return res.status(500).json({ error: 'Failed to update machine.' });
@@ -395,15 +367,16 @@ export async function updateMachineHandler(req, res) {
 }
 
 export async function createMaterialHandler(req, res) {
-    const machineId = Number.parseInt(req.params.machineId, 10);
-    const materialId = Number.parseInt(req.body.materialId, 10);
-    if (!machineId || !materialId) {
+    const machineId = positiveInteger(req.params.machineId);
+    const materialId = positiveInteger(req.body.materialId);
+    if (!machineId || !materialId || nonNegativeInteger(req.body.quantityUsed) === null ||
+        nonNegativeInteger(req.body.quantityRequired, 1) === null) {
         return res.status(400).json({ error: 'Select a material from Inventory first.' });
     }
     try {
         const material = await createMaterialForMachine(machineId, {
             materialId,
-            name: req.body.name.trim(),
+            name: req.body.name?.trim(),
             expiryDate: req.body.expiryDate,
             operatingLifeMonths: optionalNonNegativeInteger(req.body.operatingLifeMonths),
             model: req.body.model,
@@ -428,7 +401,7 @@ export async function createMaterialHandler(req, res) {
 }
 
 export async function removeMaterial(req, res) {
-    const materialId = Number.parseInt(req.params.materialId, 10);
+    const materialId = positiveInteger(req.params.materialId);
     if (!materialId) return res.status(400).json({ error: 'Invalid material id.' });
     try {
         const result = await deleteMaterial(materialId);
@@ -448,8 +421,10 @@ export async function removeMaterial(req, res) {
 }
 
 export async function updateMaterialHandler(req, res) {
-    const materialId = Number.parseInt(req.params.materialId, 10);
-    if (!materialId || !requiredText(req.body.name)) {
+    const materialId = positiveInteger(req.params.materialId);
+    if (!materialId || !requiredText(req.body.name) ||
+        (req.body.inventory !== undefined && nonNegativeInteger(req.body.inventory) === null) ||
+        (req.body.operatingLifeMonths && optionalPositiveInteger(req.body.operatingLifeMonths) === null)) {
         return res.status(400).json({ error: 'materialId and name are required.' });
     }
     try {
@@ -468,24 +443,12 @@ export async function updateMaterialHandler(req, res) {
         });
         if (!material) return res.status(404).json({ error: 'Material not found.' });
         if (req.file) {
-            const previousImage = await getImage(materialId, 'material');
-            const objectKey = buildObjectKey('material', req.file.originalname);
-            await s3.send(
-                new PutObjectCommand({
-                    Bucket: BUCKET,
-                    Key: objectKey,
-                    Body: req.file.buffer,
-                    ContentType: req.file.mimetype,
-                    ContentDisposition: 'inline'
-                })
-            );
-            await deleteImage(materialId, 'material');
-            await saveImage(materialId, 'material', {
-                fileName: req.file.originalname,
-                fileUrl: buildPublicUrl(objectKey),
-                objectKey
-            });
-            await deleteObject(previousImage);
+            try {
+                await storeImage(materialId, 'material', req.file);
+            } catch (error) {
+                console.error('[materials] image upload failed after material update:', error);
+                return res.json({ ...material, imageWarning: 'Material updated but image upload failed.' });
+            }
         }
         return res.json(material);
     } catch (error) {
@@ -495,13 +458,14 @@ export async function updateMaterialHandler(req, res) {
 }
 
 export async function removeMaterialFromMachineHandler(req, res) {
-    const machineId = Number.parseInt(req.params.machineId, 10);
-    const materialId = Number.parseInt(req.params.materialId, 10);
+    const machineId = positiveInteger(req.params.machineId);
+    const materialId = positiveInteger(req.params.materialId);
     if (!machineId || !materialId) {
         return res.status(400).json({ error: 'Invalid machine or material id.' });
     }
     try {
         const result = await removeMaterialFromMachine(machineId, materialId);
+        if (result.inUse) return res.status(409).json({ error: 'Return or scrap installed material before removing the assignment.' });
         if (!result.removed)
             return res.status(404).json({ error: 'Material assignment not found.' });
         await Promise.all(result.objectKeys.map(deleteObjectKey));
@@ -513,9 +477,9 @@ export async function removeMaterialFromMachineHandler(req, res) {
 }
 
 export async function addMaterialUsageHandler(req, res) {
-    const machineId = Number.parseInt(req.params.machineId, 10);
-    const materialId = Number.parseInt(req.params.materialId, 10);
-    const quantity = Number.parseInt(req.body.quantity, 10);
+    const machineId = positiveInteger(req.params.machineId);
+    const materialId = positiveInteger(req.params.materialId);
+    const quantity = Number(req.body.quantity);
     if (!machineId || !materialId || !Number.isInteger(quantity) || quantity < 1) {
         return res.status(400).json({ error: 'A positive quantity is required.' });
     }
@@ -538,9 +502,9 @@ export async function addMaterialUsageHandler(req, res) {
 }
 
 export async function removeMaterialUsageHandler(req, res) {
-    const machineId = Number.parseInt(req.params.machineId, 10);
-    const materialId = Number.parseInt(req.params.materialId, 10);
-    const quantity = Number.parseInt(req.body.quantity, 10);
+    const machineId = positiveInteger(req.params.machineId);
+    const materialId = positiveInteger(req.params.materialId);
+    const quantity = Number(req.body.quantity);
     if (!machineId || !materialId || !Number.isInteger(quantity) || quantity < 1) {
         return res.status(400).json({ error: 'A positive quantity is required.' });
     }
@@ -561,9 +525,9 @@ export async function removeMaterialUsageHandler(req, res) {
 }
 
 export async function replaceMachineMaterialHandler(req, res) {
-    const machineId = Number.parseInt(req.params.machineId, 10);
-    const materialId = Number.parseInt(req.params.materialId, 10);
-    const quantity = Number.parseInt(req.body.quantity, 10);
+    const machineId = positiveInteger(req.params.machineId);
+    const materialId = positiveInteger(req.params.materialId);
+    const quantity = Number(req.body.quantity);
     if (!machineId || !materialId || !Number.isInteger(quantity) || quantity < 1) {
         return res.status(400).json({ error: 'A positive quantity is required.' });
     }
@@ -582,7 +546,7 @@ export async function replaceMachineMaterialHandler(req, res) {
 
 export async function uploadImage(req, res) {
     const entityType = req.params.entityType;
-    const entityId = Number.parseInt(req.params.entityId, 10);
+    const entityId = positiveInteger(req.params.entityId);
     if (!['machine', 'material'].includes(entityType) || !entityId) {
         return res.status(400).json({ error: 'Invalid Materials image target.' });
     }
@@ -590,26 +554,8 @@ export async function uploadImage(req, res) {
         return res.status(400).json({ error: 'An image file is required.' });
     }
 
-    const objectKey = buildObjectKey(entityType, req.file.originalname);
     try {
-        await s3.send(
-            new PutObjectCommand({
-                Bucket: BUCKET,
-                Key: objectKey,
-                Body: req.file.buffer,
-                ContentType: req.file.mimetype,
-                ContentDisposition: 'inline'
-            })
-        );
-
-        const previousImage = await getImage(entityId, entityType);
-        await deleteImage(entityId, entityType);
-        const image = await saveImage(entityId, entityType, {
-            fileName: req.file.originalname,
-            fileUrl: buildPublicUrl(objectKey),
-            objectKey
-        });
-        await deleteObject(previousImage);
+        const image = await storeImage(entityId, entityType, req.file);
         return res.json(image);
     } catch (error) {
         console.error('[materials] uploadImage:', error);
@@ -619,7 +565,7 @@ export async function uploadImage(req, res) {
 
 export async function removeImage(req, res) {
     const entityType = req.params.entityType;
-    const entityId = Number.parseInt(req.params.entityId, 10);
+    const entityId = positiveInteger(req.params.entityId);
     if (!['machine', 'material'].includes(entityType) || !entityId) {
         return res.status(400).json({ error: 'Invalid Materials image target.' });
     }

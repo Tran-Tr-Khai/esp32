@@ -10,21 +10,13 @@ export const getTeams = teamModel.getAll;
 export const getWorkshops = workshopModel.getAll;
 export const getWorkshop = workshopModel.getById;
 export const getMachinesByWorkshop = machineService.getByWorkshop;
-export const searchMachineSuggestions = async (data) =>
-    (await machineService.search(data)).map((row) => ({
+export const searchMachineSuggestions = async ({ q = '', ...filters }) =>
+    (await machineService.search({ keyword: q, ...filters })).map((row) => ({
         ...row,
         storageLocation: row.storage_location || ''
     }));
-export const searchMaterialSuggestions = async ({ q = '', limit = 12 }) => {
-    const summary = await inventoryService.getSummary();
-    return summary.rows
-        .filter((row) => !q || row.name.toLowerCase().includes(q.toLowerCase()))
-        .slice(0, limit)
-        .map((row) => ({
-            ...row,
-            minimumStock: row.minimum_stock
-        }));
-};
+export const searchMaterialSuggestions = ({ q = '', limit = 12 }) =>
+    inventoryService.searchSuggestions(q, limit);
 export const getMachineDetail = machineService.getDetail;
 export const getInventorySummary = inventoryService.getSummary;
 export const getInventoryHistory = inventoryService.getHistory;

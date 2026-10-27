@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const response = await fetch(url, options);
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.error || 'Request failed');
+        if (body.imageWarning) window.alert(body.imageWarning);
         return body;
     };
 

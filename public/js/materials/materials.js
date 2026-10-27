@@ -353,6 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const response = await fetch(url, options);
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.error || 'Request failed');
+        if (body.imageWarning) window.alert(body.imageWarning);
         return body;
     };
 
@@ -575,6 +576,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const body = await response.json().catch(() => ({}));
                     throw new Error(body.error || 'Failed to update material.');
                 }
+                const body = await response.json().catch(() => ({}));
+                if (body.imageWarning) window.alert(body.imageWarning);
                 window.location.reload();
             })
             .catch((error) => {

@@ -1,38 +1,22 @@
-import { getConnection, sql } from '../../db.js';
+import { query, withTransaction } from '../../utils/postgres.js';
 export async function getByEntity(id, entityType) {
-    const result = await (await getConnection())
-        .request()
-        .input('id', sql.Int, id)
-        .input('entityType', sql.NVarChar(50), entityType)
-        .query(
-            'SELECT TOP 1 * FROM materials.system_files WHERE entity_id=@id AND entity_type=@entityType ORDER BY created_at DESC'
-        );
-    return result.recordset[0] || null;
+    const result = await query('SELECT * FROM materials.system_files WHERE entity_id=$1 AND entity_type=$2 ORDER BY created_at DESC,id DESC LIMIT 1', [id, entityType]);
+    return result.rows[0] || null;
 }
 export async function create(data) {
-    const result = await (
-        await getConnection()
-    )
-        .request()
-        .input('entityId', sql.Int, data.entityId)
-        .input('entityType', sql.NVarChar(50), data.entityType)
-        .input('fileName', sql.NVarChar(300), data.fileName)
-        .input('fileSize', sql.BigInt, data.fileSize || null)
-        .input('mimeType', sql.NVarChar(100), data.mimeType || null)
-        .input('bucketName', sql.NVarChar(100), data.bucketName || null)
-        .input('objectKey', sql.NVarChar(500), data.objectKey)
-        .query(
-            `INSERT INTO materials.system_files (entity_type,entity_id,file_name,file_size,mime_type,bucket_name,object_key) OUTPUT INSERTED.* VALUES (@entityType,@entityId,@fileName,@fileSize,@mimeType,@bucketName,@objectKey)`
-        );
-    return result.recordset[0];
+    return withTransaction(async (client) => {
+        const table = data.entityType === 'machine' ? 'machines' : data.entityType === 'material' ? 'materials' : null;
+        if (!table) throw new Error('Invalid image entity.');
+        const entity = await client.query(`SELECT id FROM materials.${table} WHERE id=$1 FOR UPDATE`, [data.entityId]);
+        if (!entity.rowCount) throw new Error('Image entity not found.');
+        const previous = await client.query('DELETE FROM materials.system_files WHERE entity_id=$1 AND entity_type=$2 RETURNING *', [data.entityId,data.entityType]);
+        const result = await client.query(`
+            INSERT INTO materials.system_files (entity_type,entity_id,file_name,file_size,mime_type,bucket_name,object_key)
+            VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *
+        `, [data.entityType,data.entityId,data.fileName,data.fileSize || null,data.mimeType || null,data.bucketName || null,data.objectKey]);
+        return { ...result.rows[0], replaced_images: previous.rows };
+    });
 }
 export async function deleteByEntity(id, entityType) {
-    const result = await (await getConnection())
-        .request()
-        .input('id', sql.Int, id)
-        .input('entityType', sql.NVarChar(50), entityType)
-        .query(
-            'DELETE FROM materials.system_files OUTPUT DELETED.* WHERE entity_id=@id AND entity_type=@entityType'
-        );
-    return result.recordset;
+    return (await query('DELETE FROM materials.system_files WHERE entity_id=$1 AND entity_type=$2 RETURNING *', [id, entityType])).rows;
 }

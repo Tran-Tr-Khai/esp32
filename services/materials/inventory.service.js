@@ -1,187 +1,99 @@
-import { getConnection, sql } from '../../db.js';
-import { withTransaction } from '../../models/materials/transaction.js';
-import * as materialModel from '../../models/materials/material.model.js';
-import * as reasonModel from '../../models/materials/transaction-reason.model.js';
-import * as transactionModel from '../../models/materials/inventory-transaction.model.js';
-import * as auditService from './audit.service.js';
+import { query, withTransaction } from '../../utils/postgres.js';
 
+const TYPES = { IMPORT: 'IN', WRITE_OFF: 'SCRAP', USAGE: 'OUT', ADJUST: 'ADJUSTMENT', RETURN: 'RETURN' };
 const REASONS = { 'Add stock': 'RECEIVED', 'Wrong entry correction': 'WRONG_ENTRY' };
-const TYPES = {
-    IMPORT: 'IN',
-    WRITE_OFF: 'SCRAP',
-    USAGE: 'OUT',
-    ADJUST: 'ADJUSTMENT',
-    RETURN: 'RETURN'
-};
-
-async function resolveReason(request, code, type) {
-    const reason = await reasonModel.getByCode(REASONS[code] || code, request);
-    if (
-        !reason ||
-        !reason.applicable_types
-            .split(',')
-            .map((value) => value.trim())
-            .includes(type)
-    )
-        throw new Error('Invalid transaction reason.');
-    return reason;
-}
 
 export async function recordMovement(data) {
-    return withTransaction(async (request) => {
+    return withTransaction(async (client) => {
         const type = TYPES[data.transactionType] || data.transactionType;
-        const transactionQuantity =
-            type === 'IN' || type === 'RETURN'
-                ? Math.abs(data.quantity)
-                : type === 'OUT' || type === 'SCRAP'
-                  ? -Math.abs(data.quantity)
-                  : Number(data.quantity);
-        // A part scrapped from a machine was already removed from warehouse stock when installed.
-        const stockDelta = data.machineId && type === 'SCRAP' ? 0 : transactionQuantity;
-        const reason = await resolveReason(request, data.reasonCode || data.reason, type);
-        const updated = await request()
-            .input('id', sql.Int, data.materialId)
-            .input('delta', sql.Decimal(18, 2), stockDelta)
-            .query(
-                `UPDATE materials.materials SET current_stock=current_stock+@delta, updated_at=GETDATE() OUTPUT INSERTED.current_stock WHERE id=@id AND current_stock+@delta>=0`
-            );
-        if (!updated.recordset.length) return { updated: false, insufficientStock: true };
-        if (data.machineId && ['OUT', 'RETURN', 'SCRAP'].includes(type)) {
-            const installedDelta =
-                type === 'OUT' ? Math.abs(data.quantity) : -Math.abs(data.quantity);
-            const relation = await request()
-                .input('machineId', sql.Int, data.machineId)
-                .input('materialId', sql.Int, data.materialId)
-                .input('installedDelta', sql.Decimal(18, 2), installedDelta)
-                .query(
-                    `UPDATE materials.machine_items SET quantity_installed=quantity_installed+@installedDelta, updated_at=GETDATE() WHERE machine_id=@machineId AND material_id=@materialId AND status='Installed' AND removed_at IS NULL AND quantity_installed+@installedDelta>=0`
-                );
-            if (!relation.rowsAffected[0]) {
-                const removingFromMachine = ['RETURN', 'SCRAP'].includes(type);
-                const error = new Error(
-                    type === 'RETURN'
-                        ? 'Cannot return more material than is installed on this machine.'
-                        : type === 'SCRAP'
-                          ? 'Cannot replace more material than is installed on this machine.'
-                          : 'Material assignment not found.'
-                );
-                error.code = removingFromMachine ? 'INSUFFICIENT_INSTALLED' : 'MATERIAL_NOT_ASSIGNED';
+        const quantity = Number(data.quantity);
+        if (!Number.isFinite(quantity) || quantity === 0 || !['IN','OUT','RETURN','SCRAP','ADJUSTMENT'].includes(type))
+            throw new Error('Invalid inventory movement.');
+        const signed = type === 'IN' || type === 'RETURN' ? Math.abs(quantity)
+            : type === 'OUT' || type === 'SCRAP' ? -Math.abs(quantity) : quantity;
+        const reason = await client.query('SELECT id, applicable_types FROM materials.transaction_reasons WHERE code=$1 AND is_active', [REASONS[data.reasonCode || data.reason] || data.reasonCode || data.reason]);
+        if (!reason.rowCount || !reason.rows[0].applicable_types.split(',').map((v) => v.trim()).includes(type))
+            throw new Error('Invalid transaction reason.');
+        const stockDelta = data.machineId && type === 'SCRAP' ? 0 : signed;
+        const stock = await client.query(`
+            UPDATE materials.materials SET current_stock=current_stock+$2,
+                unit_price=CASE WHEN $3='IN' AND $4::numeric IS NOT NULL THEN $4 ELSE unit_price END,
+                updated_at=timezone('UTC',now())
+            WHERE id=$1 AND current_stock+$2>=0 RETURNING current_stock
+        `, [data.materialId, stockDelta, type, data.unitPrice ?? null]);
+        if (!stock.rowCount) return { updated: false, insufficientStock: true };
+        if (data.machineId && ['OUT','RETURN','SCRAP'].includes(type)) {
+            const delta = type === 'OUT' ? Math.abs(quantity) : -Math.abs(quantity);
+            const item = await client.query(`
+                UPDATE materials.machine_items SET quantity_installed=quantity_installed+$3,updated_at=timezone('UTC',now())
+                WHERE machine_id=$1 AND material_id=$2 AND status='Installed' AND removed_at IS NULL
+                AND quantity_installed+$3>=0 RETURNING id
+            `, [data.machineId,data.materialId,delta]);
+            if (!item.rowCount) {
+                const error = new Error(type === 'OUT' ? 'Material assignment not found.' : 'Cannot remove more material than is installed on this machine.');
+                error.code = type === 'OUT' ? 'MATERIAL_NOT_ASSIGNED' : 'INSUFFICIENT_INSTALLED';
                 throw error;
             }
         }
-        await transactionModel.create(request, {
-            ...data,
-            transactionType: type,
-            quantity: transactionQuantity,
-            reasonId: reason.id,
-            createdBy: data.createdBy
-        });
-        await auditService.log(request, {
-            userId: data.createdBy,
-            action: 'INVENTORY_MOVEMENT',
-            entityType: 'material',
-            entityId: data.materialId,
-            newValues: JSON.stringify({ type, quantity: transactionQuantity })
-        });
-        return { updated: true, inventory: Number(updated.recordset[0].current_stock) };
+        await client.query(`
+            INSERT INTO materials.inventory_transactions (material_id,transaction_type,quantity,unit_price,machine_id,reason_id,reference_type,reference_id,notes,created_by)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        `, [data.materialId,type,signed,data.unitPrice ?? null,data.machineId || null,reason.rows[0].id,
+            data.referenceType || null,data.referenceId || null,data.notes || data.source || null,data.createdBy]);
+        if (data.createdBy) await client.query(`
+            INSERT INTO materials.audit_logs (user_id,action,entity_type,entity_id,new_values)
+            VALUES ($1,'INVENTORY_MOVEMENT','material',$2,$3)
+        `, [data.createdBy,data.materialId,JSON.stringify({ type, quantity: signed })]);
+        return { updated: true, inventory: Number(stock.rows[0].current_stock) };
     });
 }
 
 export async function getSummary() {
-    const result = await (await getConnection())
-        .request()
-        .query(
-            `SELECT
-                m.*,
-                CASE WHEN m.current_stock<=m.minimum_stock THEN 1 ELSE 0 END AS is_low_stock,
-                (SELECT COUNT(*) FROM materials.inventory_transactions t WHERE t.material_id=m.id AND t.created_at>=DATEADD(DAY,-30,GETDATE())) AS movement_count,
-                (SELECT COALESCE(SUM(t.quantity), 0) FROM materials.inventory_transactions t WHERE t.material_id=m.id AND t.transaction_type='IN' AND t.quantity>0) AS history_stock,
-                f.object_key,
-                latest_price.unit_price,
-                machine_list.machine_list_json
-            FROM materials.materials m
-            OUTER APPLY (
-                SELECT TOP 1 object_key
-                FROM materials.system_files
-                WHERE entity_type='material' AND entity_id=m.id
-                ORDER BY created_at DESC
-            ) f
-            OUTER APPLY (
-                SELECT TOP 1 t.unit_price
-                FROM materials.inventory_transactions t
-                WHERE t.material_id=m.id
-                    AND t.transaction_type='IN'
-                    AND t.quantity>0
-                    AND t.unit_price IS NOT NULL
-                ORDER BY t.created_at DESC, t.id DESC
-            ) latest_price
-            OUTER APPLY (
-                SELECT (
-                    SELECT mi.machine_id AS id, machine.name
-                    FROM materials.machine_items mi
-                    JOIN materials.machines machine ON machine.id=mi.machine_id
-                    WHERE mi.material_id=m.id
-                        AND mi.status='Installed'
-                        AND mi.removed_at IS NULL
-                    ORDER BY machine.name
-                    FOR JSON PATH
-                ) AS machine_list_json
-            ) machine_list
-            ORDER BY m.name`
-        );
-    const rows = result.recordset.map((row) => ({
-        ...row,
-        inventory: Number(row.current_stock) || 0,
-        stock: Number(row.current_stock) || 0,
-        history_stock: Number(row.history_stock) || 0,
-        unit_price: row.unit_price == null ? null : Number(row.unit_price),
-        machines: JSON.parse(row.machine_list_json || '[]'),
-        lowStock: Number(row.is_low_stock) === 1,
-        image_url: row.object_key
-            ? `${process.env.MINIO_PUBLIC_URL || process.env.MINIO_ENDPOINT || ''}/${process.env.MINIO_BUCKET || ''}/${row.object_key}`
-            : null
+    const result = await query(`
+        SELECT m.*, (m.current_stock<=m.minimum_stock) AS is_low_stock,
+            (SELECT COUNT(*)::int FROM materials.inventory_transactions t WHERE t.material_id=m.id AND t.created_at>=timezone('UTC',now())-interval '30 days') AS movement_count,
+            (SELECT COALESCE(SUM(t.quantity),0) FROM materials.inventory_transactions t WHERE t.material_id=m.id AND t.transaction_type='IN' AND t.quantity>0) AS history_stock,
+            (SELECT object_key FROM materials.system_files WHERE entity_type='material' AND entity_id=m.id ORDER BY created_at DESC,id DESC LIMIT 1) AS object_key,
+            COALESCE(m.unit_price, (SELECT unit_price FROM materials.inventory_transactions t WHERE t.material_id=m.id AND t.transaction_type='IN' AND t.quantity>0 AND t.unit_price IS NOT NULL ORDER BY t.created_at DESC,t.id DESC LIMIT 1)) AS unit_price,
+            COALESCE((SELECT json_agg(json_build_object('id', machine.id, 'name', machine.name) ORDER BY machine.name)
+                FROM materials.machine_items mi JOIN materials.machines machine ON machine.id=mi.machine_id
+                WHERE mi.material_id=m.id AND mi.status='Installed' AND mi.removed_at IS NULL), '[]'::json) AS machines
+        FROM materials.materials m ORDER BY m.name
+    `);
+    const rows = result.rows.map((row) => ({
+        ...row, inventory: Number(row.current_stock), stock: Number(row.current_stock),
+        history_stock: Number(row.history_stock), unit_price: row.unit_price == null ? null : Number(row.unit_price),
+        lowStock: row.is_low_stock, machine_name: row.machines[0]?.name || null,
+        machine_list_json: JSON.stringify(row.machines),
+        image_url: row.object_key ? `${process.env.MINIO_PUBLIC_URL || process.env.MINIO_ENDPOINT || ''}/${process.env.MINIO_BUCKET || 'docs'}/${row.object_key}` : null
     }));
-    rows.forEach((row) => {
-        row.machine_name = row.machines[0]?.name || null;
-        row.machine_list_json = JSON.stringify(row.machines);
-    });
-    return {
-        totalItems: rows.length,
-        totalStock: rows.reduce((sum, row) => sum + row.stock, 0),
+    return { totalItems: rows.length, totalStock: rows.reduce((sum,row) => sum+row.stock,0),
         lowStock: rows.filter((row) => row.lowStock).length,
-        recentMovements: rows.reduce((sum, row) => sum + Number(row.movement_count || 0), 0),
-        rows
-    };
+        recentMovements: rows.reduce((sum,row) => sum+row.movement_count,0), rows };
 }
 
 export async function getHistory(materialId) {
-    const material = await materialModel.getById(materialId);
-    if (!material) return { stock: 0, minimumStock: 0, imports: [], usages: [] };
-    const result = await (await getConnection())
-        .request()
-        .input('id', sql.Int, materialId)
-        .query(
-            `SELECT TOP 20 t.*, r.name AS reason_name, m.name AS machine_name FROM materials.inventory_transactions t JOIN materials.transaction_reasons r ON r.id=t.reason_id LEFT JOIN materials.machines m ON m.id=t.machine_id WHERE t.material_id=@id ORDER BY t.created_at DESC`
-        );
-    return {
-        stock: Number(material.current_stock) || 0,
-        minimumStock: Number(material.minimum_stock) || 0,
-        imports: result.recordset
-            .filter((row) => ['IN', 'RETURN'].includes(row.transaction_type))
-            .map((row) => ({
-                date: row.created_at,
-                quantity: Math.abs(Number(row.quantity)),
-                source: row.notes || row.transaction_type,
-                createdBy: row.created_by
-            })),
-        usages: result.recordset
-            .filter((row) => ['OUT', 'SCRAP', 'ADJUSTMENT'].includes(row.transaction_type))
-            .map((row) => ({
-                date: row.created_at,
-                quantity: Math.abs(Number(row.quantity)),
-                machine: row.machine_name || 'Adjustment',
-                reason: row.reason_name || '-',
-                createdBy: row.created_by
-            }))
-    };
+    const material = await query('SELECT current_stock,minimum_stock FROM materials.materials WHERE id=$1', [materialId]);
+    if (!material.rowCount) return { stock: 0, minimumStock: 0, imports: [], usages: [] };
+    const result = await query(`
+        SELECT t.*, r.name AS reason_name, m.name AS machine_name FROM materials.inventory_transactions t
+        JOIN materials.transaction_reasons r ON r.id=t.reason_id LEFT JOIN materials.machines m ON m.id=t.machine_id
+        WHERE t.material_id=$1 ORDER BY t.created_at DESC,t.id DESC LIMIT 20
+    `, [materialId]);
+    return { stock: Number(material.rows[0].current_stock), minimumStock: Number(material.rows[0].minimum_stock),
+        imports: result.rows.filter((r) => ['IN','RETURN'].includes(r.transaction_type)).map((r) => ({
+            date:r.created_at, quantity:Math.abs(Number(r.quantity)), source:r.notes || r.transaction_type, createdBy:r.created_by
+        })),
+        usages: result.rows.filter((r) => ['OUT','SCRAP','ADJUSTMENT'].includes(r.transaction_type)).map((r) => ({
+            date:r.created_at, quantity:Math.abs(Number(r.quantity)), machine:r.machine_name || 'Adjustment',
+            reason:r.reason_name || '-', createdBy:r.created_by
+        })) };
+}
+
+export async function searchSuggestions(keyword, limit) {
+    const result = await query(`
+        SELECT *, current_stock AS inventory, current_stock AS stock, minimum_stock AS minimumStock
+        FROM materials.materials WHERE name ILIKE '%' || $1 || '%' ORDER BY name LIMIT $2
+    `, [keyword, Math.min(Math.max(Number.parseInt(limit,10) || 12,1),30)]);
+    return result.rows.map((row) => ({ ...row, minimumStock: Number(row.minimum_stock) }));
 }
