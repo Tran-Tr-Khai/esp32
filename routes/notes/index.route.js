@@ -6,7 +6,6 @@ import {
     deleteNote,
     getNoteById,
     listNotes,
-    syncNotesSchema,
     updateNote,
     validateNoteInput,
     normalizeNoteSearch
@@ -14,19 +13,6 @@ import {
 
 const router = express.Router();
 router.use(authenticate);
-
-let schemaReadyPromise;
-
-function ensureNotesSchema() {
-    if (!schemaReadyPromise) {
-        schemaReadyPromise = syncNotesSchema().catch((error) => {
-            schemaReadyPromise = null;
-            throw error;
-        });
-    }
-
-    return schemaReadyPromise;
-}
 
 function parseNoteId(value) {
     const id = Number.parseInt(value, 10);
@@ -37,19 +23,6 @@ function handleError(res, operation, error) {
     console.error(`[notes] ${operation}:`, error);
     return res.status(500).json({ error: 'Unable to process the note request.' });
 }
-
-router.use(async (req, res, next) => {
-    try {
-        await ensureNotesSchema();
-        next();
-    } catch (error) {
-        console.error('[notes] Schema sync failed:', error);
-        if (req.path.startsWith('/api/')) {
-            return res.status(503).json({ error: 'Notes database is unavailable.' });
-        }
-        return res.status(503).render('error', { message: 'Notes database is unavailable.' });
-    }
-});
 
 router.get('/', (_req, res) => {
     res.render('notes/index', { title: 'Notes', notesPage: true });

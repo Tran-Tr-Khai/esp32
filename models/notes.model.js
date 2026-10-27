@@ -1,4 +1,4 @@
-import { getConnection, sql } from '../db.js';
+import { query as postgresQuery } from '../utils/postgres.js';
 
 export const NOTE_TITLE_MAX_LENGTH = 200;
 export const NOTE_CONTENT_MAX_LENGTH = 1_000_000;
@@ -261,110 +261,60 @@ export function normalizeNoteSearch({ query = '', date = '' } = {}) {
     };
 }
 
-export async function syncNotesSchema() {
-    const pool = await getConnection();
-
-    await pool.request().query(`
-        IF OBJECT_ID(N'dbo.notes', N'U') IS NULL
-        BEGIN
-            CREATE TABLE dbo.notes (
-                id         INT IDENTITY(1,1) PRIMARY KEY,
-                title      NVARCHAR(${NOTE_TITLE_MAX_LENGTH}) NOT NULL,
-                content    NVARCHAR(MAX) NOT NULL,
-                created_at DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
-                updated_at DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME()
-            );
-
-            CREATE INDEX ix_notes_updated_at ON dbo.notes (updated_at DESC, id DESC);
-        END
-    `);
-
-    console.log('[notes] Schema ready.');
-}
-
 export async function listNotes(filters = {}) {
     const { query, date } = normalizeNoteSearch(filters);
-    const pool = await getConnection();
-    const request = pool.request();
     const conditions = [];
+    const values = [];
 
     if (query) {
-        request.input('query', sql.NVarChar(NOTE_SEARCH_MAX_LENGTH), `%${query}%`);
-        conditions.push('(title LIKE @query OR content LIKE @query)');
+        values.push(`%${query}%`);
+        conditions.push(`(title ILIKE $${values.length} OR content ILIKE $${values.length})`);
     }
-
     if (date) {
-        request.input('noteDate', sql.NVarChar(10), date);
-        conditions.push(`
-            created_at >= TRY_CONVERT(datetime2(0), @noteDate, 23)
-            AND created_at < DATEADD(day, 1, TRY_CONVERT(datetime2(0), @noteDate, 23))
-        `);
+        values.push(date);
+        conditions.push(`created_at >= $${values.length}::date AND created_at < $${values.length}::date + INTERVAL '1 day'`);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const result = await request.query(`
-        SELECT TOP (500)
-            id, title, LEFT(content, 1000) AS content, created_at, updated_at, CONVERT(char(10), created_at, 23) AS note_date
-        FROM dbo.notes
+    const result = await postgresQuery(`
+        SELECT id, title, LEFT(content, 1000) AS content, created_at, updated_at,
+               to_char(created_at, 'YYYY-MM-DD') AS note_date
+        FROM notes.notes
         ${whereClause}
         ORDER BY updated_at DESC, id DESC
-    `);
-
-    return result.recordset.map((row) => mapNote(row));
+        LIMIT 500
+    `, values);
+    return result.rows.map((row) => mapNote(row));
 }
 
 export async function getNoteById(id) {
-    const pool = await getConnection();
-    const result = await pool.request().input('id', sql.Int, id).query(`
-            SELECT id, title, content, created_at, updated_at, CONVERT(char(10), created_at, 23) AS note_date
-            FROM dbo.notes
-            WHERE id = @id
-        `);
-
-    return result.recordset[0] ? mapNote(result.recordset[0]) : null;
+    const result = await postgresQuery(`
+        SELECT id, title, content, created_at, updated_at, to_char(created_at, 'YYYY-MM-DD') AS note_date
+        FROM notes.notes WHERE id = $1
+    `, [id]);
+    return result.rows[0] ? mapNote(result.rows[0]) : null;
 }
 
 export async function createNote({ date, content }) {
-    const pool = await getConnection();
-    const result = await pool
-        .request()
-        .input('title', sql.NVarChar(NOTE_TITLE_MAX_LENGTH), noteTitle(date))
-        .input('noteDate', sql.NVarChar(10), date)
-        .input('content', sql.NVarChar(sql.MAX), content).query(`
-            INSERT INTO dbo.notes (title, content, created_at)
-            OUTPUT INSERTED.id, INSERTED.title, INSERTED.content,
-                   INSERTED.created_at, INSERTED.updated_at
-            VALUES (@title, @content, TRY_CONVERT(datetime2(0), @noteDate, 23))
-        `);
-
-    return mapNote(result.recordset[0], date);
+    const result = await postgresQuery(`
+        INSERT INTO notes.notes (title, content, created_at)
+        VALUES ($1, $2, $3::date)
+        RETURNING id, title, content, created_at, updated_at
+    `, [noteTitle(date), content, date]);
+    return mapNote(result.rows[0], date);
 }
 
 export async function updateNote(id, { date, content }) {
-    const pool = await getConnection();
-    const result = await pool
-        .request()
-        .input('id', sql.Int, id)
-        .input('title', sql.NVarChar(NOTE_TITLE_MAX_LENGTH), noteTitle(date))
-        .input('content', sql.NVarChar(sql.MAX), content).query(`
-            UPDATE dbo.notes
-            SET title = @title,
-                content = @content,
-                updated_at = SYSUTCDATETIME()
-            OUTPUT INSERTED.id, INSERTED.title, INSERTED.content,
-                   INSERTED.created_at, INSERTED.updated_at
-            WHERE id = @id
-        `);
-
-    return result.recordset[0] ? mapNote(result.recordset[0], date) : null;
+    const result = await postgresQuery(`
+        UPDATE notes.notes
+        SET title = $1, content = $2, updated_at = timezone('UTC', now())
+        WHERE id = $3
+        RETURNING id, title, content, created_at, updated_at
+    `, [noteTitle(date), content, id]);
+    return result.rows[0] ? mapNote(result.rows[0], date) : null;
 }
 
 export async function deleteNote(id) {
-    const pool = await getConnection();
-    const result = await pool
-        .request()
-        .input('id', sql.Int, id)
-        .query('DELETE FROM dbo.notes WHERE id = @id');
-
-    return result.rowsAffected[0] > 0;
+    const result = await postgresQuery('DELETE FROM notes.notes WHERE id = $1', [id]);
+    return result.rowCount > 0;
 }
