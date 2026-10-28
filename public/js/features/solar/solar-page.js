@@ -178,8 +178,8 @@ async function loadYearlyKPI(year) {
 }
 
 function renderKPICards(data) {
-    const selfKwh = data.self_consumption_kwh || 0;
-    const surplusKwh = data.evn_export_kwh || 0;
+    const selfKwh = Number(data.self_consumption_kwh) || 0;
+    const surplusKwh = Number(data.evn_export_kwh) || 0;
     const totalSolarKwh = selfKwh + surplusKwh;
 
     setText('kpi-consumed-kwh', formatEnergy(totalSolarKwh));

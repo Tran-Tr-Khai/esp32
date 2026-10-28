@@ -397,18 +397,12 @@ import {
     async function loadSnapshotCamera(camera) {
         const snapshotImage = getSnapshotImageElement(camera.canvasId);
         const snapshotCanvas = document.createElement('canvas');
-        const token = localStorage.getItem('pnsmrotoken');
 
         if (!snapshotImage) {
             return;
         }
 
         prepareCameraCanvas(snapshotCanvas);
-
-        if (!token) {
-            setCameraState(camera.canvasId, 'Camera authentication expired. Please sign in again.');
-            return;
-        }
 
         try {
             setCameraState(camera.canvasId, 'Loading snapshot...');
@@ -464,7 +458,7 @@ import {
             };
 
             player = await window.loadPlayer({
-                url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}?token=${encodeURIComponent(token)}`,
+                url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}`,
                 canvas: snapshotCanvas,
                 wasmMemorySize: 64 * 1024 * 1024,
                 disableGl: true,
@@ -520,16 +514,9 @@ import {
 
     async function openLiveCamera(camera) {
         const canvas = document.getElementById('popup-env-live-canvas');
-        const token = localStorage.getItem('pnsmrotoken');
         const modal = getLiveModalInstance();
 
         if (!canvas) {
-            return;
-        }
-
-        if (!token) {
-            setLiveCameraState('Camera authentication expired. Please sign in again.');
-            modal?.show();
             return;
         }
 
@@ -545,7 +532,7 @@ import {
             modal?.show();
             const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
             const player = await window.loadPlayer({
-                url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}?token=${encodeURIComponent(token)}`,
+                url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}`,
                 canvas,
                 wasmMemorySize: 64 * 1024 * 1024,
                 disableGl: true,

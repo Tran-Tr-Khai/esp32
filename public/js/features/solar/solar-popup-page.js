@@ -187,10 +187,6 @@ function getCameraHost() {
     return host;
 }
 
-function getToken() {
-    return localStorage.getItem('pnsmrotoken');
-}
-
 function prepareCameraCanvas(canvas) {
     canvas.width = 1280;
     canvas.height = 720;
@@ -272,15 +268,8 @@ function destroySolarCameras() {
 async function openLiveCamera(camera) {
     const canvas = document.getElementById('popup-sol-live-canvas');
     const modal = getLiveModalInstance();
-    const token = getToken();
 
     if (!canvas) {
-        return;
-    }
-
-    if (!token) {
-        setLiveCameraState('Camera authentication expired. Please sign in again.');
-        modal?.show();
         return;
     }
 
@@ -297,7 +286,7 @@ async function openLiveCamera(camera) {
 
         const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
         const player = await window.loadPlayer({
-            url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}?token=${encodeURIComponent(token)}`,
+            url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}`,
             canvas,
             wasmMemorySize: 64 * 1024 * 1024,
             disableGl: true,
@@ -319,18 +308,12 @@ async function openLiveCamera(camera) {
 async function loadSnapshotCamera(camera) {
     const snapshotImage = getSnapshotImageElement(camera.canvasId);
     const snapshotCanvas = document.createElement('canvas');
-    const token = getToken();
 
     if (!snapshotImage) {
         return;
     }
 
     prepareCameraCanvas(snapshotCanvas);
-
-    if (!token) {
-        setCameraState(camera.canvasId, 'Camera authentication expired. Please sign in again.');
-        return;
-    }
 
     try {
         setCameraState(camera.canvasId, 'Loading snapshot...');
@@ -386,7 +369,7 @@ async function loadSnapshotCamera(camera) {
         };
 
         player = await window.loadPlayer({
-            url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}?token=${encodeURIComponent(token)}`,
+            url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}`,
             canvas: snapshotCanvas,
             wasmMemorySize: 64 * 1024 * 1024,
             disableGl: true,

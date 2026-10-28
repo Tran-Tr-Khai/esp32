@@ -87,10 +87,12 @@ function prepareCanvas(containerId, canvasId) {
     return canvas;
 }
 
-function createDayModeChartOptions() {
+function createDayModeChartOptions(unit) {
+    const isKwh = unit !== 'vnd';
+    const valueTitle = isKwh ? 'Energy (kWh)' : 'Cost (VND)';
     const options = createCartesianChartOptions({
         showLegend: true,
-        yTitle: 'Energy (kWh)'
+        yTitle: valueTitle
     });
 
     options.scales.x.stacked = true;
@@ -102,7 +104,7 @@ function createDayModeChartOptions() {
     };
     options.scales.y.title = {
         display: true,
-        text: 'Energy (kWh)',
+        text: valueTitle,
         color: CHART_COLORS.text
     };
     options.scales.x.grid = {
@@ -110,7 +112,8 @@ function createDayModeChartOptions() {
     };
     options.scales.y.beginAtZero = true;
     options.plugins.tooltip.callbacks = {
-        label: (context) => ` ${context.dataset.label}: ${formatKwh(context.parsed.y)}`
+        label: (context) =>
+            ` ${context.dataset.label}: ${isKwh ? formatKwh(context.parsed.y) : formatCurrency(context.parsed.y)}`
     };
     options.layout = {
         padding: {
@@ -185,7 +188,7 @@ function createDonutPercentLabelsPlugin() {
     };
 }
 
-function renderMonthlyDailyBalance(monthDayBalance, monthKey) {
+function renderMonthlyDailyBalance(monthDayBalance, monthKey, unit) {
     const containerId = 'cost-analytics-hourly-chart';
     const badge = getEl('cost-analytics-hourly-badge');
 
@@ -200,8 +203,16 @@ function renderMonthlyDailyBalance(monthDayBalance, monthKey) {
     }
 
     prepareCanvas(containerId, 'cost-analytics-hourly-chart-canvas');
-    const options = createDayModeChartOptions();
-    options.scales.y.suggestedMax = Math.max(1, Number(monthDayBalance.maxDailyKwh || 0) * 1.18);
+    const isKwh = unit !== 'vnd';
+    const solarValues = isKwh
+        ? monthDayBalance.solarCoverageDailyKwh
+        : monthDayBalance.solarCoverageDailyCostVnd;
+    const evnValues = isKwh
+        ? monthDayBalance.estimatedEvnDailyKwh
+        : monthDayBalance.estimatedEvnDailyCostVnd;
+    const maxDailyValue = isKwh ? monthDayBalance.maxDailyKwh : monthDayBalance.maxDailyCostVnd;
+    const options = createDayModeChartOptions(unit);
+    options.scales.y.suggestedMax = Math.max(1, Number(maxDailyValue || 0) * 1.18);
     options.datasets = {
         bar: {
             barPercentage: 0.58,
@@ -219,7 +230,7 @@ function renderMonthlyDailyBalance(monthDayBalance, monthKey) {
                 {
                     type: 'bar',
                     label: 'Solar',
-                    data: monthDayBalance.solarCoverageDailyKwh,
+                    data: solarValues,
                     backgroundColor: withAlpha(SOLAR_COLOR, 0.82),
                     borderColor: SOLAR_COLOR,
                     borderWidth: 0,
@@ -230,7 +241,7 @@ function renderMonthlyDailyBalance(monthDayBalance, monthKey) {
                 {
                     type: 'bar',
                     label: 'Estimated EVN',
-                    data: monthDayBalance.estimatedEvnDailyKwh,
+                    data: evnValues,
                     backgroundColor: withAlpha(EVN_COLOR, 0.84),
                     borderColor: EVN_COLOR,
                     borderWidth: 0,
@@ -597,7 +608,7 @@ async function refreshAnalytics() {
         }
 
         renderMonthlySplit({ ...monthOverview, ...monthCostOverview }, unit);
-        renderMonthlyDailyBalance(monthDayBalance, monthKey);
+        renderMonthlyDailyBalance(monthDayBalance, monthKey, unit);
         renderMonthHistory(yearBalance, unit);
     } catch (error) {
         if (requestToken !== state.refreshToken) return;

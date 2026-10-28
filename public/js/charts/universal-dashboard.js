@@ -1,3 +1,22 @@
+const CHART_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const CHART_TIME_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CHART_TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+});
+const CHART_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+    timeZone: CHART_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+});
+const CHART_HOUR_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CHART_TIME_ZONE,
+    hour: '2-digit',
+    hour12: false
+});
+
 class UniversalDashboard {
     constructor(config = {}) {
         this.config = this._deepMerge(
@@ -80,9 +99,42 @@ class UniversalDashboard {
         return item && typeof item === 'object' && !Array.isArray(item);
     }
 
+    formatTimestampLabel(value) {
+        const numericValue = typeof value === 'number' ? value : Number(value);
+        const timestamp =
+            value instanceof Date
+                ? value.getTime()
+                : Number.isFinite(numericValue) && String(value).trim() !== ''
+                  ? numericValue
+                  : Date.parse(value);
+        if (!Number.isFinite(timestamp)) {
+            return String(value ?? '');
+        }
+
+        return CHART_TIME_FORMATTER.format(new Date(timestamp));
+    }
+
+    getChartDayBounds(date) {
+        const start = Date.parse(`${date}T00:00:00+07:00`);
+        if (!Number.isFinite(start)) {
+            return {};
+        }
+
+        const isCurrentDate = date === this.getLocalDateStr();
+        const endHour = isCurrentDate ? this.getLocalHour() : 23;
+        return {
+            min: start,
+            max: start + (endHour + (isCurrentDate ? 0 : 1)) * 60 * 60 * 1000,
+            tickAmount: isCurrentDate ? Math.max(1, endHour) : endHour + 1
+        };
+    }
+
     getLocalDateStr(dateObj = new Date()) {
-        const offset = dateObj.getTimezoneOffset();
-        return new Date(dateObj.getTime() - offset * 60000).toISOString().split('T')[0];
+        return CHART_DATE_FORMATTER.format(dateObj);
+    }
+
+    getLocalHour(dateObj = new Date()) {
+        return Number(CHART_HOUR_FORMATTER.format(dateObj)) % 24;
     }
 
     datesBetween(from, to) {
@@ -638,14 +690,14 @@ class UniversalDashboard {
         }
 
         const card = document.createElement('div');
-        card.className = 'card mb-4 shadow-sm border-0';
+        card.className = 'card mb-4 border-0 bg-transparent shadow-none';
         card.innerHTML = `
-            <div class="card-header bg-white border-0 py-3">
+            <div class="card-header bg-transparent border-0 py-3">
                 <div class="d-flex align-items-center">
                     <h6 class="m-0 ms-2 font-weight-bold text-primary">Date: ${date}</h6>
                 </div>
             </div>
-            <div class="card-body">
+            <div class="card-body bg-transparent">
                 <div id="chart-container-${date}"></div>
             </div>
         `;
@@ -653,10 +705,8 @@ class UniversalDashboard {
 
         const series = [];
         let anyTimestamped = false;
-        let hourCount = 24;
-        if (date === this.getLocalDateStr()) {
-            hourCount = Math.max(1, new Date().getHours() + 1);
-        }
+        const isCurrentDate = date === this.getLocalDateStr();
+        const hourCount = isCurrentDate ? Math.max(1, this.getLocalHour() + 1) : 24;
 
         paramKeys.forEach((paramKey) => {
             const data = dataMap?.[paramKey] || [];
@@ -770,6 +820,7 @@ class UniversalDashboard {
         });
 
         const hasFlow = paramKeys.includes('flow');
+        const chartBounds = anyTimestamped ? this.getChartDayBounds(date) : null;
         let options = {
             series,
             chart: {
@@ -803,9 +854,25 @@ class UniversalDashboard {
             stroke: { curve: 'smooth', width: 1 },
             fill: { type: 'solid', opacity: 1 },
             xaxis: anyTimestamped
-                ? { type: 'datetime' }
+                ? {
+                      type: 'datetime',
+                      ...chartBounds,
+                      labels: {
+                          formatter: (_value, timestamp) => {
+                              if (!isCurrentDate && timestamp >= chartBounds.max) {
+                                  return '';
+                              }
+                              return this.formatTimestampLabel(timestamp ?? _value);
+                          },
+                          hideOverlappingLabels: false
+                      },
+                      tooltip: { enabled: false }
+                  }
                 : {
-                      categories: Array.from({ length: hourCount }, (_, i) => `${i}:00`),
+                      categories: Array.from(
+                          { length: hourCount },
+                          (_, i) => `${String(i).padStart(2, '0')}:00`
+                      ),
                       tooltip: { enabled: false }
                   },
             yaxis: {
@@ -820,6 +887,17 @@ class UniversalDashboard {
             markers: { size: 0, hover: { size: 6 } },
             tooltip: {
                 theme: 'light',
+                x: anyTimestamped
+                    ? {
+                          formatter: (value, options) => {
+                              const timestamp =
+                                  options?.w?.globals?.seriesX?.[options.seriesIndex]?.[
+                                      options.dataPointIndex
+                                  ];
+                              return this.formatTimestampLabel(timestamp ?? value);
+                          }
+                      }
+                    : undefined,
                 y: {
                     formatter: (value) =>
                         value === null || value === undefined ? 'N/A' : Number(value).toFixed(2)

@@ -17,7 +17,15 @@ if (typeof document !== 'undefined') {
                 defaults: WATER_OPERATIONAL.defaults,
                 hooks: {
                     isDeviceRequired: () => false,
-                    getGranularity: (params) => (params.includes('total') ? 'hourly' : 'raw')
+                    getGranularity: (params) => (params.includes('total') ? 'hourly' : 'raw'),
+                    modifyChartOptions: (options) => ({
+                        ...options,
+                        legend: {
+                            ...options.legend,
+                            horizontalAlign: 'center',
+                            offsetY: 8
+                        }
+                    })
                 }
             });
             waterDashboard.init();

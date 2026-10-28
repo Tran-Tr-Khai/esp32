@@ -11,7 +11,8 @@ import {
     buildDailyConsumptionTrendSeries,
     buildMonthlyConsumptionTrendSeries,
     extractSolarBarValues,
-    formatKwh
+    formatKwh,
+    isExcludedReportLocation
 } from './report-transformers.js';
 import {
     createDonutLegendElement,
@@ -518,7 +519,9 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
             });
             if (loadToken !== locationLoadToken) return;
 
-            const locations = Array.isArray(data?.locations) ? data.locations : [];
+            const locations = (Array.isArray(data?.locations) ? data.locations : []).filter(
+                (item) => !isExcludedReportLocation(item?.location)
+            );
             if (locations.length > 0) {
                 const todayDate = toLocalDateKey();
                 const solarTodayKwh = await loadSolarTodayKwh(todayDate);

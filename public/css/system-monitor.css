@@ -34,7 +34,7 @@
 .pm-header-icon {
     font-size: 26px;
     color: #ea580c;
-    background: transparent;
+    background: #ffedd5;
     width: 52px;
     height: 52px;
     border-radius: 12px;
@@ -114,7 +114,7 @@
     border-bottom: 1px solid #f1f5f9;
 }
 
-.pm-zone-title i { color: #e6c4b5; }
+.pm-zone-title i { color: #ea580c; }
 .pm-zone-title .zoom-controls { margin-left: auto; }
 
 /* --- Diagram --- */

@@ -30,6 +30,14 @@ function isOtherSummaryLocation(location) {
     );
 }
 
+export function isExcludedReportLocation(location) {
+    const value = String(location || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+    return value === 'electric station 1' || value === 'electric station 2';
+}
+
 export function formatKwh(value) {
     return `${Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} kWh`;
 }
