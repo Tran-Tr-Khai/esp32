@@ -112,7 +112,8 @@ export const CAMERA_LAYOUTS = Object.freeze({
             '4.17': { position: [90.4, 5.25], ip: '192.168.10.156' },
             '4.18': { position: [40.33, 70.78], ip: '192.168.10.151' },
             '4.19': { position: [14.6, 66.24], ip: '192.168.10.142' },
-            '4.20': { position: [21, 50.4], ip: '192.168.10.160' }
+            '4.20': { position: [21, 50.4], ip: '192.168.10.160' },
+	    '4.21': { position: [64, 63.4], ip: '192.168.10.196' }
         }
     },
     workshop4: {
@@ -149,7 +150,8 @@ export const CAMERA_STREAM_OVERRIDES = Object.freeze({
     '192.168.10.191': 'new',
     '192.168.10.192': 'new',
     '192.168.10.193': 'new',
-    '192.168.10.195': 'new'
+    '192.168.10.195': 'new',
+    '192.168.10.196': 'new'	
 });
 
 export const CAMERA_RTSP_PATH = process.env.CAMERA_RTSP_PATH || '/Streaming/Channels/101';
