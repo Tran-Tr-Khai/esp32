@@ -8,14 +8,16 @@ const CARD_HEIGHT = 70;
 const SENSOR_LAYOUT = [
     {
         location: 'electric station 1',
-        matchLocations: ['electric station 1', 'Electric Station 1', 'PNS CHUN'],
+        matchLocations: ['Electric station 1'],
+        deviceIds: ['PM0018', 'PM0019', 'PM0020'],
         cardScale: 1.5,
         isStation: true,
         position: [112, 210]
     },
     {
         location: 'electric station 2',
-        matchLocations: ['electric station 2', 'Electric Station 2', 'PNS CHUN'],
+        matchLocations: ['Electric station 2'],
+        deviceIds: ['PM0021'],
         cardScale: 1.5,
         isStation: true,
         position: [620, 1100]
@@ -246,7 +248,8 @@ function aggregateLocation(snapshot, deviceIds) {
                 acc.hasData = true;
             }
 
-            if (statuses[id]?.is_online) {
+            const isOnline = statuses[id]?.is_online ?? raw?.status === 'connected';
+            if (isOnline) {
                 acc.onlineCount += 1;
             }
 
@@ -294,7 +297,7 @@ export function createElectricityPopupDiagramPage({ api = createElectricityApiCl
                     }
                 }
 
-                deviceMap.set(spec.location, ids);
+                deviceMap.set(spec.location, ids.length > 0 ? ids : spec.deviceIds || []);
             })
         );
     }

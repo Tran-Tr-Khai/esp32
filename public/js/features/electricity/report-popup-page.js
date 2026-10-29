@@ -42,7 +42,7 @@ function formatTime(now = new Date()) {
 
 function isExcludedSummaryLocation(location) {
     const value = String(location || '').toLowerCase();
-    return value.includes('evn') || value.includes('solar');
+    return value.includes('evn') || value.includes('solar') || value === 'electric station 1';
 }
 
 function isOtherLocation(location) {
@@ -201,17 +201,7 @@ async function loadReport() {
         color: colorMap[item.location],
         rank: `#${index + 1}`
     }));
-    const otherColor = colorMap.Other || '#95a5a6';
-    renderSummaryCards([
-        ...cards,
-        {
-            location: 'Other',
-            monthly_kwh: otherLocation.monthly_kwh,
-            today_kwh: otherLocation.today_kwh,
-            color: otherColor,
-            rank: ''
-        }
-    ]);
+    renderSummaryCards(cards);
 
     const donutItems = [...visibleLocations, otherLocation];
     const sourceTotal = getCombinedSourceTotal(summaryLocations);

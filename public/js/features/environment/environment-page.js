@@ -234,7 +234,6 @@ if ($) {
         document
             .querySelector('input[name="options-outlined"]:checked')
             .dispatchEvent(new Event('change'));
-        refreshFactoryStatus();
         startRealtimeStatus();
 
         if ($('#filterForm').length && !detailsPageReady) {

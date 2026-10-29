@@ -29,11 +29,14 @@ export function normalizePowerSnapshot(payload) {
         throw new Error('Power collector returned an invalid snapshot');
     }
 
+    const derivedStatuses = buildDeviceStatuses(payload.powermeter_states);
+    const suppliedStatuses = isRecord(payload.device_statuses) ? payload.device_statuses : {};
+
     return {
         ...payload,
-        device_statuses: isRecord(payload.device_statuses)
-            ? payload.device_statuses
-            : buildDeviceStatuses(payload.powermeter_states)
+        // Fill missing entries as well as a missing status map. The collector can
+        // send an empty map while the live states already contain the real status.
+        device_statuses: { ...derivedStatuses, ...suppliedStatuses }
     };
 }
 

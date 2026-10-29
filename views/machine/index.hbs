@@ -528,7 +528,7 @@
                     col.querySelector('.machine-card').addEventListener('click', () => {
                         const modalElement = document.getElementById('machineDashboardModal');
                         modalElement.setAttribute('data-id', machine.machine_id);
-                        const modal = new bootstrap.Modal(modalElement);
+                        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
                         modal.show();
                     });
 
@@ -550,6 +550,7 @@
                 sensor_id: state?.sensor_id ?? sensor_id
             }));
         time_server = payload.time_server || payload.current_time || time_server;
+        let shouldRender = false;
         for (const state of machine_states) {
             if (!state) continue;
             const index = machines.findIndex((item) =>
@@ -557,10 +558,16 @@
                 String(item.sensor_id) === String(state.sensor_id)
             );
             if (index !== -1) {
-                machines[index] = { ...machines[index], ...state };
+                const previous = machines[index];
+                const previousDisplayStatus = getStatusDisplay(previous.status, previous.update_time);
+                machines[index] = { ...previous, ...state };
+                const next = machines[index];
+                if (previousDisplayStatus !== getStatusDisplay(next.status, next.update_time)) {
+                    shouldRender = true;
+                }
             }
         }
-        renderMachines(current_filter);
+        if (shouldRender) renderMachines(current_filter);
         updateRealtimeOverview();
     }
 
