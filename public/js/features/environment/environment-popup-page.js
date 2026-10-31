@@ -1,4 +1,5 @@
 import { createWebSocketClient } from '../../core/websocket-client.js';
+import { createCameraWebSocketUrl } from '../../core/camera-websocket.js';
 import { createPoller } from '../../core/poller.js';
 import { environmentCameras, environmentFactories } from './environment-config.js';
 import { createEnvironmentApiClient } from './environment-api-client.js';
@@ -309,19 +310,6 @@ import {
         return loadAllCharts();
     }
 
-    function getCameraHost() {
-        let host = window.location.host;
-        const match = host.match(/^([\w.-]+):(\d+)$/);
-
-        if (!match) {
-            host = `${host}:4344`;
-        } else if (match[2] === '80') {
-            host = `${match[1]}:4344`;
-        }
-
-        return host;
-    }
-
     function setCameraState(canvasId, message, isHidden = false) {
         const state = document.querySelector(`[data-camera-state="${canvasId}"]`);
         if (!state) {
@@ -406,7 +394,6 @@ import {
 
         try {
             setCameraState(camera.canvasId, 'Loading snapshot...');
-            const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
             let player = null;
             let shouldDestroyPlayer = false;
             let snapshotReady = false;
@@ -458,7 +445,7 @@ import {
             };
 
             player = await window.loadPlayer({
-                url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}`,
+                url: createCameraWebSocketUrl(camera.ip),
                 canvas: snapshotCanvas,
                 wasmMemorySize: 64 * 1024 * 1024,
                 disableGl: true,
@@ -530,9 +517,8 @@ import {
             }
             setLiveCameraState('Connecting...');
             modal?.show();
-            const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-            const player = await window.loadPlayer({
-                url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}`,
+        const player = await window.loadPlayer({
+            url: createCameraWebSocketUrl(camera.ip),
                 canvas,
                 wasmMemorySize: 64 * 1024 * 1024,
                 disableGl: true,

@@ -1,4 +1,5 @@
 import { createPoller } from '../../core/poller.js';
+import { createCameraWebSocketUrl } from '../../core/camera-websocket.js';
 import { formatDate, toLocalDateKey, toLocalMonthKey } from '../../core/date-formatters.js';
 import { formatEnergy } from '../../core/number-formatters.js';
 import { onReady, setText } from '../../core/dom-utils.js';
@@ -174,19 +175,6 @@ function getSolarCamera() {
     return popupData.camera || null;
 }
 
-function getCameraHost() {
-    let host = window.location.host;
-    const match = host.match(/^([\w.-]+):(\d+)$/);
-
-    if (!match) {
-        host = `${host}:4344`;
-    } else if (match[2] === '80') {
-        host = `${match[1]}:4344`;
-    }
-
-    return host;
-}
-
 function prepareCameraCanvas(canvas) {
     canvas.width = 1280;
     canvas.height = 720;
@@ -284,9 +272,8 @@ async function openLiveCamera(camera) {
         setLiveCameraState('Connecting...');
         modal?.show();
 
-        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
         const player = await window.loadPlayer({
-            url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}`,
+            url: createCameraWebSocketUrl(camera.ip),
             canvas,
             wasmMemorySize: 64 * 1024 * 1024,
             disableGl: true,
@@ -317,7 +304,6 @@ async function loadSnapshotCamera(camera) {
 
     try {
         setCameraState(camera.canvasId, 'Loading snapshot...');
-        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
         let player = null;
         let shouldDestroyPlayer = false;
         let snapshotReady = false;
@@ -369,7 +355,7 @@ async function loadSnapshotCamera(camera) {
         };
 
         player = await window.loadPlayer({
-            url: `${protocol}://${getCameraHost()}/camera/stream/${camera.ip}`,
+            url: createCameraWebSocketUrl(camera.ip),
             canvas: snapshotCanvas,
             wasmMemorySize: 64 * 1024 * 1024,
             disableGl: true,
