@@ -179,13 +179,24 @@ export function extractSolarBarValues(response, { length, mode = 'daily' } = {})
     const source = response?.data && !Array.isArray(response.data) ? response.data : response;
     const values = Array.isArray(source?.solarTotal) ? source.solarTotal : [];
     const labels = Array.isArray(source?.labels) ? source.labels : [];
+    const monthIndexes = new Map(
+        ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].map(
+            (label, index) => [label, index]
+        )
+    );
     const expectedLength = Number.isInteger(length) && length > 0 ? length : values.length;
     const normalized = Array(expectedLength).fill(0);
 
     values.forEach((value, index) => {
         const label = labels[index];
         const dayIndex = Number.parseInt(String(label), 10) - 1;
-        const targetIndex = mode === 'daily' && Number.isInteger(dayIndex) ? dayIndex : index;
+        const monthIndex = monthIndexes.get(String(label || '').trim().toLowerCase());
+        const targetIndex =
+            mode === 'daily' && Number.isInteger(dayIndex)
+                ? dayIndex
+                : mode === 'monthly' && Number.isInteger(monthIndex)
+                  ? monthIndex
+                  : index;
 
         if (targetIndex >= 0 && targetIndex < expectedLength) {
             normalized[targetIndex] = Number(value) || 0;

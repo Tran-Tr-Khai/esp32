@@ -1,4 +1,5 @@
 const COMPANY_STATION_NUMBERS = Object.freeze(['1', '2']);
+const COMPANY_POWER_METER_IDS = Object.freeze(['PM0018', 'PM0019', 'PM0020', 'PM0021']);
 const ELECTRICITY_SOURCE = Object.freeze({ scope: 'companyElectricity' });
 
 function createEmptyTimeFrameSeries(length) {
@@ -177,7 +178,9 @@ export async function getCompanyElectricityConsumptionToday({
     const loadHourlyBreakdown = requireProvider(hourlyBreakdownProvider, 'hourlyBreakdown');
     const stations = await getCompanyElectricityStations({ locationsProvider });
     const responses = await Promise.all(
-        stations.map((station) => loadHourlyBreakdown(station, date, compareDate))
+        stations.map((station) =>
+            loadHourlyBreakdown(station, date, compareDate, COMPANY_POWER_METER_IDS)
+        )
     );
 
     return buildTodayConsumptionContract({
@@ -199,7 +202,9 @@ export async function getCompanyElectricityConsumptionMonth({
     );
     const stations = await getCompanyElectricityStations({ locationsProvider });
     const responses = await Promise.all(
-        stations.map((station) => loadMonthDailyBreakdown(station, yearMonth))
+        stations.map((station) =>
+            loadMonthDailyBreakdown(station, yearMonth, COMPANY_POWER_METER_IDS)
+        )
     );
 
     return buildMonthConsumptionContract({

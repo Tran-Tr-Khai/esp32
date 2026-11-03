@@ -1,8 +1,8 @@
 import {
-    localDateRange,
-    localTimestampSql,
     query,
-    shiftUtcTimestamp
+    shiftUtcTimestamp,
+    storedLocalDateRange,
+    storedLocalTimestampSql
 } from '../../utils/postgres.js';
 import { tariffRateSql, tariffTimeFrameSql } from './powermeter-pricing.js';
 
@@ -41,9 +41,9 @@ function mapBreakdownRows(rows) {
 
 export async function getCostSummary(location, fromDate, toDate, excludeDates = []) {
     try {
-        const range = localDateRange(fromDate, toDate);
+        const range = storedLocalDateRange(fromDate, toDate);
         const startBuffer = shiftUtcTimestamp(range.from, -2);
-        const localTime = localTimestampSql('time_point');
+        const localTime = storedLocalTimestampSql('time_point');
         const timeFrame = tariffTimeFrameSql('local_time');
         const rate = tariffRateSql('time_frame');
         const excludedDates = Array.isArray(excludeDates) ? excludeDates.filter(Boolean) : [];
@@ -105,16 +105,25 @@ export async function getCostSummary(location, fromDate, toDate, excludeDates = 
     }
 }
 
-export async function getHourlyCostBreakdown(location, targetDate, compareDate = null) {
+export async function getHourlyCostBreakdown(
+    location,
+    targetDate,
+    compareDate = null,
+    meterIds = []
+) {
     try {
         compareDate = compareDate || addLocalDays(targetDate, -1);
         const firstDate = targetDate < compareDate ? targetDate : compareDate;
         const lastDate = targetDate > compareDate ? targetDate : compareDate;
-        const range = localDateRange(firstDate, lastDate);
+        const range = storedLocalDateRange(firstDate, lastDate);
         const startBuffer = shiftUtcTimestamp(range.from, -2);
-        const localTime = localTimestampSql('time_point');
+        const localTime = storedLocalTimestampSql('time_point');
         const timeFrame = tariffTimeFrameSql('local_time');
         const rate = tariffRateSql('time_frame');
+        const meterIdFilter = Array.isArray(meterIds) && meterIds.length
+            ? 'AND pc.pm_id = ANY($6::text[])'
+            : '';
+        const queryValues = [startBuffer, range.to, targetDate, compareDate, location, meterIds];
 
         const result = await query(
             `
@@ -127,6 +136,7 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
                     WHERE pc.pm_location = $5
                       AND pmh.timestamp >= $1
                       AND pmh.timestamp < $2
+                      ${meterIdFilter}
                     GROUP BY 1, pmh.pm_id
                 ), deltas AS (
                     SELECT pm_id,
@@ -147,7 +157,14 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
                            ${timeFrame} AS time_frame
                     FROM local_data
                     WHERE local_time::date IN ($3::date, $4::date)
-                      AND kwh_used >= 0
+                      AND (
+                          kwh_used >= 0
+                          OR EXISTS (
+                              SELECT 1
+                              FROM synchronized_corrections sc
+                              WHERE sc.time_point = local_data.time_point
+                          )
+                      )
                 ), hourly AS (
                     SELECT date_only, hour, time_frame, SUM(kwh_used) AS kwh
                     FROM classified
@@ -161,7 +178,7 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
                 FROM hourly
                 ORDER BY dataset DESC, hour
             `,
-            [startBuffer, range.to, targetDate, compareDate, location]
+            queryValues
         );
 
         const current = [];
@@ -177,14 +194,18 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
     }
 }
 
-export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
+export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds = []) {
     try {
         const { monthStart, monthEnd } = getMonthRange(yearMonth);
-        const range = localDateRange(monthStart, monthEnd);
+        const range = storedLocalDateRange(monthStart, monthEnd);
         const startBuffer = shiftUtcTimestamp(range.from, -2);
-        const localTime = localTimestampSql('time_point');
+        const localTime = storedLocalTimestampSql('time_point');
         const timeFrame = tariffTimeFrameSql('local_time');
         const rate = tariffRateSql('time_frame');
+        const meterIdFilter = Array.isArray(meterIds) && meterIds.length
+            ? 'AND pc.pm_id = ANY($6::text[])'
+            : '';
+        const queryValues = [startBuffer, range.to, monthStart, monthEnd, location, meterIds];
 
         const result = await query(
             `
@@ -197,19 +218,69 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
                     WHERE pc.pm_location = $5
                       AND pmh.timestamp >= $1
                       AND pmh.timestamp < $2
+                      ${meterIdFilter}
                     GROUP BY 1, pmh.pm_id
                 ), deltas AS (
+                    SELECT pm_id,
+                           time_point,
+                           LAG(time_point) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_time_point,
+                           energy - LAG(energy, 1, energy) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS kwh_used
+                    FROM readings
+                ), correction_readings AS (
+                    SELECT date_trunc('minute', pmh.timestamp) AS time_point,
+                           pmh.pm_id,
+                           MAX(pmh."energy_kWh") AS energy
+                    FROM ${HISTORY_TABLE} pmh
+                    WHERE pmh.pm_id = ANY($6::text[])
+                      AND pmh.timestamp >= $1
+                      AND pmh.timestamp < $2
+                    GROUP BY 1, pmh.pm_id
+                ), correction_deltas AS (
                     SELECT pm_id,
                            time_point,
                            energy - LAG(energy, 1, energy) OVER (
                                PARTITION BY pm_id ORDER BY time_point
                            ) AS kwh_used
-                    FROM readings
+                    FROM correction_readings
+                ), synchronized_corrections AS (
+                    SELECT time_point
+                    FROM correction_deltas
+                    WHERE kwh_used < 0
+                    GROUP BY time_point
+                    HAVING COUNT(DISTINCT pm_id) = 4
                 ), local_data AS (
-                    SELECT time_point,
-                           ${localTime} AS local_time,
-                           kwh_used
-                    FROM deltas
+                    SELECT d.time_point,
+                           GREATEST(d.previous_time_point, days.day_start) AS local_time,
+                           CASE
+                               WHEN d.kwh_used < 0 THEN d.kwh_used
+                               ELSE d.kwh_used * (
+                                   EXTRACT(EPOCH FROM (
+                                       LEAST(d.time_point, days.day_start + INTERVAL '1 day')
+                                       - GREATEST(d.previous_time_point, days.day_start)
+                                   ))
+                                   / NULLIF(
+                                       EXTRACT(EPOCH FROM (
+                                           d.time_point - d.previous_time_point
+                                       )),
+                                       0
+                                   )
+                               )
+                           END AS kwh_used
+                    FROM deltas d
+                    CROSS JOIN LATERAL generate_series(
+                        date_trunc('day', d.previous_time_point),
+                        date_trunc('day', d.time_point),
+                        INTERVAL '1 day'
+                    ) AS days(day_start)
+                    WHERE d.previous_time_point IS NOT NULL
+                      AND (
+                          d.kwh_used >= 0
+                          OR days.day_start = date_trunc('day', d.time_point)
+                      )
                 ), classified AS (
                     SELECT local_time::date AS date_only,
                            kwh_used,
@@ -217,7 +288,14 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
                     FROM local_data
                     WHERE local_time >= $3::date
                       AND local_time < ($4::date + INTERVAL '1 day')
-                      AND kwh_used >= 0
+                      AND (
+                          kwh_used >= 0
+                          OR EXISTS (
+                              SELECT 1
+                              FROM synchronized_corrections sc
+                              WHERE sc.time_point = local_data.time_point
+                          )
+                      )
                 )
                 SELECT date_only::text AS date,
                        time_frame,
@@ -227,7 +305,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth) {
                 GROUP BY date_only, time_frame
                 ORDER BY date_only, time_frame
             `,
-            [startBuffer, range.to, monthStart, monthEnd, location]
+            queryValues
         );
 
         return result.rows.map((row) => ({
