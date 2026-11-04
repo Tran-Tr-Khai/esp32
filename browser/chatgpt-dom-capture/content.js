@@ -22,6 +22,7 @@
         'ol',
         'p',
         'pre',
+        'progress',
         's',
         'span',
         'strong',
@@ -67,8 +68,28 @@
         'text-align',
         'text-decoration',
         'vertical-align',
+        'width',
         'white-space'
     ]);
+
+    function progressWidth(node) {
+        const value =
+            node.getAttribute('data-d-value') ||
+            node.getAttribute('data-value') ||
+            node.getAttribute('aria-valuenow');
+        const max =
+            node.getAttribute('data-d-max') ||
+            node.getAttribute('data-max') ||
+            node.getAttribute('aria-valuemax') ||
+            '100';
+        const numericValue = Number.parseFloat(value);
+        const numericMax = Number.parseFloat(max);
+        if (Number.isFinite(numericValue) && Number.isFinite(numericMax) && numericMax > 0) {
+            return `${Math.min(100, Math.max(0, (numericValue / numericMax) * 100))}%`;
+        }
+        const width = node.style?.width || '';
+        return /^(?:0|[1-9]\d{0,2}(?:\.\d+)?)%$/.test(width.trim()) ? width.trim() : '';
+    }
 
     function sanitizeStyle(value) {
         return String(value || '')
@@ -101,7 +122,8 @@
         // Map labels and gesture instructions live outside the canvas.
         root.querySelectorAll('[data-d-component="map"], [data-w-component="map"], [data-client-defined-widget="map"], [data-testid="businesses-map-widget"], .mapboxgl-map, .maplibregl-map, .mapboxgl-control-container, .maplibregl-control-container').forEach((node) => node.remove());
         if (!root.querySelector('[data-d-component]')) return;
-        root.className = 'notes-chat-root';
+        const isDashboard = Boolean(root.querySelector('[data-d-has-border]'));
+        root.className = isDashboard ? 'notes-chat-root notes-chat-compact' : 'notes-chat-root';
         root.querySelectorAll('[hidden], [data-d-image-loading]').forEach((node) => node.remove());
         root.querySelectorAll('[data-d-component="badge"]').forEach((node) => {
             const icon = node.querySelector('[data-d-component="favicon"] img');
@@ -138,10 +160,30 @@
         // ponytail: support the sampled DOM vocabulary; add mappings for new widget types.
         root.querySelectorAll('*').forEach((node) => {
             const component = node.getAttribute('data-d-component');
+            const isProgressFill = component === 'box' && Boolean(progressWidth(node)) && /100%/.test(node.style?.height || '');
+            const isProgressTrack = component === 'box' && node.hasAttribute('data-d-clip') && Boolean(node.querySelector(':scope > [data-d-component="box"]'));
+            const isMetricCard = component === 'box' && node.parentElement?.getAttribute('data-d-component') === 'grid-item';
+            const isProgressGroup =
+                component === 'box' &&
+                Boolean(node.querySelector(':scope > [data-d-component="row"]')) &&
+                Boolean(node.querySelector(':scope > [data-d-component="box"][data-d-clip]'));
             const classes = [];
             if (component === 'row') classes.push('row');
-            if (['box', 'col', 'radio-group'].includes(component) || (!component && node.getAttribute('data-d-direction') === 'col')) classes.push('column');
+            if ((['box', 'col', 'radio-group'].includes(component) && !isProgressFill && !isProgressTrack) || (!component && node.getAttribute('data-d-direction') === 'col')) classes.push('column');
             if (['image', 'badge', 'divider', 'text', 'title'].includes(component)) classes.push(component);
+            if (['dashboard', 'dashboard-card'].includes(component) || (component === 'box' && node.hasAttribute('data-d-has-border'))) classes.push('dashboard');
+            if (['grid', 'dashboard-grid', 'stat-grid'].includes(component)) classes.push('grid');
+            if (['grid-item', 'metric', 'kpi', 'stat'].includes(component)) classes.push('metric');
+            if (['progress', 'progress-bar', 'meter'].includes(component)) classes.push('progress');
+            if (['progress-track', 'track'].includes(component)) classes.push('progress-track');
+            if (['progress-fill', 'fill'].includes(component)) classes.push('progress-fill');
+            if (['progress-label', 'label'].includes(component)) classes.push('progress-label');
+            if (isProgressTrack) classes.push('progress-track');
+            if (isProgressFill) classes.push('progress-fill');
+            if (isMetricCard) classes.push('metric-card');
+            if (isProgressGroup) classes.push('progress-group');
+            if (component === 'row' && node.getAttribute('data-d-justify') === 'between') classes.push('space-between');
+            if (component === 'row' && node.getAttribute('data-d-align') === 'center') classes.push('center');
             if (node.hasAttribute('data-d-has-border')) classes.push('panel');
             if (node.hasAttribute('data-d-default-strong') || /^(medium|semibold|bold)$/.test(node.getAttribute('data-d-weight') || '')) classes.push('strong');
             if (/^(sm|xs|2xs|3xs)$/.test(node.getAttribute('data-d-size') || '')) classes.push('muted');
@@ -164,8 +206,10 @@
                 return;
             }
             if (classes.length) {
+                const width = classes.includes('progress-fill') ? progressWidth(node) : '';
                 node.className = classes.map((name) => `notes-chat-${name}`).join(' ');
                 node.removeAttribute('style');
+                if (width) node.setAttribute('style', `width:${width}`);
             }
         });
     }
@@ -195,7 +239,7 @@
                 return;
             }
 
-            const classes = [...element.classList].filter((name) => /^notes-chat-(root|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation)$/.test(name));
+            const classes = [...element.classList].filter((name) => /^notes-chat-(root|compact|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation|dashboard|grid|metric|metric-card|progress|progress-group|progress-track|progress-fill|progress-label|space-between|center)$/.test(name));
             const href = element.getAttribute('href') || '';
             const src = element.getAttribute('src') || '';
             const alt = element.getAttribute('alt') || '';

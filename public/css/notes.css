@@ -218,11 +218,36 @@
     margin: 0;
 }
 
-.notes-content-input .notes-chat-root > * + * {
-    margin-top: 18px;
+.notes-content-input .notes-chat-root > :is(h1, h2, h3, h4, h5, h6, p, table, ul, ol, blockquote, pre, .notes-chat-title) {
+    margin-block: 0;
 }
 
-.notes-content-input .notes-chat-root > * + p {
+.notes-content-input .notes-chat-root > * + * {
+    margin-top: 24px;
+}
+
+.notes-content-input .notes-chat-root > p + p,
+.notes-content-input .notes-chat-root > p + .notes-chat-text {
+    margin-top: 24px;
+}
+
+.notes-content-input .notes-chat-root > :is(h1, h2, h3, h4, h5, h6, .notes-chat-title) + :is(p, .notes-chat-text, table) {
+    margin-top: 22px;
+}
+
+.notes-content-input .notes-chat-root > :is(p, .notes-chat-text, table) + :is(h1, h2, h3, h4, h5, h6, .notes-chat-title) {
+    margin-top: 32px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-compact:has(> .notes-chat-dashboard) > * + * {
+    margin-top: 8px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-compact:has(> .notes-chat-dashboard) > * + p {
+    margin-top: 8px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-compact:has(> .notes-chat-dashboard) > table + p {
     margin-top: 18px;
 }
 
@@ -230,6 +255,14 @@
     display: flex;
     align-items: flex-start;
     gap: 12px;
+}
+
+.notes-content-input .notes-chat-row.notes-chat-space-between {
+    justify-content: space-between;
+}
+
+.notes-content-input .notes-chat-row.notes-chat-center {
+    align-items: center;
 }
 
 .notes-content-input .notes-chat-row > * {
@@ -244,6 +277,10 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-compact:has(> .notes-chat-dashboard) .notes-chat-column {
+    gap: 8px;
 }
 
 .notes-content-input .notes-chat-row > .notes-chat-column:not(.notes-chat-media) {
@@ -278,9 +315,159 @@
     border-radius: 16px;
 }
 
+.notes-content-input .notes-chat-dashboard {
+    display: block;
+    max-width: 100%;
+    padding: 12px 16px 16px;
+    border: 1px solid var(--notes-border);
+    border-radius: 16px;
+    overflow-wrap: anywhere;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-dashboard {
+    gap: 12px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-dashboard > * + * {
+    margin-top: 0;
+}
+
+.notes-content-input .notes-chat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 28px;
+}
+
+.notes-content-input .notes-chat-metric {
+    min-width: 0;
+}
+
+.notes-content-input .notes-chat-grid > .notes-chat-metric > .notes-chat-column {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #f5f6f8;
+    gap: 4px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-dashboard > .notes-chat-grid + .notes-chat-text {
+    margin-top: 22px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-dashboard > .notes-chat-text + * {
+    margin-top: 14px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-dashboard > .notes-chat-column:has(> .notes-chat-column) {
+    gap: 7px;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-dashboard .notes-chat-column:has(> .notes-chat-progress-track) {
+    gap: 0;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-dashboard > .notes-chat-column .notes-chat-row {
+    line-height: 1.25;
+}
+
+.notes-content-input .notes-chat-root.notes-chat-dashboard .notes-chat-progress-track {
+    margin-top: 0;
+}
+
+/* The extension may wrap the dashboard panel in a separate root element. */
+.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > * + * {
+    margin-top: 0;
+}
+
+.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-row + .notes-chat-grid {
+    margin-top: 12px;
+}
+
+.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-grid + .notes-chat-text {
+    margin-top: 22px;
+}
+
+.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-text + * {
+    margin-top: 14px;
+}
+
+.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-column:has(> .notes-chat-column) {
+    gap: 7px;
+}
+
+.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard .notes-chat-column:has(> .notes-chat-progress-track) {
+    gap: 0;
+}
+
+.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-column .notes-chat-row {
+    line-height: 1.25;
+}
+
+.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard .notes-chat-progress-track {
+    margin-top: 0;
+}
+
+.notes-content-input .notes-chat-metric-card {
+    gap: 4px;
+}
+
+.notes-content-input .notes-chat-progress-group {
+    gap: 4px;
+}
+
+.notes-content-input .notes-chat-metric .notes-chat-title {
+    margin: 0;
+    font-size: 1.1em;
+}
+
+.notes-content-input .notes-chat-metric > .notes-chat-text,
+.notes-content-input .notes-chat-progress-label {
+    color: var(--notes-muted);
+    font-size: 0.88em;
+}
+
+.notes-content-input .notes-chat-metric > .notes-chat-strong {
+    display: block;
+    margin-top: 3px;
+    font-size: 1.1em;
+}
+
+.notes-content-input .notes-chat-progress {
+    display: block;
+    min-width: 0;
+}
+
+.notes-content-input .notes-chat-progress-track {
+    width: 100%;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    overflow: hidden;
+}
+
+.notes-content-input .notes-chat-progress-fill {
+    display: block;
+    width: 0;
+    max-width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: #3b82f6;
+}
+
+.notes-content-input progress.notes-chat-progress {
+    width: 100%;
+    height: 8px;
+    accent-color: #3b82f6;
+}
+
 .notes-content-input .notes-chat-title {
     font-size: 1.15em;
-    margin: 22px 0 12px;
+    margin: 0;
+}
+
+.notes-content-input .notes-chat-root h2,
+.notes-content-input .notes-chat-root h3 {
+    margin-block-start: 30px !important;
 }
 
 .notes-content-input .notes-chat-strong {

@@ -2,6 +2,8 @@
 
 This small Chrome/Edge extension copies the selected, already-rendered ChatGPT
 DOM as `text/html`. It does not crawl a shared URL and does not use print/PDF.
+It also keeps static dashboard layouts such as KPI grids and percentage bars
+when the rendered DOM uses ChatGPT's `data-d-component` attributes.
 
 ## Install once
 

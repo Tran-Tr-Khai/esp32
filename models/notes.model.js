@@ -28,6 +28,7 @@ const NOTE_ALLOWED_TAGS = new Set([
     'ol',
     'p',
     'pre',
+    'progress',
     's',
     'span',
     'strong',
@@ -74,6 +75,7 @@ const NOTE_STYLE_PROPERTIES = new Set([
     'text-align',
     'text-decoration',
     'vertical-align',
+    'width',
     'white-space'
 ]);
 
@@ -159,7 +161,7 @@ export function sanitizeNoteHtml(input) {
             if (closing) return `</${name}>`;
             const classMatch = attributes.match(/(?:^|\s)class\s*=\s*(['"])(.*?)\1/i);
             const classes = (classMatch?.[2] || '').split(/\s+/).filter((value) =>
-                /^notes-chat-(root|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation)$/.test(value)
+                /^notes-chat-(root|compact|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation|dashboard|grid|metric|metric-card|progress|progress-group|progress-track|progress-fill|progress-label|space-between|center)$/.test(value)
             ).join(' ');
             const classAttribute = classes ? ` class="${classes}"` : '';
             if (name === 'img') {
