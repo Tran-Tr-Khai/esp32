@@ -7,6 +7,7 @@ const ALLOWED_MIME_TYPES = new Set([
 
 export const upload = multer({
     storage: multer.memoryStorage(),
+    defParamCharset: 'utf8', 
     limits: { fileSize: 300 * 1024 * 1024 }, // 300 MB
     fileFilter: (_req, file, cb) => {
         if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
