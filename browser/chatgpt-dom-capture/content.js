@@ -37,6 +37,7 @@
     ]);
     const allowedStyleProperties = new Set([
         'align-items',
+        'aspect-ratio',
         'background-color',
         'border',
         'border-bottom',
@@ -59,6 +60,8 @@
         'list-style-type',
         'margin-bottom',
         'margin-top',
+        'object-fit',
+        'object-position',
         'overflow-wrap',
         'padding',
         'padding-bottom',
@@ -102,7 +105,7 @@
                     !allowedStyleProperties.has(property) ||
                     !cssValue ||
                     cssValue.length > 500 ||
-                    !/^[a-z0-9\s#.,()%+\-]+$/i.test(cssValue) ||
+                    !/^[a-z0-9\s#.,()%+\/\-]+$/i.test(cssValue) ||
                     /url|expression|var\(|attr\(|image|paint/i.test(cssValue)
                 ) {
                     return [];
@@ -120,7 +123,9 @@
 
     function normalizeChatLayout(root) {
         // Map labels and gesture instructions live outside the canvas.
-        root.querySelectorAll('[data-d-component="map"], [data-w-component="map"], [data-client-defined-widget="map"], [data-testid="businesses-map-widget"], .mapboxgl-map, .maplibregl-map, .mapboxgl-control-container, .maplibregl-control-container').forEach((node) => node.remove());
+        root.querySelectorAll(
+            '[data-d-component="map"], [data-w-component="map"], [data-client-defined-widget="map"], [data-testid="businesses-map-widget"], .mapboxgl-map, .maplibregl-map, .mapboxgl-control-container, .maplibregl-control-container'
+        ).forEach((node) => node.remove());
         if (!root.querySelector('[data-d-component]')) return;
         const isDashboard = Boolean(root.querySelector('[data-d-has-border]'));
         root.className = isDashboard ? 'notes-chat-root notes-chat-compact' : 'notes-chat-root';
@@ -137,7 +142,11 @@
                 } else {
                     const favicon = new URL(icon.getAttribute('src'), location.href);
                     const domain = favicon.searchParams.get('domain');
-                    if (favicon.hostname === 'www.google.com' && favicon.pathname === '/s2/favicons' && domain) {
+                    if (
+                        favicon.hostname === 'www.google.com' &&
+                        favicon.pathname === '/s2/favicons' &&
+                        domain
+                    ) {
                         const url = new URL(domain.includes('://') ? domain : `https://${domain}`);
                         if (/^https?:$/.test(url.protocol)) href = url.origin;
                     }
@@ -149,7 +158,10 @@
             citation.className = 'notes-chat-citation';
             if (citation.tagName === 'A') citation.setAttribute('href', href);
             const label = document.createElement('span');
-            label.textContent = node.textContent.replace(/\s+/g, ' ').replace(/\s*\+\d+\s*$/, '').trim();
+            label.textContent = node.textContent
+                .replace(/\s+/g, ' ')
+                .replace(/\s*\+\d+\s*$/, '')
+                .trim();
             citation.append(icon.cloneNode(true), label);
             node.replaceWith(citation);
         });
@@ -160,20 +172,56 @@
         // ponytail: support the sampled DOM vocabulary; add mappings for new widget types.
         root.querySelectorAll('*').forEach((node) => {
             const component = node.getAttribute('data-d-component');
-            const isProgressFill = component === 'box' && Boolean(progressWidth(node)) && /100%/.test(node.style?.height || '');
-            const isProgressTrack = component === 'box' && node.hasAttribute('data-d-clip') && Boolean(node.querySelector(':scope > [data-d-component="box"]'));
-            const isMetricCard = component === 'box' && node.parentElement?.getAttribute('data-d-component') === 'grid-item';
+            const sourceStyle = node.getAttribute('style') || '';
+            const gridColumnsMatch = sourceStyle.match(
+                /(?:^|;)\s*grid-template-columns\s*:\s*repeat\(\s*(\d+)\s*,/i
+            );
+            const isProgressFill =
+                component === 'box' &&
+                Boolean(progressWidth(node)) &&
+                /100%/.test(node.style?.height || '');
+            const isProgressTrack =
+                component === 'box' &&
+                node.hasAttribute('data-d-clip') &&
+                Boolean(node.querySelector(':scope > [data-d-component="box"]'));
+            const isMetricCard =
+                component === 'box' &&
+                node.parentElement?.getAttribute('data-d-component') === 'grid-item';
+            const isImageContainer =
+                component === 'box' &&
+                node.hasAttribute('data-d-clip') &&
+                Boolean(node.querySelector(':scope > [data-d-component="image"]'));
+            const isGridItemWide =
+                component === 'grid-item' &&
+                /(?:^|;)\s*--grid-item-column\s*:\s*span\s+2\s*(?:;|$)/i.test(sourceStyle);
             const isProgressGroup =
                 component === 'box' &&
                 Boolean(node.querySelector(':scope > [data-d-component="row"]')) &&
                 Boolean(node.querySelector(':scope > [data-d-component="box"][data-d-clip]'));
             const classes = [];
             if (component === 'row') classes.push('row');
-            if ((['box', 'col', 'radio-group'].includes(component) && !isProgressFill && !isProgressTrack) || (!component && node.getAttribute('data-d-direction') === 'col')) classes.push('column');
-            if (['image', 'badge', 'divider', 'text', 'title'].includes(component)) classes.push(component);
-            if (['dashboard', 'dashboard-card'].includes(component) || (component === 'box' && node.hasAttribute('data-d-has-border'))) classes.push('dashboard');
+            if (
+                (['box', 'col', 'radio-group'].includes(component) &&
+                    !isProgressFill &&
+                    !isProgressTrack) ||
+                (!component && node.getAttribute('data-d-direction') === 'col')
+            )
+                classes.push('column');
+            if (['image', 'badge', 'divider', 'text', 'title'].includes(component))
+                classes.push(component);
+            if (
+                ['dashboard', 'dashboard-card'].includes(component) ||
+                (component === 'box' && node.hasAttribute('data-d-has-border'))
+            )
+                classes.push('dashboard');
             if (['grid', 'dashboard-grid', 'stat-grid'].includes(component)) classes.push('grid');
             if (['grid-item', 'metric', 'kpi', 'stat'].includes(component)) classes.push('metric');
+            if (gridColumnsMatch && component === 'grid') {
+                const columnCount = Number(gridColumnsMatch[1]);
+                if (columnCount >= 2 && columnCount <= 4) classes.push(`grid-cols-${columnCount}`);
+            }
+            if (isImageContainer) classes.push('media');
+            if (isGridItemWide) classes.push('grid-item-wide');
             if (['progress', 'progress-bar', 'meter'].includes(component)) classes.push('progress');
             if (['progress-track', 'track'].includes(component)) classes.push('progress-track');
             if (['progress-fill', 'fill'].includes(component)) classes.push('progress-fill');
@@ -182,25 +230,37 @@
             if (isProgressFill) classes.push('progress-fill');
             if (isMetricCard) classes.push('metric-card');
             if (isProgressGroup) classes.push('progress-group');
-            if (component === 'row' && node.getAttribute('data-d-justify') === 'between') classes.push('space-between');
-            if (component === 'row' && node.getAttribute('data-d-align') === 'center') classes.push('center');
+            if (component === 'row' && node.getAttribute('data-d-justify') === 'between')
+                classes.push('space-between');
+            if (component === 'row' && node.getAttribute('data-d-align') === 'center')
+                classes.push('center');
             if (node.hasAttribute('data-d-has-border')) classes.push('panel');
-            if (node.hasAttribute('data-d-default-strong') || /^(medium|semibold|bold)$/.test(node.getAttribute('data-d-weight') || '')) classes.push('strong');
-            if (/^(sm|xs|2xs|3xs)$/.test(node.getAttribute('data-d-size') || '')) classes.push('muted');
+            if (
+                node.hasAttribute('data-d-default-strong') ||
+                /^(medium|semibold|bold)$/.test(node.getAttribute('data-d-weight') || '')
+            )
+                classes.push('strong');
+            if (/^(sm|xs|2xs|3xs)$/.test(node.getAttribute('data-d-size') || ''))
+                classes.push('muted');
             if (node.hasAttribute('data-d-inline')) classes.push('inline');
-            if (node.querySelector(':scope > [data-d-component="image"]')) classes.push('media');
-            if (component === 'box' && node.querySelector(':scope > [data-d-component="icon"]')) classes.push('time');
+            if (component === 'box' && node.querySelector(':scope > [data-d-component="icon"]'))
+                classes.push('time');
             const role = node.getAttribute('role');
             if (role === 'radio') {
                 const marker = document.createElement('span');
                 marker.className = 'notes-chat-radio';
-                marker.textContent = node.getAttribute('aria-checked') === 'true' ? '\u25cf' : '\u25cb';
+                marker.textContent =
+                    node.getAttribute('aria-checked') === 'true' ? '\u25cf' : '\u25cb';
                 node.replaceWith(marker);
                 return;
             }
-            if (component === 'button' || (node.tagName === 'LABEL' && node.closest('[data-d-component="radio"]'))) {
+            if (
+                component === 'button' ||
+                (node.tagName === 'LABEL' && node.closest('[data-d-component="radio"]'))
+            ) {
                 const replacement = document.createElement('div');
-                replacement.className = component === 'button' ? 'notes-chat-button' : 'notes-chat-choice';
+                replacement.className =
+                    component === 'button' ? 'notes-chat-button' : 'notes-chat-choice';
                 replacement.append(...node.childNodes);
                 node.replaceWith(replacement);
                 return;
@@ -239,7 +299,11 @@
                 return;
             }
 
-            const classes = [...element.classList].filter((name) => /^notes-chat-(root|compact|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation|dashboard|grid|metric|metric-card|progress|progress-group|progress-track|progress-fill|progress-label|space-between|center)$/.test(name));
+            const classes = [...element.classList].filter((name) =>
+                /^notes-chat-(root|compact|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation|dashboard|grid|grid-cols-[234]|grid-item-wide|metric|metric-card|progress|progress-group|progress-track|progress-fill|progress-label|space-between|center)$/.test(
+                    name
+                )
+            );
             const href = element.getAttribute('href') || '';
             const src = element.getAttribute('src') || '';
             const alt = element.getAttribute('alt') || '';

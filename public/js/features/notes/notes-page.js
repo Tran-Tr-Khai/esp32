@@ -3,7 +3,6 @@
     if (!page) return;
     const CUSTOM_TITLES_STORAGE_KEY = 'notes.customTitles';
 
-
     const state = {
         activeNoteId: null,
         activeNoteDate: '',
@@ -45,7 +44,10 @@
     }
     function writeCustomTitles() {
         try {
-            window.localStorage.setItem(CUSTOM_TITLES_STORAGE_KEY, JSON.stringify(state.customTitles));
+            window.localStorage.setItem(
+                CUSTOM_TITLES_STORAGE_KEY,
+                JSON.stringify(state.customTitles)
+            );
         } catch (_error) {
             // Keep the current title in memory when storage is unavailable.
         }
@@ -395,10 +397,21 @@
     function normalizeChatLayout(root) {
         if (!root.querySelector('[data-d-component]')) return;
 
+        root.querySelectorAll('[hidden], [data-d-image-loading]').forEach((node) => node.remove());
+        root.querySelectorAll('[data-d-component="image"]').forEach((node) => {
+            const image = node.querySelector('img');
+            if (image) node.replaceChildren(image);
+        });
+
         root.querySelectorAll('*').forEach((node) => {
             const component = node.getAttribute('data-d-component');
             const sourceStyle = node.getAttribute('style') || '';
-            const widthMatch = sourceStyle.match(/(?:^|;)\s*width\s*:\s*((?:0|[1-9]\d{0,2}(?:\.\d+)?)%)\s*(?:;|$)/i);
+            const widthMatch = sourceStyle.match(
+                /(?:^|;)\s*width\s*:\s*((?:0|[1-9]\d{0,2}(?:\.\d+)?)%)\s*(?:;|$)/i
+            );
+            const gridColumnsMatch = sourceStyle.match(
+                /(?:^|;)\s*grid-template-columns\s*:\s*repeat\(\s*(\d+)\s*,/i
+            );
             const isProgressFill =
                 component === 'box' &&
                 widthMatch &&
@@ -407,7 +420,16 @@
                 component === 'box' &&
                 node.hasAttribute('data-d-clip') &&
                 Boolean(node.querySelector(':scope > [data-d-component="box"]'));
-            const isMetricCard = component === 'box' && node.parentElement?.getAttribute('data-d-component') === 'grid-item';
+            const isMetricCard =
+                component === 'box' &&
+                node.parentElement?.getAttribute('data-d-component') === 'grid-item';
+            const isImageContainer =
+                component === 'box' &&
+                node.hasAttribute('data-d-clip') &&
+                Boolean(node.querySelector(':scope > [data-d-component="image"]'));
+            const isGridItemWide =
+                component === 'grid-item' &&
+                /(?:^|;)\s*--grid-item-column\s*:\s*span\s+2\s*(?:;|$)/i.test(sourceStyle);
             const isProgressGroup =
                 component === 'box' &&
                 Boolean(node.querySelector(':scope > [data-d-component="row"]')) &&
@@ -416,12 +438,15 @@
 
             if (component === 'row') classes.push('row');
             if (
-                (['box', 'col', 'radio-group'].includes(component) && !isProgressFill && !isProgressTrack) ||
+                (['box', 'col', 'radio-group'].includes(component) &&
+                    !isProgressFill &&
+                    !isProgressTrack) ||
                 (!component && node.getAttribute('data-d-direction') === 'col')
             ) {
                 classes.push('column');
             }
-            if (['image', 'badge', 'divider', 'text', 'title'].includes(component)) classes.push(component);
+            if (['image', 'badge', 'divider', 'text', 'title'].includes(component))
+                classes.push(component);
             if (
                 ['dashboard', 'dashboard-card'].includes(component) ||
                 (component === 'box' && node.hasAttribute('data-d-has-border'))
@@ -430,6 +455,12 @@
             }
             if (['grid', 'dashboard-grid', 'stat-grid'].includes(component)) classes.push('grid');
             if (['grid-item', 'metric', 'kpi', 'stat'].includes(component)) classes.push('metric');
+            if (gridColumnsMatch && component === 'grid') {
+                const columnCount = Number(gridColumnsMatch[1]);
+                if (columnCount >= 2 && columnCount <= 4) classes.push(`grid-cols-${columnCount}`);
+            }
+            if (isImageContainer) classes.push('media');
+            if (isGridItemWide) classes.push('grid-item-wide');
             if (['progress', 'progress-bar', 'meter'].includes(component)) classes.push('progress');
             if (['progress-track', 'track'].includes(component)) classes.push('progress-track');
             if (['progress-fill', 'fill'].includes(component)) classes.push('progress-fill');
@@ -438,12 +469,18 @@
             if (isProgressFill) classes.push('progress-fill');
             if (isMetricCard) classes.push('metric-card');
             if (isProgressGroup) classes.push('progress-group');
-            if (component === 'row' && node.getAttribute('data-d-justify') === 'between') classes.push('space-between');
-            if (component === 'row' && node.getAttribute('data-d-align') === 'center') classes.push('center');
-            if (node.hasAttribute('data-d-default-strong') || /^(medium|semibold|bold)$/.test(node.getAttribute('data-d-weight') || '')) {
+            if (component === 'row' && node.getAttribute('data-d-justify') === 'between')
+                classes.push('space-between');
+            if (component === 'row' && node.getAttribute('data-d-align') === 'center')
+                classes.push('center');
+            if (
+                node.hasAttribute('data-d-default-strong') ||
+                /^(medium|semibold|bold)$/.test(node.getAttribute('data-d-weight') || '')
+            ) {
                 classes.push('strong');
             }
-            if (/^(sm|xs|2xs|3xs)$/.test(node.getAttribute('data-d-size') || '')) classes.push('muted');
+            if (/^(sm|xs|2xs|3xs)$/.test(node.getAttribute('data-d-size') || ''))
+                classes.push('muted');
             if (node.hasAttribute('data-d-inline')) classes.push('inline');
 
             if (!classes.length) return;
@@ -456,7 +493,11 @@
         });
 
         const firstElement = root.firstElementChild;
-        if (firstElement?.getAttribute('data-d-component')) {
+        const firstElementIsComponent = firstElement?.getAttribute('data-d-component');
+        const firstElementIsChatWrapper =
+            firstElement?.tagName === 'DIV' &&
+            Boolean(firstElement.querySelector('[data-d-component]'));
+        if (firstElementIsComponent || firstElementIsChatWrapper) {
             firstElement.classList.add('notes-chat-root');
             if (firstElement.classList.contains('notes-chat-dashboard')) {
                 firstElement.classList.add('notes-chat-compact');
@@ -506,6 +547,7 @@
         const allowedStyleProperties = new Set([
             'align-items',
             'background-color',
+            'aspect-ratio',
             'border',
             'border-bottom',
             'border-left',
@@ -527,6 +569,8 @@
             'list-style-type',
             'margin-bottom',
             'margin-top',
+            'object-fit',
+            'object-position',
             'overflow-wrap',
             'padding',
             'padding-bottom',
@@ -539,24 +583,25 @@
             'width',
             'white-space'
         ]);
-        const sanitizeStyle = (value) => String(value || '')
-            .split(';')
-            .flatMap((declaration) => {
-                const colon = declaration.indexOf(':');
-                const property = declaration.slice(0, colon).trim().toLowerCase();
-                const cssValue = declaration.slice(colon + 1).trim();
-                if (
-                    !allowedStyleProperties.has(property) ||
-                    !cssValue ||
-                    cssValue.length > 500 ||
-                    !/^[a-z0-9\s#.,()%+\-]+$/i.test(cssValue) ||
-                    /url|expression|var\(|attr\(|image|paint/i.test(cssValue)
-                ) {
-                    return [];
-                }
-                return `${property}:${cssValue}`;
-            })
-            .join(';');
+        const sanitizeStyle = (value) =>
+            String(value || '')
+                .split(';')
+                .flatMap((declaration) => {
+                    const colon = declaration.indexOf(':');
+                    const property = declaration.slice(0, colon).trim().toLowerCase();
+                    const cssValue = declaration.slice(colon + 1).trim();
+                    if (
+                        !allowedStyleProperties.has(property) ||
+                        !cssValue ||
+                        cssValue.length > 500 ||
+                        !/^[a-z0-9\s#.,()%+\/\-]+$/i.test(cssValue) ||
+                        /url|expression|var\(|attr\(|image|paint/i.test(cssValue)
+                    ) {
+                        return [];
+                    }
+                    return `${property}:${cssValue}`;
+                })
+                .join(';');
         const template = document.createElement('template');
         template.innerHTML = html;
         normalizeChatLayout(template.content);
@@ -584,7 +629,11 @@
                 return;
             }
 
-            const classes = [...element.classList].filter((name) => /^notes-chat-(root|compact|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation|dashboard|grid|metric|metric-card|progress|progress-group|progress-track|progress-fill|progress-label|space-between|center)$/.test(name));
+            const classes = [...element.classList].filter((name) =>
+                /^notes-chat-(root|compact|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation|dashboard|grid|grid-cols-[234]|grid-item-wide|metric|metric-card|progress|progress-group|progress-track|progress-fill|progress-label|space-between|center)$/.test(
+                    name
+                )
+            );
             const href = element.getAttribute('href');
             const src = element.getAttribute('src');
             const alt = element.getAttribute('alt');
@@ -605,11 +654,7 @@
                 if (checked) element.setAttribute('checked', '');
                 return;
             }
-            if (
-                tagName === 'a' &&
-                href &&
-                /^(https?:\/\/|mailto:|\/|#)/i.test(href)
-            ) {
+            if (tagName === 'a' && href && /^(https?:\/\/|mailto:|\/|#)/i.test(href)) {
                 element.setAttribute('href', href);
                 element.setAttribute('target', '_blank');
                 element.setAttribute('rel', 'noreferrer');
@@ -650,7 +695,7 @@
         template.innerHTML = html;
         return Boolean(
             (template.content.textContent || '').trim() ||
-                template.content.querySelector('img[src], input[type="checkbox"]')
+            template.content.querySelector('img[src], input[type="checkbox"]')
         );
     }
 
@@ -753,7 +798,8 @@
         if (
             loadToken !== state.loadToken ||
             !elements.content.contains(range.commonAncestorContainer)
-        ) return;
+        )
+            return;
         selection.removeAllRanges();
         selection.addRange(range);
         const inserted = insertionHtml

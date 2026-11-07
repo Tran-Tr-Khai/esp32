@@ -208,6 +208,9 @@
 
 /* Static ChatGPT DOM blocks use Notes colors, without ChatGPT application CSS. */
 .notes-content-input .notes-chat-root {
+    width: 100%;
+    max-width: 768px;
+    margin-inline: auto;
     font-family: 'Segoe UI', sans-serif;
     font-size: 16px;
     line-height: 1.65;
@@ -218,7 +221,9 @@
     margin: 0;
 }
 
-.notes-content-input .notes-chat-root > :is(h1, h2, h3, h4, h5, h6, p, table, ul, ol, blockquote, pre, .notes-chat-title) {
+.notes-content-input
+    .notes-chat-root
+    > :is(h1, h2, h3, h4, h5, h6, p, table, ul, ol, blockquote, pre, .notes-chat-title) {
     margin-block: 0;
 }
 
@@ -231,11 +236,17 @@
     margin-top: 24px;
 }
 
-.notes-content-input .notes-chat-root > :is(h1, h2, h3, h4, h5, h6, .notes-chat-title) + :is(p, .notes-chat-text, table) {
+.notes-content-input
+    .notes-chat-root
+    > :is(h1, h2, h3, h4, h5, h6, .notes-chat-title)
+    + :is(p, .notes-chat-text, table) {
     margin-top: 22px;
 }
 
-.notes-content-input .notes-chat-root > :is(p, .notes-chat-text, table) + :is(h1, h2, h3, h4, h5, h6, .notes-chat-title) {
+.notes-content-input
+    .notes-chat-root
+    > :is(p, .notes-chat-text, table)
+    + :is(h1, h2, h3, h4, h5, h6, .notes-chat-title) {
     margin-top: 32px;
 }
 
@@ -279,7 +290,9 @@
     gap: 12px;
 }
 
-.notes-content-input .notes-chat-root.notes-chat-compact:has(> .notes-chat-dashboard) .notes-chat-column {
+.notes-content-input
+    .notes-chat-root.notes-chat-compact:has(> .notes-chat-dashboard)
+    .notes-chat-column {
     gap: 8px;
 }
 
@@ -296,7 +309,8 @@
 }
 
 .notes-content-input .notes-chat-row > .notes-chat-media {
-    flex: 0 0 clamp(72px, 18%, 124px);
+    flex: 0 0 clamp(72px, 15%, 116px);
+    max-width: 116px;
 }
 
 .notes-content-input .notes-chat-image img {
@@ -307,6 +321,15 @@
     height: auto;
     object-fit: cover;
     border-radius: 16px;
+}
+
+.notes-content-input .notes-chat-image {
+    overflow: hidden;
+    line-height: 0;
+}
+
+.notes-content-input .notes-chat-image > :not(img) {
+    display: none;
 }
 
 .notes-content-input .notes-chat-panel {
@@ -338,6 +361,18 @@
     gap: 18px 28px;
 }
 
+.notes-content-input .notes-chat-grid.notes-chat-grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.notes-content-input .notes-chat-grid.notes-chat-grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.notes-content-input .notes-chat-grid > .notes-chat-grid-item-wide {
+    grid-column: span 2;
+}
+
 .notes-content-input .notes-chat-metric {
     min-width: 0;
 }
@@ -357,11 +392,15 @@
     margin-top: 14px;
 }
 
-.notes-content-input .notes-chat-root.notes-chat-dashboard > .notes-chat-column:has(> .notes-chat-column) {
+.notes-content-input
+    .notes-chat-root.notes-chat-dashboard
+    > .notes-chat-column:has(> .notes-chat-column) {
     gap: 7px;
 }
 
-.notes-content-input .notes-chat-root.notes-chat-dashboard .notes-chat-column:has(> .notes-chat-progress-track) {
+.notes-content-input
+    .notes-chat-root.notes-chat-dashboard
+    .notes-chat-column:has(> .notes-chat-progress-track) {
     gap: 0;
 }
 
@@ -378,31 +417,56 @@
     margin-top: 0;
 }
 
-.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-row + .notes-chat-grid {
+.notes-content-input
+    .notes-chat-root:has(> .notes-chat-dashboard)
+    > .notes-chat-dashboard
+    > .notes-chat-row
+    + .notes-chat-grid {
     margin-top: 12px;
 }
 
-.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-grid + .notes-chat-text {
+.notes-content-input
+    .notes-chat-root:has(> .notes-chat-dashboard)
+    > .notes-chat-dashboard
+    > .notes-chat-grid
+    + .notes-chat-text {
     margin-top: 22px;
 }
 
-.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-text + * {
+.notes-content-input
+    .notes-chat-root:has(> .notes-chat-dashboard)
+    > .notes-chat-dashboard
+    > .notes-chat-text
+    + * {
     margin-top: 14px;
 }
 
-.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-column:has(> .notes-chat-column) {
+.notes-content-input
+    .notes-chat-root:has(> .notes-chat-dashboard)
+    > .notes-chat-dashboard
+    > .notes-chat-column:has(> .notes-chat-column) {
     gap: 7px;
 }
 
-.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard .notes-chat-column:has(> .notes-chat-progress-track) {
+.notes-content-input
+    .notes-chat-root:has(> .notes-chat-dashboard)
+    > .notes-chat-dashboard
+    .notes-chat-column:has(> .notes-chat-progress-track) {
     gap: 0;
 }
 
-.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard > .notes-chat-column .notes-chat-row {
+.notes-content-input
+    .notes-chat-root:has(> .notes-chat-dashboard)
+    > .notes-chat-dashboard
+    > .notes-chat-column
+    .notes-chat-row {
     line-height: 1.25;
 }
 
-.notes-content-input .notes-chat-root:has(> .notes-chat-dashboard) > .notes-chat-dashboard .notes-chat-progress-track {
+.notes-content-input
+    .notes-chat-root:has(> .notes-chat-dashboard)
+    > .notes-chat-dashboard
+    .notes-chat-progress-track {
     margin-top: 0;
 }
 
@@ -767,5 +831,21 @@
         min-height: 230px;
         border-top: 1px solid var(--notes-border);
         border-left: 0;
+    }
+
+    .notes-content-input .notes-chat-grid.notes-chat-grid-cols-3,
+    .notes-content-input .notes-chat-grid.notes-chat-grid-cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .notes-content-input .notes-chat-grid.notes-chat-grid-cols-3,
+    .notes-content-input .notes-chat-grid.notes-chat-grid-cols-4 {
+        grid-template-columns: 1fr;
+    }
+
+    .notes-content-input .notes-chat-grid > .notes-chat-grid-item-wide {
+        grid-column: auto;
     }
 }

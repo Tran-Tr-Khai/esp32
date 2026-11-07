@@ -44,6 +44,7 @@ const NOTE_ALLOWED_TAGS = new Set([
 const NOTE_VOID_TAGS = new Set(['br', 'hr', 'img', 'input']);
 const NOTE_STYLE_PROPERTIES = new Set([
     'align-items',
+    'aspect-ratio',
     'background-color',
     'border',
     'border-bottom',
@@ -66,6 +67,8 @@ const NOTE_STYLE_PROPERTIES = new Set([
     'list-style-type',
     'margin-bottom',
     'margin-top',
+    'object-fit',
+    'object-position',
     'overflow-wrap',
     'padding',
     'padding-bottom',
@@ -108,7 +111,7 @@ function sanitizeNoteStyle(value) {
                 !NOTE_STYLE_PROPERTIES.has(property) ||
                 !cssValue ||
                 cssValue.length > 500 ||
-                !/^[a-z0-9\s#.,()%+\-]+$/i.test(cssValue) ||
+                !/^[a-z0-9\s#.,()%+\/\-]+$/i.test(cssValue) ||
                 /url|expression|var\(|attr\(|image|paint/i.test(cssValue)
             ) {
                 return [];
@@ -150,19 +153,31 @@ export function sanitizeNoteHtml(input) {
                 const typeMatch = attributes.match(
                     /\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i
                 );
-                const type = (typeMatch?.[1] || typeMatch?.[2] || typeMatch?.[3] || '').toLowerCase();
+                const type = (
+                    typeMatch?.[1] ||
+                    typeMatch?.[2] ||
+                    typeMatch?.[3] ||
+                    ''
+                ).toLowerCase();
                 if (type !== 'checkbox') return '';
                 const checked = /(^|\s)checked(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/i.test(
                     attributes
                 );
-                const disabled = /(^|\s)disabled(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/i.test(attributes);
+                const disabled = /(^|\s)disabled(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/i.test(
+                    attributes
+                );
                 return `<input type="checkbox"${checked ? ' checked=""' : ''}${disabled ? ' disabled=""' : ''}>`;
             }
             if (closing) return `</${name}>`;
             const classMatch = attributes.match(/(?:^|\s)class\s*=\s*(['"])(.*?)\1/i);
-            const classes = (classMatch?.[2] || '').split(/\s+/).filter((value) =>
-                /^notes-chat-(root|compact|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation|dashboard|grid|metric|metric-card|progress|progress-group|progress-track|progress-fill|progress-label|space-between|center)$/.test(value)
-            ).join(' ');
+            const classes = (classMatch?.[2] || '')
+                .split(/\s+/)
+                .filter((value) =>
+                    /^notes-chat-(root|compact|row|column|panel|image|media|strong|muted|badge|divider|radio|choice|button|inline|text|title|time|citation|dashboard|grid|grid-cols-[234]|grid-item-wide|metric|metric-card|progress|progress-group|progress-track|progress-fill|progress-label|space-between|center)$/.test(
+                        value
+                    )
+                )
+                .join(' ');
             const classAttribute = classes ? ` class="${classes}"` : '';
             if (name === 'img') {
                 const srcMatch = attributes.match(/\bsrc\s*=\s*(['"])(.*?)\1/i);
@@ -235,7 +250,8 @@ export function normalizeNoteInput(input = {}) {
 export function validateNoteInput(input) {
     const value = normalizeNoteInput(input);
 
-    if (!isValidNoteDate(value.date)) return { valid: false, error: 'A valid note date is required.' };
+    if (!isValidNoteDate(value.date))
+        return { valid: false, error: 'A valid note date is required.' };
     const textContent = value.content
         .replace(/<br\s*\/?>(\s*)/gi, '$1')
         .replace(/<[^>]*>/g, '')
@@ -274,45 +290,59 @@ export async function listNotes(filters = {}) {
     }
     if (date) {
         values.push(date);
-        conditions.push(`created_at >= $${values.length}::date AND created_at < $${values.length}::date + INTERVAL '1 day'`);
+        conditions.push(
+            `created_at >= $${values.length}::date AND created_at < $${values.length}::date + INTERVAL '1 day'`
+        );
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const result = await postgresQuery(`
+    const result = await postgresQuery(
+        `
         SELECT id, title, LEFT(content, 1000) AS content, created_at, updated_at,
                to_char(created_at, 'YYYY-MM-DD') AS note_date
         FROM notes.notes
         ${whereClause}
         ORDER BY updated_at DESC, id DESC
         LIMIT 500
-    `, values);
+    `,
+        values
+    );
     return result.rows.map((row) => mapNote(row));
 }
 
 export async function getNoteById(id) {
-    const result = await postgresQuery(`
+    const result = await postgresQuery(
+        `
         SELECT id, title, content, created_at, updated_at, to_char(created_at, 'YYYY-MM-DD') AS note_date
         FROM notes.notes WHERE id = $1
-    `, [id]);
+    `,
+        [id]
+    );
     return result.rows[0] ? mapNote(result.rows[0]) : null;
 }
 
 export async function createNote({ date, content }) {
-    const result = await postgresQuery(`
+    const result = await postgresQuery(
+        `
         INSERT INTO notes.notes (title, content, created_at)
         VALUES ($1, $2, $3::date)
         RETURNING id, title, content, created_at, updated_at
-    `, [noteTitle(date), content, date]);
+    `,
+        [noteTitle(date), content, date]
+    );
     return mapNote(result.rows[0], date);
 }
 
 export async function updateNote(id, { date, content }) {
-    const result = await postgresQuery(`
+    const result = await postgresQuery(
+        `
         UPDATE notes.notes
         SET title = $1, content = $2, updated_at = timezone('UTC', now())
         WHERE id = $3
         RETURNING id, title, content, created_at, updated_at
-    `, [noteTitle(date), content, id]);
+    `,
+        [noteTitle(date), content, id]
+    );
     return result.rows[0] ? mapNote(result.rows[0], date) : null;
 }
 
