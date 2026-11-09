@@ -17,10 +17,10 @@ router.get('/api/snapshot', async (_req, res) => {
 });
 
 router.get('/', (req, res) => {
-    // Keep old mock links from becoming a second Tenter entry point now that
-    // the page always uses the realtime collector and PostgreSQL history.
+    // Normalize legacy mock query links now that the page always uses the
+    // realtime collector and PostgreSQL history.
     if (Object.prototype.hasOwnProperty.call(req.query, 'mock')) {
-        return res.redirect('/tenter');
+        return res.redirect('/tenter-realtime');
     }
     res.render('tenter/index');
 });

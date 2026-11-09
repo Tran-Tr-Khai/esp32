@@ -131,7 +131,7 @@ function metricValues(readings) {
 async function loadSnapshot() {
     const version = ++snapshotVersion;
     try {
-        const response = await fetch('/tenter/api/snapshot', {
+        const response = await fetch('/tenter-realtime/api/snapshot', {
             cache: 'no-store',
             signal: AbortSignal.timeout(10000)
         });

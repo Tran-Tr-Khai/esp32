@@ -103,7 +103,7 @@ app.use('/camera', cameraRoute({ proxy: rtspRelay.proxy }));
 
 app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
-app.use('/tenter', tenterRoute);
+app.use('/tenter-realtime', tenterRoute);
 app.use('/electricity', electricityRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
