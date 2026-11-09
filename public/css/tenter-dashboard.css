@@ -1,0 +1,318 @@
+.tdash {
+    --ink: #334155;
+    --muted: #718096;
+    --orange: #d97732;
+    color: var(--ink);
+    background: #eef1f4;
+    padding: 20px;
+    font:
+        13px/1.5 'Inter',
+        'Segoe UI',
+        sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.tdash * {
+    box-sizing: border-box;
+}
+.tdash-panel > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+.tdash-eyebrow {
+    display: block;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.6px;
+    color: #83909e;
+}
+.tdash-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #b8c3cf;
+    border-radius: 4px;
+    padding: 9px 14px;
+    background: linear-gradient(#fff, #e1e7ed);
+    box-shadow: 0 3px 0 #b5c0cb;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.tdash-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-top: -12px;
+    padding-top: 4px;
+    margin-bottom: 18px;
+}
+.tdash-filters .tdash-button {
+    margin-left: auto;
+}
+.tdash-button.is-compact {
+    width: 38px;
+    height: 36px;
+    padding: 6px;
+    font-size: 18px;
+    line-height: 1;
+    justify-content: center;
+}
+.tdash-button.is-compact .tdash-button-label {
+    display: none;
+}
+.tdash-filters label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    margin: 0;
+}
+.tdash-filters label > span {
+    white-space: nowrap;
+}
+.tdash select,
+.tdash input[type='date'] {
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #cbd3dd;
+    border-radius: 3px;
+    padding: 8px 28px 8px 10px;
+    font: inherit;
+}
+.tdash-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.tdash-kpi {
+    background: linear-gradient(120deg, #fff, #f7f9fb);
+    border: 1px solid #d5dde6;
+    border-top: 3px solid #97a8b8;
+    border-radius: 4px;
+    padding: 17px 20px;
+    box-shadow: 0 3px 0 #dce2e8;
+}
+.tdash-kpi:first-child {
+    border-top-color: var(--orange);
+}
+.tdash-kpi > span {
+    font-size: 12px;
+    color: var(--muted);
+}
+.tdash-kpi strong {
+    display: block;
+    font-size: 30px;
+    line-height: 1.25;
+    margin: 8px 0;
+    letter-spacing: -1px;
+}
+.tdash-kpi small {
+    color: var(--muted);
+    font-size: 11px;
+}
+.tdash-charts {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+.tdash-charts > .tdash-panel {
+    display: flex;
+    flex-direction: column;
+}
+#tdash-output {
+    padding: 10px 12px 0;
+}
+#tdash-output svg {
+    height: 290px;
+}
+#tdash-fabric {
+    display: flex;
+    flex: 1;
+    align-items: center;
+}
+.tdash-panel {
+    min-width: 0;
+    background: #fff;
+    border: 1px solid #d5dde6;
+    border-radius: 5px;
+    box-shadow: 0 3px 0 #dce2e8;
+    overflow: hidden;
+}
+.tdash-panel > header {
+    padding: 17px 20px;
+    border-bottom: 1px solid #edf0f3;
+    background: linear-gradient(#fff, #f8fafb);
+}
+.tdash h2 {
+    font-size: 16px;
+    margin: 3px 0 0;
+    font-weight: 700;
+}
+.tdash-unit {
+    color: var(--muted);
+    font-size: 10px;
+}
+.tdash-plan-link {
+    color: #9b5e2e;
+    font-weight: 750;
+    text-decoration: none;
+}
+.tdash-plan-link:hover {
+    text-decoration: underline;
+}
+.tdash svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: 'Segoe UI', sans-serif;
+}
+.tdash-chart-note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 22px 14px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 10px;
+}
+.tdash-chart-note i {
+    width: 9px;
+    height: 9px;
+    background: var(--orange);
+}
+.tdash-chart-note span {
+    margin-left: auto;
+}
+.tdash-mix {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 16px 20px;
+    width: 100%;
+    gap: 15px;
+}
+.tdash-mix svg {
+    height: 260px;
+}
+.tdash-mix ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.tdash-mix li {
+    display: grid;
+    grid-template-columns: 9px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid #edf0f3;
+    font-size: 11px;
+}
+.tdash-mix li i {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+}
+.tdash-mix li small {
+    display: block;
+    color: var(--muted);
+}
+.tdash-table-wrap {
+    overflow-x: auto;
+}
+.tdash table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+.tdash th {
+    background: #f6f8fa;
+    color: var(--muted);
+    text-align: left;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+}
+.tdash th,
+.tdash td {
+    padding: 12px 20px;
+    border-bottom: 1px solid #edf0f3;
+}
+.tdash-empty {
+    padding: 28px 20px !important;
+    color: var(--muted);
+    text-align: center;
+}
+.tdash td:nth-last-child(-n + 2),
+.tdash th:nth-last-child(-n + 2) {
+    text-align: right;
+}
+.tdash td small {
+    color: var(--muted);
+}
+.tdash-footnote {
+    margin: 0;
+    padding: 14px 20px;
+    font-size: 11px;
+    color: var(--muted);
+}
+.tdash :focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+    .tdash-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tdash-charts {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 600px) {
+    .tdash {
+        padding: 12px;
+    }
+    .tdash-kpi {
+        padding: 12px;
+    }
+    .tdash-kpi strong {
+        font-size: 24px;
+    }
+    #tdash-output svg {
+        height: auto;
+    }
+    .tdash-mix {
+        grid-template-columns: 1fr;
+    }
+    .tdash-mix svg {
+        max-width: 300px;
+        margin: auto;
+    }
+    .tdash-filters {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        margin-top: -6px;
+        gap: 9px;
+    }
+    .tdash-filters label {
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+    }
+    .tdash-filters input[type='date'],
+    .tdash-filters select {
+        width: 100%;
+        min-width: 0;
+    }
+    .tdash-filters .tdash-button {
+        justify-self: end;
+        margin: 3px 0 0;
+    }
+}

@@ -1,0 +1,70 @@
+<link rel='stylesheet' href='/css/system-monitor.css' />
+<link rel='stylesheet' href='/css/tenter.css' />
+
+<div class='tenter-dashboard'>
+    <section class='tenter-console' aria-label='Tenter industrial monitoring console'>
+        <div class='tenter-console-toolbar'>
+            <div class='tenter-selector-block'>
+                <div id='tenter-machine-selector' class='tenter-machine-selector'>
+                    <div class='tenter-state-message'>Waiting for realtime data...</div>
+                </div>
+            </div>
+            <a class='tenter-report-button' href='/tenter/dashboard'>↗ Báo cáo sản lượng</a>
+        </div>
+
+        <section class='tenter-order-panel' aria-label='Gán SOP cho máy'>
+            <form id='tenter-order-form' class='tenter-order-form'>
+                <label for='tenter-order-invoice'>SOP
+                    <input
+                        id='tenter-order-invoice'
+                        name='sop'
+                        list='tenter-order-options'
+                        placeholder='Ví dụ: PD261005-044'
+                        autocomplete='off'
+                        spellcheck='false'
+                    />
+                </label>
+                <datalist id='tenter-order-options'></datalist>
+                <button id='tenter-order-submit' type='submit' class='tenter-order-submit'>Kiểm tra
+                    SOP</button>
+            </form>
+            <p id='tenter-order-message' class='tenter-order-message' role='status'>
+                Chọn máy rồi nhập SOP để xem thông tin kế hoạch.
+            </p>
+            <div id='tenter-order-preview' class='tenter-order-preview' hidden></div>
+        </section>
+
+        <div id='tenter-process-hmi' class='tenter-process-hmi'>
+            <div class='tenter-state-message'>Waiting for realtime data...</div>
+        </div>
+
+    </section>
+</div>
+
+<section id='tenter-3d-viewer' class='tenter-3d-viewer' hidden aria-label='Tenter 3D viewer'>
+    <div class='tenter-3d-backdrop' data-tenter-3d-close></div>
+    <div class='tenter-3d-dialog' role='dialog' aria-modal='true' aria-labelledby='tenter-3d-title'>
+        <header class='tenter-3d-dialog-header'>
+            <div>
+                <span class='tenter-3d-kicker'>DIGITAL MODEL</span>
+                <h2 id='tenter-3d-title'>TENTER MACHINE · 3D VIEW</h2>
+            </div>
+            <button
+                class='tenter-3d-close'
+                type='button'
+                data-tenter-3d-close
+                aria-label='Close 3D viewer'
+            >×</button>
+        </header>
+        <div id='tenter-3d-stage' class='tenter-3d-stage'>
+            <div class='tenter-3d-loading'>Loading model…</div>
+        </div>
+        <footer class='tenter-3d-dialog-footer'>
+            <span>Drag to rotate · Scroll to zoom</span>
+            <button id='tenter-3d-reset' class='tenter-3d-reset' type='button'>Reset view</button>
+        </footer>
+    </div>
+</section>
+
+<script type='module' src='/js/features/tenter/tenter-page.js'></script>
+<script type='module' src='/js/features/tenter/tenter-3d.js'></script>

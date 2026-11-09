@@ -1,0 +1,32 @@
+<link rel='stylesheet' href='/css/tenter-plans.css' />
+<main class='tplan'>
+    <header class='tplan-toolbar'>
+        <a href='/tenter/dashboard' class='tplan-back' aria-label='Quay lại dashboard'>←</a>
+        <div><span>7449 · PRODUCTION PLAN</span><strong>Nạp kế hoạch SOP</strong></div>
+    </header>
+
+    <section class='tplan-upload'>
+        <label class='tplan-file'>
+            <span>File 7449</span>
+            <input id='tplan-file' type='file' accept='.xls,.xlsx' />
+        </label>
+        <button id='tplan-preview' type='button'>Kiểm tra dữ liệu</button>
+        <button id='tplan-import' type='button' class='is-primary' disabled>Xác nhận cập nhật</button>
+    </section>
+
+    <p id='tplan-message' class='tplan-message' role='status'>Chọn file XLS hoặc XLSX để kiểm tra
+        trước khi cập nhật.</p>
+
+    <section id='tplan-result' class='tplan-result' hidden>
+        <div id='tplan-summary' class='tplan-summary'></div>
+        <div id='tplan-warnings' class='tplan-warnings' hidden></div>
+        <div class='tplan-table-wrap'>
+            <table>
+                <thead><tr><th>SOP</th><th>Ngày</th><th>Loại vải</th><th>Màu</th><th>Cuộn</th><th>Kế
+                            hoạch</th></tr></thead>
+                <tbody id='tplan-orders'></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script type='module' src='/js/features/tenter/tenter-plans.js'></script>

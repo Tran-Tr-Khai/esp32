@@ -19,6 +19,8 @@ import cameraRoute from './routes/camera/index.route.js';
 import accountRoute from './routes/account/index.route.js';
 import machineRoute from './routes/machine/index.route.js';
 import { bridgeMachineWebSocket } from './routes/machine/machine.collector.js';
+import tenterRoute from './routes/tenter/index.route.js';
+import { bridgeTenterWebSocket } from './routes/tenter/tenter.collector.js';
 import electricityRoute from './routes/electricity/index.route.js';
 import { bridgePowerMeterWebSocket } from './routes/electricity/electricity.collector.js';
 import waterRoute from './routes/water/index.route.js';
@@ -101,6 +103,7 @@ app.use('/camera', cameraRoute({ proxy: rtspRelay.proxy }));
 
 app.use('/account', accountRoute);
 app.use('/machine', machineRoute);
+app.use('/tenter', tenterRoute);
 app.use('/electricity', electricityRoute);
 app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
@@ -111,6 +114,7 @@ app.use('/docs', docsRoute);
 
 // Realtime collector bridges used by the dashboard pages.
 app.ws('/ws/machine-status', bridgeMachineWebSocket);
+app.ws('/ws/tenter-status', bridgeTenterWebSocket);
 app.ws('/ws/power-status', bridgePowerMeterWebSocket);
 app.ws('/water/ws/flow', bridgeFlowMeterWebSocket);
 app.ws('/water/ws/alarm', bridgeWaterAlarmWebSocket);
