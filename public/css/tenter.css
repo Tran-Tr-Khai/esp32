@@ -11,31 +11,6 @@
     padding: 20px;
     font-variant-numeric: tabular-nums;
 }
-.tenter-process-bar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-.tenter-process-meta {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    margin-left: auto;
-}
-.tenter-connection-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--tenter-muted);
-    font-size: 12px;
-    font-weight: 600;
-}
-.tenter-connection-badge[hidden] {
-    display: none;
-}
-.tenter-status-dot,
 .tenter-machine-button::before {
     content: '';
     width: 7px;
@@ -54,11 +29,6 @@
 }
 .tenter-dashboard .is-warning {
     color: #a16207;
-}
-.tenter-connection-badge.is-warning {
-    padding: 5px 9px;
-    border-radius: 4px;
-    background: #fff4df;
 }
 .tenter-dashboard .tenter-console {
     padding: 0;
@@ -102,27 +72,6 @@
     max-width: 100%;
     flex-wrap: wrap;
     gap: 1px;
-}
-.tenter-report-button {
-    margin-left: auto;
-    padding: 9px 14px;
-    border: 1px solid #b8c3cf;
-    border-radius: 4px;
-    background: linear-gradient(#fff, #e1e7ed);
-    box-shadow: 0 3px 0 #b5c0cb;
-    color: #334155;
-    font-size: 13px;
-    text-decoration: none;
-    white-space: nowrap;
-}
-.tenter-report-button:hover {
-    color: #334155;
-    background: linear-gradient(#fff, #edf1f5);
-    text-decoration: none;
-}
-.tenter-report-button:focus-visible {
-    outline: 2px solid var(--tenter-accent);
-    outline-offset: 3px;
 }
 .tenter-machine-button {
     position: relative;
@@ -187,111 +136,6 @@
 .tenter-machine-button:focus-visible {
     outline: 2px solid var(--tenter-accent);
     outline-offset: 3px;
-}
-.tenter-process-bar {
-    padding: 8px 0 0;
-}
-.tenter-order-panel {
-    display: block;
-    padding: 0;
-    margin: 4px 0 4px;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
-.tenter-order-form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 8px;
-}
-.tenter-order-form label {
-    display: grid;
-    gap: 5px;
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-}
-.tenter-order-form input {
-    width: 100%;
-    min-height: 36px;
-    padding: 7px 10px;
-    border: 1px solid #bcc8d4;
-    border-radius: 3px;
-    background: #fff;
-    color: #1e293b;
-    font: inherit;
-    font-size: 13px;
-    letter-spacing: 0.03em;
-}
-.tenter-order-form input:focus-visible {
-    outline: 2px solid var(--tenter-accent);
-    outline-offset: 2px;
-}
-.tenter-order-submit {
-    min-height: 36px;
-    padding: 8px 14px;
-    border: 1px solid #b86c2a;
-    border-radius: 3px;
-    background: linear-gradient(180deg, #f1a45c 0%, #d47b2d 100%);
-    box-shadow: 0 2px 0 #a65c21;
-    color: #fff;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
-}
-.tenter-order-submit:hover {
-    filter: brightness(1.04);
-}
-.tenter-order-submit:active {
-    transform: translateY(1px);
-    box-shadow: 0 1px 0 #a65c21;
-}
-.tenter-order-message {
-    margin: 6px 0 0;
-    padding-top: 2px;
-    color: #718096;
-    font-size: 12px;
-}
-.tenter-order-message.is-error {
-    color: #b91c1c;
-}
-.tenter-order-message.is-success {
-    color: #047857;
-}
-.tenter-order-preview {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 10px;
-}
-.tenter-order-preview[hidden] {
-    display: none;
-}
-.tenter-order-preview-title {
-    grid-column: 1 / -1;
-    color: #334155;
-    font-size: 13px;
-    font-weight: 800;
-}
-.tenter-order-detail {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-}
-.tenter-order-detail span {
-    color: #7b8794;
-    font-size: 10px;
-    text-transform: uppercase;
-}
-.tenter-order-detail strong {
-    overflow: hidden;
-    color: #334155;
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 .tenter-process-hmi {
     padding-top: 12px;
@@ -772,12 +616,6 @@
         align-items: stretch;
         flex-direction: column;
         gap: 6px;
-    }
-    .tenter-order-panel {
-        margin-top: 10px;
-    }
-    .tenter-order-preview {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .tenter-3d-button {
         width: 100%;

@@ -93,19 +93,11 @@ const WIDTH_PROFILE_METRICS = Object.freeze([
 
 const selector = document.getElementById('tenter-machine-selector');
 const processHmi = document.getElementById('tenter-process-hmi');
-const orderForm = document.getElementById('tenter-order-form');
-const orderInvoiceInput = document.getElementById('tenter-order-invoice');
-const orderOptions = document.getElementById('tenter-order-options');
-const orderMessage = document.getElementById('tenter-order-message');
-const orderPreview = document.getElementById('tenter-order-preview');
-const orderSubmit = document.getElementById('tenter-order-submit');
 
 const state = {
     machines: {},
     selectedMachineId: null,
-    history: new Map(),
-    activeRuns: {},
-    pendingOrders: {}
+    history: new Map()
 };
 
 let reconnectTimer;
@@ -299,160 +291,10 @@ function getChamberZones(readings) {
         }));
 }
 
-async function loadOrderOptions() {
-    if (!orderOptions) return;
-    try {
-        const response = await fetch('/tenter/api/plans', { cache: 'no-store' });
-        if (!response.ok) throw new Error(`Plan list failed: ${response.status}`);
-        const orders = await response.json();
-        orderOptions.replaceChildren(
-            ...orders.map((order) => {
-                const option = document.createElement('option');
-                option.value = order.sop;
-                option.label = `${order.sop} · ${order.fabric || 'Chưa có loại vải'}`;
-                return option;
-            })
-        );
-    } catch (error) {
-        console.error('[Tenter] Plan options unavailable', error);
-    }
-}
-
-async function loadActiveRuns() {
-    try {
-        const response = await fetch('/tenter/api/runs/active', { cache: 'no-store' });
-        if (!response.ok) throw new Error(`Active runs failed: ${response.status}`);
-        const runs = await response.json();
-        state.activeRuns = Object.fromEntries(runs.map((run) => [run.machine_id, run]));
-        renderOrderAssignment();
-    } catch (error) {
-        console.error('[Tenter] Active runs unavailable', error);
-    }
-}
-
-function createOrderDetail(label, value) {
-    const detail = createElement('div', 'tenter-order-detail');
-    detail.append(createElement('span', '', label));
-    detail.append(createElement('strong', '', value));
-    return detail;
-}
-
-function renderOrderAssignment() {
-    if (!orderMessage || !orderPreview) return;
-
-    const machineId = state.selectedMachineId;
-    const run = machineId ? state.activeRuns[machineId] : null;
-    const order = run || (machineId ? state.pendingOrders[machineId] : null);
-    orderPreview.hidden = true;
-    orderPreview.replaceChildren();
-    if (orderInvoiceInput) {
-        if (order) orderInvoiceInput.value = order.sop;
-        orderInvoiceInput.disabled = Boolean(run);
-    }
-    if (orderSubmit)
-        orderSubmit.textContent = run ? 'Kết thúc SOP' : order ? 'Bắt đầu chạy' : 'Kiểm tra SOP';
-    orderMessage.classList.remove('is-error', 'is-success');
-
-    if (!machineId) {
-        orderMessage.textContent = 'Chọn máy rồi nhập SOP để xem thông tin kế hoạch.';
-        return;
-    }
-
-    if (!order) {
-        orderMessage.classList.add('is-error');
-        orderMessage.textContent = `Chưa có SOP đang chạy trên ${formatMachineLabel(machineId)}.`;
-        return;
-    }
-
-    orderMessage.classList.add('is-success');
-    orderMessage.textContent = run
-        ? `${formatMachineLabel(machineId)} đang chạy SOP ${order.sop}.`
-        : `Đã tìm thấy ${order.sop}. Kiểm tra thông tin rồi bấm Bắt đầu chạy.`;
-    orderPreview.hidden = false;
-    orderPreview.append(
-        createElement(
-            'div',
-            'tenter-order-preview-title',
-            `${order.sop} · ${order.customer || ''}`
-        ),
-        createOrderDetail('Ngày kế hoạch', order.production_date || '—'),
-        createOrderDetail('Loại vải', order.fabric || '—'),
-        createOrderDetail('Mã hàng', order.item_no || '—'),
-        createOrderDetail('Quy cách', order.spec || '—'),
-        createOrderDetail('Màu', order.color || '—'),
-        createOrderDetail('Kế hoạch', `${Number(order.planned_meters).toLocaleString('vi-VN')} m`)
-    );
-}
-
-async function apiRequest(path, options = {}) {
-    const response = await fetch(path, {
-        ...options,
-        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || `Request failed: ${response.status}`);
-    return payload;
-}
-
-async function submitOrderAssignment(event) {
-    event.preventDefault();
-    if (!orderMessage || !orderInvoiceInput) return;
-
-    orderMessage.classList.remove('is-error', 'is-success');
-    if (!state.selectedMachineId) {
-        orderMessage.classList.add('is-error');
-        orderMessage.textContent = 'Hãy chọn Tenter trước khi gán đơn.';
-        return;
-    }
-
-    const machineId = state.selectedMachineId;
-    const activeRun = state.activeRuns[machineId];
-    orderSubmit.disabled = true;
-    try {
-        if (activeRun) {
-            await apiRequest(`/tenter/api/runs/${activeRun.id}/complete`, { method: 'POST' });
-            delete state.activeRuns[machineId];
-            delete state.pendingOrders[machineId];
-            orderInvoiceInput.value = '';
-            renderOrderAssignment();
-            orderMessage.classList.add('is-success');
-            orderMessage.textContent = `Đã kết thúc SOP ${activeRun.sop} trên ${formatMachineLabel(machineId)}.`;
-            return;
-        }
-
-        const normalizedSop = orderInvoiceInput.value.trim().toUpperCase();
-        const pending = state.pendingOrders[machineId];
-        if (!pending || pending.sop !== normalizedSop) {
-            const order = await apiRequest(
-                `/tenter/api/plans/${encodeURIComponent(normalizedSop)}`
-            );
-            state.pendingOrders[machineId] = order;
-            renderOrderAssignment();
-            return;
-        }
-
-        const run = await apiRequest('/tenter/api/runs', {
-            method: 'POST',
-            body: JSON.stringify({ machineId, sop: pending.sop })
-        });
-        state.activeRuns[machineId] = { ...pending, ...run };
-        delete state.pendingOrders[machineId];
-        renderOrderAssignment();
-    } catch (error) {
-        orderMessage.classList.add('is-error');
-        orderMessage.textContent = error.message;
-    } finally {
-        orderSubmit.disabled = false;
-    }
-}
-
 function selectMachine(machineId) {
     state.selectedMachineId = machineId;
-    const selectedOrder = state.activeRuns[machineId] || state.pendingOrders[machineId];
-    if (orderInvoiceInput) orderInvoiceInput.value = selectedOrder?.sop || '';
     renderMachineSelector();
     renderSelectedMachine();
-    renderOrderAssignment();
 }
 
 function formatMachineLabel(machineId) {
@@ -489,7 +331,6 @@ function renderMachineSelector() {
 
     if (!machineIds.length) {
         selector.append(createElement('div', 'tenter-state-message', 'No Tenter data available.'));
-        renderOrderAssignment();
         return;
     }
 
@@ -906,7 +747,6 @@ function renderMachines(machines = {}) {
 
     renderMachineSelector();
     renderSelectedMachine();
-    renderOrderAssignment();
 }
 
 function scheduleReconnect() {
@@ -952,16 +792,6 @@ function connect() {
     });
 }
 
-loadOrderOptions();
-loadActiveRuns();
-orderForm?.addEventListener('submit', submitOrderAssignment);
-orderInvoiceInput?.addEventListener('input', () => {
-    if (state.selectedMachineId && !state.activeRuns[state.selectedMachineId]) {
-        delete state.pendingOrders[state.selectedMachineId];
-        if (orderSubmit) orderSubmit.textContent = 'Kiểm tra SOP';
-    }
-});
-renderOrderAssignment();
 loadSnapshot();
 connect();
 window.setInterval(() => {

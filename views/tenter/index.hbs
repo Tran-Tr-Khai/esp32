@@ -9,30 +9,7 @@
                     <div class='tenter-state-message'>Waiting for realtime data...</div>
                 </div>
             </div>
-            <a class='tenter-report-button' href='/tenter/dashboard'>↗ Báo cáo sản lượng</a>
         </div>
-
-        <section class='tenter-order-panel' aria-label='Gán SOP cho máy'>
-            <form id='tenter-order-form' class='tenter-order-form'>
-                <label for='tenter-order-invoice'>SOP
-                    <input
-                        id='tenter-order-invoice'
-                        name='sop'
-                        list='tenter-order-options'
-                        placeholder='Ví dụ: PD261005-044'
-                        autocomplete='off'
-                        spellcheck='false'
-                    />
-                </label>
-                <datalist id='tenter-order-options'></datalist>
-                <button id='tenter-order-submit' type='submit' class='tenter-order-submit'>Kiểm tra
-                    SOP</button>
-            </form>
-            <p id='tenter-order-message' class='tenter-order-message' role='status'>
-                Chọn máy rồi nhập SOP để xem thông tin kế hoạch.
-            </p>
-            <div id='tenter-order-preview' class='tenter-order-preview' hidden></div>
-        </section>
 
         <div id='tenter-process-hmi' class='tenter-process-hmi'>
             <div class='tenter-state-message'>Waiting for realtime data...</div>
