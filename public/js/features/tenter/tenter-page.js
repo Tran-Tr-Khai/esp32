@@ -367,8 +367,7 @@ function createWidthProfileIndicator() {
         'tenter-process-indicator tenter-width-profile-indicator'
     );
     card.append(
-        createElement('span', 'tenter-indicator-label', 'Width profile'),
-        createElement('span', 'tenter-width-profile-unit', 'Fabric width · mm')
+        createElement('span', 'tenter-indicator-label', 'Width profile')
     );
     card.append(createWidthProfileTrend());
     return card;

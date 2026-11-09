@@ -358,14 +358,6 @@
 .tenter-width-profile-indicator .tenter-indicator-label {
     margin-bottom: 8px;
 }
-.tenter-width-profile-unit {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    margin: 0;
-    color: var(--tenter-muted);
-    font-size: 10px;
-}
 .tenter-width-profile-chart {
     margin: auto 0 0;
 }
