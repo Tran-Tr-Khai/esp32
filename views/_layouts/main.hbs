@@ -82,16 +82,23 @@
 
 						{{#ifRole "ADMIN, USER2, SYSADMIN"}}
 							<li class="sidebar-item">
-								<a class="sidebar-link" href="/machine">
+								<a href="javascript:void(0);" class="sidebar-link has-submenu collapsed" data-target="machine-submenu" aria-expanded="false">
 									<i class="align-middle" data-feather="server"></i> 
 									<span class="align-middle">Machine</span>
+									<i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i>
 								</a>
-							</li>
-							<li class="sidebar-item">
-								<a class="sidebar-link" href="/tenter">
-									<i class="align-middle" data-feather="activity"></i>
-									<span class="align-middle">Tenter</span>
-								</a>
+								<ul id="machine-submenu" class="sidebar-submenu">
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/machine/weaving">
+											<span class="align-middle">Weaving</span>
+										</a>
+									</li>
+									<li class="sidebar-item">
+										<a class="sidebar-link" href="/tenter">
+											<span class="align-middle">Tenter</span>
+										</a>
+									</li>
+								</ul>
 							</li>
 						{{/ifRole}}
 

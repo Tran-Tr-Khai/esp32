@@ -126,7 +126,7 @@ function loadLast5Timelines(machine_id, date) {
 
         // 2. Gọi API và render timeline
         $.ajax({
-            url: `/machine/api/${machine_id}/timeline`,
+            url: `/machine/api/weaving/machines/${machine_id}/timeline`,
             method: "GET",
             data: { date: param },
             dataType: "json",

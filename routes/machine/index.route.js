@@ -23,7 +23,11 @@ router.use((req, res, next) => {
 
 router.use('/api', authenticate);
 
-router.get('/', authenticate, async (req, res) => {
+router.get('/', authenticate, (_req, res) => {
+    res.redirect(308, '/machine/weaving');
+});
+
+router.get('/weaving', authenticate, async (req, res) => {
     try {
         const machines = await getListMachines();
         res.render('machine/index.hbs', {
@@ -35,7 +39,38 @@ router.get('/', authenticate, async (req, res) => {
     }
 });
 
-router.get('/api/workshop2/performance', async (req, res) => {
+router.get('/api/weaving/workshop-2/performance', getWorkshopPerformance);
+router.get('/api/weaving/machines/:machineId/performance', getMachinePerformance);
+router.get('/api/weaving/machines/:machineId/timeline', getMachineTimeline);
+router.get('/api/weaving/machines/:machineId/monthly-performance', getMachineMonthlyPerformance);
+
+// Keep the previous endpoints working while clients migrate to the resource-based API names.
+router.get('/api/workshop2/performance', (req, res) =>
+    redirectWithQuery(req, res, '/machine/api/weaving/workshop-2/performance')
+);
+router.get('/api/:machineId/performance', (req, res) =>
+    redirectWithQuery(
+        req,
+        res,
+        `/machine/api/weaving/machines/${encodeURIComponent(req.params.machineId)}/performance`
+    )
+);
+router.get('/api/:machineId/timeline', (req, res) =>
+    redirectWithQuery(
+        req,
+        res,
+        `/machine/api/weaving/machines/${encodeURIComponent(req.params.machineId)}/timeline`
+    )
+);
+router.get('/api/:machineId/monthly-performance', (req, res) =>
+    redirectWithQuery(
+        req,
+        res,
+        `/machine/api/weaving/machines/${encodeURIComponent(req.params.machineId)}/monthly-performance`
+    )
+);
+
+async function getWorkshopPerformance(req, res) {
     try {
         const { fromDate, toDate } = getDateRange(req.query);
         const excludeDates = getExcludeDates(req.query.exclude_date);
@@ -44,9 +79,9 @@ router.get('/api/workshop2/performance', async (req, res) => {
     } catch (error) {
         sendMachineError(res, error);
     }
-});
+}
 
-router.get('/api/:machineId/performance', async (req, res) => {
+async function getMachinePerformance(req, res) {
     try {
         const machineId = getMachineId(req.params.machineId);
         const { fromDate, toDate } = getDateRange(req.query);
@@ -72,9 +107,9 @@ router.get('/api/:machineId/performance', async (req, res) => {
     } catch (error) {
         sendMachineError(res, error);
     }
-});
+}
 
-router.get('/api/:machineId/timeline', async (req, res) => {
+async function getMachineTimeline(req, res) {
     try {
         const machineId = getMachineId(req.params.machineId);
         const date = getDate(req.query.date);
@@ -82,9 +117,9 @@ router.get('/api/:machineId/timeline', async (req, res) => {
     } catch (error) {
         sendMachineError(res, error);
     }
-});
+}
 
-router.get('/api/:machineId/monthly-performance', async (req, res) => {
+async function getMachineMonthlyPerformance(req, res) {
     try {
         const machineId = getMachineId(req.params.machineId);
         const date = getDate(req.query.date);
@@ -92,7 +127,12 @@ router.get('/api/:machineId/monthly-performance', async (req, res) => {
     } catch (error) {
         sendMachineError(res, error);
     }
-});
+}
+
+function redirectWithQuery(req, res, target) {
+    const query = new URL(req.originalUrl, 'http://localhost').search;
+    res.redirect(308, `${target}${query}`);
+}
 
 function getDate(value) {
     if (!value) return getLocalDate();

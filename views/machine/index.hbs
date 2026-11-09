@@ -3,7 +3,7 @@
         <div class="machine-page-top mb-3">
             <div class="machine-page-heading">
                 <div>
-                    <h2 class="h3 mb-0 machine-page-title">Machine for Workshop 2</h2>
+                    <h2 class="h3 mb-0 machine-page-title">Weaving for Workshop 2</h2>
                     <p class="machine-page-subtitle">Real-time production status and performance</p>
                 </div>
             </div>
@@ -603,7 +603,7 @@
         // API của bạn sẽ tự động lấy ngày hôm nay làm mặc định.
 
         $.ajax({
-            url: `/machine/api/workshop2/performance`,
+            url: `/machine/api/weaving/workshop-2/performance`,
             method: "GET",
             data: requestData, // requestData giờ đã chứa exclude_date nếu có
             dataType: "json",
@@ -734,7 +734,7 @@
 
     function loadMachineOverview(machine_id, from_date, to_date) {
         $.ajax({
-            url: `/machine/api/${machine_id}/performance`,
+            url: `/machine/api/weaving/machines/${machine_id}/performance`,
             method: "GET",
             data: { from_date, to_date },
             dataType: "json",
@@ -799,7 +799,7 @@
     function loadPercentRunningMonth(machine_id, month, year) {
         const date = '01/' + (month + 1) + '/' + year;
         $.ajax({
-            url: `/machine/api/${machine_id}/monthly-performance`,
+            url: `/machine/api/weaving/machines/${machine_id}/monthly-performance`,
             method: "GET",
             data: { date },
             dataType: "json",
