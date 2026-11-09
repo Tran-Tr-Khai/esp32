@@ -659,13 +659,6 @@ function createProcessDetails(readings = {}) {
         'Cảm biến độ ẩm khí thải'
     ]);
     const groups = [
-        [
-            'Width profile · mm',
-            'speed_and_width',
-            null,
-            (key) => key.startsWith('Bộ đo khổ rộng'),
-            'Value'
-        ],
         ['Process · PV / SV', 'process_PV', 'process_SV', (key) => processVisibleKeys.has(key)],
         [
             'Air extraction · SV',
