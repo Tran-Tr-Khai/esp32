@@ -222,6 +222,12 @@
     white-space: nowrap;
     font-weight: 600;
 }
+.tenter-chamber-pv.is-below-setpoint {
+    color: #16a34a;
+}
+.tenter-chamber-pv.is-above-setpoint {
+    color: #dc2626;
+}
 .tenter-chamber-sv {
     white-space: nowrap;
     color: var(--tenter-muted);
@@ -373,27 +379,15 @@
     height: 82px;
     overflow: visible;
 }
-.tenter-width-profile-grid {
-    stroke: #d7e0e5;
-    stroke-width: 1;
-}
 .tenter-width-profile-path {
     fill: none;
     stroke: var(--tenter-width-profile-color);
     stroke-dasharray: var(--tenter-width-profile-dash, none);
-    stroke-width: 1.75;
+    stroke-width: 0.8;
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
-}
-.tenter-width-profile-end-value {
-    fill: var(--tenter-width-profile-color);
-    font-size: 10px;
-    font-weight: 700;
-    paint-order: stroke;
-    stroke: #fff;
-    stroke-width: 3px;
-    font-variant-numeric: tabular-nums;
+    filter: drop-shadow(0 0 0.5px rgb(15 23 42 / 65%));
 }
 .tenter-width-profile-end-marker {
     fill: var(--tenter-width-profile-color);
@@ -414,17 +408,19 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    overflow: hidden;
+    overflow: visible;
     color: var(--tenter-muted);
     font-size: 9px;
     line-height: 1.25;
     white-space: nowrap;
 }
 .tenter-width-profile-legend-sample {
-    width: 15px;
-    height: 0;
-    flex: 0 0 15px;
-    border-top: 2px var(--tenter-width-profile-line-style, solid) var(--tenter-width-profile-color);
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: var(--tenter-width-profile-color);
+    box-shadow: 0 0 0 1px rgb(15 23 42 / 35%);
 }
 .tenter-width-profile-legend-label {
     min-width: 0;
@@ -433,7 +429,7 @@
 }
 .tenter-width-profile-legend-value {
     color: #334155;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }

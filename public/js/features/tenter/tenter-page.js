@@ -45,7 +45,7 @@ const WIDTH_PROFILE_METRICS = Object.freeze([
     {
         key: 'widthInlet',
         label: 'Inlet',
-        color: '#365f72',
+        color: '#d91c1c',
         dash: 'none',
         lineStyle: 'solid',
         isWidth: true,
@@ -54,36 +54,36 @@ const WIDTH_PROFILE_METRICS = Object.freeze([
     {
         key: 'widthMiddle1',
         label: 'Middle #1',
-        color: '#5b5f97',
-        dash: '8 4',
-        lineStyle: 'dashed',
+        color: '#f4c20d',
+        dash: 'none',
+        lineStyle: 'solid',
         isWidth: true,
         paths: [['speed_and_width', 'Bộ đo khổ rộng giữa #1']]
     },
     {
         key: 'widthMiddle2',
         label: 'Middle #2',
-        color: '#9a6a3a',
-        dash: '2 4',
-        lineStyle: 'dotted',
+        color: '#1261a0',
+        dash: 'none',
+        lineStyle: 'solid',
         isWidth: true,
         paths: [['speed_and_width', 'Bộ đo khổ rộng giữa #2']]
     },
     {
         key: 'widthStenter',
         label: 'Stenter',
-        color: '#6b7d43',
-        dash: '12 4 2 4',
-        lineStyle: 'dashed',
+        color: '#1f2937',
+        dash: 'none',
+        lineStyle: 'solid',
         isWidth: true,
         paths: [['speed_and_width', 'Bộ đo khổ rộng máy định hình']]
     },
     {
         key: 'widthOutlet',
         label: 'Outlet',
-        color: '#8b5361',
-        dash: '4 3',
-        lineStyle: 'dotted',
+        color: '#16a34a',
+        dash: 'none',
+        lineStyle: 'solid',
         isWidth: true,
         paths: [
             ['speed_and_width', 'Bộ đo khổ rộng đầu ra'],
@@ -430,17 +430,6 @@ function createWidthProfileTrend() {
         role: 'img',
         'aria-label': `${t('Width profile')}: ${trend.count} ${t('readings')}, ${formatReading(trend.min)} - ${formatReading(trend.max)} mm`
     });
-    [10, 50, 90].forEach((y) => {
-        svg.append(
-            createSvgElement('line', {
-                x1: 4,
-                x2: 844,
-                y1: y,
-                y2: y,
-                class: 'tenter-width-profile-grid'
-            })
-        );
-    });
     const plottedSeries = trend.series
         .map((series) => ({
             series,
@@ -459,40 +448,11 @@ function createWidthProfileTrend() {
         const marker = createSvgElement('circle', {
             cx: series.lastPoint.x,
             cy: series.lastPoint.y,
-            r: 2.5,
+            r: 2,
             class: 'tenter-width-profile-end-marker'
         });
         marker.style.setProperty('--tenter-width-profile-color', metric.color);
         svg.append(marker);
-    });
-
-    const endLabels = plottedSeries
-        .map(({ series, metric }) => ({
-            metric,
-            series,
-            y: Math.max(13, Math.min(91, series.lastPoint.y - 4))
-        }))
-        .sort((first, second) => first.y - second.y);
-    const minimumLabelGap = 12;
-    endLabels.forEach((item, index) => {
-        if (index) item.y = Math.max(item.y, endLabels[index - 1].y + minimumLabelGap);
-    });
-    const labelOverflow = (endLabels.at(-1)?.y || 0) - 91;
-    if (labelOverflow > 0) {
-        endLabels.forEach((item) => {
-            item.y -= labelOverflow;
-        });
-    }
-    endLabels.forEach(({ series, metric, y }) => {
-        const value = createSvgElement('text', {
-            x: 952,
-            y,
-            class: 'tenter-width-profile-end-value',
-            'text-anchor': 'end'
-        });
-        value.style.setProperty('--tenter-width-profile-color', metric.color);
-        value.textContent = formatReading(series.lastValue);
-        svg.append(value);
     });
 
     const caption = createElement('div', 'tenter-sparkline-caption');
@@ -627,6 +587,13 @@ function createChamberPanel(readings) {
             'tenter-chamber-pv',
             `PV ${formatReading(zone.actual)} °C`
         );
+        if (Number.isFinite(zone.actual) && Number.isFinite(zone.setpoint)) {
+            actual.classList.add(
+                zone.actual < zone.setpoint ? 'is-below-setpoint' :
+                    zone.actual > zone.setpoint ? 'is-above-setpoint' :
+                        'is-at-setpoint'
+            );
+        }
         const setpoint = createElement(
             'span',
             'tenter-chamber-sv',

@@ -88,7 +88,7 @@ export function multiTrendGeometry(history, keys) {
     const toPath = (series) => {
         const points = series.map((value, index) => {
             if (value === null) return null;
-            const x = 4 + ((history[index].time - start) / (end - start || 1)) * 840;
+            const x = 4 + ((history[index].time - start) / (end - start || 1)) * 952;
             const y = range ? 90 - ((value - min) / range) * 80 : 50;
             return { x, y };
         });
