@@ -15,6 +15,24 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function displayText(value) {
+        const source = String(value || '');
+        const looksLikeMojibake = /(?:Ã.|Â.|Ä.|Æ.|á[º»])/u.test(source);
+        let text = source;
+
+        if (looksLikeMojibake) {
+            try {
+                const bytes = Uint8Array.from([...source], (character) => character.charCodeAt(0));
+                const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+                if (decoded) text = decoded;
+            } catch (_) {
+                // Keep the original label when it is not a UTF-8 byte sequence.
+            }
+        }
+
+        return text.replace(/\bORTHER\b/gi, 'OTHER');
+    }
+
     function getModal(id) {
         return bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
     }
@@ -106,7 +124,7 @@
             // Folder name
             const name = document.createElement('span');
             name.className = 'docs-tree-folder-name';
-            name.textContent = folder.name;
+            name.textContent = displayText(folder.name);
 
             // Hover actions: rename + delete
             const actions = document.createElement('div');
@@ -119,7 +137,7 @@
             renameBtn.innerHTML = editSvg;
             renameBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                docsUI.openRenameFolderModal(folder.id, folder.name);
+                docsUI.openRenameFolderModal(folder.id, displayText(folder.name));
             });
 
             const deleteBtn = document.createElement('button');
@@ -129,7 +147,7 @@
             deleteBtn.innerHTML = trashSvg;
             deleteBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                docsUI.confirmDeleteFolder(folder.id, folder.name);
+                docsUI.confirmDeleteFolder(folder.id, displayText(folder.name));
             });
 
             actions.appendChild(renameBtn);
@@ -280,7 +298,7 @@
                             <div class="docs-toc-doc-row${d.id === data.currentAttachmentId ? ' active' : ''}" data-attachment-id="${d.id}">
                                 <a href="${d.file_type === 'pdf' ? `/docs/chapter/${ch.id}?attachmentId=${d.id}` : `/docs/chapter/${ch.id}`}" class="docs-toc-doc-link">
                                     ${d.file_type === 'pdf' ? pdfIco : imgIco}
-                                    <span class="docs-toc-doc-title">${escapeHtml(d.label)}</span>
+                                    <span class="docs-toc-doc-title">${escapeHtml(displayText(d.label))}</span>
                                 </a>
                                 ${d.file_type === 'pdf' ? `<button type="button" class="docs-toc-doc-action" data-action="manage-pages" data-attachment-id="${d.id}" data-attachment-label="${escapeHtml(d.title || d.label || d.file_name)}" title="Manage Pages">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
@@ -299,7 +317,7 @@
                     <a href="/docs/chapter/${ch.id}"
                        class="docs-toc-link${isActive ? ' active' : ''}">
                         <span class="docs-toc-num">${idx + 1}</span>
-                        <span class="docs-toc-title">${escapeHtml(ch.title)}</span>
+                        <span class="docs-toc-title">${escapeHtml(displayText(ch.title))}</span>
                         ${ch.attachment_count ? `<span class="docs-toc-badge">${ch.attachment_count}</span>` : ''}
                     </a>
                     ${subList}
@@ -394,7 +412,7 @@
                     return `<a class="docs-search-item" href="${url}">
                         <span style="flex-shrink:0;color:#888;">${icon}</span>
                         <span>
-                            <div class="docs-search-item-title">${escapeHtml(item.name)}</div>
+                            <div class="docs-search-item-title">${escapeHtml(displayText(item.name))}</div>
                             <div class="docs-search-item-meta">${meta}</div>
                         </span></a>`;
                 }).join('');
