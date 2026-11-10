@@ -26,7 +26,7 @@ function initTrendDashboard() {
     const Dashboard = window.UniversalDashboard;
     if (!chartWrapper || !Dashboard) return;
 
-    new Dashboard({
+    const dashboard = new Dashboard({
         chartId: 'power-timeseries-chart',
         api: {
             locations: () => api.meters.locations(),
@@ -61,7 +61,12 @@ function initTrendDashboard() {
         hooks: {
             isDeviceRequired: (location) => location && !location.includes('EVN')
         }
-    }).init();
+    });
+    void dashboard.init();
+    window.addEventListener('app-language-change', () => {
+        void dashboard.updateChart();
+    });
+    return dashboard;
 }
 
 function createGrafanaUrl(serverId) {

@@ -17,6 +17,10 @@ const CHART_HOUR_FORMATTER = new Intl.DateTimeFormat('en-GB', {
     hour12: false
 });
 
+function translate(source) {
+    return globalThis.AppI18n?.t?.(source) || source;
+}
+
 class UniversalDashboard {
     constructor(config = {}) {
         this.config = this._deepMerge(
@@ -222,7 +226,7 @@ class UniversalDashboard {
         }
 
         if (deviceSelect) {
-            deviceSelect.innerHTML = '<option value="">Select location first</option>';
+            deviceSelect.innerHTML = `<option value="">${translate('Select location first')}</option>`;
             deviceSelect.disabled = true;
             deviceSelect.style.opacity = '0.5';
         }
@@ -441,13 +445,13 @@ class UniversalDashboard {
         }
 
         if (!location) {
-            select.innerHTML = '<option value="">Select location first</option>';
+            select.innerHTML = `<option value="">${translate('Select location first')}</option>`;
             select.disabled = true;
             select.style.opacity = '0.5';
             return;
         }
 
-        select.innerHTML = '<option value="">Loading...</option>';
+        select.innerHTML = `<option value="">${translate('Loading...')}</option>`;
         select.disabled = true;
 
         try {
@@ -456,7 +460,7 @@ class UniversalDashboard {
             });
             const list = this.config.adapters.transformDevices(response);
             select.innerHTML =
-                '<option value="">-- Select Device --</option>' +
+                `<option value="">-- ${translate('Select Device')} --</option>` +
                 (Array.isArray(list)
                     ? list
                           .map((item) => {
@@ -468,7 +472,7 @@ class UniversalDashboard {
                     : '');
         } catch (error) {
             console.error('populateDevices failed:', error);
-            select.innerHTML = '<option value="">Error loading</option>';
+            select.innerHTML = `<option value="">${translate('Error loading')}</option>`;
         } finally {
             select.disabled = false;
             select.style.opacity = '1';
@@ -525,11 +529,11 @@ class UniversalDashboard {
 
         const checked = document.querySelectorAll('.param-checkbox:checked');
         if (checked.length === 0) {
-            button.textContent = 'Select parameters';
+            button.textContent = translate('Select parameters');
         } else if (checked.length === 1) {
             button.textContent = checked[0].nextElementSibling.textContent;
         } else {
-            button.textContent = `${checked.length} params selected`;
+            button.textContent = `${checked.length} ${translate('params selected')}`;
         }
     }
 
@@ -601,7 +605,7 @@ class UniversalDashboard {
         const button = this.getEl('updateBtn');
         const originalHtml = button?.innerHTML;
         if (button) {
-            button.innerHTML = 'Loading...';
+            button.innerHTML = translate('Loading...');
             button.disabled = true;
         }
 
@@ -694,7 +698,7 @@ class UniversalDashboard {
         card.innerHTML = `
             <div class="card-header bg-transparent border-0 py-3">
                 <div class="d-flex align-items-center">
-                    <h6 class="m-0 ms-2 font-weight-bold text-primary">Date: ${date}</h6>
+                    <h6 class="m-0 ms-2 font-weight-bold text-primary">${translate('Date:')} ${date}</h6>
                 </div>
             </div>
             <div class="card-body bg-transparent">
@@ -764,7 +768,7 @@ class UniversalDashboard {
                         data: positiveData
                     });
                     series.push({
-                        name: `${this.paramMeta[paramKey]?.label || paramKey} (Minus)`,
+                        name: `${this.paramMeta[paramKey]?.label || paramKey} (${translate('Minus')})`,
                         data: negativeData,
                         color: '#dc3545'
                     });
@@ -806,7 +810,7 @@ class UniversalDashboard {
                         data: positiveData
                     });
                     series.push({
-                        name: `${this.paramMeta[paramKey]?.label || paramKey} (Minus)`,
+                        name: `${this.paramMeta[paramKey]?.label || paramKey} (${translate('Minus')})`,
                         data: negativeData,
                         color: '#dc3545'
                     });
@@ -914,7 +918,7 @@ class UniversalDashboard {
                               label: {
                                   borderColor: '#999',
                                   style: { color: '#fff', background: '#999', fontSize: '10px' },
-                                  text: 'Zero line'
+                                  text: translate('Zero line')
                               }
                           }
                       ]

@@ -8,6 +8,10 @@ const POWER_SERIES_COLORS = Object.freeze({
     evn: '#60a5fa'
 });
 
+function t(value) {
+    return globalThis.AppI18n?.t?.(value) || value;
+}
+
 export const solarBarValueLabelsPlugin = {
     id: 'solarBarValueLabels',
     afterDatasetsDraw(chart, _, options) {
@@ -122,17 +126,17 @@ function buildSolarProductionChartConfig({
             const total = solarTotal && solarTotal[index] !== undefined ? solarTotal[index] : null;
 
             if (total === null) {
-                return 'Total: --';
+                return `${t('Total')}: --`;
             }
 
-            return `Total: ${Number(total).toLocaleString('vi-VN', {
+            return `${t('Total')}: ${Number(total).toLocaleString('vi-VN', {
                 minimumFractionDigits: 1,
                 maximumFractionDigits: 1
             })} kWh`;
         },
         label(context) {
             const value = Number(context.parsed.y || 0);
-            return ` ${context.dataset.label}: ${value.toLocaleString('vi-VN', {
+            return ` ${t(context.dataset.label)}: ${value.toLocaleString('vi-VN', {
                 minimumFractionDigits: 1,
                 maximumFractionDigits: 1
             })} kWh`;
@@ -184,7 +188,7 @@ function buildSolarPowerChartConfig({
     options.plugins.legend.labels.font = { size: isLargePresentation ? 13 : 12, weight: '600' };
     options.plugins.tooltip.backgroundColor = CHART_COLORS.tooltip;
     options.plugins.tooltip.callbacks = {
-        label: (context) => ` ${context.dataset.label}: ${Number(context.parsed.y || 0).toLocaleString('vi-VN', {
+        label: (context) => ` ${t(context.dataset.label)}: ${Number(context.parsed.y || 0).toLocaleString('vi-VN', {
             minimumFractionDigits: 0,
             maximumFractionDigits: 1
         })} kW`

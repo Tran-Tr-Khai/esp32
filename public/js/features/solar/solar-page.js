@@ -4,6 +4,8 @@ import { formatEnergy, formatNumber } from '../../core/number-formatters.js';
 import { createSolarApiClient } from './solar-api-client.js';
 import { createSolarCharts } from './solar-charts.js';
 
+const t = (source) => window.AppI18n?.t?.(source) || source;
+
 const ESCO_PRICE_VND_PER_KWH = 1657.5;
 const SAVING_PER_KWH = ESCO_PRICE_VND_PER_KWH / 3;
 
@@ -108,7 +110,7 @@ function updateKPIPeriodLabel(date) {
     }
 
     if (state.kpiMode === 'month') {
-        el.textContent = `${months[month - 1]} ${year}`;
+        el.textContent = `${t(months[month - 1])} ${year}`;
         return;
     }
 
@@ -188,12 +190,12 @@ function renderKPICards(data) {
     setText('kpi-ws4-kwh', formatEnergy(selfKwh));
     setText(
         'kpi-ws4-cost-sub',
-        `Equivalent to ${formatNumber(Math.round(selfKwh * SAVING_PER_KWH))} VND saved`
+        `${t('Equivalent to')} ${formatNumber(Math.round(selfKwh * SAVING_PER_KWH))} VND ${t('saved')}`
     );
     setText('kpi-wasted', formatEnergy(surplusKwh));
     setText(
         'kpi-wasted-cost-sub',
-        `Equivalent to ${formatNumber(Math.round(surplusKwh * SAVING_PER_KWH))} VND saved`
+        `${t('Equivalent to')} ${formatNumber(Math.round(surplusKwh * SAVING_PER_KWH))} VND ${t('saved')}`
     );
 
     const wastedCard = document.querySelector('.solar-kpi-wasted');
@@ -207,9 +209,9 @@ function setKPIEmpty() {
     setText('kpi-esco-cost', '--');
     setText('kpi-saving', '--');
     setText('kpi-ws4-kwh', '--');
-    setText('kpi-ws4-cost-sub', 'Equivalent to -- VND saved');
+    setText('kpi-ws4-cost-sub', `${t('Equivalent to')} -- VND ${t('saved')}`);
     setText('kpi-wasted', '--');
-    setText('kpi-wasted-cost-sub', 'Equivalent to -- VND saved');
+    setText('kpi-wasted-cost-sub', `${t('Equivalent to')} -- VND ${t('saved')}`);
 }
 
 function initBarControls() {
@@ -401,6 +403,12 @@ function getCharts() {
 
     return charts;
 }
+
+window.addEventListener('app-language-change', () => {
+    const date = getSelectedDate();
+    updateKPIPeriodLabel(date);
+    loadKPI(date);
+});
 
 onReady(() => {
     init();

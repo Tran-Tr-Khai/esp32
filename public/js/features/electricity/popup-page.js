@@ -7,6 +7,10 @@ import { createElectricityCharts } from './charts.js';
 
 const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
 
+function getDisplayLocale() {
+    return globalThis.AppI18n?.getLanguage?.() === 'vi' ? 'vi-VN' : 'en-GB';
+}
+
 function getCurrentPeriod(now = new Date()) {
     return {
         now,
@@ -36,11 +40,12 @@ function updateClock() {
 }
 
 function updatePeriodLabels(period) {
-    setText('popup-electric-today-label', formatDate(period.now));
+    const locale = getDisplayLocale();
+    setText('popup-electric-today-label', formatDate(period.now, { locale }));
     setText(
         'popup-electric-month-label',
         formatDate(period.now, {
-            locale: 'en-US',
+            locale,
             options: { month: 'long', year: 'numeric' }
         })
     );
@@ -59,6 +64,11 @@ export function createElectricityPopupPage({
     let started = false;
     let removePageLifecycle = null;
 
+    function handleLanguageChange() {
+        if (!started) return;
+        refresh().catch((error) => console.error('Failed to translate Electric Pop Up', error));
+    }
+
     async function loadTodayConsumption(period) {
         const data = await api.consumption.today(period.date);
 
@@ -68,7 +78,7 @@ export function createElectricityPopupPage({
             series: data.series || [],
             isLargePresentation: isLargePresentation()
         });
-        setText('popup-electric-today-total', formatEnergy(data.total));
+        setText('popup-electric-today-total', formatEnergy(data.total, { locale: getDisplayLocale() }));
     }
 
     async function loadMonthConsumption(period) {
@@ -80,7 +90,7 @@ export function createElectricityPopupPage({
             series: data.series || [],
             isLargePresentation: isLargePresentation()
         });
-        setText('popup-electric-month-total', formatEnergy(data.total));
+        setText('popup-electric-month-total', formatEnergy(data.total, { locale: getDisplayLocale() }));
     }
 
     async function refresh() {
@@ -124,9 +134,11 @@ export function createElectricityPopupPage({
         const handlePageLifecycle = () => stop();
         window.addEventListener('pagehide', handlePageLifecycle, { once: true });
         window.addEventListener('beforeunload', handlePageLifecycle, { once: true });
+        window.addEventListener('app-language-change', handleLanguageChange);
         removePageLifecycle = () => {
             window.removeEventListener('pagehide', handlePageLifecycle);
             window.removeEventListener('beforeunload', handlePageLifecycle);
+            window.removeEventListener('app-language-change', handleLanguageChange);
         };
     }
 

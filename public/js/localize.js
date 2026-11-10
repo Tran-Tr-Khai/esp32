@@ -1,168 +1,1132 @@
-const translations = {
-  en: {
-    group1: "PRODUCTION WORKSHOP 1",
-    group2: "PURCHASE YARN",
-    group3: "DYEING - PREPARE CARD",
-    group4: "DYEING - WORKSHOP 2",
-    group5: "DYEING - WORKSHOP 3",
-    group6: "DYEING - WORKSHOP 4",
-    group7: "PRODUCTION WORKSHOP 2",
-    group8: "SALES EXPORT GOODS",
-    "group1-text1": "Receive Order",
-    "group1-text2": "Create Plan",
-    "group1-text3": "Move Plan to Machine",
-    "group1-text4": "Request Yarn",
-    "group1-text5": "Create Plan Yarn Request",
-    "group1-text6": "Scan Yarn Request",
-    "group1-text7": "Print Export Receipt",
-    "group1-text8": "Receive Yarn",
-    "group1-text9": "View Yarn In Stock",
-    "group1-text10": "Move Yarn to Production",
-    "group1-text11": "Production Workshop 1",
-    "group1-text12": "Start new BEAM",
-    "group1-text13": "Start new BEAM from previous Shift",
-    "group1-text14": "Finish BEAM",
-    "group1-text15": "Finish BEAM from previous Shift",
-    "group1-text16": "Finish Shift while BEAM is running",
-    "group2-text1": "Create Invoice Purchase Yarn",
-    "group2-text2": "Create box list",
-    "group2-text3": "Create Label for each box",
-    "group2-text4": "Scan Label",
-    "group2-text5": "View Yarn in Stock",
-    "group3-text1": "View status of running process",
-    "group3-text2": "Create Prepare Card",
-    "group4-text1": "Create Greige Out Plan",
-    "group4-text2": "Scan Greige Out",
-    "group4-text3": "Unrolling",
-    "group4-text4": "Unrolling - Start Process",
-    "group4-text5": "Unrolling - Finish Process",
-    "group4-text6": "Current fabric rolls in stock",
-    "group4-text7": "Greige Roll Ship List",
-    "group4-text8": "Greige Roll Unrolling List",
-    "group5-text1": "Workshop 3 - Input",
-    "group5-text2": "Scouring",
-    "group5-text3": "Scouring - Start Process",
-    "group5-text4": "Scouring - Finish Process",
-    "group5-text5": "Tenter",
-    "group5-text6": "Tenter - Start Process",
-    "group5-text7": "Tenter - Finish Process",
-    "group5-text8": "Scouring and Tenter statistics",
-    "group6-text1": "Workshop 4 - Input",
-    "group6-text2": "Coating",
-    "group6-text3": "Coating - Start Process",
-    "group6-text4": "Coating - Finish Process",
-    "group6-text5": "Coating statistics",
-    "group6-text6": "Inspecting",
-    "group6-text7": "Inspecting statistics",
-    "group6-text8": "Inspecting Roll statistics",
-    "group6-text9": "Inspecting Monthly Report ",
-    "group6-text10": "Q.C Roll",
-    "group6-text11": "Q.C Goods Export",
-    "group7-text1": "Receive Order",
-    "group7-text2": "Create Plan",
-    "group7-text3": "Move Plan to Machine",
-    "group7-text4": "View Production Running",
-    "group7-text5": "Create Plan get BEAM",
-    "group7-text6": "Scan QR to get BEAM",
-    "group7-text7": "Receive BEAM and Yarn",
-    "group7-text8": "Move BEAM and Yarn to Production",
-    "group7-text9": "Input Greige Roll finished running",
-    "group7-text10": "Check Greige Roll to move Stock",
-    "group7-text11": "View Greige Roll in Stock",
-    "group8-text1": "View Order",
-    "group8-text2": "Receive Order",
-    "group8-text3": "Prepare Goods",
-    "group8-text4": "Create Label",
-    "group8-text5": "Mapping barcode in PNS to barcode in mpm.sedocamping.com",
-    "group8-text6": "Create booking",
-    "group8-text7": "Move Goods to booking",
-    "group8-text8": "In shipping mark like MPM",
-    "group8-text9": "Move Goods to Carton",
-    "group8-text10": "Confirm finished Prepare Process",
-    "group8-text11": "Scan Goods Out",
-    "group8-text12": "Print Export Goods Receipt"
-  },
-  vi: {
-    group1: "QUY TRÌNH SẢN XUẤT HÀNG XƯỞNG 1",
-    group2: "QUY TRÌNH NHẬP LIỆU MUA HÀNG SỢI",
-    group3: "QUY TRÌNH DYEING - TẠO THẺ TIẾN HÀNH CÔNG ĐOẠN",
-    group4: "QUY TRÌNH DYEING - XƯỞNG 2",
-    group5: "QUY TRÌNH DYEING - XƯỞNG 3",
-    group6: "QUY TRÌNH DYEING - XƯỞNG 4",
-    group7: "QUY TRÌNH SẢN XUẤT HÀNG XƯỞNG 2",
-    group8: "QUY TRÌNH SALES XUẤT HÀNG",
-    "group1-text1": "Nhận đơn",
-    "group1-text2": "Tạo lệnh chạy",
-    "group1-text3": "Đưa lệnh chạy vào máy",
-    "group1-text4": "Yêu cầu sợi",
-    "group1-text5": "Tạo kế hoạch lấy sợi",
-    "group1-text6": "Quét mã lấy sợi",
-    "group1-text7": "In phiếu xuất kho",
-    "group1-text8": "Nhận sợi",
-    "group1-text9": "Xem số lượng sợi hiện có trong xưởng",
-    "group1-text10": "Đưa sợi vào sản xuất",
-    "group1-text11": "Hoạt động sản xuất xưởng 1",
-    "group1-text12": "Bắt đầu BEAM mới",
-    "group1-text13": "Tiếp tục BEAM từ ca trước",
-    "group1-text14": "Kết thúc BEAM",
-    "group1-text15": "Kết thúc BEAM từ ca trước",
-    "group1-text16": "Kết thúc ca nhưng BEAM đang chạy",
-    "group2-text1": "Tạo hóa đơn mua sợi",
-    "group2-text2": "Điền thông tin pallet sợi",
-    "group2-text3": "Tạo nhãn dán",
-    "group2-text4": "Quét nhãn",
-    "group2-text5": "Xem thông tin lô sợi vừa nhập",
-    "group3-text1": "Xem thông tin các công đoạn đang chạy",
-    "group3-text2": "Tạo thẻ tiến hành công đoạn",
-    "group4-text1": "Tạo kế hoạch xuất vải",
-    "group4-text2": "Quét mã cuộn vải",
-    "group4-text3": "Unrolling - Xả cuộn",
-    "group4-text4": "Unrolling - Bắt đầu làm việc",
-    "group4-text5": "Unrolling - Hoàn thành công đoạn",
-    "group4-text6": "Thống kê cuộn vải hiện tại trong kho",
-    "group4-text7": "Thống kê cuộn vải được chuyển đi",
-    "group4-text8": "Thống kê cuộn vải được xả cuộn",
-    "group5-text1": "Nhập vải xưởng 3",
-    "group5-text2": "Thực hiện giặt vải - Scouring",
-    "group5-text3": "Scouring - Bắt đầu làm việc",
-    "group5-text4": "Scouring - Hoàn thành công đoạn",
-    "group5-text5": "Thực hiện kéo căng vải - Tenter",
-    "group5-text6": "Tenter - Bắt đầu làm việc",
-    "group5-text7": "Tenter - Hoàn thành công đoạn",
-    "group5-text8": "Thống kê giặt vải (Scouring) và kéo căng (Tenter) trong ngày",
-    "group6-text1": "Nhập vải xưởng 4",
-    "group6-text2": "Thực hiện phủ hóa chất - Coating",
-    "group6-text3": "Coating - Bắt đầu công việc",
-    "group6-text4": "Coating - Hoàn thành công đoạn",
-    "group6-text5": "Thống kê Coating trong ngày",
-    "group6-text6": "Thực hiện kiểm tra vải",
-    "group6-text7": "Thống kê kiểm tra trong ngày",
-    "group6-text8": "Danh sách cuộn được kiểm tra trong ngày",
-    "group6-text9": "Thống kê kiểm tra vải trong tháng",
-    "group6-text10": "Đánh giá chất lượng vải",
-    "group6-text11": "Kiểm tra chất lượng vải đầu ra",
-    "group7-text1": "Nhận đơn",
-    "group7-text2": "Tạo kế hoạch chạy",
-    "group7-text3": "Gán kế hoạch chạy vào máy",
-    "group7-text4": "Theo dõi tình hình sản xuất",
-    "group7-text5": "Tạo kế hoạch lấy cuộn sợi xưởng 1",
-    "group7-text6": "Quét mã xuất cuộn sợi",
-    "group7-text7": "Nhập sợi nguyên liệu",
-    "group7-text8": "Đưa sợi vào sản xuất",
-    "group7-text9": "Nhập dữ liệu cuộn vải đã chạy xong",
-    "group7-text10": "Kiểm tra cuộn",
-    "group7-text11": "Xem thông tin cuộn vải trong kho",
-    "group8-text1": "Xem đơn hàng",
-    "group8-text2": "Nhận đơn",
-    "group8-text3": "Lấy vải",
-    "group8-text4": "Tạo nhãn",
-    "group8-text5": "Mapping barcode PNS với barcode mpm.sedo",
-    "group8-text6": "Tạo booking",
-    "group8-text7": "Đưa hàng đã chuẩn bị vào booking",
-    "group8-text8": "In shipping mark giống MPM",
-    "group8-text9": "Chỉ định cuộn vải vào thùng",
-    "group8-text10": "Xác nhận hoàn thành công đoạn chuẩn bị",
-    "group8-text11": "Scan xuất hàng",
-    "group8-text12": "In phiếu xuất kho"
-  }
-};
+(function () {
+    'use strict';
+
+    const STORAGE_KEY = 'pns-language';
+    const LEGACY_STORAGE_KEY = 'lang';
+    const SUPPORTED_LANGUAGES = new Set(['en', 'vi']);
+    const sourceText = new WeakMap();
+    const sourceAttributes = new WeakMap();
+    const managedTextNodes = new WeakSet();
+
+    // Keep each domain in its own map. The source key is the authored English text,
+    // so new labels can be added beside the screen that uses them.
+    const viSharedTranslations = {
+        'Language selection': 'Chọn ngôn ngữ',
+        Language: 'Ngôn ngữ',
+        'Log in': 'Đăng nhập',
+        'Log out': 'Đăng xuất',
+        Profile: 'Hồ sơ',
+        'Profile Details': 'Thông tin hồ sơ',
+        Username: 'Tên đăng nhập',
+        Password: 'Mật khẩu',
+        'Enter your username': 'Nhập tên đăng nhập',
+        'Enter your password': 'Nhập mật khẩu',
+        'Sign in': 'Đăng nhập',
+        'Collapse navigation': 'Thu gọn điều hướng',
+        'Expand navigation': 'Mở rộng điều hướng',
+        'Open navigation': 'Mở điều hướng',
+        'Close navigation': 'Đóng điều hướng',
+    };
+
+    const viNavigationTranslations = {
+        Environment: 'Môi trường',
+        Machine: 'Máy móc',
+        Weaving: 'Dệt',
+        Tenter: 'Máy định hình',
+        'MES PNS': 'MES PNS',
+        'Solar Dashboard': 'Báo cáo năng lượng mặt trời',
+        'Electric System': 'Hệ thống điện',
+        'Water System': 'Hệ thống nước',
+        'Water Supply Diagram': 'Sơ đồ cấp nước',
+        'Alarm 2100': 'Cảnh báo 2100',
+        'Alarm 2700': 'Cảnh báo 2700',
+        'Machine Spare Part': 'Phụ tùng máy móc',
+        Management: 'Quản lý',
+        'Energy KPI': 'KPI năng lượng',
+        'Maintenance Plan': 'Kế hoạch bảo trì',
+        'Machine Repair': 'Sửa chữa máy',
+        'Maintenance BOM': 'BOM bảo trì',
+        Ebook: 'Tài liệu',
+        Camera: 'Camera',
+        Factory: 'Nhà máy',
+        'Workshop 1': 'Xưởng 1',
+        'Workshop 2': 'Xưởng 2',
+        'Workshop 3': 'Xưởng 3',
+        'Workshop 4': 'Xưởng 4',
+        'Pop Up': 'Trình chiếu',
+        'Factory Environment': 'Môi trường nhà máy',
+        'Solar Generation': 'Sản lượng điện mặt trời',
+        'Electricity Realtime Diagram': 'Sơ đồ điện thời gian thực',
+        'Electricity Consumption': 'Tiêu thụ điện',
+        'Electricity Usage Status': 'Tình trạng sử dụng điện',
+        'Electricity Distribution': 'Phân phối điện',
+        'Electric Diagram': 'Sơ đồ điện',
+        'Electricity Distribution Diagram': 'Sơ đồ phân phối điện',
+        Today: 'Hôm nay',
+        'Unable to load electricity data': 'Không thể tải dữ liệu điện',
+        'Summary Cards': 'Thẻ tổng quan',
+        'Cost Distribution': 'Phân bổ chi phí',
+        'Top 4 Highest': 'Top 4 cao nhất',
+        'Top 4 Lowest': 'Top 4 thấp nhất',
+        'All locations in current month': 'Tất cả vị trí trong tháng hiện tại',
+        'Share by location': 'Tỷ trọng theo vị trí',
+        'Today ranking': 'Xếp hạng hôm nay',
+        'No ranking data available': 'Không có dữ liệu xếp hạng',
+        'No location data available': 'Không có dữ liệu vị trí',
+        'Failed to load report data': 'Không thể tải dữ liệu báo cáo',
+        Notes: 'Ghi chú',
+        'Hide popup controls': 'Ẩn điều khiển trình chiếu',
+        'Start automatic Pop Up rotation': 'Bắt đầu tự chuyển trang trình chiếu',
+        'Popup rotation interval in seconds': 'Chu kỳ chuyển trang trình chiếu (giây)',
+    };
+
+    const viSolarTranslations = {
+        'Solar Energy Dashboard': 'Báo cáo năng lượng mặt trời',
+        'Open ERIS Portal': 'Mở cổng ERIS',
+        'ERIS Portal': 'Cổng ERIS',
+        'Report Date': 'Ngày báo cáo',
+        Refresh: 'Làm mới',
+        KPIs: 'Các chỉ số KPI',
+        Day: 'Ngày',
+        Month: 'Tháng',
+        Year: 'Năm',
+        'Solar Used': 'Điện mặt trời đã dùng',
+        'used across all workshops': 'đã dùng tại tất cả xưởng',
+        Payment: 'Chi phí',
+        'Cost Savings': 'Tiết kiệm chi phí',
+        'vs. buying from EVN grid': 'so với mua từ lưới EVN',
+        'Transformer 4': 'Máy biến áp 4',
+        'solar consumed in WS4': 'điện mặt trời dùng tại xưởng 4',
+        'Transformer 123': 'Máy biến áp 123',
+        'solar distributed to other buildings': 'điện mặt trời phân phối đến các khu khác',
+            'Equivalent to -- VND saved': 'Tương đương tiết kiệm -- VND',
+            'Equivalent to': 'Tương đương',
+            saved: 'tiết kiệm',
+        'Solar Production': 'Sản lượng điện mặt trời',
+        Daily: 'Theo ngày',
+        Monthly: 'Theo tháng',
+        Power: 'Công suất',
+        total: 'Tổng',
+        solar: 'Điện mặt trời',
+        evn: 'EVN',
+        January: 'Tháng Một',
+        February: 'Tháng Hai',
+        March: 'Tháng Ba',
+        April: 'Tháng Tư',
+        May: 'Tháng Năm',
+        June: 'Tháng Sáu',
+        July: 'Tháng Bảy',
+        August: 'Tháng Tám',
+        September: 'Tháng Chín',
+        October: 'Tháng Mười',
+        November: 'Tháng Mười Một',
+        December: 'Tháng Mười Hai',
+        Jan: 'Thg 1',
+        Feb: 'Thg 2',
+        Mar: 'Thg 3',
+        Apr: 'Thg 4',
+        Jun: 'Thg 6',
+        Jul: 'Thg 7',
+        Aug: 'Thg 8',
+        Sep: 'Thg 9',
+        Oct: 'Thg 10',
+        Nov: 'Thg 11',
+        Dec: 'Thg 12',
+        Total: 'Tổng',
+    };
+
+    const viElectricityTranslations = {
+        'Power Distribution Monitoring': 'Giám sát phân phối điện',
+        'Factory power distribution status': 'Trạng thái phân phối điện nhà máy',
+        'Power Distribution Diagram': 'Sơ đồ phân phối điện',
+        'Electrical Parameters Trend': 'Xu hướng thông số điện',
+        'EVN Dashboard': 'Bảng điều khiển EVN',
+        'Solar Dashboard': 'Bảng điều khiển điện mặt trời',
+        Params: 'Thông số',
+        'Select Params': 'Chọn thông số',
+        'Select parameters': 'Chọn thông số',
+        'Select location first': 'Chọn vị trí trước',
+        'Select Device': 'Chọn thiết bị',
+        'Error loading': 'Lỗi tải dữ liệu',
+        'N/A': 'Không áp dụng',
+        'Loading...': 'Đang tải...',
+        '-- Loading... --': '-- Đang tải... --',
+        '-- Select --': '-- Chọn --',
+        'Date:': 'Ngày:',
+        'Zero line': 'Đường zero',
+        Minus: 'Âm',
+        'params selected': 'thông số đã chọn',
+        'View Chart': 'Xem biểu đồ',
+        'Except Date': 'Ngày loại trừ',
+        Close: 'Đóng',
+        'Total:': 'Tổng:',
+        'Rush:': 'Cao điểm:',
+        'Off:': 'Thấp điểm:',
+        'Electricity Monitoring': 'Giám sát điện năng',
+        'Reports & Data': 'Báo cáo và dữ liệu',
+        Operational: 'Vận hành',
+        Report: 'Báo cáo',
+        'Cost Analytics': 'Phân tích chi phí',
+        'Generation (kWh)': 'Sản lượng (kWh)',
+        Generation: 'Sản lượng',
+        'Energy (kWh)': 'Năng lượng (kWh)',
+        'Power (kW)': 'Công suất (kW)',
+        'Cost (VND)': 'Chi phí (VND)',
+        'Day of Month': 'Ngày trong tháng',
+        'Environment Values': 'Chỉ số môi trường',
+        'Temperature (C)': 'Nhiệt độ (°C)',
+        'Temperature (°C)': 'Nhiệt độ (°C)',
+        'Humidity (%)': 'Độ ẩm (%)',
+        'Sound (dB)': 'Âm thanh (dB)',
+        'Light (Lux)': 'Ánh sáng (Lux)',
+        'Transformer 4 (kWh)': 'Máy biến áp 4 (kWh)',
+        'Transformer 123 (kWh)': 'Máy biến áp 123 (kWh)',
+        'Daily generation (kWh)': 'Sản lượng theo ngày (kWh)',
+        'Monthly Generation': 'Sản lượng theo tháng',
+        'Estimated EVN': 'EVN ước tính',
+        'EVN web total': 'Tổng EVN trên web',
+        'EVN + Solar': 'EVN + Điện mặt trời',
+        Solar: 'Điện mặt trời',
+        EVN: 'EVN',
+        'Electric Station 1': 'Trạm điện 1',
+        'Electric Station 2': 'Trạm điện 2',
+        'Electric station 1': 'Trạm điện 1',
+        'Electric station 2': 'Trạm điện 2',
+        Circulation: 'Nước tuần hoàn',
+        Boiler: 'Lò hơi',
+        boiler: 'Lò hơi',
+        'Dirty Water': 'Nước thải',
+        'dirty water': 'Nước thải',
+        Domitory: 'Ký túc xá',
+        Meter: 'Công tơ',
+        Other: 'Khác',
+        Average: 'Trung bình',
+        Yesterday: 'Hôm qua',
+        Normal: 'Bình thường',
+        'Off-Peak': 'Thấp điểm',
+        'Off-peak': 'Thấp điểm',
+        'Rush Hour': 'Cao điểm',
+        Peak: 'Cao điểm',
+        'Hour of Day': 'Giờ trong ngày',
+        'Last Year': 'Năm trước',
+        'Current Year': 'Năm nay',
+        'Top 4 Highest': 'Top 4 cao nhất',
+        'Top 4 Lowest': 'Top 4 thấp nhất',
+    };
+
+    const viMachineTranslations = {
+        'Weaving for Workshop 2': 'Dệt tại xưởng 2',
+        'Real-time production status and performance': 'Trạng thái và hiệu suất sản xuất theo thời gian thực',
+        Running: 'Đang chạy',
+        Stopped: 'Đã dừng',
+        Changeover: 'Chuyển trạng thái',
+        ChangeOver: 'Chuyển trạng thái',
+        'Change Over': 'Chuyển trạng thái',
+        Disconnected: 'Mất kết nối',
+        'Start Date': 'Ngày bắt đầu',
+        'End Date': 'Ngày kết thúc',
+        Search: 'Tìm kiếm',
+        Reset: 'Đặt lại',
+        "View today's data.": 'Xem dữ liệu hôm nay.',
+        'Machine Running': 'Máy đang vận hành',
+        'Machines Calculated:': 'Số máy được tính:',
+        'Performance running:': 'Hiệu suất vận hành:',
+        'Stopped Now:': 'Đang dừng:',
+        'Changeover Now:': 'Đang chuyển trạng thái:',
+        'View Details Report': 'Xem báo cáo chi tiết',
+        'Weaving Machine Dashboard': 'Bảng điều khiển máy dệt',
+        'Machine Number': 'Số máy',
+        'Machine No': 'Mã máy',
+        'Machine ID': 'Mã máy',
+        'Total Percent': 'Tỷ lệ tổng',
+        'Percent Running': 'Tỷ lệ chạy',
+        'Hours Running': 'Giờ chạy',
+        'Hours Stopped': 'Giờ dừng',
+        'Status Legend:': 'Chú giải trạng thái:',
+        'Working Timeline': 'Dòng thời gian hoạt động',
+        'Working in month': 'Hoạt động theo tháng',
+        'Select Month': 'Chọn tháng',
+        Sun: 'CN',
+        Mon: 'Th 2',
+        Tue: 'Th 3',
+        Wed: 'Th 4',
+        Thu: 'Th 5',
+        Fri: 'Th 6',
+        Sat: 'Th 7',
+        'Running Performance Details': 'Chi tiết hiệu suất vận hành',
+        'From:': 'Từ:',
+        'To:': 'Đến:',
+        'Excluded:': 'Loại trừ:',
+        'Machine Count': 'Số lượng máy',
+        'Running %': 'Tỷ lệ chạy',
+        'Running (hrs)': 'Chạy (giờ)',
+        'Stopped (hrs)': 'Dừng (giờ)',
+        'Changeover (hrs)': 'Chuyển trạng thái (giờ)',
+        'Low Perf. Count (<80%)': 'Số máy hiệu suất thấp (<80%)',
+        'Machine List': 'Danh sách máy',
+        'Low Performing Machines (< 80%):': 'Máy có hiệu suất thấp (< 80%):',
+        Machines: 'Máy',
+        machines: 'máy',
+        hours: 'giờ',
+        None: 'Không có',
+        Line: 'Dây chuyền',
+        Unassigned: 'Chưa phân tuyến',
+        'Duration:': 'Thời lượng:',
+        'Failed to load running data.': 'Không thể tải dữ liệu vận hành.',
+        'Machine ID invalid!': 'Mã máy không hợp lệ!',
+        'Please select both the start date and the end date.':
+            'Vui lòng chọn cả ngày bắt đầu và ngày kết thúc.',
+        'No data available for the selected range.': 'Không có dữ liệu cho khoảng thời gian đã chọn.',
+        'Loading...': 'Đang tải...',
+        'Shows the operating rate and the current statuses of 252 monitored machines.':
+            'Hiển thị tỷ lệ vận hành và trạng thái hiện tại của 252 máy đang được theo dõi.',
+        'Counts low-performing machines. For past dates: machines below 80% efficiency. For today: machines running 10% below the workshop\'s real-time average.':
+            'Đếm máy có hiệu suất thấp. Với ngày trước đó: máy dưới 80% hiệu suất. Với hôm nay: máy chạy thấp hơn 10% so với mức trung bình thời gian thực của xưởng.',
+        Speed: 'Tốc độ',
+        'Counter A': 'Bộ đếm A',
+        'Counter B': 'Bộ đếm B',
+        'Counter Total': 'Tổng bộ đếm',
+        Inlet: 'Đầu vào',
+        'Middle #1': 'Giữa #1',
+        'Middle #2': 'Giữa #2',
+        Stenter: 'Máy định hình',
+        Outlet: 'Đầu ra',
+        'Volume (m³)': 'Lưu lượng (m³)',
+    };
+
+    const viElectricityReportTranslations = {
+        'No daily data available for the selected month':
+            'Không có dữ liệu theo ngày cho tháng đã chọn',
+        'No monthly data available for the selected year':
+            'Không có dữ liệu theo tháng cho năm đã chọn',
+        'No consumption trend data available': 'Không có dữ liệu xu hướng tiêu thụ',
+        'No ranking data available': 'Không có dữ liệu xếp hạng',
+        'No location data available': 'Không có dữ liệu vị trí',
+        'No sub-location data available': 'Không có dữ liệu khu vực con',
+        'No consumption data available': 'Không có dữ liệu tiêu thụ',
+        'Power Total (kW)': 'Tổng công suất (kW)',
+        'Current Avg (A)': 'Dòng điện trung bình (A)',
+        'Voltage LN Avg (V)': 'Điện áp LN trung bình (V)',
+        'Power Factor': 'Hệ số công suất',
+        'Energy Off-Peak': 'Điện năng thấp điểm',
+        'Energy Normal': 'Điện năng bình thường',
+        'Energy Peak': 'Điện năng cao điểm',
+        'Cost analytics controls': 'Điều khiển phân tích chi phí',
+        Unit: 'Đơn vị',
+        'Cost Distribution': 'Phân bổ chi phí',
+        'Daily view': 'Theo ngày',
+        'Cost analytics insights': 'Thông tin phân tích chi phí',
+        'Electricity report sections': 'Các mục báo cáo điện',
+        Data: 'Dữ liệu',
+        'Loading location data...': 'Đang tải dữ liệu vị trí...',
+        Distribution: 'Phân bổ',
+        'Share by location': 'Tỷ trọng theo vị trí',
+        Consumption: 'Tiêu thụ',
+        'Consumption trend mode': 'Chế độ xu hướng tiêu thụ',
+        'IoT Meters': 'Đồng hồ IoT',
+        'EVN Meter': 'Đồng hồ EVN',
+        'Date From': 'Từ ngày',
+        'Date To': 'Đến ngày',
+        'Time From': 'Từ giờ',
+        'Time To': 'Đến giờ',
+        Location: 'Vị trí',
+        Name: 'Tên',
+        'All Locations': 'Tất cả vị trí',
+        'All Names': 'Tất cả tên',
+        'Apply Filter': 'Áp dụng bộ lọc',
+        'Export Excel': 'Xuất Excel',
+        'Loading data...': 'Đang tải dữ liệu...',
+        'No data to export': 'Không có dữ liệu để xuất',
+        'No EVN data to export': 'Không có dữ liệu EVN để xuất',
+        'No data found for selected filters': 'Không tìm thấy dữ liệu với bộ lọc đã chọn',
+        'No EVN data found for selected filters': 'Không tìm thấy dữ liệu EVN với bộ lọc đã chọn',
+        'Failed to load table data': 'Không thể tải dữ liệu bảng',
+        'Failed to load EVN data': 'Không thể tải dữ liệu EVN',
+        'Failed to load trend data': 'Không thể tải dữ liệu xu hướng',
+        'Failed to load location data': 'Không thể tải dữ liệu vị trí',
+        'Failed to export': 'Không thể xuất dữ liệu',
+        'Failed to export Excel': 'Không thể xuất Excel',
+        'Power Meter Data': 'Dữ liệu công tơ điện',
+        'EVN Meter Data': 'Dữ liệu công tơ EVN',
+        'Energy kWh': 'Năng lượng kWh',
+        Timestamp: 'Thời gian',
+        Prev: 'Trước',
+        Next: 'Sau',
+        Page: 'Trang',
+        of: 'trên',
+        rows: 'dòng',
+        'Electricity Insight': 'Thông tin điện năng',
+        'Hourly vs Yesterday, Daily Breakdown, Monthly History':
+            'Theo giờ so với hôm qua, theo ngày và lịch sử theo tháng',
+        'Close detail dashboard': 'Đóng bảng thông tin chi tiết',
+        'Power Distribution Diagram': 'Sơ đồ phân phối điện',
+    };
+
+    const viWaterTranslations = {
+        'Water Distribution Monitoring': 'Giám sát phân phối nước',
+        'Factory water network status': 'Trạng thái mạng lưới nước nhà máy',
+        'Report & Analytics': 'Báo cáo và phân tích',
+        'Reports and analytics': 'Báo cáo và phân tích',
+        KPI: 'KPI',
+        Loading: 'Đang tải',
+        'Loading…': 'Đang tải…',
+        'Water Parameters Trend': 'Xu hướng thông số nước',
+        'Monthly water usage': 'Lượng nước sử dụng hằng tháng',
+        'All Locations': 'Tất cả vị trí',
+        Daily: 'Theo ngày',
+        Monthly: 'Theo tháng',
+        Date: 'Ngày',
+        'Volume (m³)': 'Lưu lượng (m³)',
+        'No data available': 'Không có dữ liệu',
+        'No data available for selected period': 'Không có dữ liệu cho kỳ đã chọn',
+        'Failed to load data': 'Không thể tải dữ liệu',
+        'Real-time float sensor monitoring': 'Giám sát cảm biến phao theo thời gian thực',
+        'CONNECTING...': 'ĐANG KẾT NỐI...',
+        'NO DATA': 'KHÔNG CÓ DỮ LIỆU',
+        ERROR: 'LỖI',
+        DISCONNECTED: 'ĐÃ NGẮT KẾT NỐI',
+        OFFLINE: 'NGOẠI TUYẾN',
+        LIVE: 'TRỰC TUYẾN',
+        'SENSOR FAULT': 'LỖI CẢM BIẾN',
+        OVERFLOW: 'TRÀN BỂ',
+        HIGH: 'CAO',
+        MID: 'GIỮA',
+        LOW: 'THẤP',
+        EMPTY: 'RỖNG',
+        FULL: 'ĐẦY',
+        FAULT: 'LỖI',
+        ON: 'BẬT',
+        OFF: 'TẮT',
+        'No history records found.': 'Không tìm thấy bản ghi lịch sử.',
+        'Pump sump': 'Hố bơm',
+        'Emergency pond': 'Hồ sự cố',
+        'Updated:': 'Cập nhật:',
+        'ONLINE since': 'TRỰC TUYẾN từ',
+        'OFFLINE as of': 'NGOẠI TUYẾN từ',
+        'Daily water usage': 'Lượng nước sử dụng hằng ngày',
+        'View Chart': 'Xem biểu đồ',
+        Param: 'Thông số',
+        'Select Param': 'Chọn thông số',
+        'From Date': 'Từ ngày',
+        'To Date': 'Đến ngày',
+        'Except Date': 'Loại trừ ngày',
+        'Water Distribution Diagram': 'Sơ đồ phân phối nước',
+        'Water locations legend': 'Chú giải các vị trí nước',
+        CONNECTING: 'ĐANG KẾT NỐI',
+        'Water System Schematic': 'Sơ đồ hệ thống nước',
+        'Float Level Status Log': 'Nhật ký trạng thái mức phao',
+        'Ho Thu - HIGH': 'Hồ Thu - CAO',
+        'Ho Thu - MID': 'Hồ Thu - GIỮA',
+        'Ho Thu - LOW': 'Hồ Thu - THẤP',
+        'Ho Su Co - HIGH': 'Hồ Sự Cố - CAO',
+        'Ho Su Co - MID': 'Hồ Sự Cố - GIỮA',
+        'Ho Su Co - LOW': 'Hồ Sự Cố - THẤP',
+        'Boiler Distribution Monitoring': 'Giám sát phân phối lò hơi',
+        'Zoom Out (-)': 'Thu nhỏ (-)',
+        'Zoom In (+)': 'Phóng to (+)',
+        'Reset Zoom (0)': 'Đặt lại thu phóng (0)',
+        'Fit to Screen': 'Vừa màn hình',
+        'Live Camera': 'Camera trực tiếp',
+        'Camera Stream': 'Luồng camera',
+        Close: 'Đóng',
+    };
+
+    const viTenterTranslations = {
+        'Tenter industrial monitoring console': 'Bảng giám sát máy định hình',
+        'Waiting for realtime data...': 'Đang chờ dữ liệu thời gian thực...',
+        'Tenter 3D viewer': 'Trình xem 3D máy định hình',
+        'DIGITAL MODEL': 'MÔ HÌNH SỐ',
+        'TENTER MACHINE · 3D VIEW': 'MÁY ĐỊNH HÌNH · CHẾ ĐỘ XEM 3D',
+        'Close 3D viewer': 'Đóng trình xem 3D',
+        'Loading model…': 'Đang tải mô hình…',
+        'Drag to rotate · Scroll to zoom': 'Kéo để xoay · Cuộn để thu phóng',
+        'Reset view': 'Đặt lại góc xem',
+        'Loading 3D model…': 'Đang tải mô hình 3D…',
+        'Unable to load the 3D model.': 'Không thể tải mô hình 3D.',
+        Connected: 'Đã kết nối',
+        Warning: 'Cảnh báo',
+        Fault: 'Lỗi',
+        'No Tenter data available.': 'Không có dữ liệu máy định hình.',
+        Set: 'Đặt',
+        'Width profile': 'Biên dạng khổ vải',
+        'Collecting readings…': 'Đang thu thập dữ liệu…',
+        'readings': 'mẫu đo',
+        Recent: 'Gần đây',
+        min: 'phút',
+        seconds: 'giây',
+        'Tenter layout · Schematic reference': 'Sơ đồ máy định hình · Tham chiếu sơ đồ',
+        'View 3D': 'Xem 3D',
+        'Illustrative tenter machine': 'Hình minh họa máy định hình',
+        'Heating chambers': 'Buồng gia nhiệt',
+        'No chamber zone data available.': 'Không có dữ liệu vùng buồng.',
+        'Select a machine to monitor.': 'Chọn máy để theo dõi.',
+        'Process · PV / SV': 'Quy trình · PV / SV',
+        'Air extraction · SV': 'Hút/xả khí · SV',
+        Parameter: 'Thông số',
+    };
+
+    const viDocumentsAndNotesTranslations = {
+        'Maintenance BOM Documents': 'Tài liệu BOM bảo trì',
+        'Open in Drive': 'Mở trong Drive',
+        'Loading files from Google Drive...': 'Đang tải tệp từ Google Drive...',
+        'Search files by name...': 'Tìm tệp theo tên...',
+        Icon: 'Biểu tượng',
+        'File Name': 'Tên tệp',
+        Size: 'Kích thước',
+        Modified: 'Cập nhật',
+        Actions: 'Thao tác',
+        'No files found': 'Không tìm thấy tệp',
+        'File Preview': 'Xem trước tệp',
+        'Loading preview...': 'Đang tải bản xem trước...',
+        'This file type cannot be previewed. Please download it instead.':
+            'Không thể xem trước loại tệp này. Vui lòng tải tệp xuống.',
+        Download: 'Tải xuống',
+        'Open Folder': 'Mở thư mục',
+        Preview: 'Xem trước',
+        'Open in Google Drive': 'Mở trong Google Drive',
+        'Download extension': 'Tải tiện ích mở rộng',
+        'How to install the extension': 'Cách cài tiện ích mở rộng',
+        'Note tools': 'Công cụ ghi chú',
+        'Note content': 'Nội dung ghi chú',
+        'Paste content from ChatGPT here...': 'Dán nội dung từ ChatGPT vào đây...',
+        'Note history': 'Lịch sử ghi chú',
+        'Recent notes': 'Ghi chú gần đây',
+        'New note': 'Ghi chú mới',
+    };
+
+    const viEnvironmentTranslations = {
+        'Loading weather...': 'Đang tải thời tiết...',
+        'Factory Status': 'Trạng thái nhà máy',
+        Online: 'Trực tuyến',
+        Offline: 'Ngoại tuyến',
+        Temperature: 'Nhiệt độ',
+        Humidity: 'Độ ẩm',
+        Sound: 'Âm thanh',
+        Light: 'Ánh sáng',
+        'No data available': 'Không có dữ liệu',
+        'Environment Trend': 'Xu hướng môi trường',
+        'Environment Data': 'Dữ liệu môi trường',
+        All: 'Tất cả',
+        Date: 'Ngày',
+        Filter: 'Lọc',
+        'Export to Excel': 'Xuất Excel',
+        Time: 'Thời gian',
+        'Google Sheet': 'Google Sheet',
+    };
+
+    const viMaterialsTranslations = {
+        Materials: 'Vật tư',
+        Inventory: 'Tồn kho',
+        Home: 'Trang chủ',
+        'machine / spare part': 'máy / phụ tùng',
+        'Machine / inventory': 'Máy / tồn kho',
+        'Stock overview and material consumption history.': 'Tổng quan tồn kho và lịch sử sử dụng vật tư.',
+        'Materials breadcrumb': 'Điều hướng vật tư',
+        'Inventory breadcrumb': 'Điều hướng tồn kho',
+        'Materials overview': 'Tổng quan vật tư',
+        'Total machines': 'Tổng số máy',
+        'Machines by workshop': 'Số máy theo xưởng',
+        'Machine count by workshop': 'Số lượng máy theo xưởng',
+        'All teams': 'Tất cả nhóm',
+        'Search machines...': 'Tìm máy...',
+        'Search machines': 'Tìm máy',
+        'Filter by responsible team': 'Lọc theo nhóm phụ trách',
+        'Add machine': 'Thêm máy',
+        'Edit machine': 'Sửa máy',
+        'Edit material': 'Sửa vật tư',
+        'Delete machine': 'Xóa máy',
+        'Preview machine image': 'Xem trước ảnh máy',
+        'No machine image': 'Chưa có ảnh máy',
+        'Machine overview': 'Tổng quan máy',
+        'No machines match this workshop and filter.': 'Không có máy phù hợp với xưởng và bộ lọc này.',
+        materials: 'vật tư',
+        'View machine': 'Xem máy',
+        'Machine code *': 'Mã máy *',
+        'Machine name *': 'Tên máy *',
+        'e.g. Drive assembly': 'ví dụ: Cụm truyền động',
+        'Used history is adjusted with the + and -': 'Lịch sử sử dụng được điều chỉnh bằng nút + và -',
+        'Remove material from this machine': 'Gỡ vật tư khỏi máy này',
+        'Install material on this machine': 'Lắp vật tư vào máy này',
+        'Quantity to install or return': 'Số lượng lắp hoặc trả',
+        Model: 'Model',
+        Manufacturer: 'Nhà sản xuất',
+        Status: 'Trạng thái',
+        Location: 'Vị trí',
+        Specifications: 'Thông số kỹ thuật',
+        'Related materials': 'Vật tư liên quan',
+        'Add material': 'Thêm vật tư',
+        Image: 'Ảnh',
+        Code: 'Mã',
+        Name: 'Tên',
+        Supplier: 'Nhà cung cấp',
+        'Machine Part': 'Bộ phận máy',
+        'Total Used': 'Tổng đã dùng',
+        Stock: 'Tồn kho',
+        'On Machine': 'Trên máy',
+        'Last Change': 'Thay đổi gần nhất',
+        'Install /': 'Lắp /',
+        'Install / Return': 'Lắp / Trả',
+        Return: 'Trả',
+        'No related materials recorded.': 'Chưa có vật tư liên quan.',
+        'Remove material': 'Gỡ vật tư',
+        'Choose the removal reason': 'Chọn lý do gỡ',
+        'Select whether this unused material returns to stock, or is being replaced during maintenance.': 'Chọn vật tư chưa dùng được trả về kho hay thay thế trong quá trình bảo trì.',
+        'Return unused to stock': 'Trả vật tư chưa dùng về kho',
+        'Stock increases; On Machine and Total Issued decrease.': 'Tồn kho tăng; số trên máy và tổng đã cấp giảm.',
+        'Maintenance replacement': 'Thay thế bảo trì',
+        'Part is removed as scrap; Stock and Total Issued stay unchanged.': 'Linh kiện được loại bỏ; tồn kho và tổng đã cấp không đổi.',
+        'Machine material': 'Vật tư máy',
+        'Assign material from inventory': 'Gán vật tư từ kho',
+        'Select an existing material from Inventory. Material details are managed in the inventory master.': 'Chọn vật tư có sẵn trong kho. Chi tiết vật tư được quản lý tại danh mục tồn kho.',
+        'Material information': 'Thông tin vật tư',
+        'Material name *': 'Tên vật tư *',
+        'Machine assignment': 'Gán cho máy',
+        'Machine part': 'Bộ phận máy',
+        'Installed qty': 'SL đã lắp',
+        'Required qty': 'SL yêu cầu',
+        'Machine remark': 'Ghi chú máy',
+        'Material not in inventory?': 'Vật tư chưa có trong kho?',
+        'Open Inventory and add it first': 'Mở kho và thêm vật tư trước',
+        'Material correction': 'Chỉnh sửa vật tư',
+        'Edit material row': 'Sửa dòng vật tư',
+        'Operating life (months)': 'Hạn sử dụng (tháng)',
+        'Material image': 'Ảnh vật tư',
+        Remark: 'Ghi chú',
+        Active: 'Đang hoạt động',
+        Inactive: 'Không hoạt động',
+        Maintenance: 'Bảo trì',
+        'Storage location': 'Vị trí lưu trữ',
+        Description: 'Mô tả',
+        'Responsible teams': 'Nhóm phụ trách',
+        'Responsible teams *': 'Nhóm phụ trách *',
+        Machine: 'Máy',
+        Mechanical: 'Cơ khí',
+        Water: 'Nước',
+        Electrical: 'Điện',
+        Automation: 'Tự động hóa',
+        'Inventory item': 'Vật tư tồn kho',
+        'Basic information': 'Thông tin cơ bản',
+        'Stock & lifecycle': 'Tồn kho và vòng đời',
+        'Minimum stock': 'Tồn kho tối thiểu',
+        'Initial stock': 'Tồn kho ban đầu',
+        'Additional information': 'Thông tin bổ sung',
+        'Drop image here or Browse': 'Thả ảnh vào đây hoặc chọn tệp',
+        'PNG, JPG or WEBP': 'PNG, JPG hoặc WEBP',
+        'Import / Export': 'Nhập / xuất',
+        'Adjust stock': 'Điều chỉnh tồn kho',
+        'Movement details': 'Chi tiết giao dịch',
+        Action: 'Thao tác',
+        'Add stock (+)': 'Thêm vào kho (+)',
+        'Reduce stock (-)': 'Giảm tồn kho (-)',
+        'Quantity *': 'Số lượng *',
+        Reason: 'Lý do',
+        'Reason *': 'Lý do *',
+        'Select reason': 'Chọn lý do',
+        Received: 'Đã nhận',
+        Damaged: 'Hư hỏng',
+        Expired: 'Hết hạn',
+        Source: 'Nguồn',
+        'Manual inventory adjustment': 'Điều chỉnh tồn kho thủ công',
+        'Save movement': 'Lưu giao dịch',
+        'Current stock': 'Tồn kho hiện tại',
+        'Min stock': 'Tồn kho tối thiểu',
+        'Material history': 'Lịch sử vật tư',
+        'Import logs': 'Lịch sử nhập',
+        'Usage logs': 'Lịch sử sử dụng',
+        Qty: 'SL',
+        By: 'Người thực hiện',
+        Link: 'Liên kết',
+        Detail: 'Chi tiết',
+        List: 'Danh sách',
+        Open: 'Mở',
+        'All stock': 'Tất cả tồn kho',
+        'Low stock': 'Tồn kho thấp',
+        Healthy: 'Đủ tồn kho',
+        'Filter stock status': 'Lọc trạng thái tồn kho',
+        'Search material, supplier, location...': 'Tìm vật tư, nhà cung cấp, vị trí...',
+        'Add item': 'Thêm vật tư',
+        'Machine List': 'Danh sách máy',
+        'History Stock': 'Lịch sử tồn kho',
+        'Expiry Date': 'Ngày hết hạn',
+        'Operating Life': 'Hạn sử dụng',
+        months: 'tháng',
+        'Price / Unit': 'Giá / đơn vị',
+        'Min Stock': 'Tồn tối thiểu',
+        'Import /': 'Nhập /',
+        Export: 'Xuất',
+        'No inventory records found.': 'Không tìm thấy bản ghi tồn kho.',
+        'Previous page': 'Trang trước',
+        'Next page': 'Trang sau',
+        'Machine list': 'Danh sách máy',
+        'Material usage': 'Sử dụng vật tư',
+        'No machines are using this material.': 'Không có máy nào đang sử dụng vật tư này.',
+        'Archive material': 'Lưu trữ vật tư',
+        'No import logs': 'Không có lịch sử nhập',
+        'No usage logs': 'Không có lịch sử sử dụng',
+        'No model/supplier': 'Chưa có model/nhà cung cấp',
+        'No model/manufacturer': 'Chưa có model/nhà sản xuất',
+        'Machine image': 'Ảnh máy',
+        'Close': 'Đóng',
+        'Save changes': 'Lưu thay đổi',
+        'Request failed': 'Yêu cầu thất bại',
+        'Failed to load suggestions.': 'Không thể tải danh sách gợi ý.',
+        'Please select a material from Inventory first.': 'Vui lòng chọn vật tư từ kho trước.',
+        'Failed to load material suggestions.': 'Không thể tải gợi ý vật tư.'
+    };
+
+    const viUtilityAndEbookTranslations = {
+        'Oops!': 'Rất tiếc!',
+        '404 Not Found': 'Không tìm thấy trang',
+        'Sorry, an error has occured, Requested page not found!':
+            'Xin lỗi, trang bạn yêu cầu không tồn tại.',
+        'Take Me Home': 'Về trang chủ',
+        'Page not found': 'Không tìm thấy trang',
+        'Search…': 'Tìm kiếm…',
+        'Collapse folders': 'Thu gọn thư mục',
+        'Manage chapters': 'Quản lý chương',
+        Rename: 'Đổi tên',
+        Delete: 'Xóa',
+        'Edit chapter': 'Sửa chương',
+        'Delete chapter': 'Xóa chương',
+        'Manage PDF pages': 'Quản lý trang PDF',
+        'Upload files': 'Tải tệp lên',
+        'New Folder': 'Thư mục mới',
+        'Folder name': 'Tên thư mục',
+        Cancel: 'Hủy',
+        Save: 'Lưu',
+        'New Chapter': 'Chương mới',
+        Title: 'Tiêu đề',
+        'Description / Content': 'Mô tả / Nội dung',
+        'Rename PDF': 'Đổi tên PDF',
+        'PDF title': 'Tiêu đề PDF',
+        'Loading…': 'Đang tải…',
+        'Factory status': 'Trạng thái nhà máy',
+    };
+
+    const viPageDescriptionTranslations = {
+        'Latest readings by factory': 'Chỉ số đo gần nhất theo nhà máy',
+        'Monitor environmental conditions across all workshops in real time.':
+            'Theo dõi điều kiện môi trường tại tất cả xưởng theo thời gian thực.',
+        'Solar energy consumption report': 'Báo cáo sử dụng năng lượng mặt trời',
+        'Factory power distribution status': 'Tình trạng phân phối điện nhà máy',
+        'Solar and EVN cost insight - PNS CHUN':
+            'Phân tích chi phí điện mặt trời và EVN - PNS CHUN',
+        'Compare total metered electricity use with the EVN and solar data shown on this website.':
+            'So sánh tổng điện năng đo được với dữ liệu EVN và điện mặt trời trên website.',
+        'Reports and analytics': 'Báo cáo và phân tích',
+    };
+
+    // Older templates still emit these Korean source strings. Keep them isolated
+    // so they can be removed when those templates are fully converted to English.
+    const viLegacySourceTranslations = {
+        '전체 작업장의 환경을 실시간으로 모니터링합니다':
+        'Theo dõi điều kiện môi trường tại tất cả xưởng theo thời gian thực.',
+        '공장별 최근 측정값': 'Chỉ số đo gần nhất theo nhà máy',
+        '태양광 사용량 보고서': 'Báo cáo sử dụng năng lượng mặt trời',
+        '공장 전력 분배 현황': 'Tình trạng phân phối điện nhà máy',
+        '보고서 및 분석': 'Báo cáo và phân tích'
+    };
+
+    const translations = {
+        vi: {
+            ...viSharedTranslations,
+            ...viNavigationTranslations,
+            ...viSolarTranslations,
+            ...viElectricityTranslations,
+            ...viMachineTranslations,
+            ...viElectricityReportTranslations,
+            ...viWaterTranslations,
+            ...viTenterTranslations,
+            ...viDocumentsAndNotesTranslations,
+            ...viEnvironmentTranslations,
+            ...viMaterialsTranslations,
+            ...viUtilityAndEbookTranslations,
+            ...viPageDescriptionTranslations,
+            ...viLegacySourceTranslations
+        }
+    };
+
+    // A few legacy chart data sources use Vietnamese abbreviations directly.
+    // These need an explicit English source map because their authored text is not English.
+    const englishSourceTranslations = {
+        T1: 'Jan',
+        T2: 'Feb',
+        T3: 'Mar',
+        T4: 'Apr',
+        T5: 'May',
+        T6: 'Jun',
+        T7: 'Jul',
+        T8: 'Aug',
+        T9: 'Sep',
+        T10: 'Oct',
+        T11: 'Nov',
+        T12: 'Dec',
+        'Tốc độ': 'Speed',
+        'Bộ đo khổ rộng đầu vào': 'Inlet width sensor',
+        'Bộ đo khổ rộng giữa #1': 'Middle width sensor #1',
+        'Bộ đo khổ rộng giữa #2': 'Middle width sensor #2',
+        'Bộ đo khổ rộng máy định hình': 'Stenter width sensor',
+        'Bộ đo khổ rộng đầu ra': 'Outlet width sensor',
+        'Overfeed (%) – cấp dư vải': 'Overfeed (%) – fabric overfeed',
+        'Feed-in (%) – cấp vải vào': 'Feed-in (%) – fabric feed',
+        'Pinning (%) – ghim biên vải': 'Pinning (%) – edge pinning',
+        'Delivery (%) – tốc độ đưa vải ra': 'Delivery (%) – fabric delivery speed',
+        'Xi lanh làm mát (%)': 'Cooling cylinder (%)',
+        'Tỷ lệ kéo vải ra (%)': 'Fabric draw-out ratio (%)',
+        'Hút/xả khí đầu ra': 'Outlet air extraction',
+        'Cảm biến độ ẩm khí thải': 'Exhaust humidity sensor'
+    };
+
+    // MES was the only page with an older, isolated localisation implementation.
+    // Its authored Vietnamese labels remain the Vietnamese source; this table supplies
+    // their English counterparts without maintaining a second language control.
+    const keyedTranslations = {
+        en: {
+            group1: 'PRODUCTION WORKSHOP 1',
+            group2: 'PURCHASE YARN',
+            group3: 'DYEING - PREPARE CARD',
+            group4: 'DYEING - WORKSHOP 2',
+            group5: 'DYEING - WORKSHOP 3',
+            group6: 'DYEING - WORKSHOP 4',
+            group7: 'PRODUCTION WORKSHOP 2',
+            group8: 'SALES EXPORT GOODS',
+            'group1-text1': 'Receive Order',
+            'group1-text2': 'Create Plan',
+            'group1-text3': 'Move Plan to Machine',
+            'group1-text4': 'Request Yarn',
+            'group1-text5': 'Create Plan Yarn Request',
+            'group1-text6': 'Scan Yarn Request',
+            'group1-text7': 'Print Export Receipt',
+            'group1-text8': 'Receive Yarn',
+            'group1-text9': 'View Yarn In Stock',
+            'group1-text10': 'Move Yarn to Production',
+            'group1-text11': 'Production Workshop 1',
+            'group1-text12': 'Start new BEAM',
+            'group1-text13': 'Start new BEAM from previous Shift',
+            'group1-text14': 'Finish BEAM',
+            'group1-text15': 'Finish BEAM from previous Shift',
+            'group1-text16': 'Finish Shift while BEAM is running',
+            'group2-text1': 'Create Invoice Purchase Yarn',
+            'group2-text2': 'Create box list',
+            'group2-text3': 'Create Label for each box',
+            'group2-text4': 'Scan Label',
+            'group2-text5': 'View Yarn in Stock',
+            'group3-text1': 'View status of running process',
+            'group3-text2': 'Create Prepare Card',
+            'group4-text1': 'Create Greige Out Plan',
+            'group4-text2': 'Scan Greige Out',
+            'group4-text3': 'Unrolling',
+            'group4-text4': 'Unrolling - Start Process',
+            'group4-text5': 'Unrolling - Finish Process',
+            'group4-text6': 'Current fabric rolls in stock',
+            'group4-text7': 'Greige Roll Ship List',
+            'group4-text8': 'Greige Roll Unrolling List',
+            'group5-text1': 'Workshop 3 - Input',
+            'group5-text2': 'Scouring',
+            'group5-text3': 'Scouring - Start Process',
+            'group5-text4': 'Scouring - Finish Process',
+            'group5-text5': 'Tenter',
+            'group5-text6': 'Tenter - Start Process',
+            'group5-text7': 'Tenter - Finish Process',
+            'group5-text8': 'Scouring and Tenter statistics',
+            'group6-text1': 'Workshop 4 - Input',
+            'group6-text2': 'Coating',
+            'group6-text3': 'Coating - Start Process',
+            'group6-text4': 'Coating - Finish Process',
+            'group6-text5': 'Coating statistics',
+            'group6-text6': 'Inspecting',
+            'group6-text7': 'Inspecting statistics',
+            'group6-text8': 'Inspecting Roll statistics',
+            'group6-text9': 'Inspecting Monthly Report',
+            'group6-text10': 'Q.C Roll',
+            'group6-text11': 'Q.C Goods Export',
+            'group7-text1': 'Receive Order',
+            'group7-text2': 'Create Plan',
+            'group7-text3': 'Move Plan to Machine',
+            'group7-text4': 'View Production Running',
+            'group7-text5': 'Create Plan get BEAM',
+            'group7-text6': 'Scan QR to get BEAM',
+            'group7-text7': 'Receive BEAM and Yarn',
+            'group7-text8': 'Move BEAM and Yarn to Production',
+            'group7-text9': 'Input Greige Roll finished running',
+            'group7-text10': 'Check Greige Roll to move Stock',
+            'group7-text11': 'View Greige Roll in Stock',
+            'group8-text1': 'View Order',
+            'group8-text2': 'Receive Order',
+            'group8-text3': 'Prepare Goods',
+            'group8-text4': 'Create Label',
+            'group8-text5': 'Map PNS barcodes to mpm.sedocamping.com barcodes',
+            'group8-text6': 'Create booking',
+            'group8-text7': 'Move Goods to booking',
+            'group8-text8': 'Print shipping mark like MPM',
+            'group8-text9': 'Move Goods to Carton',
+            'group8-text10': 'Confirm finished Prepare Process',
+            'group8-text11': 'Scan Goods Out',
+            'group8-text12': 'Print Export Goods Receipt'
+        }
+    };
+
+    let currentLanguage = getStoredLanguage();
+
+    function getStoredLanguage() {
+        try {
+            const savedLanguage =
+                localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+            return SUPPORTED_LANGUAGES.has(savedLanguage) ? savedLanguage : 'en';
+        } catch (error) {
+            return 'en';
+        }
+    }
+
+    function preserveWhitespace(source, translated) {
+        const leadingWhitespace = source.match(/^\s*/)?.[0] || '';
+        const trailingWhitespace = source.match(/\s*$/)?.[0] || '';
+        return `${leadingWhitespace}${translated}${trailingWhitespace}`;
+    }
+
+    function translate(source, language = currentLanguage) {
+        if (typeof source !== 'string') return source;
+        const normalizedSource = source.trim();
+        const translated =
+            language === 'en'
+                ? englishSourceTranslations[normalizedSource]
+                : translations[language]?.[normalizedSource];
+        return translated ? preserveWhitespace(source, translated) : source;
+    }
+
+    function translateKey(key, language = currentLanguage) {
+        return keyedTranslations[language]?.[key] || '';
+    }
+
+    const chartConfigSources = new WeakMap();
+    const chartSources = new WeakMap();
+
+    function copyChartText(value) {
+        if (typeof value === 'string') return value;
+        if (Array.isArray(value)) return value.map(copyChartText);
+        return undefined;
+    }
+
+    function translateChartText(value) {
+        if (Array.isArray(value)) return value.map(translateChartText);
+        return typeof value === 'string' ? translate(value) : value;
+    }
+
+    function captureChartSource(config) {
+        const data = config?.data || {};
+        const options = config?.options || {};
+        const scales = {};
+
+        Object.entries(options.scales || {}).forEach(([key, scale]) => {
+            const text = copyChartText(scale?.title?.text);
+            if (text !== undefined) scales[key] = text;
+        });
+
+        return {
+            labels: copyChartText(data.labels),
+            datasetLabels: (data.datasets || []).map((dataset) => copyChartText(dataset?.label)),
+            scales,
+            title: copyChartText(options.plugins?.title?.text),
+            legendTitle: copyChartText(options.plugins?.legend?.title?.text)
+        };
+    }
+
+    function applyChartTranslation(target, source) {
+        if (!target || !source) return;
+        const data = target.data || {};
+        const options = target.options || {};
+
+        if (source.labels !== undefined) data.labels = translateChartText(source.labels);
+        source.datasetLabels.forEach((label, index) => {
+            if (label !== undefined && data.datasets?.[index]) {
+                data.datasets[index].label = translateChartText(label);
+            }
+        });
+
+        Object.entries(source.scales).forEach(([key, text]) => {
+            const scale = options.scales?.[key];
+            if (scale?.title && text !== undefined) scale.title.text = translateChartText(text);
+        });
+
+        if (source.title !== undefined && options.plugins?.title) {
+            options.plugins.title.text = translateChartText(source.title);
+        }
+        if (source.legendTitle !== undefined && options.plugins?.legend?.title) {
+            options.plugins.legend.title.text = translateChartText(source.legendTitle);
+        }
+    }
+
+    function prepareChartConfig(config) {
+        if (!config || typeof config !== 'object') return config;
+        let source = chartConfigSources.get(config);
+        if (!source) {
+            source = captureChartSource(config);
+            chartConfigSources.set(config, source);
+        }
+        applyChartTranslation(config, source);
+        return config;
+    }
+
+    function registerChart(chart, config) {
+        if (!chart || !config) return;
+        const source = chartConfigSources.get(config);
+        if (source) chartSources.set(chart, source);
+    }
+
+    function getChartInstances() {
+        const instances = window.Chart?.instances;
+        if (!instances) return [];
+        return instances instanceof Map ? [...instances.values()] : Object.values(instances);
+    }
+
+    function translateCharts() {
+        getChartInstances().forEach((chart) => {
+            const source = chartSources.get(chart);
+            if (!source) return;
+            applyChartTranslation(chart, source);
+            try {
+                chart.update('none');
+            } catch (error) {
+                chart.update();
+            }
+        });
+    }
+
+    function shouldSkipTextNode(node) {
+        const parent = node.parentElement;
+        return (
+            !parent ||
+            parent.closest(
+                'script, style, code, pre, textarea, [contenteditable="true"], [data-i18n-skip]'
+            ) ||
+            parent.closest('[data-i18n]')
+        );
+    }
+
+    function setManagedText(node, value) {
+        if (node.nodeValue === value) return;
+        managedTextNodes.add(node);
+        node.nodeValue = value;
+    }
+
+    function translateTextNode(node, refreshSource = false) {
+        if (shouldSkipTextNode(node)) return;
+        if (refreshSource || !sourceText.has(node)) sourceText.set(node, node.nodeValue);
+        const original = sourceText.get(node);
+        setManagedText(node, translate(original));
+    }
+
+    function getAttributeSource(element, attribute) {
+        let attributes = sourceAttributes.get(element);
+        if (!attributes) {
+            attributes = new Map();
+            sourceAttributes.set(element, attributes);
+        }
+        if (!attributes.has(attribute)) attributes.set(attribute, element.getAttribute(attribute));
+        return attributes.get(attribute);
+    }
+
+    function translateAttributes(element) {
+        ['title', 'aria-label', 'placeholder', 'data-placeholder', 'data-bs-title'].forEach((attribute) => {
+            if (!element.hasAttribute(attribute)) return;
+            const original = getAttributeSource(element, attribute);
+            const translated = translate(original);
+            if (translated !== element.getAttribute(attribute))
+                element.setAttribute(attribute, translated);
+        });
+    }
+
+    function translateKeyedElement(element) {
+        const key = element.getAttribute('data-i18n');
+        if (!key) return;
+        if (!sourceText.has(element)) sourceText.set(element, element.textContent);
+        const translated = translateKey(key) || translate(key);
+        element.textContent = translated || sourceText.get(element);
+    }
+
+    function translateElement(element) {
+        translateAttributes(element);
+        if (element.hasAttribute('data-i18n')) translateKeyedElement(element);
+    }
+
+    function translateTree(root) {
+        if (!root) return;
+        const elementRoot = root.nodeType === Node.ELEMENT_NODE ? root : null;
+        if (elementRoot) translateElement(elementRoot);
+        const elements = root.querySelectorAll?.('*') || [];
+        elements.forEach(translateElement);
+
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let node = walker.nextNode();
+        while (node) {
+            translateTextNode(node);
+            node = walker.nextNode();
+        }
+    }
+
+    function syncSwitches() {
+        document.querySelectorAll('[data-language-switch]').forEach((button) => {
+            const selected = button.dataset.languageSwitch === currentLanguage;
+            button.setAttribute('aria-pressed', String(selected));
+        });
+    }
+
+    function setLanguage(language, persist = true) {
+        if (!SUPPORTED_LANGUAGES.has(language)) return;
+        currentLanguage = language;
+        document.documentElement.lang = language;
+        if (persist) {
+            try {
+                localStorage.setItem(STORAGE_KEY, language);
+                localStorage.setItem(LEGACY_STORAGE_KEY, language);
+            } catch (error) {
+                // The preference still works for this visit when browser storage is unavailable.
+            }
+        }
+        translateTree(document.documentElement);
+        translateCharts();
+        syncSwitches();
+        window.dispatchEvent(new CustomEvent('app-language-change', { detail: { language } }));
+    }
+
+    function observeTranslations() {
+        if (!document.body || !window.MutationObserver) return;
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.type === 'characterData') {
+                    const isManaged = managedTextNodes.delete(mutation.target);
+                    translateTextNode(mutation.target, !isManaged);
+                    return;
+                }
+                if (mutation.type === 'childList') {
+                    mutation.addedNodes.forEach((node) => {
+                        if (node.nodeType === Node.TEXT_NODE) translateTextNode(node, true);
+                        if (node.nodeType === Node.ELEMENT_NODE) translateTree(node);
+                    });
+                }
+            });
+        });
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+
+    function bindSwitches() {
+        document.querySelectorAll('[data-language-switch]').forEach((button) => {
+            button.addEventListener('click', () => setLanguage(button.dataset.languageSwitch));
+        });
+    }
+
+    window.AppI18n = {
+        getLanguage: () => currentLanguage,
+        setLanguage,
+        t: translate,
+        tKey: translateKey,
+        translatePage: () => translateTree(document.documentElement),
+        prepareChartConfig,
+        registerChart,
+        translateCharts
+    };
+
+    bindSwitches();
+    setLanguage(currentLanguage, false);
+    observeTranslations();
+})();

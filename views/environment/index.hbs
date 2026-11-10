@@ -11,7 +11,7 @@
             </div>
             <div>
                 <h1 class="env-title">Factory Environment</h1>
-                <p class="env-subtitle">전체 작업장의 환경을 실시간으로 모니터링합니다</p>
+                <p class="env-subtitle">Monitor environmental conditions across all workshops in real time.</p>
             </div>
         </div>
         <div id="weather-result">
@@ -24,7 +24,7 @@
         <div class="env-zone-title">
             <i class="fas fa-broadcast-tower"></i>
             Factory Status
-            <span class="env-zone-hint">공장별 최근 측정값</span>
+            <span class="env-zone-hint">Latest readings by factory</span>
         </div>
         <div class="env-factory-grid" id="factory-grid">
             {{#each factoryLastData}}
@@ -162,11 +162,11 @@
         </div>
     </section>
 
-    <!-- Section 3: Environment Details -->
+    <!-- Section 3: Environment Data -->
     <section class="env-zone">
         <div class="env-zone-title">
             <i class="fas fa-table"></i>
-            Environment Details
+            Environment Data
         </div>
         <form method="GET" id="filterForm" class="row g-2 mb-3 env-filter-form">
             <div class="col-md-3">

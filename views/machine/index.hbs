@@ -100,8 +100,7 @@
                             <i class="bi bi-question-circle-fill machine-performance-help"
                                 data-bs-toggle="tooltip"
                                 data-bs-placement="top"
-                                data-bs-html="true"
-                                data-bs-title="<strong>가동 성능 패널</strong><br><br><strong>가동 성능 %:</strong> IoT가 설치되고 효율적인 작동 기준이 설정된 기계를 기반으로 계산된 일일 작동 효율입니다.<br><br><strong>계산된 기계 수:</strong> 작업장 내 총 360대 중 IoT가 설치되고 기준이 설정된 기계 수 (252대)입니다.<br><br><strong>현재 가동/정지/교체 중:</strong> WebSocket 연결을 통해 지속적으로 업데이트되는 252대 IoT 설치 기계의 실시간 작동 상태입니다.">
+                                data-bs-title="Shows the operating rate and the current statuses of 252 monitored machines.">
                             </i>
                         </div>
 
@@ -337,6 +336,8 @@
 <script type="module">
     import { createWebSocketClient } from '/js/core/websocket-client.js';
 
+    const t = (source) => window.AppI18n?.t?.(source) || source;
+
     function generateMachines() {
         const statuses = ['running', 'stopped', 'changeover'];
 
@@ -477,8 +478,8 @@
                     ? `line-${lineNumber}`
                     : label.toLowerCase() || 'unassigned',
                 title: Number.isFinite(lineNumber)
-                    ? `Line ${lineNumber}`
-                    : `Line ${label || 'Unassigned'}`,
+                    ? `${t('Line')} ${lineNumber}`
+                    : `${t('Line')} ${label || t('Unassigned')}`,
                 order: Number.isFinite(lineNumber) ? lineNumber : Number.MAX_SAFE_INTEGER
             };
         }
@@ -512,13 +513,15 @@
 
                 lineMachines.forEach(machine => {
                     const statusClass = getStatusDisplay(machine.status, machine.update_time);
+                    const statusName = String(machine.status || '')
+                        .replace(/^./, (character) => character.toUpperCase());
 
                     const col = document.createElement('div');
                     col.className = 'machine-grid-cell';
 
                     col.innerHTML = `
                         <div class="machine-card machine-card-compact d-flex flex-column align-items-center justify-content-center border rounded"
-                             title="Machine #${machine.machine_id} - ${machine.status}"
+                             title="${t('Machine ID')} #${machine.machine_id} - ${t(statusName)}"
                              data-id="${machine.machine_id}">
                             <div class="fw-bold small">#${machine.machine_id}</div>
                             <div class="status-indicator ${statusClass}"></div>
@@ -538,6 +541,27 @@
                 grid.appendChild(lineRow);
             });
     }
+
+    function refreshMachineTooltips() {
+        if (!window.bootstrap?.Tooltip) return;
+
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => {
+            const tooltip = bootstrap.Tooltip.getInstance(element);
+            tooltip?.dispose();
+            new bootstrap.Tooltip(element);
+        });
+    }
+
+    window.addEventListener('app-language-change', () => {
+        renderMachines(current_filter);
+        refreshMachineTooltips();
+
+        const dashboardModal = document.getElementById('machineDashboardModal');
+        if (dashboardModal?.classList.contains('show')) {
+            const machineId = getMachineId();
+            if (machineId) handleLoadRunningPercentInMonth(machineId);
+        }
+    });
 
     function handleRealtimeMessage(data) {
         const payload = data?.payload ?? data;
@@ -636,7 +660,7 @@
                     // Cập nhật thông tin số máy
                     let machine_count_info = document.getElementById('machine-count-info');
                     if (machine_count_info) {
-                        machine_count_info.innerHTML = `(${avgMachines} / 252 machines)`;
+                        machine_count_info.innerHTML = `(${avgMachines} / 252 ${t('machines')})`;
                     }
                 }
 
@@ -644,7 +668,7 @@
                 let total_percent = document.getElementById('total-percent');
 
                 if (total_running) {
-                    total_running.textContent = `${Math.floor(running_hours)} hours`;
+                    total_running.textContent = `${Math.floor(running_hours)} ${t('hours')}`;
                 }
                 if (total_percent) {
                     total_percent.textContent = `${Math.round(percent_running)}%`;
@@ -652,7 +676,7 @@
 
             },
             error: function () {
-                alert('Failed to load running data.');
+                alert(t('Failed to load running data.'));
             }
         });
     }
@@ -713,7 +737,7 @@
         let machineIdStr = $("#machine-id").val();
         machineIdStr = machineIdStr.replace('#', '');
         if (isNaN(Number(machineIdStr))) {
-            alert("Machine ID invalid!");
+            alert(t('Machine ID invalid!'));
             return '';
         }
         return Number(machineIdStr);
@@ -817,7 +841,7 @@
                 generateCalendar(month, year, percentRunning, percentStopped, percentChangeover);
             },
             error: function () {
-                alert('Failed to load running data.');
+                alert(t('Failed to load running data.'));
             }
         });
     }
@@ -845,9 +869,9 @@
         }
 
         cell.title = `${day}/${month + 1}/${year}
-Running: ${running}%
-Stopped: ${stopped}%
-Changeover: ${changeover}%`;
+${t('Running')}: ${running}%
+${t('Stopped')}: ${stopped}%
+${t('Changeover')}: ${changeover}%`;
 
         cell.addEventListener('click', () => {
             //const dateStr = `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`;
@@ -973,7 +997,7 @@ Changeover: ${changeover}%`;
                 console.log(`Tìm kiếm từ ${fromDate} đến ${toDate}, loại trừ ngày ${excludeDate}`);
                 loadOverView(fromDate, toDate, excludeDate);
             } else {
-                alert("Please select both the start date and the end date.");
+                alert(t('Please select both the start date and the end date.'));
             }
         });
 
@@ -1048,7 +1072,7 @@ Changeover: ${changeover}%`;
                                     data-bs-target="#${collapseId}"
                                     aria-expanded="false"
                                     aria-controls="${collapseId}">
-                                ${day.low_performance_count_80} Machines
+                                <span>${day.low_performance_count_80}</span> <span>Machines</span>
                             </button>
                         `;
                     }

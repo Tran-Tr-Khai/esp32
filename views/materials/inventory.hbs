@@ -112,7 +112,7 @@
                         <th class='inventory-th-supplier'>Supplier</th>
                         <th>History Stock</th>
                         <th>Expiry Date</th>
-                        <th class='inventory-th-operating-life'>Operating<br />Life</th>
+                        <th class='inventory-th-operating-life' data-i18n='Operating life (months)'>Operating life (months)</th>
                         <th>Status</th>
                         <th>Price / Unit</th>
                         <th>Min Stock</th>
@@ -168,7 +168,7 @@
                             <td class='inventory-td-supplier'>{{supplier}}</td>
                             <td>{{history_stock}}</td>
                             <td>{{expiry_date}}</td>
-                            <td class='inventory-operating-life'>{{#if operating_life_months}}{{operating_life_months}} months{{/if}}</td>
+                            <td class='inventory-operating-life'>{{#if operating_life_months}}{{operating_life_months}} <span data-i18n='months'>months</span>{{/if}}</td>
                             <td>
                                 {{#if (lt inventory minimum_stock)}}
                                     <span class='inventory-status low'>Low stock</span>
@@ -221,7 +221,7 @@
                         </tr>
                     {{else}}
                         <tr>
-                        <td colspan='16' class='inventory-empty'>No inventory records found.</td>
+                        <td colspan='15' class='inventory-empty'>No inventory records found.</td>
                         </tr>
                     {{/each}}
                 </tbody>

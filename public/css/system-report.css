@@ -431,6 +431,14 @@
     font-size: 1rem;
 }
 
+.water-report .kpi-section-label {
+    color: #334155;
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
 .chart-subtitle {
     margin: 6px 0 0;
     color: #64748b;

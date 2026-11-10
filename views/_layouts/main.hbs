@@ -69,7 +69,6 @@
 							<i class="sidebar-expand-icon" data-feather="chevrons-right"></i>
 						</button>
 					</div>
-
 					<ul class="sidebar-nav">
 						{{#ifRole "ADMIN, SYSADMIN"}}
 							<li class="sidebar-item">
@@ -320,8 +319,7 @@
 
 
 					</ul>
-
-					<div class="sidebar-account-area">
+					<div class="sidebar-account-area sidebar-account-area-authenticated">
 						<details class="sidebar-account-menu">
 							<summary class="sidebar-account-summary">
 								<img src="/img/avatars/avatar-5.jpg" class="sidebar-account-avatar" alt="" />
@@ -336,12 +334,24 @@
 								<button type="button" id="sidebar-logout"><i data-feather="log-out"></i><span>Log out</span></button>
 							</div>
 						</details>
+						<div class="sidebar-language sidebar-account-language" role="group" aria-label="Language selection">
+							<div class="sidebar-language-options">
+								<button type="button" class="sidebar-language-option" data-language-switch="vi" aria-pressed="false">VI</button>
+								<button type="button" class="sidebar-language-option" data-language-switch="en" aria-pressed="true">EN</button>
+							</div>
+						</div>
 					</div>
 				{{else}}
 					<div class="sidebar-topbar">
 						<a class="sidebar-brand" href="/account/login">
 							<span class="sidebar-brand-lockup"><span class="sidebar-brand-accent">PNS CHUN.</span><span class="sidebar-brand-core">MRO</span></span>
 						</a>
+					</div>
+					<div class="sidebar-language" role="group" aria-label="Language selection">
+						<div class="sidebar-language-options">
+							<button type="button" class="sidebar-language-option" data-language-switch="vi" aria-pressed="false">VI</button>
+							<button type="button" class="sidebar-language-option" data-language-switch="en" aria-pressed="true">EN</button>
+						</div>
 					</div>
 					<div class="sidebar-account-area sidebar-guest-area">
 						<a class="sidebar-login-link" href="/account/login"><i data-feather="log-in"></i><span>Log in</span></a>
@@ -469,6 +479,7 @@
 		})();
 	</script>
 	<script src="/js/app.js"></script>
+	<script src="/js/localize.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
 	{{#if materialsPage}}
 	<script src="/js/materials/materials.js"></script>

@@ -21,6 +21,7 @@ const SERIES_COLORS = Object.freeze({
 });
 
 const LINE_SERIES = new Set(['average', 'yesterday']);
+const translate = (value) => globalThis.AppI18n?.t?.(value) || value;
 
 function getFittingBadgeLabel(value, measureText, maxTextWidth) {
     const labels = [
@@ -155,7 +156,8 @@ export function buildElectricityChartConfig({
     options.scales.y.ticks.callback = (value) => formatChartAxis(value);
     options.plugins.legend.labels.font = { size: isLargePresentation ? 13 : 12, weight: '600' };
     options.plugins.tooltip.callbacks = {
-        label: (context) => ` ${context.dataset.label}: ${formatEnergyTooltip(context.parsed.y)}`
+        label: (context) =>
+            ` ${translate(context.dataset.label)}: ${formatEnergyTooltip(context.parsed.y)}`
     };
     options.plugins.electricityBarTotalLabels = {
         badgeHeight: 16,

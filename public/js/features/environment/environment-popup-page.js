@@ -189,7 +189,7 @@ import {
 
         const labels = response.labels || [];
 
-        const chart = new window.Chart(canvas, {
+        const chartConfig = {
             type: 'line',
             data: {
                 labels,
@@ -251,7 +251,11 @@ import {
                     }
                 }
             }
-        });
+        };
+        const i18n = window.AppI18n;
+        const preparedChartConfig = i18n?.prepareChartConfig?.(chartConfig) || chartConfig;
+        const chart = new window.Chart(canvas, preparedChartConfig);
+        i18n?.registerChart?.(chart, preparedChartConfig);
 
         chart.$popupEnvDisplayMode = displaySettings.mode;
         charts.set(chartId, chart);

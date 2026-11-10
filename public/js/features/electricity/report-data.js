@@ -2,6 +2,8 @@ import { createElectricityApiClient } from './api-client.js';
 import { toLocalDateKey } from '../../core/date-formatters.js';
 import { formatMeterCellValue } from './report-transformers.js';
 
+const t = (value) => window.AppI18n?.t?.(value) || value;
+
 export function createElectricityReportDataModule({
     api = createElectricityApiClient(),
     root = document
@@ -266,7 +268,7 @@ export function createElectricityReportDataModule({
             console.error('Error loading table data:', error);
             tableLoading.style.display = 'none';
             tableContent.style.display = 'block';
-            showError('Failed to load table data: ' + error.message);
+            showError(`${t('Failed to load table data')}: ${error.message}`);
         }
     }
 
@@ -341,7 +343,7 @@ export function createElectricityReportDataModule({
 
         const result = await api.reports.meterHistory(Object.fromEntries(params));
             if (!result.data || result.data.length === 0) {
-                alert('No data to export');
+                alert(t('No data to export'));
                 return;
             }
 
@@ -370,7 +372,7 @@ export function createElectricityReportDataModule({
             );
         } catch (error) {
             console.error('Error exporting Excel:', error);
-            alert('Failed to export Excel: ' + error.message);
+            alert(`${t('Failed to export Excel')}: ${error.message}`);
         }
     }
 
@@ -378,7 +380,7 @@ export function createElectricityReportDataModule({
         const tableBody = getEl('table-body');
         const colCount = tableColumns.length || 10;
         if (tableBody) {
-            renderTableMessage(tableBody, colCount, 'No data found for selected filters');
+            renderTableMessage(tableBody, colCount, t('No data found for selected filters'));
         }
         getEl('table-pagination') && (getEl('table-pagination').style.display = 'none');
     }
@@ -481,7 +483,7 @@ export function createElectricityReportDataModule({
                 renderTableMessage(
                     body,
                     EVN_COLUMNS.length,
-                    'No EVN data found for selected filters'
+                    t('No EVN data found for selected filters')
                 );
                 getEl('evn-table-pagination') &&
                     (getEl('evn-table-pagination').style.display = 'none');
@@ -491,7 +493,7 @@ export function createElectricityReportDataModule({
             console.error('loadEVNTable error:', error);
             loading.style.display = 'none';
             content.style.display = 'block';
-            renderTableMessage(body, EVN_COLUMNS.length, 'Failed to load EVN data', {
+            renderTableMessage(body, EVN_COLUMNS.length, t('Failed to load EVN data'), {
                 isError: true
             });
         }
@@ -546,7 +548,7 @@ export function createElectricityReportDataModule({
             });
         const result = await api.reports.evnHistory(Object.fromEntries(params));
             if (!result.data || result.data.length === 0) {
-                alert('No EVN data to export');
+                alert(t('No EVN data to export'));
                 return;
             }
 
@@ -565,7 +567,7 @@ export function createElectricityReportDataModule({
             XLSX.writeFile(wb, `evn_report_${evnFilters.dateFrom}_${evnFilters.dateTo}.xlsx`);
         } catch (error) {
             console.error('exportEVNExcel error:', error);
-            alert('Failed to export: ' + error.message);
+            alert(`${t('Failed to export')}: ${error.message}`);
         }
     }
 

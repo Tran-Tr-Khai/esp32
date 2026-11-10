@@ -36,6 +36,8 @@ import { createElectricityReportDataModule } from './report-data.js';
 import { createSolarApiClient } from '../solar/solar-api-client.js';
 import { toLocalDateKey } from '../../core/date-formatters.js';
 
+const t = (value) => window.AppI18n?.t?.(value) || value;
+
 // Report & Data - Frontend Controller (Redesigned)
 (function () {
     'use strict';
@@ -64,6 +66,13 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
         kpiDetailModal.bind();
         reportDataModule.start();
         loadLocationCards();
+        window.addEventListener('app-language-change', () => {
+            void loadLocationCards();
+            void loadConsumptionTrendChart();
+            if (reportDataModule.refreshLocalization) {
+                reportDataModule.refreshLocalization();
+            }
+        });
     });
 
     function initializeMainTabs() {
@@ -376,7 +385,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
         if (!container) return;
 
         if (!series || !Array.isArray(series.labels) || series.labels.length === 0) {
-            setConsumptionTrendNoData('No consumption trend data available');
+            setConsumptionTrendNoData(t('No consumption trend data available'));
             return;
         }
 
@@ -401,7 +410,8 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
         };
         options.scales.y.ticks.callback = (value) => formatDecimal(value, 1);
         options.plugins.tooltip.callbacks = {
-            label: (context) => ` ${context.dataset.label}: ${formatKwh(context.parsed.y)}`
+            label: (context) =>
+                ` ${t(context.dataset.label)}: ${formatKwh(context.parsed.y)}`
         };
         options.plugins.trendTotalLabels = {
             labelOffset: 0,
@@ -469,7 +479,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
                 if (loadToken !== trendLoadToken) return;
                 yearSeries.comparisonValues = await loadMonthlyTrendComparisonValues(period);
                 if (loadToken !== trendLoadToken) return;
-                if (periodLabel) periodLabel.textContent = `Year: ${period.year}`;
+                if (periodLabel) periodLabel.textContent = `${t('Year')}: ${period.year}`;
                 renderConsumptionTrendChart(yearSeries);
                 return;
             }
@@ -489,12 +499,12 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
             );
             if (loadToken !== trendLoadToken) return;
             if (periodLabel)
-                periodLabel.textContent = `Month: ${String(period.month).padStart(2, '0')}/${period.year}`;
+                periodLabel.textContent = `${t('Month')}: ${String(period.month).padStart(2, '0')}/${period.year}`;
             renderConsumptionTrendChart(dailySeries);
         } catch (error) {
             if (loadToken !== trendLoadToken) return;
             console.error('Error loading consumption trend chart:', error);
-            setConsumptionTrendNoData('Failed to load trend data');
+            setConsumptionTrendNoData(t('Failed to load trend data'));
         }
     }
 
@@ -509,7 +519,7 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
             renderMessage(
                 container,
                 'loading-spinner',
-                'Loading...',
+                t('Loading...'),
                 'fas fa-spinner fa-spin fa-2x'
             );
 
@@ -618,10 +628,10 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
                     console.warn('Consumption trend chart failed:', error);
                 });
             } else {
-                renderMessage(container, 'no-data', 'No location data available');
+                renderMessage(container, 'no-data', t('No location data available'));
                 setCostDistributionNoData(
                     document.getElementById('cost-distribution-chart'),
-                    'No location data available'
+                    t('No location data available')
                 );
                 await loadConsumptionTrendChart().catch((error) => {
                     console.warn('Consumption trend chart failed:', error);
@@ -630,10 +640,10 @@ import { toLocalDateKey } from '../../core/date-formatters.js';
         } catch (err) {
             if (loadToken !== locationLoadToken) return;
             console.error('Error loading location cards:', err);
-            renderMessage(container, 'error-message', 'Failed to load location data');
+            renderMessage(container, 'error-message', t('Failed to load location data'));
             setCostDistributionNoData(
                 document.getElementById('cost-distribution-chart'),
-                'Failed to load location data'
+                t('Failed to load location data')
             );
             await loadConsumptionTrendChart().catch((error) => {
                 console.warn('Consumption trend chart failed:', error);

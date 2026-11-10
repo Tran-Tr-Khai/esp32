@@ -15,6 +15,7 @@ if (typeof document !== 'undefined') {
         const HISTORY_URL = WATER_API.alarm.history;
         const WS_URL = CONFIG.wsEndpoint || WATER_API.alarm.ws;
         const api = createApiClient();
+        const t = (value) => window.AppI18n?.t?.(value) || value;
 
         const RECONNECT_DELAY_MS = WATER_ALARM.reconnectDelayMs;
         const HISTORY_REFRESH_MS = 30_000;
@@ -23,6 +24,7 @@ if (typeof document !== 'undefined') {
         let historySystemId = null;
         let historyLoadedAt = 0;
         let cachedHistory = [];
+        let currentStatusState = null;
 
         const VALID_COMBOS = Object.freeze({
             '000': { height: 0, label: 'EMPTY', fault: false },
@@ -276,7 +278,7 @@ if (typeof document !== 'undefined') {
             setLed(ledM, m === 1, isOffline);
             setLed(ledL, l === 1, isOffline);
 
-            faultEl.textContent = !isOffline && tankOverflow ? 'OVERFLOW' : 'SENSOR FAULT';
+            faultEl.textContent = !isOffline && tankOverflow ? t('OVERFLOW') : t('SENSOR FAULT');
             faultEl.classList.toggle('visible', showFault || (!isOffline && !!tankOverflow));
         }
 
@@ -287,8 +289,8 @@ if (typeof document !== 'undefined') {
         /** Decode 3 floats into a compact readable string, e.g. "ON / OFF / OFF → LOW (33%)" */
         function floatSummary(h, m, l) {
             const info = decodeLevel(h, m, l);
-            const state = (v) => (v === 1 ? 'ON' : 'OFF');
-            const level = info.fault ? 'FAULT' : `${info.label} (${info.height}%)`;
+            const state = (v) => (v === 1 ? t('ON') : t('OFF'));
+            const level = info.fault ? t('FAULT') : `${t(info.label)} (${info.height}%)`;
             return `H:${state(h)}  M:${state(m)}  L:${state(l)}  →  ${level}`;
         }
 
@@ -301,11 +303,11 @@ if (typeof document !== 'undefined') {
             const offline = state.status === 'offline';
             const netTs = escapeHtml(fmtTimestampVN(state.last_seen));
             const connTag = offline
-                ? `<span class="wa-log-tag offline">OFFLINE as of ${netTs}</span>`
-                : `<span class="wa-log-tag online">ONLINE since ${netTs}</span>`;
+                ? `<span class="wa-log-tag offline">${t('OFFLINE as of')} ${netTs}</span>`
+                : `<span class="wa-log-tag online">${t('ONLINE since')} ${netTs}</span>`;
 
             if (!history.length) {
-                return `<div class="wa-log-empty">No history records found.</div>
+                return `<div class="wa-log-empty">${t('No history records found.')}</div>
                     <div class="wa-log-conn">${connTag}</div>`;
             }
 
@@ -318,12 +320,12 @@ if (typeof document !== 'undefined') {
             <div class="wa-log-row">
                 <span class="wa-log-ts">${ts}</span>
                 <span class="wa-log-group">
-                    <span class="wa-log-label">Pump sump</span>
+                    <span class="wa-log-label">${t('Pump sump')}</span>
                     <span class="wa-log-floats">${floatSummary(htH, htM, htL)}</span>
                 </span>
                 <span class="wa-log-divider">|</span>
                 <span class="wa-log-group">
-                    <span class="wa-log-label">Emergency pond</span>
+                    <span class="wa-log-label">${t('Emergency pond')}</span>
                     <span class="wa-log-floats">${floatSummary(hscH, hscM, hscL)}</span>
                 </span>
             </div>`;
@@ -486,7 +488,7 @@ if (typeof document !== 'undefined') {
         function setConnectionBadge(status, label) {
             if (!elConnBadge) return;
             elConnBadge.className = 'wa-connection-badge ' + status;
-            elConnBadge.innerHTML = '<span class="badge-dot"></span> ' + label;
+            elConnBadge.innerHTML = '<span class="badge-dot"></span> ' + t(label);
         }
 
         function selectedState(payload) {
@@ -546,16 +548,18 @@ if (typeof document !== 'undefined') {
 
             const selected = selectedState(payload);
             if (elLastUpdated) {
-                elLastUpdated.textContent = 'Updated: ' + new Date().toLocaleTimeString('vi-VN');
+                elLastUpdated.textContent = `${t('Updated:')} ${new Date().toLocaleTimeString('vi-VN')}`;
             }
 
             if (!selected?.state) {
+                currentStatusState = null;
                 setConnectionBadge('error', 'NO DATA');
                 setAllOffline();
                 return;
             }
 
             const { key, state } = selected;
+            currentStatusState = state;
             setConnectionBadge(
                 state.status === 'offline' ? 'error' : 'connected',
                 state.status === 'offline' ? 'OFFLINE' : 'LIVE'
@@ -631,6 +635,15 @@ if (typeof document !== 'undefined') {
             });
 
             initDebugPanel();
+            window.addEventListener('app-language-change', () => {
+                if (currentStatusState) {
+                    setConnectionBadge(
+                        currentStatusState.status === 'offline' ? 'error' : 'connected',
+                        currentStatusState.status === 'offline' ? 'OFFLINE' : 'LIVE'
+                    );
+                    renderHistory(currentStatusState);
+                }
+            });
             startRealtime();
         });
     })();

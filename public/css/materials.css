@@ -2160,6 +2160,17 @@ body.materials-layout-page .main {
     text-align: center;
 }
 
+.inventory-main-table tbody tr:has(> td.inventory-empty) {
+    height: 92px;
+}
+
+.inventory-main-table tbody tr > td.inventory-empty {
+    height: 92px;
+    padding: 16px;
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
 .inventory-drawer {
     position: fixed;
     z-index: 1060;
@@ -2968,6 +2979,71 @@ body.materials-layout-page .main {
     background: #d8e2dd;
     color: #263b32;
     outline: 0;
+}
+
+/* Keep the main inventory grid aligned with the related-materials grid. */
+.inventory-table.inventory-main-table {
+    min-width: 1400px;
+    table-layout: fixed;
+    font-family: Inter, Arial, system-ui, sans-serif;
+}
+
+.inventory-table.inventory-main-table th,
+.inventory-table.inventory-main-table td {
+    width: auto;
+    padding: 8px 10px;
+}
+
+.inventory-main-table thead th {
+    height: 42px;
+    font-weight: 750 !important;
+    line-height: 1.25;
+    text-align: center !important;
+    white-space: normal;
+}
+
+.inventory-main-table tbody td {
+    overflow-wrap: anywhere;
+}
+
+.inventory-main-table tbody td:nth-child(1),
+.inventory-main-table tbody td:nth-child(3),
+.inventory-main-table tbody td:nth-child(4),
+.inventory-main-table tbody td:nth-child(5),
+.inventory-main-table tbody td:nth-child(6) {
+    text-align: left !important;
+}
+
+.inventory-main-table tbody td:nth-child(2),
+.inventory-main-table tbody td:nth-child(8),
+.inventory-main-table tbody td:nth-child(9),
+.inventory-main-table tbody td:nth-child(10),
+.inventory-main-table tbody td:nth-child(13),
+.inventory-main-table tbody td:nth-child(14),
+.inventory-main-table tbody td:nth-child(15) {
+    text-align: center !important;
+}
+
+.inventory-main-table tbody td:nth-child(7),
+.inventory-main-table tbody td:nth-child(11),
+.inventory-main-table tbody td:nth-child(12) {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.inventory-main-table tbody td:nth-child(8),
+.inventory-main-table tbody td:nth-child(9) {
+    white-space: nowrap;
+}
+
+.inventory-main-table .inventory-machine-list-btn,
+.inventory-main-table .inventory-status {
+    margin-inline: auto;
+}
+
+.inventory-main-table .inventory-action-group {
+    justify-content: center;
+    margin-inline: auto;
 }
 
 .materials-related-assignment-form,

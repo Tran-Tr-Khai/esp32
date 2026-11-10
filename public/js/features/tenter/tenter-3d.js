@@ -4,6 +4,7 @@ const THREE_VERSION = '0.180.0';
 const viewer = document.getElementById('tenter-3d-viewer');
 const stage = document.getElementById('tenter-3d-stage');
 const resetButton = document.getElementById('tenter-3d-reset');
+const t = (source) => window.AppI18n?.t?.(source) || source;
 
 let viewerState;
 let modulePromise;
@@ -112,7 +113,7 @@ function closeViewer() {
 async function openViewer() {
     if (!viewer || !stage || viewerState) return;
     viewer.hidden = false;
-    showLoading('Loading 3D model…');
+    showLoading(t('Loading 3D model…'));
 
     try {
         const [THREE, { OrbitControls }, { GLTFLoader }] = await loadThreeModules();
@@ -191,7 +192,7 @@ async function openViewer() {
         render();
     } catch (error) {
         console.error('[Tenter 3D] Unable to load model', error);
-        showLoading('Unable to load the 3D model.');
+        showLoading(t('Unable to load the 3D model.'));
     }
 }
 

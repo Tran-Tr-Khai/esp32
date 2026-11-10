@@ -8,6 +8,8 @@ import {
 } from '../electricity/period-controls.js';
 import { WATER_API, WATER_REPORT } from './config.js';
 
+const t = (value) => window.AppI18n?.t?.(value) || value;
+
 if (typeof document !== 'undefined') {
     (function () {
         'use strict';
@@ -61,6 +63,10 @@ if (typeof document !== 'undefined') {
             bindEvents();
             await Promise.all([loadCards(), loadLocationFilter()]);
             await loadChart();
+            window.addEventListener('app-language-change', async () => {
+                await Promise.all([loadCards(), loadLocationFilter()]);
+                await loadChart();
+            });
         });
 
         // ── Filter Initialization ──────────────────────────────────────────────
@@ -112,7 +118,7 @@ if (typeof document !== 'undefined') {
             const titleEl = el('chart-title');
             if (titleEl)
                 titleEl.textContent =
-                    mode === 'daily' ? 'Daily water usage' : 'Monthly water usage';
+                    mode === 'daily' ? t('Daily water usage') : t('Monthly water usage');
             void loadChart();
         }
 
@@ -158,7 +164,7 @@ if (typeof document !== 'undefined') {
 
                 renderCards(grid, sorted, yearlyMap);
 
-                const periodLabel = `${MONTH_NAMES[state.month - 1]} ${state.year}`;
+                const periodLabel = `${t(MONTH_NAMES[state.month - 1])} ${state.year}`;
                 const periodEl = el('kpi-period');
                 if (periodEl) periodEl.textContent = periodLabel;
             } catch (err) {
@@ -170,7 +176,7 @@ if (typeof document !== 'undefined') {
 
         function renderCards(container, rows, yearlyMap = {}) {
             if (!rows.length) {
-                container.innerHTML = '<div class="no-data">No data available</div>';
+                container.innerHTML = `<div class="no-data">${t('No data available')}</div>`;
                 return;
             }
 
@@ -221,7 +227,7 @@ if (typeof document !== 'undefined') {
                 const frag = document.createDocumentFragment();
                 const all = document.createElement('option');
                 all.value = 'all';
-                all.textContent = 'All Locations';
+                all.textContent = t('All Locations');
                 frag.appendChild(all);
 
                 // VSIP (Total) first, then the rest
@@ -320,7 +326,7 @@ if (typeof document !== 'undefined') {
         function buildChartConfig(categories, series, xTitle) {
             const options = createCartesianChartOptions({
                 showLegend: !isPopupWater,
-                yTitle: 'Volume (m\u00b3)'
+                yTitle: t('Volume (m³)')
             });
 
             if (isPopupWater) {
@@ -334,7 +340,7 @@ if (typeof document !== 'undefined') {
             options.scales.y.ticks.callback = (value) => formatNum(value);
             options.plugins.tooltip.callbacks = {
                 label: (context) =>
-                    ` ${context.dataset.label}: ${formatNum(context.parsed.y)} m\u00b3`
+                    ` ${t(context.dataset.label)}: ${formatNum(context.parsed.y)} m\u00b3`
             };
 
             return {
@@ -371,7 +377,7 @@ if (typeof document !== 'undefined') {
             const { categories, series } = buildSeries(data, (row) => row.date);
             const cats = categories.map(formatDayLabel);
 
-            applyChart(chartDiv, buildChartConfig(cats, series, 'Date'), chartCanvasId);
+            applyChart(chartDiv, buildChartConfig(cats, series, t('Date')), chartCanvasId);
         }
 
         function renderMonthlyChart(chartDiv, data, chartCanvasId = 'volume-chart-canvas') {
@@ -386,7 +392,7 @@ if (typeof document !== 'undefined') {
             );
             const cats = categories.map(formatMonthLabel);
 
-            applyChart(chartDiv, buildChartConfig(cats, series, 'Month'), chartCanvasId);
+            applyChart(chartDiv, buildChartConfig(cats, series, t('Month')), chartCanvasId);
         }
 
         function buildSeries(data, getCategory) {
@@ -516,16 +522,16 @@ if (typeof document !== 'undefined') {
 
         function showSpinner(container) {
             container.innerHTML =
-                '<div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Loading\u2026</p></div>';
+                `<div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>${t('Loading…')}</p></div>`;
         }
 
         function showNoData(container) {
             container.innerHTML =
-                '<div class="no-data">No data available for selected period</div>';
+                `<div class="no-data">${t('No data available for selected period')}</div>`;
         }
 
         function showError(container) {
-            container.innerHTML = '<div class="error-message">Failed to load data</div>';
+            container.innerHTML = `<div class="error-message">${t('Failed to load data')}</div>`;
         }
     })();
 }

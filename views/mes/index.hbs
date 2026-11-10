@@ -46,98 +46,6 @@
             transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
         }
 
-        #language {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
-            margin: 16px 8px 8px;
-            padding-top: 14px;
-            border-top: 1px solid rgba(0, 0, 0, 0.1);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            font-size: 16px;
-        }
-
-        #language label {
-            color: #2f2f30;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            width: 100%;
-        }
-
-        .lang-dropdown {
-            position: relative;
-            width: 100%;
-            font-size: 0.82rem;
-        }
-
-        .lang-dropdown-selected {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 10px;
-            background-color: #f0f0f0;
-            color: #2f2f30;
-            border: 1px solid rgba(0, 0, 0, 0.15);
-            border-radius: 7px;
-            cursor: pointer;
-            user-select: none;
-            transition: border-color 0.18s, box-shadow 0.18s;
-        }
-
-        .lang-dropdown-selected:hover,
-        .lang-dropdown.open .lang-dropdown-selected {
-            border-color: #f97316;
-            box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2);
-        }
-
-        .lang-dropdown-arrow {
-            font-size: 10px;
-            color: #888;
-            transition: transform 0.2s;
-        }
-
-        .lang-dropdown.open .lang-dropdown-arrow {
-            transform: rotate(180deg);
-        }
-
-        .lang-dropdown-menu {
-            display: none;
-            position: absolute;
-            bottom: calc(100% + 4px);
-            left: 0;
-            right: 0;
-            background: #fff;
-            border: 1px solid rgba(0, 0, 0, 0.12);
-            border-radius: 7px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-            overflow: hidden;
-            z-index: 999;
-        }
-
-        .lang-dropdown.open .lang-dropdown-menu {
-            display: block;
-        }
-
-        .lang-dropdown-item {
-            padding: 9px 12px;
-            cursor: pointer;
-            color: #2f2f30;
-            transition: background-color 0.15s, color 0.15s;
-        }
-
-        .lang-dropdown-item:hover {
-            background-color: rgba(249, 115, 22, 0.1);
-            color: #f97316;
-        }
-
-        .lang-dropdown-item.selected {
-            background-color: rgba(249, 115, 22, 0.08);
-            color: #f97316;
-            font-weight: 600;
-        }
-
         .mes-sidebar .sidebar-button:hover {
             background-color: rgba(255, 255, 255, 0.07);
             color: #e2e8f0;
@@ -359,21 +267,6 @@
             2</button>
         <button class="sidebar-button" data-i18n="group8" onclick="showGroup('group8', 'QUY TRÌNH SALES XUẤT HÀNG')">QUY
             TRÌNH SALES XUẤT HÀNG</button>
-        <div id="language">
-            <label for="language-select"><span>
-                    Language / Ngôn ngữ:
-                </span></label>
-            <div class="lang-dropdown" id="language-dropdown">
-                <div class="lang-dropdown-selected" onclick="toggleLangDropdown()">
-                    <span id="lang-selected-label">English</span>
-                    <span class="lang-dropdown-arrow">&#9660;</span>
-                </div>
-                <div class="lang-dropdown-menu">
-                    <div class="lang-dropdown-item selected" data-value="en" onclick="selectLang('en','English')">English</div>
-                    <div class="lang-dropdown-item" data-value="vi" onclick="selectLang('vi','Ti&#7871;ng Vi&#7879;t')">Ti&#7871;ng Vi&#7879;t</div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <div class="mes-main" id="main-content">
@@ -674,8 +567,8 @@
     </div>
     </div>
 </div>
+</div>
 
-    <script src="/js/localize.js"></script>
     <script>
         let observer = null; // global so we can disconnect before reuse
         let currentGroup = "group1";
@@ -689,10 +582,14 @@
             });
         });
 
-        function showGroup(groupId, title) {
+        function updateGroupTitle() {
+            const title = document.querySelector(`[data-i18n="${currentGroup}"]`)?.textContent;
+            if (title) document.getElementById("title").innerText = title;
+        }
+
+        function showGroup(groupId) {
             currentGroup = groupId;
-            const savedLang = localStorage.getItem('lang') || 'en';
-            document.getElementById("title").innerText = translations[savedLang][groupId];
+            updateGroupTitle();
             // Hide all groups
             const groups = document.querySelectorAll('.slide-group');
             groups.forEach(group => group.classList.remove('active'));
@@ -801,46 +698,9 @@
             wrapper.appendChild(caption);
         });
 
-        showGroup('group1', 'QUY TRÌNH SẢN XUẤT HÀNG XƯỞNG 1');
+        showGroup('group1');
 
     </script>
     <script>
-        function localize(lang = 'en') {
-            document.querySelectorAll('[data-i18n]').forEach(elem => {
-                const key = elem.getAttribute('data-i18n');
-                elem.textContent = translations[lang][key] || key;
-            });
-        }
-        function toggleLangDropdown() {
-            document.getElementById('language-dropdown').classList.toggle('open');
-        }
-
-        function selectLang(value, label) {
-            document.getElementById('lang-selected-label').textContent = label;
-            document.querySelectorAll('.lang-dropdown-item').forEach(item => {
-                item.classList.toggle('selected', item.dataset.value === value);
-            });
-            document.getElementById('language-dropdown').classList.remove('open');
-            localStorage.setItem('lang', value);
-            localize(value);
-            document.getElementById('title').innerText = translations[value][currentGroup];
-        }
-
-        document.addEventListener('click', e => {
-            const dropdown = document.getElementById('language-dropdown');
-            if (dropdown && !dropdown.contains(e.target)) {
-                dropdown.classList.remove('open');
-            }
-        });
-
-        // Load saved language on page load
-        const savedLang = localStorage.getItem('lang') || 'en';
-        const langLabels = { en: 'English', vi: 'Ti\u1EBFng Vi\u1EC7t' };
-        if (langLabels[savedLang]) {
-            document.getElementById('lang-selected-label').textContent = langLabels[savedLang];
-        }
-        document.querySelectorAll('.lang-dropdown-item').forEach(item => {
-            item.classList.toggle('selected', item.dataset.value === savedLang);
-        });
-        localize(savedLang);
+        window.addEventListener('app-language-change', updateGroupTitle);
     </script>

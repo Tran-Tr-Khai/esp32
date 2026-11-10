@@ -1,5 +1,7 @@
 import { appendSample, mergeHistory, multiTrendGeometry, trendGeometry } from './tenter-trends.js';
 
+const t = (source) => window.AppI18n?.t?.(source) || source;
+
 // Add machine-specific image URLs here as approved photos become available.
 const MACHINE_IMAGES = Object.freeze({});
 const MACHINE_LAYOUT_IMAGE = '/img/photos/tenter_layout.svg';
@@ -200,14 +202,14 @@ function getStatusClass(machine) {
 }
 
 function getStatusLabel(machine) {
-    if (!hasFreshReading(machine)) return 'Disconnected';
+    if (!hasFreshReading(machine)) return t('Disconnected');
     const status = String(machine?.status || '').toLowerCase();
-    if (status === 'connected') return 'Connected';
-    if (status === 'running') return 'Running';
-    if (status === 'stopped') return 'Stopped';
-    if (status === 'warning') return 'Warning';
-    if (status === 'fault') return 'Fault';
-    return 'Disconnected';
+    if (status === 'connected') return t('Connected');
+    if (status === 'running') return t('Running');
+    if (status === 'stopped') return t('Stopped');
+    if (status === 'warning') return t('Warning');
+    if (status === 'fault') return t('Fault');
+    return t('Disconnected');
 }
 
 function getNestedValue(values, paths) {
@@ -293,8 +295,39 @@ function getChamberZones(readings) {
 
 function selectMachine(machineId) {
     state.selectedMachineId = machineId;
+    renderRealtimeUpdate();
+}
+
+function capturePageScrollPosition() {
+    const scrollRoot = document.scrollingElement;
+    return {
+        left: window.scrollX,
+        top: window.scrollY,
+        rootLeft: scrollRoot?.scrollLeft || 0,
+        rootTop: scrollRoot?.scrollTop || 0
+    };
+}
+
+function restorePageScrollPosition(position) {
+    const scrollRoot = document.scrollingElement;
+    if (scrollRoot) {
+        scrollRoot.scrollLeft = position.rootLeft;
+        scrollRoot.scrollTop = position.rootTop;
+    }
+    window.scrollTo({ left: position.left, top: position.top, behavior: 'auto' });
+}
+
+function renderRealtimeUpdate() {
+    const scrollPosition = capturePageScrollPosition();
     renderMachineSelector();
     renderSelectedMachine();
+
+    // Replacing the HMI content makes the browser re-anchor the document. Restore
+    // the user's reading position after both layout passes have completed.
+    window.requestAnimationFrame(() => {
+        restorePageScrollPosition(scrollPosition);
+        window.requestAnimationFrame(() => restorePageScrollPosition(scrollPosition));
+    });
 }
 
 function formatMachineLabel(machineId) {
@@ -330,7 +363,7 @@ function renderMachineSelector() {
     selector.replaceChildren();
 
     if (!machineIds.length) {
-        selector.append(createElement('div', 'tenter-state-message', 'No Tenter data available.'));
+        selector.append(createElement('div', 'tenter-state-message', t('No Tenter data available.')));
         return;
     }
 
@@ -352,7 +385,7 @@ function createProcessIndicator(metric, readings) {
 
     actualLabel.append(document.createTextNode(formatReading(actual)));
     actualLabel.append(createElement('span', 'tenter-indicator-unit', metric.unit));
-    setpointLabel.append(document.createTextNode('Set '));
+    setpointLabel.append(document.createTextNode(`${t('Set')} `));
     const setpointValue = createElement('strong', '', formatReading(setpoint));
     setpointLabel.append(setpointValue);
     values.append(actualLabel);
@@ -367,7 +400,7 @@ function createWidthProfileIndicator() {
         'tenter-process-indicator tenter-width-profile-indicator'
     );
     card.append(
-        createElement('span', 'tenter-indicator-label', 'Width profile')
+        createElement('span', 'tenter-indicator-label', t('Width profile'))
     );
     card.append(createWidthProfileTrend());
     return card;
@@ -386,7 +419,7 @@ function createWidthProfileTrend() {
         WIDTH_PROFILE_METRICS.map((metric) => metric.key)
     );
     if (!trend) {
-        plot.append(createElement('div', 'tenter-sparkline-empty', 'Collecting readings…'));
+        plot.append(createElement('div', 'tenter-sparkline-empty', t('Collecting readings…')));
         container.append(plot, createWidthProfileLegend());
         return container;
     }
@@ -395,7 +428,7 @@ function createWidthProfileTrend() {
         viewBox: '0 0 960 100',
         preserveAspectRatio: 'none',
         role: 'img',
-        'aria-label': `Width profile: ${trend.count} readings, ${formatReading(trend.min)} to ${formatReading(trend.max)} mm`
+        'aria-label': `${t('Width profile')}: ${trend.count} ${t('readings')}, ${formatReading(trend.min)} - ${formatReading(trend.max)} mm`
     });
     [10, 50, 90].forEach((y) => {
         svg.append(
@@ -464,9 +497,9 @@ function createWidthProfileTrend() {
 
     const caption = createElement('div', 'tenter-sparkline-caption');
     const seconds = Math.round((trend.end - trend.start) / 1000);
-    const duration = seconds < 60 ? `${seconds}s` : `${Math.round(seconds / 60)} min`;
+    const duration = seconds < 60 ? `${seconds} ${t('seconds')}` : `${Math.round(seconds / 60)} ${t('min')}`;
     caption.append(
-        createElement('span', '', `Recent · ${duration}`),
+        createElement('span', '', `${t('Recent')} · ${duration}`),
         createElement('span', '', `${formatReading(trend.min)}–${formatReading(trend.max)} mm`)
     );
     plot.append(svg);
@@ -502,14 +535,14 @@ function createTrend(metric) {
     const history = state.history.get(state.selectedMachineId) || [];
     const trend = trendGeometry(mergeHistory(history, [], readingNow()), metric.key);
     if (!trend) {
-        container.append(createElement('div', 'tenter-sparkline-empty', 'Collecting readings…'));
+        container.append(createElement('div', 'tenter-sparkline-empty', t('Collecting readings…')));
         return container;
     }
     const svg = createSvgElement('svg', {
         viewBox: '0 0 240 64',
         preserveAspectRatio: 'none',
         role: 'img',
-        'aria-label': `${metric.label}: ${trend.count} readings, ${formatReading(trend.min)} to ${formatReading(trend.max)} ${metric.unit}`
+        'aria-label': `${t(metric.label)}: ${trend.count} ${t('readings')}, ${formatReading(trend.min)} - ${formatReading(trend.max)} ${metric.unit}`
     });
     svg.append(
         createSvgElement('line', { x1: 4, x2: 236, y1: 54, y2: 54, class: 'tenter-sparkline-grid' })
@@ -517,9 +550,9 @@ function createTrend(metric) {
     svg.append(createSvgElement('path', { d: trend.path, class: 'tenter-sparkline-path' }));
     const caption = createElement('div', 'tenter-sparkline-caption');
     const seconds = Math.round((trend.end - trend.start) / 1000);
-    const duration = seconds < 60 ? `${seconds}s` : `${Math.round(seconds / 60)} min`;
+    const duration = seconds < 60 ? `${seconds} ${t('seconds')}` : `${Math.round(seconds / 60)} ${t('min')}`;
     caption.append(
-        createElement('span', '', `Recent · ${duration}`),
+        createElement('span', '', `${t('Recent')} · ${duration}`),
         createElement(
             'span',
             '',
@@ -538,11 +571,11 @@ function createMachineVisual(machineId) {
     const view3dButton = createElement('button', 'tenter-3d-button tenter-3d-image-button');
     view3dButton.type = 'button';
     view3dButton.setAttribute('aria-haspopup', 'dialog');
-    view3dButton.innerHTML = '<span aria-hidden="true">◈</span> View 3D';
+    view3dButton.innerHTML = `<span aria-hidden="true">◈</span> ${t('View 3D')}`;
     const showPlaceholder = () => {
         image.src = '/img/tenter-placeholder.svg';
-        image.alt = 'Illustrative tenter machine';
-        caption.textContent = 'Tenter layout · Schematic reference';
+        image.alt = t('Illustrative tenter machine');
+        caption.textContent = t('Tenter layout · Schematic reference');
     };
     if (imageUrl) {
         image.src = imageUrl;
@@ -570,7 +603,7 @@ function createChamberSymbol() {
 
 function createChamberPanel(readings) {
     const panel = createElement('section', 'tenter-chamber-panel');
-    const title = createElement('h2', 'tenter-subsection-title', 'Heating chambers');
+    const title = createElement('h2', 'tenter-subsection-title', t('Heating chambers'));
     panel.append(title);
 
     const grid = createElement('div', 'tenter-chamber-grid');
@@ -578,7 +611,7 @@ function createChamberPanel(readings) {
 
     if (!zones.length) {
         grid.append(
-            createElement('div', 'tenter-state-message', 'No chamber zone data available.')
+            createElement('div', 'tenter-state-message', t('No chamber zone data available.'))
         );
         panel.append(grid);
         return panel;
@@ -614,7 +647,7 @@ function renderSelectedMachine() {
 
     if (!machine) {
         processHmi.replaceChildren(
-            createElement('div', 'tenter-state-message', 'Select a machine to monitor.')
+            createElement('div', 'tenter-state-message', t('Select a machine to monitor.'))
         );
         return;
     }
@@ -680,7 +713,7 @@ function createProcessDetails(readings = {}) {
         const table = createElement('table', 'tenter-reading-table');
         const head = document.createElement('thead');
         const row = document.createElement('tr');
-        ['Parameter', setpointGroup ? 'PV' : valueLabel, ...(setpointGroup ? ['SV'] : [])].forEach(
+        [t('Parameter'), setpointGroup ? 'PV' : valueLabel, ...(setpointGroup ? ['SV'] : [])].forEach(
             (text) => {
                 const cell = createElement('th', '', text);
                 cell.scope = 'col';
@@ -737,8 +770,7 @@ function renderMachines(machines = {}) {
         state.selectedMachineId = machineIds[0] || null;
     }
 
-    renderMachineSelector();
-    renderSelectedMachine();
+    renderRealtimeUpdate();
 }
 
 function scheduleReconnect() {
@@ -784,12 +816,15 @@ function connect() {
     });
 }
 
+window.addEventListener('app-language-change', () => {
+    renderRealtimeUpdate();
+});
+
 loadSnapshot();
 connect();
 window.setInterval(() => {
-    renderMachineSelector();
     state.history.forEach((history, id) =>
         state.history.set(id, mergeHistory(history, [], readingNow()))
     );
-    renderSelectedMachine();
+    renderRealtimeUpdate();
 }, 15000);

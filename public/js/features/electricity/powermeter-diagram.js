@@ -47,7 +47,7 @@ function createDashboardFrame({ documentRef, config, valueRows, valueClass, onCl
             class: config.rectClass || ''
         })
     );
-    appendText(documentRef, group, config.label, {
+    const labelElement = appendText(documentRef, group, config.label, {
         x: left,
         y: top,
         'text-anchor': 'middle',
@@ -55,6 +55,7 @@ function createDashboardFrame({ documentRef, config, valueRows, valueClass, onCl
         class: config.labelClass,
         fill: config.labelColor
     });
+    labelElement.setAttribute('aria-label', config.label);
 
     const startY = top + height / 2 + 8;
     valueRows.forEach((row, index) => {

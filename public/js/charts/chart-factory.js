@@ -17,7 +17,10 @@ export function createChartJsFactory({
         }
 
         registry.destroy(key);
-        const chart = new ChartConstructor(element, config);
+        const i18n = globalThis.AppI18n;
+        const preparedConfig = i18n?.prepareChartConfig?.(config) || config;
+        const chart = new ChartConstructor(element, preparedConfig);
+        i18n?.registerChart?.(chart, preparedConfig);
         return registry.register(key, chart);
     }
 

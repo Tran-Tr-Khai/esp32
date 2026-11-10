@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const t = (value) => window.AppI18n?.t?.(value) || value;
     const searchInput = document.getElementById('inventory-search');
     const statusFilter = document.getElementById('inventory-status-filter');
     const drawer = document.getElementById('inventory-drawer');
@@ -23,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const requestJson = async (url, options) => {
         const response = await fetch(url, options);
         const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.error || 'Request failed');
+        if (!response.ok) throw new Error(body.error || t('Request failed'));
         if (body.imageWarning) window.alert(body.imageWarning);
         return body;
     };
@@ -61,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
             itemForm.elements.operatingLifeMonths.value = item.operating_life_months ?? '';
             itemForm.elements.minimumStock.value = String(item.minimumStock ?? 2);
             itemForm.elements.remark.value = item.remark || '';
-            document.getElementById('inventory-item-form-title').textContent = 'Edit material';
+            document.getElementById('inventory-item-form-title').textContent = t('Edit material');
             document.getElementById('inventory-initial-stock-row').hidden = true;
         };
 
@@ -73,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch(`${searchUrl}?${params.toString()}`);
             if (!response.ok) {
                 const body = await response.json().catch(() => ({}));
-                throw new Error(body.error || 'Failed to load suggestions.');
+                throw new Error(body.error || t('Failed to load suggestions.'));
             }
             const data = await response.json().catch(() => []);
             return Array.isArray(data) ? data : [];
@@ -98,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const details = [item.model, item.supplier].filter(Boolean).join(' • ');
                 const secondary = document.createElement('span');
                 secondary.className = 'materials-autocomplete-secondary';
-                secondary.textContent = details || 'No model/supplier';
+            secondary.textContent = details || t('No model/supplier');
 
                 optionButton.append(primary, secondary);
                 optionButton.addEventListener('mousedown', (event) => {
@@ -155,9 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!itemForm) return;
         itemForm.dataset.mode = isEdit ? 'edit' : 'add';
         document.getElementById('inventory-item-form-title').textContent = isEdit
-            ? 'Edit material'
-            : 'Add material';
-        if (itemSubmitLabel) itemSubmitLabel.textContent = isEdit ? 'Save changes' : 'Add material';
+            ? t('Edit material')
+            : t('Add material');
+        if (itemSubmitLabel) itemSubmitLabel.textContent = isEdit ? t('Save changes') : t('Add material');
         document.getElementById('inventory-initial-stock-row').hidden = isEdit;
     };
 
@@ -331,14 +332,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 history.imports || [],
                 ['date', 'quantity', 'source', 'createdBy'],
                 4,
-                'No import logs'
+                t('No import logs')
             );
             renderHistory(
                 'inventory-usage-body',
                 history.usages || [],
                 ['date', 'quantity', 'machine', 'reason', 'createdBy'],
                 5,
-                'No usage logs'
+                t('No usage logs')
             );
         } catch (error) {
             renderHistory('inventory-import-body', [], [], 4, error.message);
@@ -417,13 +418,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const materialName = button.closest('tr')?.dataset.materialName || 'Material';
         document.getElementById('inventory-machine-list-title').textContent =
-            `Machine list: ${materialName}`;
+            `${t('Machine list')}: ${materialName}`;
         machineList?.replaceChildren();
         if (!machines.length) {
             const row = document.createElement('tr');
             const cell = document.createElement('td');
             cell.colSpan = 2;
-            cell.textContent = 'No machines are using this material.';
+            cell.textContent = t('No machines are using this material.');
             row.append(cell);
             machineList?.append(row);
         }
@@ -434,8 +435,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const linkCell = document.createElement('td');
             const link = document.createElement('a');
             link.href = `/materials/machine/${machine.id}`;
-            link.textContent = 'Open';
-            link.setAttribute('aria-label', `Open ${machine.name || 'machine'}`);
+            link.textContent = t('Open');
+            link.setAttribute('aria-label', `${t('Open')} ${machine.name || t('Machine')}`);
             linkCell.append(link);
             row.append(nameCell, linkCell);
             machineList?.append(row);
@@ -553,7 +554,7 @@ document.addEventListener('DOMContentLoaded', () => {
             movementForm.elements.reason.value = '';
             syncMovementReasons();
             document.getElementById('inventory-movement-title').textContent =
-                `Adjust stock: ${row.dataset.materialName}`;
+                `${t('Adjust stock')}: ${row.dataset.materialName}`;
             setModalState(movementModal, true);
         });
     });
@@ -576,7 +577,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.inventory-delete-btn').forEach((button) => {
         button.addEventListener('click', async () => {
             const row = button.closest('tr');
-            if (!window.confirm(`Archive material "${row.dataset.materialName}"?`)) return;
+            if (!window.confirm(`${t('Archive material')} "${row.dataset.materialName}"?`)) return;
             try {
                 await requestJson(`/materials/api/inventory/items/${row.dataset.materialId}`, {
                     method: 'DELETE'

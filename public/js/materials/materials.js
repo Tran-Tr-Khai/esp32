@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const t = (value) => window.AppI18n?.t?.(value) || value;
     const setupMaterialAutocomplete = () => {
         const form = document.querySelector('.materials-create-material-form');
         if (!form) return;
@@ -36,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch(`${searchUrl}?${params.toString()}`);
             if (!response.ok) {
                 const body = await response.json().catch(() => ({}));
-                throw new Error(body.error || 'Failed to load material suggestions.');
+                throw new Error(body.error || t('Failed to load material suggestions.'));
             }
             const data = await response.json().catch(() => []);
             return Array.isArray(data) ? data : [];
@@ -61,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const details = [item.model, item.supplier].filter(Boolean).join(' • ');
                 const secondary = document.createElement('span');
                 secondary.className = 'materials-autocomplete-secondary';
-                secondary.textContent = details || 'No model/supplier';
+                secondary.textContent = details || t('No model/supplier');
 
                 optionButton.appendChild(primary);
                 optionButton.appendChild(secondary);
@@ -159,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch(`${searchUrl}?${params.toString()}`);
             if (!response.ok) {
                 const body = await response.json().catch(() => ({}));
-                throw new Error(body.error || 'Failed to load suggestions.');
+                throw new Error(body.error || t('Failed to load suggestions.'));
             }
 
             const data = await response.json().catch(() => []);
@@ -185,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const details = [item.model, item.manufacturer].filter(Boolean).join(' • ');
                 const secondary = document.createElement('span');
                 secondary.className = 'materials-autocomplete-secondary';
-                secondary.textContent = details || 'No model/manufacturer';
+                secondary.textContent = details || t('No model/manufacturer');
 
                 optionButton.appendChild(primary);
                 optionButton.appendChild(secondary);
@@ -307,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
             primary.textContent = machine.name;
             const secondary = document.createElement('span');
             secondary.className = 'materials-autocomplete-secondary';
-            secondary.textContent = [machine.model, machine.manufacturer].filter(Boolean).join(' • ') || 'No model/manufacturer';
+            secondary.textContent = [machine.model, machine.manufacturer].filter(Boolean).join(' • ') || t('No model/manufacturer');
             option.append(primary, secondary);
             option.addEventListener('mousedown', (event) => {
                 event.preventDefault();
@@ -352,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const requestJson = async (url, options) => {
         const response = await fetch(url, options);
         const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.error || 'Request failed');
+        if (!response.ok) throw new Error(body.error || t('Request failed'));
         if (body.imageWarning) window.alert(body.imageWarning);
         return body;
     };
@@ -463,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
             event.preventDefault();
             const form = event.currentTarget;
             if (!form.elements.materialId?.value) {
-                window.alert('Please select a material from Inventory first.');
+            window.alert(t('Please select a material from Inventory first.'));
                 return;
             }
             const button = form.querySelector('.materials-submit-button');
@@ -607,7 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
         button.addEventListener('click', async (event) => {
             event.preventDefault();
             event.stopPropagation();
-            if (!window.confirm(`Delete machine "${button.dataset.machineName}"?`)) return;
+        if (!window.confirm(`${t('Delete machine')} "${button.dataset.machineName}"?`)) return;
             try {
                 await requestJson(`/materials/api/machines/${button.dataset.machineId}`, {
                     method: 'DELETE'

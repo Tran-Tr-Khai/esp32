@@ -1,5 +1,28 @@
 import { formatKwh } from './report-transformers.js';
 
+const t = (value) => globalThis.AppI18n?.t?.(value) || value;
+
+function translateLocation(value) {
+    const source = String(value || '');
+    const normalized = source.trim().toLowerCase();
+    const knownLocations = {
+        'electric station 1': 'Electric Station 1',
+        'electric station 2': 'Electric Station 2',
+        evn: 'EVN',
+        solar: 'Solar',
+        other: 'Other',
+        'workshop 1': 'Workshop 1',
+        'workshop 2': 'Workshop 2',
+        'workshop 3': 'Workshop 3',
+        'workshop 4': 'Workshop 4',
+        circulation: 'Circulation',
+        boiler: 'Boiler',
+        'dirty water': 'Dirty Water',
+        domitory: 'Domitory'
+    };
+    return t(knownLocations[normalized] || source);
+}
+
 function createElement(tagName, className, text = '') {
     const element = document.createElement(tagName);
     if (className) element.className = className;
@@ -24,7 +47,7 @@ export function createDonutLegendElement(items, colorMap, totalValue) {
             const name = createElement(
                 'span',
                 'popup-electric-report__donut-legend-name',
-                item.location
+                translateLocation(item.location)
             );
             main.append(swatch, name);
 
@@ -53,7 +76,9 @@ export function createElectricityReportCardElement({
     card.dataset.location = String(location || '');
 
     const header = createElement('div', 'popup-electric-report__card-header');
-    header.appendChild(createElement('h3', 'popup-electric-report__card-title', location));
+    header.appendChild(
+        createElement('h3', 'popup-electric-report__card-title', translateLocation(location))
+    );
     if (rank) {
         header.appendChild(createElement('span', 'popup-electric-report__card-pill', rank));
     }
@@ -67,6 +92,6 @@ export function createElectricityReportCardElement({
         return metric;
     };
 
-    card.append(header, createMetric('Month', monthValue), createMetric('Today', todayValue));
+    card.append(header, createMetric(t('Month'), monthValue), createMetric(t('Today'), todayValue));
     return card;
 }

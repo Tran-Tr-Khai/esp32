@@ -4,7 +4,8 @@ import { onReady, setText } from '../../core/dom-utils.js';
 import {
     buildLocationColorMap,
     buildOtherSummaryLocation,
-    formatKwh
+    formatKwh,
+    isExcludedReportLocation
 } from './report-transformers.js';
 import {
     createDonutLegendElement,
@@ -23,6 +24,7 @@ const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
 const api = createElectricityApiClient();
 const solarApi = createSolarApiClient();
 const charts = createChartJsFactory();
+const t = (value) => globalThis.AppI18n?.t?.(value) || value;
 
 function getCurrentPeriod(now = new Date()) {
     return {
@@ -42,7 +44,7 @@ function formatTime(now = new Date()) {
 
 function isExcludedSummaryLocation(location) {
     const value = String(location || '').toLowerCase();
-    return value.includes('evn') || value.includes('solar') || value === 'electric station 1';
+    return value.includes('evn') || value.includes('solar');
 }
 
 function isOtherLocation(location) {
@@ -103,7 +105,7 @@ function renderRankChart(chartKey, canvasId, title, items, colorMap, valueKey = 
     if (!container) return;
 
     if (!items.length) {
-        setChartEmptyState(chartKey, container, 'No ranking data available');
+        setChartEmptyState(chartKey, container, t('No ranking data available'));
         return;
     }
 
@@ -153,7 +155,7 @@ async function loadReport() {
     const locations = Array.isArray(summaryResponse.locations) ? summaryResponse.locations : [];
 
     if (!locations.length) {
-        showReportState('No location data available');
+        showReportState(t('No location data available'));
         return;
     }
 
@@ -164,7 +166,9 @@ async function loadReport() {
             monthly_kwh: Number(item.monthly_kwh || 0),
             today_kwh: 0
         }))
-        .filter((item) => item.monthly_kwh > 0)
+        .filter(
+            (item) => item.monthly_kwh > 0 && !isExcludedReportLocation(item.location)
+        )
         .sort((left, right) => right.monthly_kwh - left.monthly_kwh);
 
     const todayDate = toLocalDateKey(period.now);
@@ -206,7 +210,7 @@ async function loadReport() {
     const donutItems = [...visibleLocations, otherLocation];
     const sourceTotal = getCombinedSourceTotal(summaryLocations);
     if (!donutItems.length) {
-        showReportState('No location data available');
+        showReportState(t('No location data available'));
         return;
     }
     renderDonutChart(donutItems, colorMap, {
@@ -223,7 +227,7 @@ async function loadReport() {
     renderRankChart(
         'popup-electric-report-top-high',
         'popup-electric-report-top-high',
-        'Top 4 Highest',
+        t('Top 4 Highest'),
         topDailyHigh,
         colorMap,
         'today_kwh'
@@ -231,7 +235,7 @@ async function loadReport() {
     renderRankChart(
         'popup-electric-report-top-low',
         'popup-electric-report-top-low',
-        'Top 4 Lowest',
+        t('Top 4 Lowest'),
         topDailyLow,
         colorMap,
         'today_kwh'
@@ -260,6 +264,11 @@ let started = false;
 let refreshTimer = null;
 let dataTimer = null;
 let reportLoadToken = 0;
+
+function handleLanguageChange() {
+    if (!started) return;
+    loadReport().catch((error) => console.error('Failed to translate electricity report popup', error));
+}
 
 function showReportState(message) {
     const cards = document.getElementById('popup-electric-report-cards');
@@ -296,6 +305,7 @@ function stop() {
     window.clearInterval(dataTimer);
     refreshTimer = null;
     dataTimer = null;
+    window.removeEventListener('app-language-change', handleLanguageChange);
     charts.destroyAll();
 }
 
@@ -307,7 +317,7 @@ function start() {
     loadReport().catch((error) => {
         if (!started) return;
         console.error('Failed to load electricity report popup', error);
-        showReportState('Failed to load report data');
+        showReportState(t('Failed to load report data'));
     });
 
     refreshTimer = window.setInterval(() => {
@@ -320,6 +330,7 @@ function start() {
         );
     }, REFRESH_INTERVAL_MS);
 
+    window.addEventListener('app-language-change', handleLanguageChange);
     window.addEventListener('pagehide', stop, { once: true });
 }
 

@@ -96,13 +96,21 @@
 
 /* Fade in and out animation */
 @keyframes fadeInOut {
-    0% { opacity: 0.5; }
-    100% { opacity: 1; }
+    0% {
+        opacity: 0.5;
+    }
+    100% {
+        opacity: 1;
+    }
 }
 
 @keyframes blink {
-    0% { opacity: 1; }
-    100% { opacity: 0.3; }
+    0% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.3;
+    }
 }
 
 /* Make modal larger */
@@ -169,7 +177,7 @@
 /* Style for the camera key text */
 .camera-text {
     position: absolute;
-    bottom: 130%;  /* Position text above the circle */
+    bottom: 130%; /* Position text above the circle */
     left: 50%;
     transform: translateX(-50%);
     font-size: 12px;
@@ -226,7 +234,7 @@
 #factory-container-sensor {
     overflow-x: auto; /* Allow horizontal scrolling if needed */
     max-height: 500px;
-    border-color: #6c757d;    
+    border-color: #6c757d;
     border-radius: 5px;
     margin-bottom: 50px;
 }
@@ -339,7 +347,7 @@ a.sidebar-link .align-middle {
 a.sidebar-link:hover,
 .sidebar-item.active > .sidebar-link,
 .sidebar-item.active > .sidebar-link:hover,
-.sidebar-item > .sidebar-link.has-submenu[aria-expanded="true"] {
+.sidebar-item > .sidebar-link.has-submenu[aria-expanded='true'] {
     color: #ea580c;
     background: transparent;
     border-left: 0 !important;
@@ -353,14 +361,14 @@ a.sidebar-link:hover i,
 a.sidebar-link:hover svg,
 .sidebar-item.active > .sidebar-link i,
 .sidebar-item.active > .sidebar-link svg,
-.sidebar-item > .sidebar-link.has-submenu[aria-expanded="true"] i,
-.sidebar-item > .sidebar-link.has-submenu[aria-expanded="true"] svg {
+.sidebar-item > .sidebar-link.has-submenu[aria-expanded='true'] i,
+.sidebar-item > .sidebar-link.has-submenu[aria-expanded='true'] svg {
     color: #f97316;
 }
 
 .sidebar-item.active > .sidebar-link,
 .sidebar-item.active > .sidebar-link:hover,
-.sidebar-item > .sidebar-link.has-submenu[aria-expanded="true"] {
+.sidebar-item > .sidebar-link.has-submenu[aria-expanded='true'] {
     background: linear-gradient(135deg, rgba(249, 115, 22, 0.12), rgba(255, 237, 213, 0.72));
     box-shadow: inset 3px 0 0 #f97316;
 }
@@ -376,11 +384,13 @@ a.sidebar-link.has-submenu .chevron-icon {
     width: 16px;
     min-width: 16px;
     height: 16px;
-    transition: transform 0.3s ease, color 0.18s ease;
+    transition:
+        transform 0.3s ease,
+        color 0.18s ease;
 }
 
 .sidebar-link.has-submenu:not(.collapsed) .chevron-icon,
-.sidebar-link.has-submenu[aria-expanded="true"] .chevron-icon {
+.sidebar-link.has-submenu[aria-expanded='true'] .chevron-icon {
     transform: rotate(180deg);
 }
 
@@ -391,7 +401,9 @@ a.sidebar-link.has-submenu .chevron-icon {
     overflow: hidden;
     max-height: 0;
     opacity: 0;
-    transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out;
+    transition:
+        max-height 0.3s ease-in-out,
+        opacity 0.3s ease-in-out;
 }
 
 .sidebar-submenu.show {
@@ -467,7 +479,10 @@ a.sidebar-link.has-submenu .chevron-icon {
     border: 1px solid transparent;
     border-radius: 10px;
     cursor: pointer;
-    transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    transition:
+        color 0.18s ease,
+        background-color 0.18s ease,
+        border-color 0.18s ease;
 }
 
 .sidebar-rail-toggle:hover,
@@ -496,6 +511,92 @@ a.sidebar-link.has-submenu .chevron-icon {
     padding: 10px;
     border-top: 1px solid #edf0ef;
     background: #fff;
+}
+
+.sidebar-language {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px;
+    padding: 8px 10px;
+    border: 1px solid #edf0ef;
+    border-radius: 12px;
+    background: #fafcfb;
+}
+
+.sidebar-account-area-authenticated {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.sidebar-account-area-authenticated .sidebar-account-menu {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sidebar-account-language {
+    order: -1;
+    flex: 0 0 auto;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.sidebar-account-language .sidebar-language-options {
+    flex-direction: column;
+    padding: 1px;
+}
+
+.sidebar-account-language .sidebar-language-option {
+    min-width: 27px;
+    padding-inline: 4px;
+}
+
+.sidebar-language-label {
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.sidebar-language-options {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: #eef2f1;
+}
+
+.sidebar-language-option {
+    min-width: 34px;
+    padding: 4px 7px;
+    color: #64748b;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 0.7rem;
+    font-weight: 750;
+    line-height: 1.2;
+    transition:
+        background-color 0.18s ease,
+        color 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.sidebar-language-option:hover {
+    color: #ea580c;
+}
+
+.sidebar-language-option[aria-pressed='true'] {
+    color: #fff;
+    background: #f97316;
+    box-shadow: 0 1px 3px rgba(194, 65, 12, 0.25);
 }
 
 .sidebar-account-menu {
@@ -631,7 +732,10 @@ a.sidebar-link.has-submenu .chevron-icon {
 @media (min-width: 992px) {
     .sidebar {
         width: 260px;
-        transition: width 0.25s ease, min-width 0.25s ease, max-width 0.25s ease;
+        transition:
+            width 0.25s ease,
+            min-width 0.25s ease,
+            max-width 0.25s ease;
     }
 
     .sidebar.collapsed {
@@ -687,6 +791,30 @@ a.sidebar-link.has-submenu .chevron-icon {
         padding-inline: 10px;
     }
 
+    .sidebar.collapsed .sidebar-language {
+        justify-content: flex-end;
+        gap: 0;
+        margin-inline: 3px;
+        padding: 2px;
+    }
+
+    .sidebar.collapsed .sidebar-language-label {
+        display: none;
+    }
+
+    .sidebar.collapsed .sidebar-language-options {
+        padding: 1px;
+    }
+
+    .sidebar.collapsed .sidebar-language-option {
+        min-width: 29px;
+        padding-inline: 2px;
+    }
+
+    .sidebar.collapsed .sidebar-account-language {
+        display: none;
+    }
+
     .sidebar.collapsed .sidebar-account-summary {
         justify-content: center;
         padding-inline: 0;
@@ -726,6 +854,7 @@ a.sidebar-link.has-submenu .chevron-icon {
     .sidebar .sidebar-link .chevron-icon,
     .sidebar .sidebar-account-copy,
     .sidebar .sidebar-account-chevron,
+    .sidebar .sidebar-language-label,
     .sidebar .sidebar-submenu {
         display: none;
     }
@@ -747,6 +876,35 @@ a.sidebar-link.has-submenu .chevron-icon {
 
     .sidebar .sidebar-link > svg:not(.chevron-icon) {
         margin: 0;
+    }
+
+    .sidebar:not(.collapsed) .sidebar-language {
+        justify-content: flex-end;
+        gap: 0;
+        margin-inline: 3px;
+        padding: 2px;
+    }
+
+    .sidebar:not(.collapsed) .sidebar-language-options {
+        padding: 1px;
+    }
+
+    .sidebar:not(.collapsed) .sidebar-language-option {
+        min-width: 29px;
+        padding-inline: 2px;
+    }
+
+    .sidebar:not(.collapsed) .sidebar-account-language {
+        display: none;
+    }
+
+    .sidebar:not(.collapsed) .sidebar-account-popover {
+        position: fixed;
+        right: 12px;
+        bottom: 12px;
+        left: 80px;
+        width: auto;
+        max-width: 210px;
     }
 
     .sidebar.collapsed {
@@ -793,6 +951,17 @@ a.sidebar-link.has-submenu .chevron-icon {
         margin: 0;
     }
 
+    .sidebar.collapsed .sidebar-submenu .sidebar-link {
+        justify-content: flex-start;
+        margin: 2px 10px 2px 22px;
+        padding: 9px 14px 9px 2.75rem;
+    }
+
+    .sidebar.collapsed .sidebar-language {
+        justify-content: flex-end;
+        gap: 0;
+    }
+
     .sidebar.collapsed .sidebar-submenu.show {
         display: block;
     }
@@ -813,13 +982,13 @@ a.sidebar-link.has-submenu .chevron-icon {
 }
 
 #cameraModal .modal-content {
-    background-color: rgba(0, 0, 0, 0.55); 
-    color: white; 
+    background-color: rgba(0, 0, 0, 0.55);
+    color: white;
     border: none;
 }
 
 #cameraModal .modal-header {
-    border-bottom: none; 
+    border-bottom: none;
 }
 
 #cameraModal .btn-close {
