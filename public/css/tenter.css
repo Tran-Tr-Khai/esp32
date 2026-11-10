@@ -63,7 +63,7 @@
     display: block;
     margin-bottom: 8px;
     color: var(--tenter-muted);
-    font-size: 12px;
+    font-size: 14.5px;
     font-weight: 600;
 }
 .tenter-machine-selector {
@@ -231,7 +231,7 @@
 .tenter-chamber-sv {
     white-space: nowrap;
     color: var(--tenter-muted);
-    font-size: 12px;
+    font-size: clamp(16px, 15cqi, 22px);
 }
 .tenter-metrics {
     display: grid;

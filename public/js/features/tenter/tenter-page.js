@@ -643,7 +643,7 @@ function renderSelectedMachine() {
     overview.append(createChamberPanel(machine.reading_values));
     const primaryPanel = createElement('section', 'tenter-primary-panel');
     primaryPanel.append(metrics, overview);
-    processHmi.replaceChildren(primaryPanel, createProcessDetails(machine.reading_values));
+    processHmi.replaceChildren(primaryPanel);
 }
 
 function createProcessDetails(readings = {}) {

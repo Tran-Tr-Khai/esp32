@@ -142,7 +142,6 @@
         'Power Distribution Diagram': 'Sơ đồ phân phối điện',
         'Electrical Parameters Trend': 'Xu hướng thông số điện',
         'EVN Dashboard': 'Bảng điều khiển EVN',
-        'Solar Dashboard': 'Bảng điều khiển điện mặt trời',
         Params: 'Thông số',
         'Select Params': 'Chọn thông số',
         'Select parameters': 'Chọn thông số',
