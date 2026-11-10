@@ -3,6 +3,7 @@
 
     const STORAGE_KEY = 'pns-language';
     const LEGACY_STORAGE_KEY = 'lang';
+    const DEFAULT_LANGUAGE = 'en';
     const SUPPORTED_LANGUAGES = new Set(['en', 'vi']);
     const sourceText = new WeakMap();
     const sourceAttributes = new WeakMap();
@@ -872,9 +873,9 @@
         try {
             const savedLanguage =
                 localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-            return SUPPORTED_LANGUAGES.has(savedLanguage) ? savedLanguage : 'en';
+            return SUPPORTED_LANGUAGES.has(savedLanguage) ? savedLanguage : DEFAULT_LANGUAGE;
         } catch (error) {
-            return 'en';
+            return DEFAULT_LANGUAGE;
         }
     }
 
