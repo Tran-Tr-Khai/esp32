@@ -782,6 +782,16 @@
     // Its authored Vietnamese labels remain the Vietnamese source; this table supplies
     // their English counterparts without maintaining a second language control.
     const keyedTranslations = {
+        vi: {
+            group1: 'Quy trình sản xuất hàng xưởng 1',
+            group2: 'Quy trình nhập liệu mua hàng sợi',
+            group3: 'Quy trình Dyeing - tạo thẻ tiến hành công đoạn',
+            group4: 'Quy trình Dyeing - xưởng 2',
+            group5: 'Quy trình Dyeing - xưởng 3',
+            group6: 'Quy trình Dyeing - xưởng 4',
+            group7: 'Quy trình sản xuất hàng xưởng 2',
+            group8: 'Quy trình Sales xuất hàng'
+        },
         en: {
             group1: 'PRODUCTION WORKSHOP 1',
             group2: 'PURCHASE YARN',
