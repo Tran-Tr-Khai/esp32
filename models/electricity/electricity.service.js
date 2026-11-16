@@ -124,21 +124,55 @@ export function buildMonthConsumptionContract({ yearMonth, rows }) {
     const daysInMonth = new Date(year, month, 0).getDate();
     const labels = Array.from({ length: daysInMonth }, (_, index) => String(index + 1));
     const values = createEmptyTimeFrameSeries(daysInMonth);
+    const actualValues = createEmptyTimeFrameSeries(daysInMonth);
+    const estimatedValues = createEmptyTimeFrameSeries(daysInMonth);
+    const estimatedIntervals = Array(daysInMonth).fill(0);
+    const missingIntervals = Array(daysInMonth).fill(0);
 
     (rows || []).forEach((row) => {
         const rowDate = String(row.date || '');
         const day = Number(rowDate.slice(-2));
         if (rowDate.startsWith(`${yearMonth}-`) && day >= 1 && day <= daysInMonth) {
-            values[classifyTimeFrame(row.timeFrame)][day - 1] += Number(row.kwh) || 0;
+            const timeFrame = classifyTimeFrame(row.timeFrame);
+            const index = day - 1;
+            const kwh = Number(row.kwh) || 0;
+            const estimatedKwh = Number(row.estimatedKwh);
+            const actualKwh = Number(row.actualKwh);
+            const normalizedEstimated = Number.isFinite(estimatedKwh)
+                ? estimatedKwh
+                : String(row.quality || '').toUpperCase() === 'ESTIMATED'
+                  ? kwh
+                  : 0;
+            const normalizedActual = Number.isFinite(actualKwh)
+                ? actualKwh
+                : Math.max(0, kwh - normalizedEstimated);
+
+            values[timeFrame][index] += kwh;
+            actualValues[timeFrame][index] += normalizedActual;
+            estimatedValues[timeFrame][index] += normalizedEstimated;
+            estimatedIntervals[index] += Number(row.estimatedIntervals) || 0;
+            missingIntervals[index] += Number(row.missingIntervals) || 0;
         }
     });
 
     const offPeak = values.offPeak.map(roundEnergy);
     const normal = values.normal.map(roundEnergy);
     const rushHour = values.rushHour.map(roundEnergy);
-    const dailyTotals = labels.map(
-        (_, index) => offPeak[index] + normal[index] + rushHour[index]
+    const actual = labels.map((_, index) =>
+        roundEnergy(
+            actualValues.offPeak[index] + actualValues.normal[index] + actualValues.rushHour[index]
+        )
     );
+    const estimated = labels.map((_, index) =>
+        roundEnergy(
+            estimatedValues.offPeak[index] +
+                estimatedValues.normal[index] +
+                estimatedValues.rushHour[index]
+        )
+    );
+    const missing = missingIntervals.map((value) => Number(value) || 0);
+    const interpolated = estimatedIntervals.map((value) => Number(value) || 0);
+    const dailyTotals = labels.map((_, index) => offPeak[index] + normal[index] + rushHour[index]);
     const activeTotals = dailyTotals.filter((value) => value > 0);
     const average = activeTotals.length ? sumValues(activeTotals) / activeTotals.length : 0;
 
@@ -148,6 +182,12 @@ export function buildMonthConsumptionContract({ yearMonth, rows }) {
         unit: 'kWh',
         total: roundEnergy(sumValues(dailyTotals)),
         labels,
+        quality: {
+            actualValues: actual,
+            estimatedValues: estimated,
+            estimatedIntervals: interpolated,
+            missingIntervals: missing
+        },
         series: [
             { key: 'offPeak', label: 'Off-peak', type: 'bar', values: offPeak },
             { key: 'normal', label: 'Normal', type: 'bar', values: normal },
@@ -162,9 +202,7 @@ export function buildMonthConsumptionContract({ yearMonth, rows }) {
     };
 }
 
-export async function getCompanyElectricityStations({
-    locationsProvider
-} = {}) {
+export async function getCompanyElectricityStations({ locationsProvider } = {}) {
     const loadLocations = requireProvider(locationsProvider, 'locations');
     return resolveCompanyElectricityStations(await loadLocations());
 }

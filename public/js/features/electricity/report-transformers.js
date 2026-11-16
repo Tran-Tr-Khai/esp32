@@ -135,6 +135,14 @@ function toTrendSeriesMap(response) {
     );
 }
 
+function toQualitySeries(response, key, length, fallback = 0) {
+    const values = response?.quality?.[key];
+    if (!Array.isArray(values)) {
+        return Array(length).fill(fallback);
+    }
+    return Array.from({ length }, (_, index) => Number(values[index]) || 0);
+}
+
 export function buildDailyConsumptionTrendSeries(response) {
     const seriesMap = toTrendSeriesMap(response);
     const labels = Array.isArray(response?.labels) ? response.labels : [];
@@ -145,10 +153,23 @@ export function buildDailyConsumptionTrendSeries(response) {
             seriesMap.get('rushHour')?.[index]
         ])
     );
+    const estimatedValues = toQualitySeries(response, 'estimatedValues', labels.length);
+    const actualValues = toQualitySeries(response, 'actualValues', labels.length, 0).map(
+        (value, index) =>
+            response?.quality?.actualValues
+                ? value
+                : Math.max(0, values[index] - estimatedValues[index])
+    );
+    const missingIntervals = toQualitySeries(response, 'missingIntervals', labels.length);
+    const estimatedIntervals = toQualitySeries(response, 'estimatedIntervals', labels.length);
 
     return {
         labels,
         values,
+        actualValues,
+        estimatedValues,
+        estimatedIntervals,
+        missingIntervals,
         xTitle: 'Day of Month',
         yTitle: 'Energy (kWh)'
     };
@@ -157,6 +178,10 @@ export function buildDailyConsumptionTrendSeries(response) {
 export function buildMonthlyConsumptionTrendSeries(monthResponses) {
     const labels = Array.from({ length: 12 }, (_, index) => `T${index + 1}`);
     const values = Array(12).fill(0);
+    const actualValues = Array(12).fill(0);
+    const estimatedValues = Array(12).fill(0);
+    const estimatedIntervals = Array(12).fill(0);
+    const missingIntervals = Array(12).fill(0);
 
     (monthResponses || []).slice(0, 12).forEach((response, index) => {
         const seriesMap = toTrendSeriesMap(response);
@@ -165,11 +190,22 @@ export function buildMonthlyConsumptionTrendSeries(monthResponses) {
             sumSeries(seriesMap.get('normal')),
             sumSeries(seriesMap.get('rushHour'))
         ]);
+        const quality = response?.quality || {};
+        estimatedValues[index] = sumSeries(quality.estimatedValues);
+        estimatedIntervals[index] = sumSeries(quality.estimatedIntervals);
+        actualValues[index] = Array.isArray(quality.actualValues)
+            ? sumSeries(quality.actualValues)
+            : Math.max(0, values[index] - estimatedValues[index]);
+        missingIntervals[index] = sumSeries(quality.missingIntervals);
     });
 
     return {
         labels,
         values,
+        actualValues,
+        estimatedValues,
+        estimatedIntervals,
+        missingIntervals,
         xTitle: 'Month',
         yTitle: 'Energy (kWh)'
     };
@@ -190,7 +226,11 @@ export function extractSolarBarValues(response, { length, mode = 'daily' } = {})
     values.forEach((value, index) => {
         const label = labels[index];
         const dayIndex = Number.parseInt(String(label), 10) - 1;
-        const monthIndex = monthIndexes.get(String(label || '').trim().toLowerCase());
+        const monthIndex = monthIndexes.get(
+            String(label || '')
+                .trim()
+                .toLowerCase()
+        );
         const targetIndex =
             mode === 'daily' && Number.isInteger(dayIndex)
                 ? dayIndex

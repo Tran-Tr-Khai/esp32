@@ -139,9 +139,8 @@ export async function getHourlyCostBreakdown(
         const localTime = storedLocalTimestampSql('time_point');
         const timeFrame = tariffTimeFrameSql('local_time');
         const rate = tariffRateSql('time_frame');
-        const meterIdFilter = Array.isArray(meterIds) && meterIds.length
-            ? 'AND pc.pm_id = ANY($6::text[])'
-            : '';
+        const meterIdFilter =
+            Array.isArray(meterIds) && meterIds.length ? 'AND pc.pm_id = ANY($6::text[])' : '';
         const queryValues = [startBuffer, range.to, targetDate, compareDate, location, meterIds];
 
         const result = await query(
@@ -233,9 +232,8 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
         const localTime = storedLocalTimestampSql('time_point');
         const timeFrame = tariffTimeFrameSql('local_time');
         const rate = tariffRateSql('time_frame');
-        const meterIdFilter = Array.isArray(meterIds) && meterIds.length
-            ? 'AND pc.pm_id = ANY($6::text[])'
-            : '';
+        const meterIdFilter =
+            Array.isArray(meterIds) && meterIds.length ? 'AND pc.pm_id = ANY($6::text[])' : '';
         const queryValues = [startBuffer, range.to, monthStart, monthEnd, location, meterIds];
 
         const result = await query(
@@ -254,6 +252,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
                 ), deltas AS (
                     SELECT pm_id,
                            time_point,
+                           energy,
                            LAG(time_point) OVER (
                                PARTITION BY pm_id ORDER BY time_point
                            ) AS previous_time_point,
@@ -267,92 +266,73 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
                                PARTITION BY pm_id ORDER BY time_point
                            ) AS kwh_used
                     FROM readings
-                ), correction_readings AS (
-                    SELECT date_trunc('minute', pmh.timestamp) AS time_point,
-                           pmh.pm_id,
-                           MAX(pmh."energy_kWh") AS energy
-                    FROM ${HISTORY_TABLE} pmh
-                    WHERE pmh.pm_id = ANY($6::text[])
-                      AND pmh.timestamp >= $1
-                      AND pmh.timestamp < $2
-                    GROUP BY 1, pmh.pm_id
-                ), correction_deltas AS (
-                    SELECT pm_id,
-                           time_point,
-                           energy - LAG(energy, 1, energy) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS kwh_used
-                    FROM correction_readings
-                ), synchronized_corrections AS (
-                    SELECT time_point
-                    FROM correction_deltas
-                    WHERE kwh_used < 0
-                    GROUP BY time_point
-                    HAVING COUNT(DISTINCT pm_id) = 4
-                ), local_data AS (
-                    SELECT d.time_point,
-                           d.previous_energy,
-                           d.previous_previous_energy,
-                           GREATEST(d.previous_time_point, days.day_start) AS local_time,
+                ), deltas_with_quality AS (
+                    SELECT d.*,
+                           ROUND(EXTRACT(EPOCH FROM (
+                               d.time_point - d.previous_time_point
+                           )) / 900)::int AS interval_count,
                            CASE
-                               WHEN d.kwh_used < 0 THEN d.kwh_used
-                               ELSE d.kwh_used * (
-                                   EXTRACT(EPOCH FROM (
-                                       LEAST(d.time_point, days.day_start + INTERVAL '1 day')
-                                       - GREATEST(d.previous_time_point, days.day_start)
-                                   ))
-                                   / NULLIF(
-                                       EXTRACT(EPOCH FROM (
-                                           d.time_point - d.previous_time_point
-                                       )),
-                                       0
-                                   )
-                               )
-                           END AS kwh_used
+                               WHEN d.previous_time_point IS NULL THEN 'MISSING'
+                               WHEN d.previous_energy > 0
+                                AND d.energy >= d.previous_energy
+                                AND (
+                                    d.previous_previous_energy IS NULL
+                                    OR d.previous_energy >= d.previous_previous_energy
+                                )
+                                AND MOD(EXTRACT(EPOCH FROM (
+                                    d.time_point - d.previous_time_point
+                                ))::bigint, 900) = 0
+                                AND d.time_point - d.previous_time_point = INTERVAL '15 minutes'
+                                   THEN 'ACTUAL'
+                               WHEN d.previous_energy > 0
+                                AND d.energy >= d.previous_energy
+                                AND (
+                                    d.previous_previous_energy IS NULL
+                                    OR d.previous_energy >= d.previous_previous_energy
+                                )
+                                AND MOD(EXTRACT(EPOCH FROM (
+                                    d.time_point - d.previous_time_point
+                                ))::bigint, 900) = 0
+                                AND d.time_point - d.previous_time_point > INTERVAL '15 minutes'
+                                   THEN 'ESTIMATED'
+                               ELSE 'MISSING'
+                           END AS quality
                     FROM deltas d
+                ), interval_data AS (
+                    SELECT d.time_point,
+                           d.kwh_used,
+                           d.interval_count,
+                           d.quality,
+                           slot.slot_time - INTERVAL '15 minutes' AS local_time,
+                           CASE
+                               WHEN d.quality = 'ACTUAL' THEN d.kwh_used
+                               WHEN d.quality = 'ESTIMATED' THEN d.kwh_used / NULLIF(d.interval_count, 0)
+                               ELSE 0
+                           END AS allocated_kwh
+                    FROM deltas_with_quality d
                     CROSS JOIN LATERAL generate_series(
-                        date_trunc('day', d.previous_time_point),
-                        date_trunc('day', d.time_point),
-                        INTERVAL '1 day'
-                    ) AS days(day_start)
+                        GREATEST(d.previous_time_point + INTERVAL '15 minutes', $3::date + INTERVAL '15 minutes'),
+                        LEAST(d.time_point, $4::date + INTERVAL '1 day'),
+                        INTERVAL '15 minutes'
+                    ) AS slot(slot_time)
                     WHERE d.previous_time_point IS NOT NULL
-                      AND d.time_point - d.previous_time_point <= INTERVAL '15 minutes'
-                      AND d.previous_energy > 0
-                      AND (
-                          d.previous_previous_energy IS NULL
-                          OR d.previous_energy >= d.previous_previous_energy
-                      )
-                      AND (
-                          d.kwh_used >= 0
-                          OR days.day_start = date_trunc('day', d.time_point)
-                      )
                 ), classified AS (
                     SELECT local_time::date AS date_only,
-                           previous_energy,
-                           previous_previous_energy,
-                           kwh_used,
+                           allocated_kwh,
+                           quality,
                            ${timeFrame} AS time_frame
-                    FROM local_data
+                    FROM interval_data
                     WHERE local_time >= $3::date
                       AND local_time < ($4::date + INTERVAL '1 day')
-                      AND (
-                          kwh_used >= 0
-                          OR EXISTS (
-                              SELECT 1
-                              FROM synchronized_corrections sc
-                              WHERE sc.time_point = local_data.time_point
-                          )
-                      )
-                      AND previous_energy > 0
-                      AND (
-                          previous_previous_energy IS NULL
-                          OR previous_energy >= previous_previous_energy
-                      )
                 )
                 SELECT date_only::text AS date,
                        time_frame,
-                       ROUND(SUM(kwh_used), 2) AS kwh,
-                       ROUND(SUM(kwh_used * ${rate}))::bigint AS cost
+                       ROUND(SUM(allocated_kwh), 2) AS kwh,
+                       ROUND(SUM(allocated_kwh) FILTER (WHERE quality = 'ACTUAL'), 2) AS actual_kwh,
+                       ROUND(SUM(allocated_kwh) FILTER (WHERE quality = 'ESTIMATED'), 2) AS estimated_kwh,
+                       COUNT(*) FILTER (WHERE quality = 'ESTIMATED') AS estimated_intervals,
+                       COUNT(*) FILTER (WHERE quality = 'MISSING') AS missing_intervals,
+                       ROUND(SUM(allocated_kwh * ${rate}))::bigint AS cost
                 FROM classified
                 GROUP BY date_only, time_frame
                 ORDER BY date_only, time_frame
@@ -364,6 +344,10 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
             date: row.date,
             timeFrame: row.time_frame || '',
             kwh: toNumber(row.kwh),
+            actualKwh: toNumber(row.actual_kwh),
+            estimatedKwh: toNumber(row.estimated_kwh),
+            estimatedIntervals: toNumber(row.estimated_intervals),
+            missingIntervals: toNumber(row.missing_intervals),
             cost: toNumber(row.cost)
         }));
     } catch (error) {

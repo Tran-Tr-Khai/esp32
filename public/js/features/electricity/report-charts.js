@@ -162,9 +162,11 @@ export const trendTotalLabelsPlugin = {
     id: 'trendTotalLabels',
     afterDatasetsDraw(chart, _args, pluginOptions) {
         const { ctx } = chart;
-        const meta = chart.getDatasetMeta(0);
-        const dataset = chart.data.datasets?.[0];
-        if (!meta || meta.hidden || !Array.isArray(meta.data) || !dataset) return;
+        const barMetas = chart
+            .getSortedVisibleDatasetMetas()
+            .filter((meta) => meta.type === 'bar' && !meta.hidden && Array.isArray(meta.data));
+        if (!barMetas.length) return;
+        const dataset = barMetas[0].dataset;
 
         const formatValue =
             pluginOptions?.formatValue || ((value) => `${Math.round(Number(value || 0) / 1000)}k`);
@@ -181,12 +183,32 @@ export const trendTotalLabelsPlugin = {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        meta.data.forEach((bar, index) => {
-            const value = Number(dataset.data?.[index] || 0);
-            if (!Number.isFinite(value) || value <= minValue) return;
+        (chart.data.labels || []).forEach((_, index) => {
+            const bars = barMetas
+                .map((meta) => ({
+                    bar: meta.data?.[index],
+                    value: Number(meta.dataset?.data?.[index] || 0)
+                }))
+                .filter(({ bar, value }) => bar && Number.isFinite(value) && value > 0);
+            const value = bars.reduce((total, item) => total + item.value, 0);
+            if (value <= minValue) return;
+
+            const bar = bars.reduce(
+                (topBar, item) =>
+                    !topBar || Number(item.bar.y || 0) < Number(topBar.y || 0) ? item.bar : topBar,
+                null
+            );
+            const bottomBar = bars.reduce(
+                (lowestBar, item) =>
+                    !lowestBar || Number(item.bar.y || 0) > Number(lowestBar.y || 0)
+                        ? item.bar
+                        : lowestBar,
+                null
+            );
+            if (!bar) return;
 
             const text = formatValue(value, index, dataset, chart);
-            const base = Number(bar.base || 0);
+            const base = Number(bottomBar?.base ?? bar.base ?? 0);
             const y = Number(bar.y || 0);
             const top = Math.min(base, y);
             const barHeight = Math.max(0, Math.abs(base - y));

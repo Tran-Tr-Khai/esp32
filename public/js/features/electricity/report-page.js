@@ -191,7 +191,7 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         renderMessage(container, 'no-data', message);
     }
 
-    function createTrendDataset(label, data, color) {
+    function createTrendDataset(label, data, color, { stack = 'meter', order = 1 } = {}) {
         return {
             type: 'bar',
             label,
@@ -202,7 +202,8 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
             borderRadius: 4,
             borderSkipped: false,
             maxBarThickness: 40,
-            order: 1
+            stack,
+            order
         };
     }
 
@@ -237,19 +238,30 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         return {
             id: 'trendComparisonValueLabels',
             afterDatasetsDraw(chart) {
-                const meterMeta = chart.getDatasetMeta(0);
-                const comparisonMeta = chart.getDatasetMeta(1);
-                const meterDataset = chart.data.datasets?.[0];
-                const comparisonDataset = chart.data.datasets?.[1];
+                const meterDatasetIndexes = (chart.data.datasets || [])
+                    .map((dataset, index) => (dataset?.type === 'bar' ? index : -1))
+                    .filter((index) => index >= 0);
+                const comparisonIndex = (chart.data.datasets || []).findIndex(
+                    (dataset) => dataset?.type === 'line'
+                );
+                const meterMetas = meterDatasetIndexes
+                    .map((index) => chart.getDatasetMeta(index))
+                    .filter((meta) => meta && !meta.hidden);
+                const comparisonMeta =
+                    comparisonIndex >= 0 ? chart.getDatasetMeta(comparisonIndex) : null;
+                const meterDatasets = meterDatasetIndexes.map(
+                    (index) => chart.data.datasets?.[index]
+                );
+                const comparisonDataset =
+                    comparisonIndex >= 0 ? chart.data.datasets?.[comparisonIndex] : null;
 
                 if (
-                    !meterMeta ||
                     !comparisonMeta ||
-                    meterMeta.hidden ||
                     comparisonMeta.hidden ||
                     !Array.isArray(comparisonMeta.data) ||
                     !comparisonDataset ||
-                    !meterDataset
+                    !meterDatasets.length ||
+                    !meterMetas.length
                 ) {
                     return;
                 }
@@ -263,7 +275,10 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
 
                 comparisonMeta.data.forEach((point, index) => {
                     const comparisonValue = Number(comparisonDataset.data?.[index] || 0);
-                    const meterValue = Number(meterDataset.data?.[index] || 0);
+                    const meterValue = meterDatasets.reduce(
+                        (total, dataset) => total + Number(dataset?.data?.[index] || 0),
+                        0
+                    );
                     if (!Number.isFinite(comparisonValue) || comparisonValue <= 0) {
                         return;
                     }
@@ -394,6 +409,42 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         container.replaceChildren(canvas);
         container.style.position = 'relative';
 
+        const actualValues = Array.isArray(series.actualValues)
+            ? series.actualValues
+            : series.values || [];
+        const estimatedValues = Array.isArray(series.estimatedValues)
+            ? series.estimatedValues
+            : Array(actualValues.length).fill(0);
+        const estimatedIntervals = Array.isArray(series.estimatedIntervals)
+            ? series.estimatedIntervals
+            : Array(actualValues.length).fill(0);
+        const missingIntervals = Array.isArray(series.missingIntervals)
+            ? series.missingIntervals
+            : Array(actualValues.length).fill(0);
+        const estimatedPeriodCount = estimatedValues.filter((value) => Number(value) > 0).length;
+        const estimatedIntervalCount = estimatedIntervals.reduce(
+            (total, value) => total + (Number(value) || 0),
+            0
+        );
+        const missingIntervalCount = missingIntervals.reduce(
+            (total, value) => total + (Number(value) || 0),
+            0
+        );
+        const formatIntervalCount = (label, count) =>
+            `${t(label)}: ${count} ${t(count === 1 ? 'interval' : 'intervals')}`;
+        const qualityNote = document.getElementById('consumption-trend-quality');
+        if (qualityNote) {
+            const qualityParts = [formatIntervalCount('Estimated', estimatedIntervalCount)];
+            if (estimatedPeriodCount > 0) {
+                qualityParts.push(`${t('Affected periods')}: ${estimatedPeriodCount}`);
+            }
+            if (missingIntervalCount > 0) {
+                qualityParts.push(formatIntervalCount('Missing', missingIntervalCount));
+            }
+            qualityNote.textContent = qualityParts.join(' · ');
+            qualityNote.classList.toggle('is-warning', missingIntervalCount > 0);
+        }
+
         const options = createCartesianChartOptions({
             showLegend: true,
             yTitle: series.yTitle || 'Energy (kWh)'
@@ -409,9 +460,10 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
             color: CHART_COLORS.text
         };
         options.scales.y.ticks.callback = (value) => formatDecimal(value, 1);
+        options.scales.x.stacked = true;
+        options.scales.y.stacked = true;
         options.plugins.tooltip.callbacks = {
-            label: (context) =>
-                ` ${t(context.dataset.label)}: ${formatKwh(context.parsed.y)}`
+            label: (context) => ` ${t(context.dataset.label)}: ${formatKwh(context.parsed.y)}`
         };
         options.plugins.trendTotalLabels = {
             labelOffset: 0,
@@ -425,8 +477,15 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         };
 
         const datasets = [
-            createTrendDataset('Meter', series.values || [], '#5b8fd1'),
-            createTrendLineDataset('EVN + Solar', series.comparisonValues || [], '#94a3b8')
+            createTrendDataset(t('Actual meter'), actualValues, '#5b8fd1', {
+                stack: 'meter',
+                order: 2
+            }),
+            createTrendDataset(t('Estimated'), estimatedValues, '#f59e0b', {
+                stack: 'meter',
+                order: 2
+            }),
+            createTrendLineDataset(t('EVN + Solar'), series.comparisonValues || [], '#94a3b8')
         ];
 
         charts.create('consumption-trend', 'consumption-trend-chart-canvas', {
