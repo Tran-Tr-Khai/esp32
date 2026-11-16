@@ -203,13 +203,25 @@ export async function getAllLocationsSummary(month = null, year = null) {
                     SELECT pm_location,
                            pm_id,
                            time_point,
-                           energy - LAG(energy, 1, energy) OVER (
+                           LAG(time_point) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_time_point,
+                           LAG(energy) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_energy,
+                           LAG(energy, 2) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_previous_energy,
+                           energy - LAG(energy) OVER (
                                PARTITION BY pm_id ORDER BY time_point
                            ) AS kwh_used
                     FROM readings
                 ), local_data AS (
                     SELECT pm_location,
                            time_point,
+                           previous_time_point,
+                           previous_energy,
+                           previous_previous_energy,
                            ${localTime} AS local_time,
                            kwh_used
                     FROM deltas
@@ -220,6 +232,13 @@ export async function getAllLocationsSummary(month = null, year = null) {
                     WHERE local_time >= $3::date
                       AND local_time < ($4::date + INTERVAL '1 day')
                       AND kwh_used >= 0
+                      AND previous_time_point IS NOT NULL
+                      AND time_point - previous_time_point <= INTERVAL '15 minutes'
+                      AND previous_energy > 0
+                      AND (
+                          previous_previous_energy IS NULL
+                          OR previous_energy >= previous_previous_energy
+                      )
                 )
                 SELECT pm_location AS location,
                        ROUND(SUM(kwh_used * ${rate}))::bigint AS monthly_cost,
@@ -378,9 +397,15 @@ export async function queryEnergyHourly(pmId, location, fromDate, toDate) {
                     SELECT pmh.pm_id,
                            pmh.timestamp,
                            pmh."energy_kWh" AS energy,
+                           LAG(pmh.timestamp) OVER (
+                               PARTITION BY pmh.pm_id ORDER BY pmh.timestamp
+                           ) AS previous_timestamp,
                            LAG(pmh."energy_kWh") OVER (
                                PARTITION BY pmh.pm_id ORDER BY pmh.timestamp
-                           ) AS previous_energy
+                           ) AS previous_energy,
+                           LAG(pmh."energy_kWh", 2) OVER (
+                               PARTITION BY pmh.pm_id ORDER BY pmh.timestamp
+                           ) AS previous_previous_energy
                     FROM ${HISTORY_TABLE} pmh
                     ${join}
                     WHERE ${conditions.join(' AND ')}
@@ -389,7 +414,14 @@ export async function queryEnergyHourly(pmId, location, fromDate, toDate) {
                     FROM readings
                     WHERE timestamp >= $1
                       AND timestamp < $2
-                      AND energy - previous_energy >= 0
+                      AND previous_timestamp IS NOT NULL
+                      AND timestamp - previous_timestamp <= INTERVAL '15 minutes'
+                      AND previous_energy > 0
+                      AND (
+                          previous_previous_energy IS NULL
+                          OR previous_energy >= previous_previous_energy
+                      )
+                      AND energy >= previous_energy
                 )
                 SELECT EXTRACT(HOUR FROM ${localTime})::int AS hour,
                        SUM(kwh_used) AS value

@@ -63,12 +63,24 @@ export async function getCostSummary(location, fromDate, toDate, excludeDates = 
                 ), deltas AS (
                     SELECT pm_id,
                            time_point,
-                           energy - LAG(energy, 1, energy) OVER (
+                           LAG(time_point) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_time_point,
+                           LAG(energy) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_energy,
+                           LAG(energy, 2) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_previous_energy,
+                           energy - LAG(energy) OVER (
                                PARTITION BY pm_id ORDER BY time_point
                            ) AS kwh_used
                     FROM readings
                 ), local_data AS (
                     SELECT time_point,
+                           previous_time_point,
+                           previous_energy,
+                           previous_previous_energy,
                            ${localTime} AS local_time,
                            kwh_used
                     FROM deltas
@@ -80,6 +92,13 @@ export async function getCostSummary(location, fromDate, toDate, excludeDates = 
                       AND local_time < ($4::date + INTERVAL '1 day')
                       AND local_time::date <> ALL($5::date[])
                       AND kwh_used >= 0
+                      AND previous_time_point IS NOT NULL
+                      AND time_point - previous_time_point <= INTERVAL '15 minutes'
+                      AND previous_energy > 0
+                      AND (
+                          previous_previous_energy IS NULL
+                          OR previous_energy >= previous_previous_energy
+                      )
                 )
                 SELECT COALESCE(SUM(CASE WHEN local_time::date = $4::date
                     THEN kwh_used * ${rate} ELSE 0 END), 0) AS today,
@@ -141,12 +160,24 @@ export async function getHourlyCostBreakdown(
                 ), deltas AS (
                     SELECT pm_id,
                            time_point,
-                           energy - LAG(energy, 1, energy) OVER (
+                           LAG(time_point) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_time_point,
+                           LAG(energy) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_energy,
+                           LAG(energy, 2) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_previous_energy,
+                           energy - LAG(energy) OVER (
                                PARTITION BY pm_id ORDER BY time_point
                            ) AS kwh_used
                     FROM readings
                 ), local_data AS (
                     SELECT time_point,
+                           previous_time_point,
+                           previous_energy,
+                           previous_previous_energy,
                            ${localTime} AS local_time,
                            kwh_used
                     FROM deltas
@@ -157,13 +188,13 @@ export async function getHourlyCostBreakdown(
                            ${timeFrame} AS time_frame
                     FROM local_data
                     WHERE local_time::date IN ($3::date, $4::date)
+                      AND kwh_used >= 0
+                      AND previous_time_point IS NOT NULL
+                      AND time_point - previous_time_point <= INTERVAL '15 minutes'
+                      AND previous_energy > 0
                       AND (
-                          kwh_used >= 0
-                          OR EXISTS (
-                              SELECT 1
-                              FROM synchronized_corrections sc
-                              WHERE sc.time_point = local_data.time_point
-                          )
+                          previous_previous_energy IS NULL
+                          OR previous_energy >= previous_previous_energy
                       )
                 ), hourly AS (
                     SELECT date_only, hour, time_frame, SUM(kwh_used) AS kwh
@@ -226,7 +257,13 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
                            LAG(time_point) OVER (
                                PARTITION BY pm_id ORDER BY time_point
                            ) AS previous_time_point,
-                           energy - LAG(energy, 1, energy) OVER (
+                           LAG(energy) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_energy,
+                           LAG(energy, 2) OVER (
+                               PARTITION BY pm_id ORDER BY time_point
+                           ) AS previous_previous_energy,
+                           energy - LAG(energy) OVER (
                                PARTITION BY pm_id ORDER BY time_point
                            ) AS kwh_used
                     FROM readings
@@ -254,6 +291,8 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
                     HAVING COUNT(DISTINCT pm_id) = 4
                 ), local_data AS (
                     SELECT d.time_point,
+                           d.previous_energy,
+                           d.previous_previous_energy,
                            GREATEST(d.previous_time_point, days.day_start) AS local_time,
                            CASE
                                WHEN d.kwh_used < 0 THEN d.kwh_used
@@ -277,12 +316,20 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
                         INTERVAL '1 day'
                     ) AS days(day_start)
                     WHERE d.previous_time_point IS NOT NULL
+                      AND d.time_point - d.previous_time_point <= INTERVAL '15 minutes'
+                      AND d.previous_energy > 0
+                      AND (
+                          d.previous_previous_energy IS NULL
+                          OR d.previous_energy >= d.previous_previous_energy
+                      )
                       AND (
                           d.kwh_used >= 0
                           OR days.day_start = date_trunc('day', d.time_point)
                       )
                 ), classified AS (
                     SELECT local_time::date AS date_only,
+                           previous_energy,
+                           previous_previous_energy,
                            kwh_used,
                            ${timeFrame} AS time_frame
                     FROM local_data
@@ -295,6 +342,11 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
                               FROM synchronized_corrections sc
                               WHERE sc.time_point = local_data.time_point
                           )
+                      )
+                      AND previous_energy > 0
+                      AND (
+                          previous_previous_energy IS NULL
+                          OR previous_energy >= previous_previous_energy
                       )
                 )
                 SELECT date_only::text AS date,
