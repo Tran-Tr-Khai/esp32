@@ -33,6 +33,7 @@ import managementRoute from './routes/management/index.route.js';
 import notesRoute from './routes/notes/index.route.js';
 import materialsRoute from './routes/materials/index.route.js';
 import docsRoute from './routes/docs/index.route.js';
+import planningRoute from './routes/planning/index.route.js';
 import { getTeams as getDocsTeams } from './models/docs.model.js';
 import { closePostgres } from './utils/postgres.js';
 import { sessionConfig } from './middlewares/middleware.js';
@@ -111,6 +112,7 @@ app.use('/management', managementRoute);
 app.use('/notes', notesRoute);
 app.use('/materials', materialsRoute);
 app.use('/docs', docsRoute);
+app.use('/planning', planningRoute);
 
 // Realtime collector bridges used by the dashboard pages.
 app.ws('/ws/machine-status', bridgeMachineWebSocket);

@@ -29,6 +29,10 @@
 	{{#if materialsPage}}
 	<link href="/css/materials.css" rel="stylesheet">
 	{{/if}}
+	{{#if planningPage}}
+	<link href="/css/planning.css" rel="stylesheet">
+	<link href="/css/maintenance-schedule.css" rel="stylesheet">
+	{{/if}}
 	{{#if isPopupPage}}
 	<link href="/css/popup-rotation.css" rel="stylesheet">
 	{{/if}}
@@ -161,6 +165,15 @@
 								<a class="sidebar-link" href="/materials">
 									<i class="align-middle" data-feather="package"></i>
 									<span class="align-middle">Machine Spare Part</span>
+								</a>
+							</li>
+						{{/ifRole}}
+
+						{{#ifRole "ADMIN, USER1, SYSADMIN"}}
+							<li class="sidebar-item">
+								<a class="sidebar-link" href="/planning">
+									<i class="align-middle" data-feather="clipboard"></i>
+									<span class="align-middle">Planning</span>
 								</a>
 							</li>
 						{{/ifRole}}

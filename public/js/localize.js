@@ -712,6 +712,327 @@
         'Factory status': 'Trạng thái nhà máy',
     };
 
+    const viPlanningTranslations = {
+        'Daily schedule': 'Lịch bảo trì',
+        'Projects & overhauls': 'Dự án & đại tu',
+        'Project portfolio': 'Danh mục dự án',
+        'Maintenance Planning': 'Kế hoạch bảo trì',
+        'MAINTENANCE OPERATIONS': 'HOẠT ĐỘNG BẢO TRÌ',
+        'MAINTENANCE PROJECT': 'DỰ ÁN BẢO TRÌ',
+        'Maintenance planning sections': 'Các mục kế hoạch bảo trì',
+        'Plan and follow maintenance work across teams.': 'Lập kế hoạch và theo dõi công việc bảo trì giữa các nhóm.',
+        'New project': 'Dự án mới',
+        'Project planning is not available yet.': 'Chức năng lập kế hoạch dự án hiện chưa khả dụng.',
+        'Maintenance schedule is not available yet.': 'Lịch bảo trì hiện chưa khả dụng.',
+        'Please contact your admin for assistance.': 'Vui lòng liên hệ quản trị viên để được hỗ trợ.',
+        'Open projects': 'Dự án đang mở',
+        'Work packages': 'Gói công việc',
+        'Across all projects': 'Trên tất cả dự án',
+        'Marked done': 'Được đánh dấu hoàn tất',
+        'Past due': 'Quá hạn',
+        'Unfinished work': 'Công việc chưa hoàn tất',
+        Projects: 'Dự án',
+        'Portfolio overview and delivery status': 'Tổng quan danh mục và trạng thái triển khai',
+        'Search projects': 'Tìm dự án',
+        Project: 'Dự án',
+        Status: 'Trạng thái',
+        Schedule: 'Lịch trình',
+        Progress: 'Tiến độ',
+        'No projects yet': 'Chưa có dự án',
+        'Create a project to start planning maintenance work.': 'Tạo dự án để bắt đầu lập kế hoạch bảo trì.',
+        Open: 'Mở',
+        'PROJECT SETUP': 'THIẾT LẬP DỰ ÁN',
+        'Create project': 'Tạo dự án',
+        'Project name': 'Tên dự án',
+        'Project ID': 'Mã dự án',
+        Overview: 'Tổng quan',
+        'Project status': 'Trạng thái dự án',
+        Planned: 'Đã lên kế hoạch',
+        Active: 'Đang hoạt động',
+        Completed: 'Hoàn thành',
+        Archived: 'Đã lưu trữ',
+        'In Progress': 'Đang thực hiện',
+        Low: 'Thấp',
+        Normal: 'Bình thường',
+        High: 'Cao',
+        Urgent: 'Khẩn cấp',
+        'Start date': 'Ngày bắt đầu',
+        'Due date': 'Ngày đến hạn',
+        'Target finish': 'Ngày dự kiến hoàn thành',
+        'Unique, lowercase ID used in project links.': 'Mã duy nhất, viết thường, dùng trong liên kết dự án.',
+        'Purpose, scope and expected outcome': 'Mục tiêu, phạm vi và kết quả mong đợi',
+        'e.g. Tenter Machine Overhaul': 'Ví dụ: Đại tu máy định hình',
+        'tenter-overhaul': 'dai-tu-may-dinh-hinh',
+        Cancel: 'Hủy',
+        'Save changes': 'Lưu thay đổi',
+        'PROJECT DETAILS': 'THÔNG TIN DỰ ÁN',
+        'Edit project': 'Sửa dự án',
+        'Add work package': 'Thêm gói công việc',
+        'Project plan, delivery status and team assignments': 'Kế hoạch dự án, tiến độ triển khai và phân công theo nhóm',
+        'to': 'đến',
+        'No start date': 'Chưa có ngày bắt đầu',
+        'work packages': 'gói công việc',
+        completed: 'Hoàn thành',
+        'Project progress': 'Tiến độ dự án',
+        'Unfinished work packages': 'Gói công việc chưa hoàn tất',
+        'Project timeline': 'Tiến độ dự án',
+        'Manual schedule | drag a bar to move it, drag an end to change duration; predecessor links show task order': 'Lịch thủ công | kéo thanh để đổi ngày, kéo đầu thanh để đổi thời lượng; liên kết thể hiện thứ tự công việc',
+        'Zoom out': 'Thu nhỏ',
+        'Zoom in': 'Phóng to',
+        Fit: 'Vừa màn hình',
+        Today: 'Hôm nay',
+        'Add project or work package dates to build the timeline.': 'Thêm ngày cho dự án hoặc gói công việc để tạo tiến độ.',
+        'Work package': 'Gói công việc',
+        'Team workload': 'Khối lượng công việc theo nhóm',
+        'Assigned work and estimated effort by maintenance team': 'Công việc được giao và thời lượng ước tính theo nhóm bảo trì',
+        Team: 'Nhóm',
+        'In progress': 'Đang thực hiện',
+        'Estimated effort': 'Thời lượng ước tính',
+        'No assigned team workload yet.': 'Chưa có khối lượng công việc được phân cho nhóm.',
+        'Daily plan, owners, estimates and delivery status': 'Kế hoạch hằng ngày, người phụ trách, thời lượng ước tính và trạng thái',
+        'Planned date': 'Ngày dự kiến',
+        'All teams': 'Tất cả nhóm',
+        'All statuses': 'Tất cả trạng thái',
+        'All priorities': 'Tất cả mức ưu tiên',
+        New: 'Mới',
+        Blocked: 'Bị chặn',
+        Done: 'Hoàn tất',
+        Filter: 'Lọc',
+        Clear: 'Xóa lọc',
+        'Team / assignee': 'Nhóm / người phụ trách',
+        Estimate: 'Ước tính',
+        Priority: 'Mức ưu tiên',
+        'Subtask of': 'Công việc con của',
+        'Follows:': 'Theo sau:',
+        'No team': 'Chưa có nhóm',
+        'No work packages match': 'Không có gói công việc phù hợp',
+        'Add work or adjust the filters.': 'Thêm công việc hoặc điều chỉnh bộ lọc.',
+        'WORK PACKAGE': 'GÓI CÔNG VIỆC',
+        Subject: 'Tên công việc',
+        'Parent work package': 'Gói công việc cha',
+        'Top-level work': 'Công việc cấp cao nhất',
+        Description: 'Mô tả',
+        Unassigned: 'Chưa phân công',
+        Technician: 'Kỹ thuật viên',
+        'Estimate (hours)': 'Ước tính (giờ)',
+        'Actual completion': 'Ngày hoàn thành thực tế',
+        Predecessors: 'Công việc tiền nhiệm',
+        'Lag (calendar days)': 'Độ trễ (ngày lịch)',
+        'Select one or more work packages that must happen first. Dates remain manually scheduled.': 'Chọn một hoặc nhiều gói công việc cần thực hiện trước. Ngày vẫn được sắp xếp thủ công.',
+        'Work notes': 'Ghi chú công việc',
+        'e.g. Inspect main drive gearbox': 'Ví dụ: Kiểm tra hộp số truyền động chính',
+        'Scope, checks and acceptance criteria': 'Phạm vi, nội dung kiểm tra và tiêu chí nghiệm thu',
+        'Updates, findings and handover notes': 'Cập nhật, phát hiện và ghi chú bàn giao',
+        'Edit work package': 'Sửa gói công việc',
+        'Save work package': 'Lưu gói công việc',
+        'Save project': 'Lưu dự án',
+        Checklist: 'Checklist',
+        'Create plan': 'Tạo kế hoạch',
+        'Add equipment first': 'Trước tiên, hãy thêm thiết bị',
+        'first.': 'trước.',
+        Overdue: 'Quá hạn',
+        'Previous month': 'Tháng trước',
+        'Next month': 'Tháng sau',
+        'Month and year': 'Tháng và năm',
+        'Maintenance team': 'Nhóm bảo trì',
+        'No active equipment is available.': 'Không có thiết bị đang hoạt động.',
+        'Machine Spare Part': 'Phụ tùng máy móc',
+        'MONTHLY COMPLETION': 'HOÀN THÀNH TRONG THÁNG',
+        'Equipment / plan': 'Thiết bị / kế hoạch',
+        'Monthly progress': 'Tiến độ tháng',
+        'maintenance jobs complete': 'công việc bảo trì hoàn thành',
+        'checks recorded': 'mục kiểm tra đã ghi nhận',
+        overdue: 'quá hạn',
+        findings: 'phát hiện',
+        Scheduled: 'Đã lên lịch',
+        Complete: 'Hoàn tất',
+        'Overdue / finding': 'Quá hạn / có phát hiện',
+        Skipped: 'Đã bỏ qua',
+        'Select a day to view its scheduled jobs. Select a mark to open the checklist.': 'Chọn một ngày để xem công việc đã lên lịch. Chọn ký hiệu để mở checklist.',
+        'Work to do': 'Công việc cần làm',
+        'Show all plans': 'Hiện tất cả kế hoạch',
+        'Team / technician': 'Nhóm / kỹ thuật viên',
+        'Frequency / this month': 'Tần suất / tháng này',
+        'Checklist progress': 'Tiến độ checklist',
+        Actions: 'Thao tác',
+        'jobs scheduled this month': 'công việc được lên lịch trong tháng này',
+        'checks recorded this month': 'mục đã ghi nhận trong tháng này',
+        'standard steps': 'bước tiêu chuẩn',
+        Edit: 'Sửa',
+        'View checklist': 'Xem checklist',
+        'Standard checklist': 'Checklist tiêu chuẩn',
+        'Reference for this plan · read only': 'Nội dung tham khảo của kế hoạch · chỉ xem',
+        'No active maintenance plans': 'Chưa có kế hoạch bảo trì đang hoạt động',
+        'Create a plan to define how often each equipment item is serviced and what work is required.': 'Tạo kế hoạch để xác định tần suất bảo trì thiết bị và các công việc cần thực hiện.',
+        'New plan': 'Kế hoạch mới',
+        'Plan details': 'Thông tin kế hoạch',
+        'Plan name': 'Tên kế hoạch',
+        Equipment: 'Thiết bị',
+        'Choose equipment': 'Chọn thiết bị',
+        'Responsible team': 'Nhóm phụ trách',
+        'Choose team': 'Chọn nhóm',
+        'Default technician': 'Kỹ thuật viên mặc định',
+        'Repeat every': 'Lặp lại mỗi',
+        'First due date': 'Ngày đến hạn đầu tiên',
+        'Stop after (optional)': 'Ngày kết thúc (không bắt buộc)',
+        'Standard work and checklist': 'Công việc tiêu chuẩn và checklist',
+        'Standard work / safety notes': 'Công việc tiêu chuẩn / lưu ý an toàn',
+        'Scope, shutdown requirements, acceptance notes': 'Phạm vi, yêu cầu dừng máy, ghi chú nghiệm thu',
+        'Checklist items': 'Các mục checklist',
+        'Add the checks or measurements for each scheduled task.': 'Thêm nội dung kiểm tra hoặc đo lường cho từng công việc đã lên lịch.',
+        'Add item': 'Thêm mục',
+        Check: 'Kiểm tra',
+        Measurement: 'Đo lường',
+        'Unit (e.g. bar)': 'Đơn vị (ví dụ: bar)',
+        Required: 'Bắt buộc',
+        Optional: 'Không bắt buộc',
+        Remove: 'Xóa',
+        'Optional instruction or acceptance criteria': 'Hướng dẫn hoặc tiêu chí nghiệm thu (không bắt buộc)',
+        'Plan active': 'Kế hoạch đang hoạt động',
+        'Save plan': 'Lưu kế hoạch',
+        'Equipment checklist': 'Checklist thiết bị',
+        'Completed Late': 'Hoàn thành muộn',
+        'Record late completion': 'Ghi nhận hoàn thành muộn',
+        'No checklist items.': 'Chưa có mục checklist.',
+        'required check remains before completion.': 'mục bắt buộc còn lại trước khi hoàn tất.',
+        'required checks remain before completion.': 'mục bắt buộc còn lại trước khi hoàn tất.',
+        'Add a note to each failed check before completion.': 'Hãy ghi chú cho từng mục không đạt trước khi hoàn tất.',
+        'Required checks are recorded;': 'Đã ghi nhận các mục bắt buộc;',
+        'optional check remains unrecorded.': 'mục tùy chọn chưa được ghi nhận.',
+        'optional checks remain unrecorded.': 'mục tùy chọn chưa được ghi nhận.',
+        'All checklist items have a recorded result.': 'Tất cả mục checklist đã có kết quả.',
+        'Add image': 'Thêm ảnh',
+        'Open photo evidence': 'Mở ảnh bằng chứng',
+        'Not checked': 'Chưa kiểm tra',
+        Pass: 'Đạt',
+        Fail: 'Không đạt',
+        'N/A': 'Không áp dụng',
+        Result: 'Kết quả',
+        'Note or finding': 'Ghi chú hoặc phát hiện',
+        'Describe the result or finding': 'Mô tả kết quả hoặc phát hiện',
+        'Overall status': 'Trạng thái chung',
+        'Reason for skipping': 'Lý do bỏ qua',
+        'Save checklist': 'Lưu checklist',
+        'Save late completion': 'Lưu hoàn thành muộn',
+        'Hide checklist': 'Ẩn checklist',
+        'Loading checklist…': 'Đang tải checklist…',
+        'This plan has no checklist items yet.': 'Kế hoạch này chưa có mục checklist.',
+        'Each checklist item can have up to 5 photos.': 'Mỗi mục checklist có thể đính kèm tối đa 5 ảnh.',
+        'Each photo must be 10 MB or smaller.': 'Mỗi ảnh phải có dung lượng tối đa 10 MB.',
+        'Uploading image…': 'Đang tải ảnh lên…',
+        'Upload failed': 'Tải ảnh lên thất bại',
+        'Select a valid visit status.': 'Chọn trạng thái công việc hợp lệ.',
+        'Choose a valid visit status.': 'Chọn trạng thái công việc hợp lệ.',
+        'Review the checklist values and try again.': 'Kiểm tra lại các giá trị checklist rồi thử lại.',
+        'Complete every required checklist item before closing this visit.': 'Hoàn tất tất cả mục checklist bắt buộc trước khi đóng công việc.',
+        'Add a note for each failed checklist item.': 'Thêm ghi chú cho mỗi mục checklist không đạt.',
+        'Enter a numeric reading for every measurement item.': 'Nhập số đo cho từng mục đo lường.',
+        'Add a reason before skipping this maintenance visit.': 'Thêm lý do trước khi bỏ qua công việc bảo trì.',
+        'A closed maintenance visit cannot be reopened.': 'Không thể mở lại công việc bảo trì đã đóng.',
+        'This past maintenance visit is closed and cannot be changed.': 'Công việc bảo trì quá hạn này đã đóng và không thể thay đổi.',
+        'Late completion can only be recorded for a past-due maintenance visit.': 'Chỉ có thể ghi nhận hoàn thành muộn cho công việc đã quá hạn.',
+        'Record late completion must close a past-due visit as completed.': 'Ghi nhận hoàn thành muộn phải chuyển công việc quá hạn sang trạng thái hoàn thành.',
+        'Request failed': 'Yêu cầu thất bại',
+        'Plan not found.': 'Không tìm thấy kế hoạch.',
+        'Checklist item not found.': 'Không tìm thấy mục checklist.',
+        'Checklist photo not found.': 'Không tìm thấy ảnh checklist.',
+        'Maintenance visit not found.': 'Không tìm thấy lượt bảo trì.',
+        'Project not found.': 'Không tìm thấy dự án.',
+        'Work package not found.': 'Không tìm thấy gói công việc.',
+        'Task not found.': 'Không tìm thấy công việc.',
+        'Checklist item does not belong to this maintenance visit.': 'Mục checklist này không thuộc lượt bảo trì hiện tại.',
+        'A work package cannot depend on itself.': 'Gói công việc không thể phụ thuộc vào chính nó.',
+        'Choose a predecessor from this project.': 'Chọn công việc tiền nhiệm trong cùng dự án.',
+        'This predecessor would create a circular schedule.': 'Công việc tiền nhiệm này sẽ tạo ra lịch phụ thuộc vòng.',
+        'Clear filters': 'Xóa bộ lọc',
+        'Filter by': 'Lọc theo',
+        Daily: 'Hằng ngày',
+        Weekly: 'Hằng tuần',
+        Monthly: 'Hằng tháng',
+        Quarterly: 'Hằng quý',
+        Semiannual: 'Nửa năm',
+        Annual: 'Hằng năm',
+        'day(s)': 'ngày',
+        'week(s)': 'tuần',
+        'month(s)': 'tháng',
+        'quarter(s)': 'quý',
+        '6-month period(s)': 'chu kỳ 6 tháng',
+        'year(s)': 'năm',
+        'period(s)': 'chu kỳ',
+        Su: 'CN',
+        Mo: 'T2',
+        Tu: 'T3',
+        We: 'T4',
+        Th: 'T5',
+        Fr: 'T6',
+        Sa: 'T7',
+        Preview: 'Xem trước',
+        'Gantt design preview': 'Xem trước thiết kế Gantt',
+        'Sample project and work packages. Drag or resize a bar to preview scheduling; changes are not saved. This preview does not read or change database records.': 'Dự án và gói công việc mẫu. Kéo hoặc đổi kích thước thanh để xem lịch; thay đổi không được lưu và không đọc hay sửa dữ liệu cơ sở dữ liệu.',
+        'Open project portfolio': 'Mở danh mục dự án',
+        'Not scheduled': 'Chưa lên lịch',
+        'Preview only - not saved': 'Chỉ xem trước — chưa lưu',
+        'Saving...': 'Đang lưu...',
+        'Schedule saved': 'Đã lưu lịch',
+        'Unsaved schedule change': 'Thay đổi lịch chưa được lưu',
+        'Change start date': 'Đổi ngày bắt đầu',
+        'Change finish date': 'Đổi ngày kết thúc',
+        'Apply': 'Chạy',
+        'No maintenance jobs are scheduled for this month and team.': 'Không có công việc bảo trì nào được lên lịch cho tháng và nhóm này.',
+        'No target date': 'Chưa có ngày mục tiêu',
+        'Planned and active': 'Đã lên kế hoạch và đang hoạt động',
+        'Show work planned on date': 'Hiện công việc được lên lịch trong ngày',
+        'Add work packages to start building this project schedule.': 'Thêm gói công việc để bắt đầu lập lịch cho dự án này.',
+        'No active equipment is available. Add equipment in': 'Không có thiết bị đang hoạt động. Thêm thiết bị trong',
+        'Frequency': 'Tần suất',
+        Measure: 'Đo lường',
+        'Enter a value': 'Nhập giá trị',
+        'Not applicable': 'Không áp dụng',
+        'Checklist photo evidence': 'Ảnh bằng chứng checklist',
+        'Standard maintenance checklist': 'Checklist bảo trì tiêu chuẩn',
+        'Maintenance checklist': 'Checklist bảo trì',
+        'Preview only': 'Chỉ xem trước',
+        'request failed': 'yêu cầu thất bại',
+        'Task name is required.': 'Cần nhập tên công việc.',
+        'Choose a valid task status.': 'Chọn trạng thái công việc hợp lệ.',
+        'Choose a valid priority.': 'Chọn mức ưu tiên hợp lệ.',
+        'Dates must use YYYY-MM-DD format.': 'Ngày phải theo định dạng YYYY-MM-DD.',
+        'Due date must be on or after the start date.': 'Ngày đến hạn phải bằng hoặc sau ngày bắt đầu.',
+        'Progress must be between 0 and 100.': 'Tiến độ phải từ 0 đến 100.',
+        'Estimated hours must be zero or more.': 'Số giờ ước tính phải từ 0 trở lên.',
+        'Project name is required.': 'Cần nhập tên dự án.',
+        'Project ID must be 2-40 lowercase letters, numbers, dashes, or underscores.': 'Mã dự án phải dài 2–40 ký tự, gồm chữ thường, số, dấu gạch ngang hoặc gạch dưới.',
+        'Choose a valid project status.': 'Chọn trạng thái dự án hợp lệ.',
+        'Target finish must be on or after the start date.': 'Ngày mục tiêu phải bằng hoặc sau ngày bắt đầu.',
+        'That project ID is already in use.': 'Mã dự án này đã được sử dụng.',
+        'Parent work package must belong to this project.': 'Gói công việc cha phải thuộc dự án này.',
+        'Finish date must be on or after the start date.': 'Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.',
+        'Choose valid predecessors.': 'Chọn công việc tiền nhiệm hợp lệ.',
+        'Lag must be between -365 and 365 days.': 'Độ trễ phải từ -365 đến 365 ngày.',
+        'Choose an active equipment item.': 'Chọn thiết bị đang hoạt động.',
+        'Plan name is required.': 'Cần nhập tên kế hoạch.',
+        'Choose a maintenance team.': 'Chọn nhóm bảo trì.',
+        'Choose an active technician.': 'Chọn kỹ thuật viên đang hoạt động.',
+        'Choose a valid recurrence.': 'Chọn chu kỳ lặp hợp lệ.',
+        'Repeat interval must be from 1 to 365.': 'Khoảng lặp phải từ 1 đến 365.',
+        'Schedule dates must use YYYY-MM-DD format.': 'Ngày lịch phải theo định dạng YYYY-MM-DD.',
+        'End date must be on or after the first due date.': 'Ngày kết thúc phải bằng hoặc sau ngày đến hạn đầu tiên.',
+        'Add between 1 and 60 checklist items.': 'Thêm từ 1 đến 60 mục checklist.',
+        'Choose a valid checklist item type.': 'Chọn loại mục checklist hợp lệ.',
+        'Add a unit for every measurement item.': 'Thêm đơn vị cho từng mục đo lường.',
+        'Only JPEG, PNG and WebP photos are allowed.': 'Chỉ chấp nhận ảnh JPEG, PNG và WebP.',
+        'Choose a photo to upload.': 'Chọn ảnh cần tải lên.',
+        'The selected photo is empty.': 'Ảnh đã chọn không có dữ liệu.',
+        'The selected file is not a valid JPEG, PNG or WebP image.': 'Tệp đã chọn không phải ảnh JPEG, PNG hoặc WebP hợp lệ.',
+        'Choose a valid date.': 'Chọn ngày hợp lệ.',
+        'Choose a valid status.': 'Chọn trạng thái hợp lệ.',
+        'Checklist item does not belong to this maintenance visit.': 'Mục checklist không thuộc công việc bảo trì này.',
+        'A work package cannot depend on itself.': 'Một gói công việc không thể phụ thuộc vào chính nó.',
+        'Choose a predecessor from this project.': 'Chọn công việc tiền nhiệm trong dự án này.',
+        'This predecessor would create a circular schedule.': 'Công việc tiền nhiệm này sẽ tạo thành lịch lặp vòng.',
+        'Error loading': 'Lỗi khi tải dữ liệu',
+    };
+
     const viPageDescriptionTranslations = {
         'Latest readings by factory': 'Chỉ số đo gần nhất theo nhà máy',
         'Monitor environmental conditions across all workshops in real time.':
@@ -750,6 +1071,7 @@
             ...viEnvironmentTranslations,
             ...viMaterialsTranslations,
             ...viUtilityAndEbookTranslations,
+            ...viPlanningTranslations,
             ...viPageDescriptionTranslations,
             ...viLegacySourceTranslations
         }
@@ -903,13 +1225,80 @@
         return `${leadingWhitespace}${translated}${trailingWhitespace}`;
     }
 
+    function translatePlanningPattern(source, language) {
+        if (language !== 'vi') return '';
+        let match = source.match(/^(\d+)\s*\/\s*(\d+) checks recorded(?: this month)?$/);
+        if (match) return `Đã ghi nhận ${match[1]} / ${match[2]} mục${source.endsWith('this month') ? ' trong tháng này' : ''}`;
+        match = source.match(/^(\d+)\s*\/\s*(\d+) maintenance jobs complete$/);
+        if (match) return `${match[1]} / ${match[2]} công việc bảo trì hoàn thành`;
+        match = source.match(/^(\d+) active plans?$/);
+        if (match) return `${match[1]} kế hoạch đang hoạt động`;
+        match = source.match(/^(\d+) plan shown$/);
+        if (match) return `Đang hiển thị ${match[1]} kế hoạch`;
+        match = source.match(/^(\d+) overdue$/);
+        if (match) return `${match[1]} quá hạn`;
+        match = source.match(/^(\d+) findings$/);
+        if (match) return `${match[1]} phát hiện`;
+        match = source.match(/^(\d+) standard steps?$/);
+        if (match) return `${match[1]} bước tiêu chuẩn`;
+        match = source.match(/^(\d+) jobs scheduled this month$/);
+        if (match) return `${match[1]} công việc được lên lịch trong tháng này`;
+        match = source.match(/^W(\d+)$/);
+        if (match) return `T${match[1]}`;
+        match = source.match(/^(\d+) of (\d+) checks recorded$/);
+        if (match) return `Đã ghi nhận ${match[1]} trên ${match[2]} mục kiểm tra`;
+        match = source.match(/^(\d+) required checks? remain(?:s)? before completion\.$/);
+        if (match) return `Còn ${match[1]} mục bắt buộc cần ghi nhận trước khi hoàn thành.`;
+        match = source.match(/^Required checks are recorded; (\d+) optional checks? remain(?:s)? unrecorded\.$/);
+        if (match) return `Đã ghi nhận các mục bắt buộc; còn ${match[1]} mục tùy chọn chưa được ghi nhận.`;
+        match = source.match(/^(\d{4}-\d{2}-\d{2}) · (.+?) · (.+?) · (\d+) of (\d+) checks recorded(?: · (\d+) required checks remaining)?$/);
+        if (match) {
+            const status = translate(match[3], language);
+            const progress = `Đã ghi nhận ${match[4]} trên ${match[5]} mục kiểm tra`;
+            const pending = match[6] ? ` · Còn ${match[6]} mục bắt buộc` : '';
+            return `${match[1]} · ${match[2]} · ${status} · ${progress}${pending}`;
+        }
+        match = source.match(/^Edit plan · (.+)$/);
+        if (match) return `Sửa kế hoạch · ${match[1]}`;
+        match = source.match(/^Plan: (.*?) · Due: (.*?) · Team: (.*?) · Technician: (.+)$/);
+        if (match) return `Kế hoạch: ${match[1]} · Hạn: ${match[2]} · Nhóm: ${match[3]} · Kỹ thuật viên: ${match[4]}`;
+        match = source.match(/^Add images for (.+)$/);
+        if (match) return `Thêm ảnh cho ${match[1]}`;
+        match = source.match(/^Remove (.+)$/);
+        if (match) return `Xóa ${match[1]}`;
+        match = source.match(/^Measurement \((.+)\)$/);
+        if (match) return `Số đo (${match[1]})`;
+        match = source.match(/^Enter (.+)$/);
+        if (match) return `Nhập ${match[1]}`;
+        match = source.match(/^Go to (.+) in Work to do$/);
+        if (match) return `Đi tới ${match[1]} trong mục Công việc cần làm`;
+        match = source.match(/^(.+) \| (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2}) \| preview only$/);
+        if (match) return `${match[1]} | ${match[2]} đến ${match[3]} | chỉ xem trước`;
+        match = source.match(/^(.+) \| (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/);
+        if (match) return `${match[1]} | ${match[2]} đến ${match[3]}`;
+        match = source.match(/^(.+) \| (.+) \| (.+) \| (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/);
+        if (match) return `${match[1]} | ${match[2]} | ${match[3]} | ${match[4]} đến ${match[5]}`;
+        match = source.match(/^(.+) \| (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2}) \| (\d+)% complete$/);
+        if (match) return `${match[1]} | ${match[2]} đến ${match[3]} | hoàn thành ${match[4]}%`;
+        match = source.match(/^(.+), (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2}), (\d+) percent complete$/);
+        if (match) return `${match[1]}, từ ${match[2]} đến ${match[3]}, hoàn thành ${match[4]}%`;
+        match = source.match(/^(Request failed|Upload failed) \((\d{3})\)$/);
+        if (match) return `${match[1] === 'Request failed' ? 'Yêu cầu thất bại' : 'Tải lên thất bại'} (${match[2]})`;
+        match = source.match(/^(.+) is locked after the due date\. Use Record late completion to record work done late\.$/);
+        if (match) {
+            const target = match[1] === 'This checklist' ? 'Checklist này' : 'Việc thêm hoặc xóa ảnh';
+            return `${target} đã bị khóa sau ngày đến hạn. Chọn “Ghi nhận hoàn thành muộn” nếu công việc được thực hiện trễ.`;
+        }
+        return '';
+    }
+
     function translate(source, language = currentLanguage) {
         if (typeof source !== 'string') return source;
         const normalizedSource = source.trim();
         const translated =
             language === 'en'
                 ? englishSourceTranslations[normalizedSource]
-                : translations[language]?.[normalizedSource];
+                : translations[language]?.[normalizedSource] || translatePlanningPattern(normalizedSource, language);
         return translated ? preserveWhitespace(source, translated) : source;
     }
 

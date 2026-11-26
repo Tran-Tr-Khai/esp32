@@ -10,6 +10,10 @@ export const expressEngine = engine({
         sub: (a, b) => a - b, // Subtract helper
         add: (a, b) => a + b, // Add helper
         eq: (a, b) => a === b, // Equality check
+        maintenanceStatus: (value) => String(value || 'unknown')
+            .replaceAll('_', ' ')
+            .replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        hasItems: (value) => Array.isArray(value) && value.length > 0,
         gt: (a, b) => a > b, // Greater than check
         lt: (a, b) => a < b, // Less than check
         max: (a, b) => Math.max(a, b), // Get max value
