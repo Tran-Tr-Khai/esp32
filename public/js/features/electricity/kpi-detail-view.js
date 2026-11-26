@@ -401,13 +401,17 @@ export function createElectricityKpiDetailView({
             }
         });
 
-        const dailyTotals = dates.map(
-            (_, index) => offPeakData[index] + normalData[index] + rushHourData[index]
-        );
-        const avgVal = dailyTotals.reduce((sum, value) => sum + value, 0) / dailyTotals.length;
-        const targetLine = Array(dates.length).fill(avgVal);
-
         prepareCanvas(container, 'monthly-daily-chart-canvas');
+        const options = createChartOptions({
+            unit,
+            xTitle: 'Day of Month',
+            yTitle
+        });
+        options.plugins.tooltip.callbacks.footer = (items) => {
+            const total = items.reduce((sum, item) => sum + (Number(item.parsed.y) || 0), 0);
+            return `Total: ${formatTooltipValue(unit, total)}`;
+        };
+
         charts.create('monthly-daily-chart', 'monthly-daily-chart-canvas', {
             type: 'bar',
             data: {
@@ -415,15 +419,10 @@ export function createElectricityKpiDetailView({
                 datasets: [
                     createBarDataset('Off-peak', offPeakData, KPI_CONFIG.colors.offPeak),
                     createBarDataset('Normal', normalData, KPI_CONFIG.colors.normal),
-                    createBarDataset('Rush Hour', rushHourData, KPI_CONFIG.colors.rushHour),
-                    createLineDataset('Average', targetLine, CHART_COLORS.average, { dashed: true })
+                    createBarDataset('Rush Hour', rushHourData, KPI_CONFIG.colors.rushHour)
                 ]
             },
-            options: createChartOptions({
-                unit,
-                xTitle: 'Day of Month',
-                yTitle
-            }),
+            options,
             plugins: [chartLegendMarginPlugin]
         });
     }

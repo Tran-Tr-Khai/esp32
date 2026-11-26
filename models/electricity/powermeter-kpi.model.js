@@ -141,7 +141,8 @@ export async function getHourlyCostBreakdown(
         const rate = tariffRateSql('time_frame');
         const meterIdFilter =
             Array.isArray(meterIds) && meterIds.length ? 'AND pc.pm_id = ANY($6::text[])' : '';
-        const queryValues = [startBuffer, range.to, targetDate, compareDate, location, meterIds];
+        const queryValues = [startBuffer, range.to, targetDate, compareDate, location];
+        if (meterIdFilter) queryValues.push(meterIds);
 
         const result = await query(
             `
@@ -234,7 +235,8 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
         const rate = tariffRateSql('time_frame');
         const meterIdFilter =
             Array.isArray(meterIds) && meterIds.length ? 'AND pc.pm_id = ANY($6::text[])' : '';
-        const queryValues = [startBuffer, range.to, monthStart, monthEnd, location, meterIds];
+        const queryValues = [startBuffer, range.to, monthStart, monthEnd, location];
+        if (meterIdFilter) queryValues.push(meterIds);
 
         const result = await query(
             `
