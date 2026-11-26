@@ -80,10 +80,14 @@ async function getPeriodSummary(fromDate, toDate) {
                     MAX(h.total) FILTER (WHERE h.timestamp < $1) AS previous_total,
                     MAX(h.total) FILTER (
                         WHERE h.timestamp >= $1 AND h.timestamp < $2
-                    ) AS current_total
+                    ) AS current_total,
+                    (ARRAY_AGG(h.total ORDER BY h.timestamp) FILTER (
+                        WHERE h.timestamp >= $1 AND h.timestamp < $2
+                    ))[1] AS first_period_total
                 FROM ${HISTORY_TABLE} h
                 INNER JOIN ${CONFIG_TABLE} c ON c.fm_id = h.fm_id
                 WHERE h.timestamp < $2
+                  AND h.total >= 0
                   AND c.is_active = TRUE
                   AND c.fm_location IS NOT NULL
                   AND c.fm_location <> ''
@@ -95,8 +99,9 @@ async function getPeriodSummary(fromDate, toDate) {
                     SUM(
                         CASE
                             WHEN current_total IS NULL THEN 0
-                            -- Consumption requires a reading before the selected period.
-                            WHEN previous_total IS NULL THEN 0
+                            -- With no earlier history, measure only from the first reading in the period.
+                            WHEN previous_total IS NULL
+                                THEN GREATEST(current_total - first_period_total, 0)
                             WHEN current_total >= previous_total
                                 THEN current_total - previous_total
                             ELSE 0
@@ -146,7 +151,8 @@ export async function getDailyVolumeByLocation(locations, fromDate, toDate) {
                     c.fm_location AS location,
                     h.fm_id,
                     (${LOCAL_TIMESTAMP})::date AS day,
-                    MAX(h.total) AS max_total
+                    MAX(h.total) AS max_total,
+                    (ARRAY_AGG(h.total ORDER BY h.timestamp))[1] AS first_total
                 FROM ${HISTORY_TABLE} h
                 INNER JOIN ${CONFIG_TABLE} c ON c.fm_id = h.fm_id
                 WHERE h.timestamp >= $1
@@ -163,6 +169,7 @@ export async function getDailyVolumeByLocation(locations, fromDate, toDate) {
                     day,
                     location,
                     max_total,
+                    first_total,
                     MAX(max_total) OVER (
                         PARTITION BY fm_id
                         ORDER BY day
@@ -175,9 +182,8 @@ export async function getDailyVolumeByLocation(locations, fromDate, toDate) {
                 location,
                 SUM(
                     CASE
-                        -- A totalizer has no reliable consumption baseline until a prior day exists.
-                        -- This also prevents one transient zero from becoming the day's full total.
-                        WHEN previous_total IS NULL THEN 0
+                        -- If this is the first observed day, measure from its first reading.
+                        WHEN previous_total IS NULL THEN GREATEST(max_total - first_total, 0)
                         WHEN max_total >= previous_total THEN max_total - previous_total
                         ELSE 0
                     END
@@ -209,7 +215,8 @@ export async function getMonthlyVolumeByLocation(locations, year) {
                     c.fm_location AS location,
                     h.fm_id,
                     DATE_TRUNC('month', ${LOCAL_TIMESTAMP})::date AS month_start,
-                    MAX(h.total) AS max_total
+                    MAX(h.total) AS max_total,
+                    (ARRAY_AGG(h.total ORDER BY h.timestamp))[1] AS first_total
                 FROM ${HISTORY_TABLE} h
                 INNER JOIN ${CONFIG_TABLE} c ON c.fm_id = h.fm_id
                 WHERE h.timestamp >= $1
@@ -229,6 +236,7 @@ export async function getMonthlyVolumeByLocation(locations, year) {
                     month_start,
                     location,
                     max_total,
+                    first_total,
                     MAX(max_total) OVER (
                         PARTITION BY fm_id
                         ORDER BY month_start
@@ -242,7 +250,7 @@ export async function getMonthlyVolumeByLocation(locations, year) {
                 location,
                 SUM(
                     CASE
-                        WHEN previous_total IS NULL THEN 0
+                        WHEN previous_total IS NULL THEN GREATEST(max_total - first_total, 0)
                         WHEN max_total >= previous_total THEN max_total - previous_total
                         ELSE 0
                     END
