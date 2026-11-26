@@ -267,7 +267,7 @@
             planForm.elements.name.value = plan.name;
             planForm.elements.machineId.value = plan.machine_id;
             planForm.elements.teamId.value = plan.team_id;
-            planForm.elements.assigneeId.value = plan.assignee_id || '';
+            planForm.elements.assigneeName.value = plan.assignee_name || '';
             planForm.elements.frequency.value = plan.frequency;
             planForm.elements.intervalCount.value = plan.interval_count;
             planForm.elements.startDate.value = String(plan.start_date).slice(0, 10);
@@ -294,7 +294,7 @@
             name: planForm.elements.name.value,
             machineId: planForm.elements.machineId.value,
             teamId: planForm.elements.teamId.value,
-            assigneeId: planForm.elements.assigneeId.value,
+            assigneeName: planForm.elements.assigneeName.value,
             frequency: planForm.elements.frequency.value,
             intervalCount: planForm.elements.intervalCount.value,
             startDate: planForm.elements.startDate.value,

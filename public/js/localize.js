@@ -713,6 +713,15 @@
     };
 
     const viPlanningTranslations = {
+        'Select equipment': 'Chọn thiết bị',
+        'Select responsible team': 'Chọn nhóm phụ trách',
+        'Responsible person': 'Người phụ trách',
+        'Enter a name': 'Nhập tên',
+        '+ Add machine': '+ Thêm máy',
+        'Add a machine, then refresh this page': 'Thêm máy rồi tải lại trang này',
+        'Equipment missing?': 'Không tìm thấy thiết bị?',
+        'Add machine in Machine Spare Part': 'Thêm máy trong Machine Spare Part',
+        'Refresh this page after adding it.': 'Tải lại trang sau khi thêm máy.',
         'Daily schedule': 'Lịch bảo trì',
         'Projects & overhauls': 'Dự án & đại tu',
         'Project portfolio': 'Danh mục dự án',

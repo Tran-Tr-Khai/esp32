@@ -1383,8 +1383,24 @@ button.maintenance-calendar-day:hover {
 }
 
 #maintenanceSchedulePlanForm .maintenance-plan-modal-section {
-    padding: 0.9rem 0 1rem;
+    padding: 0.75rem 0;
     border-top: 1px solid #e2e8e5;
+}
+
+#maintenanceSchedulePlanForm .maintenance-plan-modal-section > .row {
+    --bs-gutter-y: 0.65rem;
+}
+
+#maintenanceSchedulePlanForm .maintenance-equipment-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+#maintenanceSchedulePlanForm .maintenance-equipment-label a {
+    font-size: 0.8rem;
+    white-space: nowrap;
 }
 
 #maintenanceSchedulePlanForm .maintenance-plan-modal-section h3 {

@@ -91,7 +91,7 @@ function readPlan(body = {}) {
         machineId: Number(body.machineId),
         name: String(body.name || '').trim(),
         teamId: Number(body.teamId),
-        assigneeId: body.assigneeId ? String(body.assigneeId) : null,
+        assigneeName: String(body.assigneeName || '').trim(),
         frequency: String(body.frequency || 'monthly'),
         intervalCount: Number(body.intervalCount || 1),
         startDate: body.startDate || '',
@@ -119,10 +119,8 @@ async function validatePlan(input, res) {
     if (!teamExists) {
         return validationError(res, 'Choose a maintenance team.');
     }
-    const technicianExists = await maintenanceSchedule.technicianExists(input.assigneeId);
-    if (!technicianExists) {
-        return validationError(res, 'Choose an active technician.');
-    }
+    if (input.assigneeName.length > 180) return validationError(res, 'Responsible person name must be 180 characters or less.');
+    input.assigneeId = input.assigneeName ? `name:${input.assigneeName}` : null;
     if (!FREQUENCIES.has(input.frequency)) return validationError(res, 'Choose a valid recurrence.');
     if (!Number.isInteger(input.intervalCount) || input.intervalCount < 1 || input.intervalCount > 365) {
         return validationError(res, 'Repeat interval must be from 1 to 365.');

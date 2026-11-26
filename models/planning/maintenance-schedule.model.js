@@ -100,11 +100,13 @@ export async function listTeams() {
     return result.rows;
 }
 
-/** Lấy tài khoản kỹ thuật viên đang hoạt động. */
+/** Gợi ý các tên đã được sử dụng trong kế hoạch bảo trì. */
 export async function listTechnicians() {
     const result = await query(`
-        SELECT id::text AS id, COALESCE(NULLIF(display_name, ''), username) AS name
-        FROM auth.accounts WHERE is_active = TRUE ORDER BY name
+        SELECT DISTINCT SUBSTRING(assignee_id FROM 6) AS name
+        FROM planning.maintenance_plans
+        WHERE assignee_id LIKE 'name:%' AND LENGTH(TRIM(SUBSTRING(assignee_id FROM 6))) > 0
+        ORDER BY name
     `);
     return result.rows;
 }
@@ -116,7 +118,7 @@ export async function listPlans() {
                w.name AS workshop_name, p.name, p.frequency, p.interval_count,
                p.start_date, p.end_date, p.team_id, team.name AS team_name,
                p.assignee_id,
-               COALESCE(NULLIF(account.display_name, ''), account.username, 'Unassigned') AS assignee_name,
+               COALESCE(CASE WHEN p.assignee_id LIKE 'name:%' THEN NULLIF(SUBSTRING(p.assignee_id FROM 6), '') END, NULLIF(account.display_name, ''), account.username, 'Unassigned') AS assignee_name,
                p.is_active, p.instructions, p.updated_at,
                COUNT(step.id)::int AS step_count
         FROM planning.maintenance_plans p
@@ -137,7 +139,7 @@ export async function getPlan(id) {
         query(`
             SELECT p.*, m.code AS machine_code, m.name AS machine_name,
                    team.name AS team_name,
-                   COALESCE(NULLIF(account.display_name, ''), account.username, '') AS assignee_name
+                   COALESCE(CASE WHEN p.assignee_id LIKE 'name:%' THEN NULLIF(SUBSTRING(p.assignee_id FROM 6), '') END, NULLIF(account.display_name, ''), account.username, '') AS assignee_name
             FROM planning.maintenance_plans p
             JOIN materials.machines m ON m.id = p.machine_id
             JOIN materials.teams team ON team.id = p.team_id
@@ -175,7 +177,7 @@ export async function listOccurrences(startDate, endDate, today, filters = {}) {
                p.name AS plan_name, p.frequency, p.interval_count,
                m.code AS machine_code, m.name AS machine_name, w.name AS workshop_name,
                team.name AS team_name,
-               COALESCE(NULLIF(account.display_name, ''), account.username, 'Unassigned') AS assignee_name,
+               COALESCE(CASE WHEN o.assignee_id LIKE 'name:%' THEN NULLIF(SUBSTRING(o.assignee_id FROM 6), '') END, NULLIF(account.display_name, ''), account.username, 'Unassigned') AS assignee_name,
                COUNT(step.id)::int AS step_count,
                COUNT(step.id) FILTER (WHERE step.result <> 'pending')::int AS completed_step_count,
                COUNT(step.id) FILTER (WHERE step.result = 'fail')::int AS failed_step_count,
@@ -501,12 +503,5 @@ export async function machineExists(id) {
 /** Kiểm tra team có tồn tại. */
 export async function teamExists(id) {
     const result = await query('SELECT 1 FROM materials.teams WHERE id = $1', [id]);
-    return result.rowCount > 0;
-}
-
-/** Kiểm tra kỹ thuật viên có tồn tại và đang hoạt động. */
-export async function technicianExists(id) {
-    if (!id) return true;
-    const result = await query('SELECT 1 FROM auth.accounts WHERE id::text = $1 AND is_active = TRUE', [String(id)]);
     return result.rowCount > 0;
 }
