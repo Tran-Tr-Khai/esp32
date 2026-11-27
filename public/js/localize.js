@@ -713,6 +713,8 @@
     };
 
     const viPlanningTranslations = {
+        'No equipment': 'Không có thiết bị',
+        'No active equipment is available.': 'Chưa có thiết bị đang hoạt động.',
         'Select equipment': 'Chọn thiết bị',
         'Select responsible team': 'Chọn nhóm phụ trách',
         'Responsible person': 'Người phụ trách',

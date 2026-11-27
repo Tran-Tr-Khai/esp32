@@ -3,17 +3,13 @@
     <div class="maintenance-module-toolbar">
         <nav class="maintenance-module-nav" aria-label="Maintenance planning sections">
             <a class="is-active" href="/planning">Daily schedule</a>
-
+            <a href="/planning?view=projects">Projects &amp; overhauls</a>
         </nav>
         {{#unless setupRequired}}
         <div class="maintenance-module-actions">
-            {{#if assets.length}}
             <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#maintenanceSchedulePlanModal">
                 <i data-feather="plus"></i> Create plan
             </button>
-            {{else}}
-            <a class="btn btn-light" href="/materials">Add equipment first</a>
-            {{/if}}
         </div>
         {{/unless}}
     </div>
@@ -42,7 +38,7 @@
             </form>
         </div>
         {{#unless assets.length}}
-        <div class="alert alert-light m-3"><span data-i18n="No active equipment is available. Add equipment in">No active equipment is available. Add equipment in</span> <a href="/materials">Machine Spare Part</a> <span data-i18n="first.">first.</span></div>
+        <div class="alert alert-light m-3"><span>No active equipment is available.</span> <a href="/materials">Add machine</a></div>
         {{/unless}}
         <div class="maintenance-month-overview">
             <div class="maintenance-month-progress-copy"><span>MONTHLY COMPLETION</span><strong>{{monthTotals.completedCount}} / {{monthTotals.jobCount}} maintenance jobs complete</strong></div>
@@ -75,8 +71,8 @@
                     {{#each matrixRows}}
                     <tr>
                         <td class="maintenance-matrix-equipment">
-                            {{#if is_active}}<a class="maintenance-matrix-equipment-link" href="#maintenancePlanWorkRow-{{id}}" data-jump-to-work-plan="{{id}}" aria-label="Go to {{machine_code}} {{machine_name}} in Work to do"><strong>{{machine_code}} · {{machine_name}}</strong><span>{{name}}</span><small>{{assignee_name}}</small></a>
-                            {{else}}<span class="maintenance-matrix-equipment-link"><strong>{{machine_code}} · {{machine_name}}</strong><span>{{name}}</span><small>{{assignee_name}}</small></span>{{/if}}
+                            {{#if is_active}}<a class="maintenance-matrix-equipment-link" href="#maintenancePlanWorkRow-{{id}}" data-jump-to-work-plan="{{id}}" aria-label="Go to {{name}} in Work to do"><strong>{{#if machine_id}}{{machine_code}} · {{machine_name}}{{else}}No equipment{{/if}}</strong><span>{{name}}</span><small>{{assignee_name}}</small></a>
+                            {{else}}<span class="maintenance-matrix-equipment-link"><strong>{{#if machine_id}}{{machine_code}} · {{machine_name}}{{else}}No equipment{{/if}}</strong><span>{{name}}</span><small>{{assignee_name}}</small></span>{{/if}}
                         </td>
                         <td class="maintenance-matrix-team-cell">{{team_name}}</td>
                         {{#each cells}}
@@ -118,7 +114,7 @@
                 <tbody data-work-plan-table>
                     {{#each planTableRows}}
                     <tr class="maintenance-plan-work-row" id="maintenancePlanWorkRow-{{id}}" data-plan-row data-plan-id="{{id}}" tabindex="-1">
-                        <td><strong>{{machine_code}} · {{machine_name}}</strong><small>{{name}}</small></td>
+                        <td><strong>{{#if machine_id}}{{machine_code}} · {{machine_name}}{{else}}No equipment{{/if}}</strong><small>{{name}}</small></td>
                         <td>{{team_name}}<small>{{assignee_name}}</small></td>
                         <td><strong>{{cadenceLabel}}</strong><small>{{jobCount}} {{#if (eq jobCount 1)}}job{{else}}jobs{{/if}} scheduled this month</small></td>
                         <td class="maintenance-plan-check-progress">
@@ -161,7 +157,7 @@
                 <h3>Plan details</h3>
                 <div class="row g-3">
                 <div class="col-md-7"><label class="form-label" for="maintenanceSchedulePlanName">Plan name</label><input class="form-control" id="maintenanceSchedulePlanName" name="name" required maxlength="180" placeholder="e.g. Monthly pump inspection"></div>
-                <div class="col-md-5"><div class="maintenance-equipment-label"><label class="form-label" for="maintenanceScheduleMachine">Equipment</label><a href="/materials" target="_blank" rel="noopener" title="Add a machine, then refresh this page">+ Add machine</a></div><select class="form-select" id="maintenanceScheduleMachine" name="machineId" required><option value="" selected disabled>Select equipment</option>{{#each assets}}<option value="{{id}}">{{code}} · {{name}} ({{workshop_name}})</option>{{/each}}</select></div>
+                <div class="col-md-5"><div class="maintenance-equipment-label"><label class="form-label" for="maintenanceScheduleMachine">Equipment</label><a href="/materials" target="_blank" rel="noopener" title="Add a machine, then refresh this page">+ Add machine</a></div><select class="form-select" id="maintenanceScheduleMachine" name="machineId"><option value="" selected>No equipment</option>{{#each assets}}<option value="{{id}}">{{code}} · {{name}} ({{workshop_name}})</option>{{/each}}</select></div>
                 <div class="col-md-6"><label class="form-label" for="maintenanceScheduleTeamSelect">Responsible team</label><select class="form-select" id="maintenanceScheduleTeamSelect" name="teamId" required><option value="" selected disabled>Select responsible team</option>{{#each teams}}<option value="{{id}}">{{name}}</option>{{/each}}</select></div>
                 <div class="col-md-6"><label class="form-label" for="maintenanceScheduleAssignee">Responsible person</label><input class="form-control" id="maintenanceScheduleAssignee" name="assigneeName" list="maintenanceAssigneeNames" maxlength="180" autocomplete="off" placeholder="Enter a name"><datalist id="maintenanceAssigneeNames">{{#each technicians}}<option value="{{name}}"></option>{{/each}}</datalist></div>
             </div>

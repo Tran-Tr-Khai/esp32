@@ -1,5 +1,7 @@
 import { query, withTransaction } from '../../utils/postgres.js';
-import { MAX_CHECKLIST_EVIDENCE_PER_ITEM } from './maintenance-schedule.constants.js';
+
+export const MAX_CHECKLIST_EVIDENCE_PER_ITEM = 5;
+export const MAX_CHECKLIST_EVIDENCE_SIZE_BYTES = 10 * 1024 * 1024;
 
 const MONTH_STEPS = {
     monthly: 1,
@@ -122,8 +124,8 @@ export async function listPlans() {
                p.is_active, p.instructions, p.updated_at,
                COUNT(step.id)::int AS step_count
         FROM planning.maintenance_plans p
-        JOIN materials.machines m ON m.id = p.machine_id
-        JOIN materials.workshops w ON w.id = m.workshop_id
+        LEFT JOIN materials.machines m ON m.id = p.machine_id
+        LEFT JOIN materials.workshops w ON w.id = m.workshop_id
         JOIN materials.teams team ON team.id = p.team_id
         LEFT JOIN auth.accounts account ON account.id::text = p.assignee_id
         LEFT JOIN planning.maintenance_plan_checklist_items step ON step.plan_id = p.id
@@ -141,7 +143,7 @@ export async function getPlan(id) {
                    team.name AS team_name,
                    COALESCE(CASE WHEN p.assignee_id LIKE 'name:%' THEN NULLIF(SUBSTRING(p.assignee_id FROM 6), '') END, NULLIF(account.display_name, ''), account.username, '') AS assignee_name
             FROM planning.maintenance_plans p
-            JOIN materials.machines m ON m.id = p.machine_id
+            LEFT JOIN materials.machines m ON m.id = p.machine_id
             JOIN materials.teams team ON team.id = p.team_id
             LEFT JOIN auth.accounts account ON account.id::text = p.assignee_id
             WHERE p.id = $1
@@ -209,8 +211,8 @@ export async function listOccurrences(startDate, endDate, today, filters = {}) {
                     THEN 'overdue' ELSE o.status END AS display_status
         FROM planning.maintenance_jobs o
         JOIN planning.maintenance_plans p ON p.id = o.plan_id
-        JOIN materials.machines m ON m.id = o.machine_id
-        JOIN materials.workshops w ON w.id = m.workshop_id
+        LEFT JOIN materials.machines m ON m.id = o.machine_id
+        LEFT JOIN materials.workshops w ON w.id = m.workshop_id
         JOIN materials.teams team ON team.id = o.team_id
         LEFT JOIN auth.accounts account ON account.id::text = o.assignee_id
         LEFT JOIN planning.maintenance_job_checklist_items step ON step.job_id = o.id

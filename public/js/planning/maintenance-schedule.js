@@ -265,7 +265,7 @@
             const { plan } = await request(`/planning/api/maintenance-schedule/plans/${encodeURIComponent(listed.id)}`);
             planForm.elements.id.value = plan.id;
             planForm.elements.name.value = plan.name;
-            planForm.elements.machineId.value = plan.machine_id;
+            planForm.elements.machineId.value = plan.machine_id ?? '';
             planForm.elements.teamId.value = plan.team_id;
             planForm.elements.assigneeName.value = plan.assignee_name || '';
             planForm.elements.frequency.value = plan.frequency;
@@ -274,7 +274,7 @@
             planForm.elements.endDate.value = plan.end_date ? String(plan.end_date).slice(0, 10) : '';
             planForm.elements.instructions.value = plan.instructions || '';
             document.getElementById('maintenanceSchedulePlanActive').checked = plan.is_active;
-            document.getElementById('maintenanceSchedulePlanTitle').textContent = `Edit plan · ${plan.machine_code}`;
+            document.getElementById('maintenanceSchedulePlanTitle').textContent = `Edit plan · ${plan.machine_code || plan.name}`;
             frequency.dispatchEvent(new Event('change'));
             for (const step of plan.steps) addPlanStep(step);
         } catch (error) {

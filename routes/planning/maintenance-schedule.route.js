@@ -5,10 +5,6 @@ import path from 'path';
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { BUCKET, s3 } from '../../config/minio.js';
 import * as maintenanceSchedule from '../../models/planning/maintenance-schedule.model.js';
-import {
-    MAX_CHECKLIST_EVIDENCE_SIZE_BYTES
-} from '../../models/planning/maintenance-schedule.constants.js';
-import { dateRangeForPeriod } from '../../models/planning/maintenance-schedule.model.js';
 import { todayInVietnam } from '../../utils/postgres.js';
 
 const router = express.Router();
@@ -24,7 +20,7 @@ const EVIDENCE_IMAGE_EXTENSIONS = new Map([
 const PUBLIC_ENDPOINT = (process.env.MINIO_PUBLIC_URL || process.env.MINIO_ENDPOINT || '').replace(/\/$/, '');
 const evidenceUpload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: MAX_CHECKLIST_EVIDENCE_SIZE_BYTES },
+    limits: { fileSize: maintenanceSchedule.MAX_CHECKLIST_EVIDENCE_SIZE_BYTES },
     fileFilter: (_req, file, callback) => callback(
         EVIDENCE_IMAGE_TYPES.has(file.mimetype) ? null : new Error('Only JPEG, PNG and WebP photos are allowed.'),
         EVIDENCE_IMAGE_TYPES.has(file.mimetype)
@@ -88,7 +84,7 @@ function readPlan(body = {}) {
         unit: String(step.unit || '').trim()
     })).filter((step) => step.title) : [];
     return {
-        machineId: Number(body.machineId),
+        machineId: body.machineId == null || body.machineId === '' ? null : Number(body.machineId),
         name: String(body.name || '').trim(),
         teamId: Number(body.teamId),
         assigneeName: String(body.assigneeName || '').trim(),
@@ -104,12 +100,11 @@ function readPlan(body = {}) {
 
 /** Kiểm tra thiết bị, phân công, chu kỳ và checklist của kế hoạch. */
 async function validatePlan(input, res) {
-    if (!Number.isInteger(input.machineId) || input.machineId < 1) {
-        return validationError(res, 'Choose an active equipment item.');
-    }
-    const machineExists = await maintenanceSchedule.machineExists(input.machineId);
-    if (!machineExists) {
-        return validationError(res, 'Choose an active equipment item.');
+    if (input.machineId !== null) {
+        if (!Number.isInteger(input.machineId) || input.machineId < 1 ||
+            !(await maintenanceSchedule.machineExists(input.machineId))) {
+            return validationError(res, 'Choose an active equipment item.');
+        }
     }
     if (!input.name) return validationError(res, 'Plan name is required.');
     if (!Number.isInteger(input.teamId) || input.teamId < 1) {
@@ -274,7 +269,7 @@ router.get('/occurrences', async (req, res, next) => {
     const period = ['day', 'week', 'month'].includes(String(req.query.period || ''))
         ? String(req.query.period)
         : 'day';
-    const { startDate, endDate } = dateRangeForPeriod(selectedDate, period);
+    const { startDate, endDate } = maintenanceSchedule.dateRangeForPeriod(selectedDate, period);
     const teamId = /^\d+$/.test(String(req.query.team || '')) ? Number(req.query.team) : null;
     const status = String(req.query.status || '');
     if (status && !['scheduled', 'in_progress', 'completed', 'skipped', 'overdue'].includes(status)) {
