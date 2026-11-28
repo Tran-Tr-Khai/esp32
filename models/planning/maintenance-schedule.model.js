@@ -470,24 +470,24 @@ export async function saveOccurrence(id, input, userId, options = {}) {
         for (const step of input.steps) {
             await client.query(`
                 UPDATE planning.maintenance_job_checklist_items
-                SET result = $2, measured_value = $3, note = $4,
-                    completed_by = CASE WHEN $2 = 'pending' THEN NULL ELSE $5 END,
-                    completed_at = CASE WHEN $2 = 'pending' THEN NULL ELSE CURRENT_TIMESTAMP END
+                SET result = $2::text, measured_value = $3, note = $4,
+                    completed_by = CASE WHEN $2::text = 'pending' THEN NULL ELSE $5 END,
+                    completed_at = CASE WHEN $2::text = 'pending' THEN NULL ELSE CURRENT_TIMESTAMP END
                 WHERE id = $1 AND job_id = $6
             `, [step.id, step.result, step.measuredValue, step.note || null, String(userId), id]);
         }
 
         const saved = await client.query(`
             UPDATE planning.maintenance_jobs
-            SET status = $2,
+            SET status = $2::text,
                 completed_late = CASE WHEN $5 THEN TRUE ELSE completed_late END,
-                started_at = CASE WHEN $2 IN ('in_progress', 'completed')
+                started_at = CASE WHEN $2::text IN ('in_progress', 'completed')
                     THEN COALESCE(started_at, CURRENT_TIMESTAMP) ELSE started_at END,
-                completed_at = CASE WHEN $2 = 'completed'
+                completed_at = CASE WHEN $2::text = 'completed'
                     THEN COALESCE(completed_at, CURRENT_TIMESTAMP) ELSE NULL END,
-                completed_by = CASE WHEN $2 = 'completed'
+                completed_by = CASE WHEN $2::text = 'completed'
                     THEN COALESCE(completed_by, $3) ELSE NULL END,
-                skip_reason = CASE WHEN $2 = 'skipped' THEN $4 ELSE NULL END,
+                skip_reason = CASE WHEN $2::text = 'skipped' THEN $4 ELSE NULL END,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = $1
             RETURNING id, status, completed_at, completed_by, skip_reason, completed_late
