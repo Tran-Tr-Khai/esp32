@@ -620,6 +620,43 @@ button.maintenance-calendar-day:hover {
 #maintenanceSchedulePlanForm input[type="checkbox"],
 #maintenanceScheduleOccurrenceForm input[type="checkbox"] { accent-color: #727a80; }
 
+.maintenance-combo { position: relative; }
+.maintenance-combo-native {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0 !important;
+    min-height: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+}
+.maintenance-combo-list {
+    position: absolute;
+    z-index: 1060;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 220px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #cbd2d0;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+.maintenance-combo-list[hidden] { display: none; }
+.maintenance-combo-option {
+    display: block;
+    width: 100%;
+    border: 0;
+    padding: 8px 10px;
+    background: #fff;
+    color: #263a32;
+    text-align: left;
+}
+.maintenance-combo-option:hover,
+.maintenance-combo-option.is-active,
+.maintenance-combo-option[aria-selected="true"] { background: #d9dddf; }
+
 .maintenance-matrix-visit {
     display: inline-grid;
     width: 27px;
