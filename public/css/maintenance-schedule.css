@@ -606,8 +606,19 @@ button.maintenance-calendar-day:hover {
 }
 
 .maintenance-month-matrix .maintenance-matrix-cell.is-selected {
-    background: #e8f1fa;
+    background: #eceff1;
 }
+
+#maintenanceSchedulePlanForm select,
+#maintenanceScheduleOccurrenceForm select,
+.maintenance-calendar-filters select { accent-color: #727a80; }
+
+#maintenanceSchedulePlanForm option:checked,
+#maintenanceScheduleOccurrenceForm option:checked,
+.maintenance-calendar-filters option:checked { background: #d9dddf; color: #263238; }
+
+#maintenanceSchedulePlanForm input[type="checkbox"],
+#maintenanceScheduleOccurrenceForm input[type="checkbox"] { accent-color: #727a80; }
 
 .maintenance-matrix-visit {
     display: inline-grid;

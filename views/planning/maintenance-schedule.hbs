@@ -3,7 +3,7 @@
     <div class="maintenance-module-toolbar">
         <nav class="maintenance-module-nav" aria-label="Maintenance planning sections">
             <a class="is-active" href="/planning">Daily schedule</a>
-            <a href="/planning?view=projects">Projects &amp; overhauls</a>
+            <a href="/planning?view=projects">Projects</a>
         </nav>
         {{#unless setupRequired}}
         <div class="maintenance-module-actions">
@@ -123,7 +123,7 @@
                             {{#if jobCount}}<small>{{completedCount}} / {{jobCount}} maintenance jobs complete{{#if failedCount}} · <span class="maintenance-overdue">{{failedCount}} findings</span>{{/if}}</small>{{else}}<small>No maintenance jobs due this month</small>{{/if}}
                         </td>
                         <td><div class="maintenance-plan-row-actions">
-                            <button class="btn btn-sm btn-light maintenance-edit-plan" type="button" data-bs-toggle="modal" data-bs-target="#maintenanceSchedulePlanModal" data-plan="{{json this}}">Edit</button>
+                            <button class="btn btn-sm btn-light maintenance-edit-plan" type="button" data-bs-toggle="modal" data-bs-target="#maintenanceSchedulePlanModal" data-plan-id="{{id}}">Edit</button>
                             <button class="btn btn-sm btn-light maintenance-work-to-do" type="button" data-plan-toggle data-plan-id="{{id}}" aria-expanded="false" aria-controls="maintenanceWorkPlan-{{id}}">View checklist</button>
                         </div></td>
                     </tr>
@@ -156,10 +156,10 @@
             <section class="maintenance-plan-modal-section">
                 <h3>Plan details</h3>
                 <div class="row g-3">
-                <div class="col-md-7"><label class="form-label" for="maintenanceSchedulePlanName">Plan name</label><input class="form-control" id="maintenanceSchedulePlanName" name="name" required maxlength="180" placeholder="e.g. Monthly pump inspection"></div>
+                <div class="col-md-7"><label class="form-label" for="maintenanceSchedulePlanName">Plan name</label><input class="form-control" id="maintenanceSchedulePlanName" name="name" required maxlength="180" placeholder="e.g. Monthly pump inspection"><select class="form-select mt-1" data-fill-input="maintenanceSchedulePlanName" aria-label="Choose an existing plan name"><option value="">Choose an existing name</option>{{#each planTableRows}}<option value="{{name}}">{{name}}</option>{{/each}}</select></div>
                 <div class="col-md-5"><div class="maintenance-equipment-label"><label class="form-label" for="maintenanceScheduleMachine">Equipment</label><a href="/materials" target="_blank" rel="noopener" title="Add a machine, then refresh this page">+ Add machine</a></div><select class="form-select" id="maintenanceScheduleMachine" name="machineId"><option value="" selected>No equipment</option>{{#each assets}}<option value="{{id}}">{{code}} · {{name}} ({{workshop_name}})</option>{{/each}}</select></div>
                 <div class="col-md-6"><label class="form-label" for="maintenanceScheduleTeamSelect">Responsible team</label><select class="form-select" id="maintenanceScheduleTeamSelect" name="teamId" required><option value="" selected disabled>Select responsible team</option>{{#each teams}}<option value="{{id}}">{{name}}</option>{{/each}}</select></div>
-                <div class="col-md-6"><label class="form-label" for="maintenanceScheduleAssignee">Responsible person</label><input class="form-control" id="maintenanceScheduleAssignee" name="assigneeName" list="maintenanceAssigneeNames" maxlength="180" autocomplete="off" placeholder="Enter a name"><datalist id="maintenanceAssigneeNames">{{#each technicians}}<option value="{{name}}"></option>{{/each}}</datalist></div>
+                <div class="col-md-6"><label class="form-label" for="maintenanceScheduleAssignee">Responsible person</label><input class="form-control" id="maintenanceScheduleAssignee" name="assigneeName" maxlength="180" autocomplete="off" placeholder="Enter a name"><select class="form-select mt-1" data-fill-input="maintenanceScheduleAssignee" aria-label="Choose a responsible person"><option value="">Choose an existing name</option>{{#each technicians}}<option value="{{name}}">{{name}}</option>{{/each}}</select></div>
             </div>
             </section>
             <section class="maintenance-plan-modal-section">

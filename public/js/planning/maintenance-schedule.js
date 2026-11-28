@@ -105,7 +105,9 @@
     /** Hiển thị thông báo cạnh biểu mẫu có định danh tương ứng. */
     function showMessage(id, message) {
         const element = document.getElementById(id);
-        if (element) element.textContent = message || '';
+        if (!element) return;
+        element.textContent = message || '';
+        element.classList.toggle('is-visible', Boolean(message));
     }
 
     /** Tạo một dòng checklist chỉ đọc trong phần công việc cần làm. */
@@ -238,6 +240,44 @@
 
     const frequency = document.getElementById('maintenanceScheduleFrequency');
     const frequencyUnit = document.getElementById('maintenanceScheduleIntervalUnit');
+    const draftKey = 'maintenance-plan-draft';
+    let editingPlan = false;
+    let planLoading = false;
+    let planOpenVersion = 0;
+    planForm?.querySelectorAll('[data-fill-input]').forEach((select) => {
+        select.addEventListener('change', () => {
+            if (!select.value) return;
+            const input = document.getElementById(select.dataset.fillInput);
+            input.value = select.value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            select.value = '';
+        });
+    });
+    function storeDraft() {
+        if (editingPlan || planLoading) return;
+        const fields = {};
+        for (const name of ['name', 'machineId', 'teamId', 'assigneeName', 'frequency', 'intervalCount', 'startDate', 'endDate', 'instructions']) fields[name] = planForm.elements[name].value;
+        fields.isActive = document.getElementById('maintenanceSchedulePlanActive').checked;
+        fields.steps = Array.from(planSteps.querySelectorAll('.maintenance-plan-step-row'), (row) => ({
+            title: row.querySelector('[data-step-title]').value, responseType: row.querySelector('[data-step-type]').value,
+            unit: row.querySelector('[data-step-unit]').value, instruction: row.querySelector('[data-step-instruction]').value,
+            isRequired: row.querySelector('[data-step-required]').checked
+        }));
+        try { sessionStorage.setItem(draftKey, JSON.stringify(fields)); } catch (_) { /* storage may be unavailable */ }
+    }
+    planForm?.addEventListener('input', storeDraft);
+    planForm?.addEventListener('change', storeDraft);
+    planForm?.addEventListener('click', (event) => {
+        if (event.target.closest('[data-add-plan-step], [data-remove-plan-step]')) queueMicrotask(storeDraft);
+    });
+    planModal?.addEventListener('hide.bs.modal', () => { storeDraft(); planOpenVersion += 1; });
+    planForm?.addEventListener('invalid', (event) => {
+        const control = event.target;
+        const message = control.matches('[data-step-title]')
+            ? 'Enter a title for each checklist item.'
+            : control.validationMessage;
+        showMessage('maintenanceSchedulePlanMessage', message);
+    }, true);
     frequency?.addEventListener('change', () => {
         const labels = { daily: 'day(s)', weekly: 'week(s)', monthly: 'month(s)', quarterly: 'quarter(s)', semiannual: '6-month period(s)', annual: 'year(s)' };
         frequencyUnit.textContent = labels[frequency.value] || 'period(s)';
@@ -245,6 +285,11 @@
 
     planModal?.addEventListener('show.bs.modal', async (event) => {
         const trigger = event.relatedTarget;
+        const version = ++planOpenVersion;
+        editingPlan = Boolean(trigger?.classList.contains('maintenance-edit-plan'));
+        planLoading = editingPlan;
+        const submit = planForm.querySelector('[type="submit"]');
+        submit.disabled = editingPlan;
         planForm.reset();
         planSteps.replaceChildren();
         showMessage('maintenanceSchedulePlanMessage', '');
@@ -253,16 +298,23 @@
         document.getElementById('maintenanceSchedulePlanActive').checked = true;
         document.getElementById('maintenanceScheduleStartDate').value = root.dataset.today;
         frequency.dispatchEvent(new Event('change'));
-        if (!trigger?.classList.contains('maintenance-edit-plan')) {
-            addPlanStep();
+        if (!editingPlan) {
+            let draft;
+            try { draft = JSON.parse(sessionStorage.getItem(draftKey) || 'null'); } catch (_) { draft = null; }
+            if (draft) {
+                for (const name of ['name', 'machineId', 'teamId', 'assigneeName', 'frequency', 'intervalCount', 'startDate', 'endDate', 'instructions']) if (draft[name] != null) planForm.elements[name].value = draft[name];
+                document.getElementById('maintenanceSchedulePlanActive').checked = draft.isActive !== false;
+                for (const step of draft.steps || []) addPlanStep(step);
+                frequency.dispatchEvent(new Event('change'));
+            } else addPlanStep();
             return;
         }
 
         const button = trigger;
         button.disabled = true;
         try {
-            const listed = JSON.parse(button.dataset.plan || '{}');
-            const { plan } = await request(`/planning/api/maintenance-schedule/plans/${encodeURIComponent(listed.id)}`);
+            const { plan } = await request(`/planning/api/maintenance-schedule/plans/${encodeURIComponent(button.dataset.planId)}`);
+            if (version !== planOpenVersion) return;
             planForm.elements.id.value = plan.id;
             planForm.elements.name.value = plan.name;
             planForm.elements.machineId.value = plan.machine_id ?? '';
@@ -276,16 +328,19 @@
             document.getElementById('maintenanceSchedulePlanActive').checked = plan.is_active;
             document.getElementById('maintenanceSchedulePlanTitle').textContent = `Edit plan · ${plan.machine_code || plan.name}`;
             frequency.dispatchEvent(new Event('change'));
+            planSteps.replaceChildren();
             for (const step of plan.steps) addPlanStep(step);
         } catch (error) {
             showMessage('maintenanceSchedulePlanMessage', error.message);
         } finally {
             button.disabled = false;
+            if (version === planOpenVersion) { planLoading = false; submit.disabled = !planForm.elements.id.value; }
         }
     });
 
     planForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (planLoading || (editingPlan && !planForm.elements.id.value)) return;
         showMessage('maintenanceSchedulePlanMessage', '');
         const button = planForm.querySelector('[type="submit"]');
         button.disabled = true;
@@ -313,6 +368,7 @@
             await request(`/planning/api/maintenance-schedule/plans${id ? `/${encodeURIComponent(id)}` : ''}`, {
                 method: id ? 'PATCH' : 'POST', body: JSON.stringify(body)
             });
+            if (!id) { try { sessionStorage.removeItem(draftKey); } catch (_) { /* storage may be unavailable */ } }
             window.location.reload();
         } catch (error) {
             showMessage('maintenanceSchedulePlanMessage', error.message);

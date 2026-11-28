@@ -118,7 +118,7 @@ export async function listPlans() {
     const result = await query(`
         SELECT p.id, p.machine_id, m.code AS machine_code, m.name AS machine_name,
                w.name AS workshop_name, p.name, p.frequency, p.interval_count,
-               p.start_date, p.end_date, p.team_id, team.name AS team_name,
+               p.start_date::text AS start_date, p.end_date::text AS end_date, p.team_id, team.name AS team_name,
                p.assignee_id,
                COALESCE(CASE WHEN p.assignee_id LIKE 'name:%' THEN NULLIF(SUBSTRING(p.assignee_id FROM 6), '') END, NULLIF(account.display_name, ''), account.username, 'Unassigned') AS assignee_name,
                p.is_active, p.instructions, p.updated_at,
@@ -139,7 +139,7 @@ export async function listPlans() {
 export async function getPlan(id) {
     const [plan, steps] = await Promise.all([
         query(`
-            SELECT p.*, m.code AS machine_code, m.name AS machine_name,
+            SELECT p.*, p.start_date::text AS start_date, p.end_date::text AS end_date, m.code AS machine_code, m.name AS machine_name,
                    team.name AS team_name,
                    COALESCE(CASE WHEN p.assignee_id LIKE 'name:%' THEN NULLIF(SUBSTRING(p.assignee_id FROM 6), '') END, NULLIF(account.display_name, ''), account.username, '') AS assignee_name
             FROM planning.maintenance_plans p
@@ -174,7 +174,7 @@ export async function listOccurrences(startDate, endDate, today, filters = {}) {
         clauses.push(`o.status = $${values.length}`);
     }
     const result = await query(`
-        SELECT o.id, o.plan_id, o.machine_id, o.due_date, o.status, o.completed_late,
+        SELECT o.id, o.plan_id, o.machine_id, o.due_date::text AS due_date, o.status, o.completed_late,
                o.started_at, o.completed_at, o.completed_by, o.skip_reason,
                p.name AS plan_name, p.frequency, p.interval_count,
                m.code AS machine_code, m.name AS machine_name, w.name AS workshop_name,
@@ -229,7 +229,7 @@ export async function listOccurrences(startDate, endDate, today, filters = {}) {
 export async function addChecklistEvidence(jobId, stepId, evidence, userId, options = {}) {
     return withTransaction(async (client) => {
         const item = await client.query(`
-            SELECT checklist_item.id, job.due_date, job.status
+            SELECT checklist_item.id, job.due_date::text AS due_date, job.status
             FROM planning.maintenance_job_checklist_items checklist_item
             JOIN planning.maintenance_jobs job ON job.id = checklist_item.job_id
             WHERE job.id = $1 AND checklist_item.id = $2
@@ -264,7 +264,7 @@ export async function addChecklistEvidence(jobId, stepId, evidence, userId, opti
 export async function deleteChecklistEvidence(jobId, stepId, evidenceId, options = {}) {
     return withTransaction(async (client) => {
         const job = await client.query(`
-            SELECT due_date, status
+            SELECT due_date::text AS due_date, status
             FROM planning.maintenance_jobs
             WHERE id = $1
             FOR UPDATE
@@ -311,8 +311,8 @@ function assertOccurrenceEditable(occurrence, options, action) {
 /** Tạo công việc còn thiếu trong khoảng ngày và sao chép checklist chuẩn. */
 export async function ensureOccurrencesBetween(startDate, endDate, userId) {
     const result = await query(`
-        SELECT p.id, p.machine_id, p.team_id, p.assignee_id, p.start_date,
-               p.end_date, p.frequency, p.interval_count
+        SELECT p.id, p.machine_id, p.team_id, p.assignee_id, p.start_date::text AS start_date,
+               p.end_date::text AS end_date, p.frequency, p.interval_count
         FROM planning.maintenance_plans p
         WHERE p.is_active AND p.start_date <= $2::date
           AND (p.end_date IS NULL OR p.end_date >= $1::date)
@@ -411,7 +411,7 @@ export async function savePlan(input, userId, id = null) {
 export async function saveOccurrence(id, input, userId, options = {}) {
     return withTransaction(async (client) => {
         const occurrence = await client.query(
-            'SELECT id, status, due_date, completed_late FROM planning.maintenance_jobs WHERE id = $1 FOR UPDATE', [id]
+            'SELECT id, status, due_date::text AS due_date, completed_late FROM planning.maintenance_jobs WHERE id = $1 FOR UPDATE', [id]
         );
         if (!occurrence.rowCount) return null;
         assertOccurrenceEditable(occurrence.rows[0], { ...options, lateCompletion: input.lateCompletion }, 'This checklist');
