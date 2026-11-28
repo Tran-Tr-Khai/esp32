@@ -30,6 +30,61 @@
     const calendarForm = document.getElementById('maintenanceScheduleCalendarFilters');
     let pendingEvidenceUploads = 0;
 
+    // Thu nhỏ các cột cố định để dành thêm chỗ cho ngày trong lịch.
+    // Chiều rộng chỉ được lưu trên trình duyệt, không thay đổi dữ liệu kế hoạch.
+    const matrix = root.querySelector('.maintenance-month-matrix');
+    const matrixColumnWidths = {
+        equipment: { min: 120, max: 258 },
+        team: { min: 70, max: 118 },
+        progress: { min: 80, max: 145 }
+    };
+    let savedColumnWidths = {};
+    try { savedColumnWidths = JSON.parse(localStorage.getItem('maintenance-matrix-widths') || '{}') || {}; } catch (_) { /* storage may be unavailable */ }
+    function setMatrixWidth(handle, value) {
+        const name = handle.dataset.resizeColumn;
+        const { min, max } = matrixColumnWidths[name];
+        const width = Math.max(min, Math.min(max, Math.round(Number(value))));
+        if (!Number.isFinite(width)) return;
+        matrix.style.setProperty(`--matrix-${name}-width`, `${width}px`);
+        matrix.querySelectorAll(`[data-resize-column="${name}"]`).forEach((resizeHandle) => {
+            resizeHandle.setAttribute('aria-valuemin', min);
+            resizeHandle.setAttribute('aria-valuemax', max);
+            resizeHandle.setAttribute('aria-valuenow', width);
+        });
+        savedColumnWidths[name] = width;
+    }
+    function saveMatrixWidths() {
+        try { localStorage.setItem('maintenance-matrix-widths', JSON.stringify(savedColumnWidths)); } catch (_) { /* storage may be unavailable */ }
+    }
+    matrix?.querySelectorAll('[data-resize-column]').forEach((handle) => {
+        const name = handle.dataset.resizeColumn;
+        setMatrixWidth(handle, savedColumnWidths[name] ?? matrixColumnWidths[name].max);
+        handle.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            const startX = event.clientX;
+            const startWidth = Number(handle.getAttribute('aria-valuenow'));
+            handle.setPointerCapture(event.pointerId);
+            const move = (moveEvent) => setMatrixWidth(handle, startWidth + (moveEvent.clientX - startX) * (name === 'progress' ? -1 : 1));
+            const finish = () => {
+                handle.removeEventListener('pointermove', move);
+                handle.removeEventListener('pointerup', finish);
+                handle.removeEventListener('pointercancel', finish);
+                saveMatrixWidths();
+            };
+            handle.addEventListener('pointermove', move);
+            handle.addEventListener('pointerup', finish);
+            handle.addEventListener('pointercancel', finish);
+        });
+        handle.addEventListener('keydown', (event) => {
+            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+            event.preventDefault();
+            const direction = event.key === 'ArrowRight' ? 1 : -1;
+            setMatrixWidth(handle, Number(handle.getAttribute('aria-valuenow')) + 10 * direction * (name === 'progress' ? -1 : 1));
+            saveMatrixWidths();
+        });
+    });
+
     // Chọn tên thiết bị trên lịch để cuộn tới và lọc đúng plan trong Work to do.
     root.addEventListener('click', (event) => {
         const link = event.target.closest('[data-jump-to-work-plan]');

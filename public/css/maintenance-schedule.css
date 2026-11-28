@@ -424,8 +424,10 @@ button.maintenance-calendar-day:hover {
 }
 
 .maintenance-month-matrix {
-    width: 100%;
-    min-width: 1580px;
+    --matrix-equipment-width: 258px;
+    --matrix-team-width: 118px;
+    --matrix-progress-width: 145px;
+    width: max(100%, calc(var(--matrix-equipment-width) + var(--matrix-team-width) + var(--matrix-progress-width) + var(--matrix-days) * 38px));
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
@@ -459,8 +461,8 @@ button.maintenance-calendar-day:hover {
     position: sticky;
     z-index: 5;
     left: 0;
-    width: 258px;
-    min-width: 258px;
+    width: var(--matrix-equipment-width);
+    min-width: 0;
     padding: 0.3rem 0.75rem 0.3rem 0.9rem;
     text-align: left;
 }
@@ -469,9 +471,9 @@ button.maintenance-calendar-day:hover {
 .maintenance-month-matrix .maintenance-matrix-team-cell {
     position: sticky;
     z-index: 5;
-    left: 258px;
-    width: 118px;
-    min-width: 118px;
+    left: var(--matrix-equipment-width);
+    width: var(--matrix-team-width);
+    min-width: 0;
     background: #fff;
     padding-right: 0.75rem;
     padding-left: 0.75rem;
@@ -721,8 +723,8 @@ button.maintenance-calendar-day:hover {
     position: sticky;
     z-index: 5;
     right: 0;
-    width: 145px;
-    min-width: 145px;
+    width: var(--matrix-progress-width);
+    min-width: 0;
     background: #fff;
 }
 
@@ -730,6 +732,23 @@ button.maintenance-calendar-day:hover {
     top: 0;
     background: #f7f9fb;
 }
+
+.matrix-col-equipment { width: var(--matrix-equipment-width); }
+.matrix-col-team { width: var(--matrix-team-width); }
+.matrix-col-progress { width: var(--matrix-progress-width); }
+.maintenance-column-resize {
+    position: absolute;
+    z-index: 8;
+    top: 0;
+    right: 0;
+    width: 9px;
+    height: 100%;
+    cursor: ew-resize;
+    touch-action: none;
+}
+.maintenance-column-resize.is-left { right: auto; left: 0; }
+.maintenance-column-resize:focus-visible { outline: 1px solid #68767b; outline-offset: -3px; }
+.maintenance-matrix-equipment, .maintenance-matrix-team-cell, .maintenance-matrix-progress-cell { overflow-wrap: anywhere; }
 
 .maintenance-matrix-progress-cell strong {
     display: block;
@@ -1521,6 +1540,8 @@ button.maintenance-calendar-day:hover {
 }
 
 @media (max-width: 800px) {
+    .maintenance-month-matrix { width: max(100%, calc(var(--matrix-equipment-width) + var(--matrix-days) * 38px)); }
+    .matrix-col-team, .matrix-col-progress { display: none; }
     .maintenance-work-header {
         align-items: stretch;
     }
@@ -1889,8 +1910,8 @@ button.maintenance-calendar-day:hover {
     .maintenance-month-matrix .maintenance-matrix-fixed,
     .maintenance-month-matrix .maintenance-matrix-equipment {
         left: 0;
-        width: 205px;
-        min-width: 205px;
+        width: var(--matrix-equipment-width);
+        min-width: 0;
     }
 
     .maintenance-month-matrix .maintenance-matrix-day-head,

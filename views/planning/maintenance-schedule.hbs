@@ -51,13 +51,18 @@
         </div>
 
         <div class="maintenance-matrix-scroll">
-            <table class="maintenance-month-matrix">
+            <table class="maintenance-month-matrix" style="--matrix-days: {{matrixDays.length}}">
+                <colgroup>
+                    <col class="matrix-col-equipment"><col class="matrix-col-team">
+                    {{#each matrixDays}}<col class="matrix-col-day">{{/each}}
+                    <col class="matrix-col-progress">
+                </colgroup>
                 <thead>
                     <tr class="maintenance-matrix-week-row">
-                        <th class="maintenance-matrix-fixed" rowspan="2">Equipment / plan</th>
-                        <th class="maintenance-matrix-team" rowspan="2">Team</th>
+                        <th class="maintenance-matrix-fixed" rowspan="2">Equipment / plan<span class="maintenance-column-resize" data-resize-column="equipment" role="separator" tabindex="0" aria-label="Resize equipment column" aria-orientation="vertical" title="Drag to resize"></span></th>
+                        <th class="maintenance-matrix-team" rowspan="2">Team<span class="maintenance-column-resize" data-resize-column="team" role="separator" tabindex="0" aria-label="Resize team column" aria-orientation="vertical" title="Drag to resize"></span></th>
                         {{#each matrixWeeks}}<th class="maintenance-matrix-week week-tone-{{tone}}" colspan="{{span}}">{{label}}</th>{{/each}}
-                        <th class="maintenance-matrix-completion" rowspan="2">Monthly progress</th>
+                        <th class="maintenance-matrix-completion" rowspan="2">Monthly progress<span class="maintenance-column-resize is-left" data-resize-column="progress" role="separator" tabindex="0" aria-label="Resize monthly progress column" aria-orientation="vertical" title="Drag to resize"></span></th>
                     </tr>
                     <tr class="maintenance-matrix-day-row">
                         {{#each matrixDays}}
@@ -73,8 +78,9 @@
                         <td class="maintenance-matrix-equipment">
                             {{#if is_active}}<a class="maintenance-matrix-equipment-link" href="#maintenancePlanWorkRow-{{id}}" data-jump-to-work-plan="{{id}}" aria-label="Go to {{name}} in Work to do"><strong>{{#if machine_id}}{{machine_code}} · {{machine_name}}{{else}}No equipment{{/if}}</strong><span>{{name}}</span><small>{{assignee_name}}</small></a>
                             {{else}}<span class="maintenance-matrix-equipment-link"><strong>{{#if machine_id}}{{machine_code}} · {{machine_name}}{{else}}No equipment{{/if}}</strong><span>{{name}}</span><small>{{assignee_name}}</small></span>{{/if}}
+                            <span class="maintenance-column-resize" data-resize-column="equipment" aria-hidden="true"></span>
                         </td>
-                        <td class="maintenance-matrix-team-cell">{{team_name}}</td>
+                        <td class="maintenance-matrix-team-cell">{{team_name}}<span class="maintenance-column-resize" data-resize-column="team" aria-hidden="true"></span></td>
                         {{#each cells}}
                         <td class="maintenance-matrix-cell week-tone-{{tone}} {{#if isToday}}is-today{{/if}} {{#if isSelected}}is-selected{{/if}}">
                             {{#if occurrence}}
@@ -82,7 +88,7 @@
                             {{else}}<span class="maintenance-matrix-empty-mark" aria-hidden="true">·</span>{{/if}}
                         </td>
                         {{/each}}
-                        <td class="maintenance-matrix-progress-cell"><strong>{{completedCount}} / {{jobCount}}</strong><div class="maintenance-row-progress"><span style="width: {{progressPercent}}%"></span></div><small>{{checkedSteps}} / {{totalSteps}} checks</small></td>
+                        <td class="maintenance-matrix-progress-cell"><span class="maintenance-column-resize is-left" data-resize-column="progress" aria-hidden="true"></span><strong>{{completedCount}} / {{jobCount}}</strong><div class="maintenance-row-progress"><span style="width: {{progressPercent}}%"></span></div><small>{{checkedSteps}} / {{totalSteps}} checks</small></td>
                     </tr>
                     {{else}}
                     <tr><td class="maintenance-matrix-empty-state" colspan="{{matrixColumnCount}}">No maintenance jobs are scheduled for this month and team.</td></tr>
@@ -110,25 +116,20 @@
         </div>
         <div class="table-responsive" id="maintenanceScheduleWorkPlanPanel" data-work-plan-panel>
             <table class="table align-middle mb-0 maintenance-schedule-table" id="maintenanceScheduleWorkPlanTable">
-                <thead><tr><th>Equipment / plan</th><th>Team / technician</th><th>Frequency / this month</th><th>Checklist progress</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Equipment / plan</th><th>Team / technician</th><th>Frequency / this month</th><th>Actions</th></tr></thead>
                 <tbody data-work-plan-table>
                     {{#each planTableRows}}
                     <tr class="maintenance-plan-work-row" id="maintenancePlanWorkRow-{{id}}" data-plan-row data-plan-id="{{id}}" tabindex="-1">
                         <td><strong>{{#if machine_id}}{{machine_code}} · {{machine_name}}{{else}}No equipment{{/if}}</strong><small>{{name}}</small></td>
                         <td>{{team_name}}<small>{{assignee_name}}</small></td>
                         <td><strong>{{cadenceLabel}}</strong><small>{{jobCount}} {{#if (eq jobCount 1)}}job{{else}}jobs{{/if}} scheduled this month</small></td>
-                        <td class="maintenance-plan-check-progress">
-                            <strong>{{standardStepCount}} standard {{#if (eq standardStepCount 1)}}step{{else}}steps{{/if}}</strong>
-                            {{#if totalSteps}}<div class="maintenance-row-progress"><span style="width: {{progressPercent}}%"></span></div><small>{{checkedSteps}} / {{totalSteps}} checks recorded this month</small>{{else}}<small>No checklist items defined</small>{{/if}}
-                            {{#if jobCount}}<small>{{completedCount}} / {{jobCount}} maintenance jobs complete{{#if failedCount}} · <span class="maintenance-overdue">{{failedCount}} findings</span>{{/if}}</small>{{else}}<small>No maintenance jobs due this month</small>{{/if}}
-                        </td>
                         <td><div class="maintenance-plan-row-actions">
                             <button class="btn btn-sm btn-light maintenance-edit-plan" type="button" data-bs-toggle="modal" data-bs-target="#maintenanceSchedulePlanModal" data-plan-id="{{id}}">Edit</button>
                             <button class="btn btn-sm btn-light maintenance-work-to-do" type="button" data-plan-toggle data-plan-id="{{id}}" aria-expanded="false" aria-controls="maintenanceWorkPlan-{{id}}">View checklist</button>
                         </div></td>
                     </tr>
                     <tr class="maintenance-work-detail-row" id="maintenanceWorkPlan-{{id}}" data-plan-detail data-plan-id="{{id}}" hidden>
-                        <td colspan="5">
+                        <td colspan="4">
                             <section class="maintenance-work-detail" aria-label="Standard maintenance checklist">
                                 <div class="maintenance-work-detail-heading"><div><strong>Standard checklist</strong><span>Reference for this plan · read only</span></div></div>
                                 <p class="maintenance-work-to-do-instructions" data-work-instructions hidden></p>
@@ -138,7 +139,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="5" class="maintenance-empty"><div class="maintenance-empty-mark"><i data-feather="tool"></i></div><strong>No active maintenance plans</strong><span>Create a plan to define how often each equipment item is serviced and what work is required.</span></td></tr>
+                    <tr><td colspan="4" class="maintenance-empty"><div class="maintenance-empty-mark"><i data-feather="tool"></i></div><strong>No active maintenance plans</strong><span>Create a plan to define how often each equipment item is serviced and what work is required.</span></td></tr>
                     {{/each}}
                 </tbody>
             </table>
