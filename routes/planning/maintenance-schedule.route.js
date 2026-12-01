@@ -1,67 +1,11 @@
 import express from 'express';
-import crypto from 'crypto';
-import multer from 'multer';
-import path from 'path';
-import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
-import { BUCKET, s3 } from '../../config/minio.js';
+import bcrypt from 'bcrypt';
 import * as maintenanceSchedule from '../../models/planning/maintenance-schedule.model.js';
 import { todayInVietnam } from '../../utils/postgres.js';
+import { findAccountById } from '../../models/account.model.js';
 
 const router = express.Router();
-const FREQUENCIES = new Set(['daily', 'weekly', 'monthly', 'quarterly', 'semiannual', 'annual']);
 const OCCURRENCE_STATUSES = new Set(['scheduled', 'in_progress', 'completed', 'skipped']);
-const STEP_RESULTS = new Set(['pending', 'pass', 'fail', 'na']);
-const EVIDENCE_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const EVIDENCE_IMAGE_EXTENSIONS = new Map([
-    ['image/jpeg', '.jpg'],
-    ['image/png', '.png'],
-    ['image/webp', '.webp']
-]);
-const PUBLIC_ENDPOINT = (process.env.MINIO_PUBLIC_URL || process.env.MINIO_ENDPOINT || '').replace(/\/$/, '');
-const evidenceUpload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: maintenanceSchedule.MAX_CHECKLIST_EVIDENCE_SIZE_BYTES },
-    fileFilter: (_req, file, callback) => callback(
-        EVIDENCE_IMAGE_TYPES.has(file.mimetype) ? null : new Error('Only JPEG, PNG and WebP photos are allowed.'),
-        EVIDENCE_IMAGE_TYPES.has(file.mimetype)
-    )
-});
-
-/** Chuyển lỗi upload ảnh thành phản hồi HTTP rõ ràng. */
-function receiveEvidenceImage(req, res, next) {
-    evidenceUpload.single('image')(req, res, (error) => {
-        if (!error) return next();
-        const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-        return res.status(status).json({ success: false, message: error.message });
-    });
-}
-
-/** Tạo object key ngẫu nhiên để lưu ảnh checklist trong MinIO. */
-function evidenceObjectKey(jobId, stepId, contentType) {
-    const extension = EVIDENCE_IMAGE_EXTENSIONS.get(contentType) || '.img';
-    return `maintenance/checklist-evidence/${jobId}/${stepId}/${Date.now()}-${crypto.randomBytes(8).toString('hex')}${extension}`;
-}
-
-/** Kiểm tra chữ ký nhị phân để không nhận tệp khác ảnh chỉ khai MIME ảnh. */
-function hasValidImageSignature(buffer, contentType) {
-    if (contentType === 'image/jpeg') return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-    if (contentType === 'image/png') return buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-    return contentType === 'image/webp'
-        && buffer.length >= 12
-        && buffer.toString('ascii', 0, 4) === 'RIFF'
-        && buffer.toString('ascii', 8, 12) === 'WEBP';
-}
-
-/** Xóa ảnh checklist khỏi MinIO sau khi metadata đã được gỡ. */
-async function deleteEvidenceObject(objectKey) {
-    if (!objectKey) return;
-    try {
-        await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: objectKey }));
-    } catch (error) {
-        console.error('[planning] MinIO evidence delete failed:', error.message);
-    }
-}
-
 /** Gửi lỗi kiểm tra dữ liệu với mã HTTP 400. */
 function validationError(res, message) {
     return res.status(400).json({ success: false, message });
@@ -76,23 +20,15 @@ function isDate(value) {
 
 /** Chuẩn hóa dữ liệu kế hoạch nhận từ request body. */
 function readPlan(body = {}) {
-    const steps = Array.isArray(body.steps) ? body.steps.map((step) => ({
-        title: String(step.title || '').trim(),
-        instruction: String(step.instruction || '').trim(),
-        isRequired: step.isRequired !== false,
-        responseType: String(step.responseType || 'check'),
-        unit: String(step.unit || '').trim()
-    })).filter((step) => step.title) : [];
+    const steps = Array.isArray(body.steps) ? body.steps.map((step) => ({ id: String(step.id || ''), title: String(step.title || '').trim() })).filter((step) => step.title) : [];
     return {
         machineId: body.machineId == null || body.machineId === '' ? null : Number(body.machineId),
         name: String(body.name || '').trim(),
         teamId: Number(body.teamId),
         assigneeName: String(body.assigneeName || '').trim(),
-        frequency: String(body.frequency || 'monthly'),
-        intervalCount: Number(body.intervalCount || 1),
-        startDate: body.startDate || '',
-        endDate: body.endDate || null,
-        instructions: String(body.instructions || '').trim(),
+        repeatWeeks: Number(body.repeatWeeks || 1),
+        startWeek: body.startWeek || '',
+        endWeek: body.endWeek || null,
         isActive: body.isActive !== false,
         steps
     };
@@ -116,24 +52,16 @@ async function validatePlan(input, res) {
     }
     if (input.assigneeName.length > 180) return validationError(res, 'Responsible person name must be 180 characters or less.');
     input.assigneeId = input.assigneeName ? `name:${input.assigneeName}` : null;
-    if (!FREQUENCIES.has(input.frequency)) return validationError(res, 'Choose a valid recurrence.');
-    if (!Number.isInteger(input.intervalCount) || input.intervalCount < 1 || input.intervalCount > 365) {
-        return validationError(res, 'Repeat interval must be from 1 to 365.');
+    if (!Number.isInteger(input.repeatWeeks) || input.repeatWeeks < 1 || input.repeatWeeks > 365) return validationError(res, 'Repeat interval must be from 1 to 365 weeks.');
+    const isWeek = (value) => isDate(value) && new Date(`${value}T00:00:00Z`).getUTCDay() === 1;
+    if (!isWeek(input.startWeek) || (input.endWeek && !isWeek(input.endWeek))) return validationError(res, 'Choose valid ISO weeks.');
+    if (input.endWeek && input.endWeek < input.startWeek) return validationError(res, 'The final week must not precede the first week.');
+    if (input.steps.some((step) => step.id && !/^\d+$/.test(step.id)) || new Set(input.steps.filter((step) => step.id).map((step) => step.id)).size !== input.steps.filter((step) => step.id).length) {
+        return validationError(res, 'Invalid checklist item.');
     }
-    if (!isDate(input.startDate) || (input.endDate && !isDate(input.endDate))) {
-        return validationError(res, 'Schedule dates must use YYYY-MM-DD format.');
-    }
-    if (input.endDate && input.endDate < input.startDate) {
-        return validationError(res, 'End date must be on or after the first due date.');
-    }
-    if (!input.steps.length || input.steps.length > 60) {
-        return validationError(res, 'Add between 1 and 60 checklist items.');
-    }
-    if (input.steps.some((step) => !['check', 'measurement'].includes(step.responseType))) {
-        return validationError(res, 'Choose a valid checklist item type.');
-    }
-    if (input.steps.some((step) => step.responseType === 'measurement' && !step.unit)) {
-        return validationError(res, 'Add a unit for every measurement item.');
+    if (input.steps.some((step) => step.title.length > 240)) return validationError(res, 'Checklist items must be 240 characters or less.');
+    if (input.steps.length > 60) {
+        return validationError(res, 'Add at most 60 checklist items.');
     }
     return null;
 }
@@ -167,10 +95,54 @@ router.post('/plans', async (req, res, next) => {
     if (invalid) return invalid;
     try {
         const plan = await maintenanceSchedule.savePlan(input, req.user.id);
-        await maintenanceSchedule.ensureOccurrencesBetween(input.startDate, input.startDate, req.user.id);
+        await maintenanceSchedule.ensureOccurrencesBetween(input.startWeek, input.startWeek, req.user.id);
         return res.status(201).json({ success: true, plan });
     } catch (error) {
         return next(error);
+    }
+});
+
+/** Add a one-off job to the existing plan in the selected week. */
+router.post('/plans/:id/occurrences', async (req, res, next) => {
+    if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ success: false, message: 'Plan not found.' });
+    const selectedWeek = String(req.body?.weekStart || '');
+    if (!isDate(selectedWeek) || new Date(`${selectedWeek}T00:00:00Z`).getUTCDay() !== 1) {
+        return validationError(res, 'Choose a valid ISO week.');
+    }
+    try {
+        const job = await maintenanceSchedule.addManualOccurrence(req.params.id, selectedWeek, req.user.id);
+        return job ? res.status(201).json({ success: true, occurrence: job })
+            : res.status(404).json({ success: false, message: 'Plan not found.' });
+    } catch (error) {
+        if (error.code === 'WEEK_EXISTS') return res.status(409).json({ success: false, message: error.message });
+        if (error.code === 'INVALID_INPUT') return validationError(res, error.message);
+        return next(error);
+    }
+});
+
+/** Xác nhận mật khẩu cấp 2 rồi xóa plan cùng dữ liệu và ảnh liên quan. */
+router.delete('/plans/:id', async (req, res, next) => {
+    if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ success: false, message: 'Plan not found.' });
+    const origin = req.get('origin');
+    if (origin) {
+        try {
+            if (new URL(origin).host !== req.get('host')) return res.status(403).json({ success: false, message: 'Cross-site request rejected.' });
+        } catch {
+            return res.status(403).json({ success: false, message: 'Cross-site request rejected.' });
+        }
+    }
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!password) return validationError(res, 'Secondary password is required.');
+    try {
+        const account = await findAccountById(req.user.id);
+        if (!account?.is_active || !account.secondary_password_hash || !(await bcrypt.compare(password, account.secondary_password_hash))) {
+            return res.status(403).json({ success: false, message: 'Invalid secondary password or secondary authentication is not configured.' });
+        }
+        const deleted = await maintenanceSchedule.deletePlan(req.params.id);
+        return deleted ? res.json({ success: true }) : res.status(404).json({ success: false, message: 'Plan not found.' });
+    } catch (error) {
+        console.error('[planning] Plan deletion failed:', error.message);
+        return res.status(500).json({ success: false, message: 'Could not delete the plan. Please try again.' });
     }
 });
 
@@ -183,111 +155,29 @@ router.patch('/plans/:id', async (req, res, next) => {
     try {
         const plan = await maintenanceSchedule.savePlan(input, req.user.id, req.params.id);
         if (!plan) return res.status(404).json({ success: false, message: 'Plan not found.' });
-        await maintenanceSchedule.ensureOccurrencesBetween(input.startDate, input.startDate, req.user.id);
+        await maintenanceSchedule.ensureOccurrencesBetween(input.startWeek, input.startWeek, req.user.id);
         return res.json({ success: true, plan });
     } catch (error) {
-        return next(error);
-    }
-});
-
-/** Tải ảnh bằng chứng cho một mục checklist cụ thể của công việc bảo trì. */
-router.post('/occurrences/:id/checklist-items/:stepId/evidence', receiveEvidenceImage, async (req, res, next) => {
-    const { id: jobId, stepId } = req.params;
-    if (!/^\d+$/.test(jobId) || !/^\d+$/.test(stepId)) {
-        return res.status(404).json({ success: false, message: 'Checklist item not found.' });
-    }
-    if (!req.file) return validationError(res, 'Choose a photo to upload.');
-    if (req.file.size < 1) return validationError(res, 'The selected photo is empty.');
-    if (!hasValidImageSignature(req.file.buffer, req.file.mimetype)) {
-        return validationError(res, 'The selected file is not a valid JPEG, PNG or WebP image.');
-    }
-
-    const fileName = path.posix.basename(String(req.file.originalname || 'photo').replace(/\\/g, '/'))
-        .replace(/[\u0000-\u001f]/g, '').slice(0, 255) || 'photo';
-    const objectKey = evidenceObjectKey(jobId, stepId, req.file.mimetype);
-    const evidenceInput = {
-        fileName,
-        fileUrl: `${PUBLIC_ENDPOINT}/${BUCKET}/${objectKey}`,
-        objectKey,
-        contentType: req.file.mimetype,
-        fileSize: req.file.size
-    };
-    let uploaded = false;
-    try {
-        await s3.send(new PutObjectCommand({
-            Bucket: BUCKET,
-            Key: objectKey,
-            Body: req.file.buffer,
-            ContentType: req.file.mimetype,
-            ContentDisposition: 'inline'
-        }));
-        uploaded = true;
-
-        const lateCompletion = req.body?.lateCompletion === 'true';
-        const editOptions = { lateCompletion, today: todayInVietnam() };
-        const evidence = await maintenanceSchedule.addChecklistEvidence(jobId, stepId, evidenceInput, req.user.id, editOptions);
-        if (!evidence) {
-            await deleteEvidenceObject(objectKey);
-            return res.status(404).json({ success: false, message: 'Checklist item not found.' });
-        }
-        return res.status(201).json({ success: true, evidence });
-    } catch (error) {
-        if (uploaded) await deleteEvidenceObject(objectKey);
-        if (error.code === 'EVIDENCE_LIMIT') {
-            return res.status(409).json({ success: false, message: error.message });
-        }
         if (error.code === 'INVALID_INPUT') return validationError(res, error.message);
         return next(error);
     }
 });
 
-/** Gỡ ảnh bằng chứng khỏi một mục checklist và xóa object tương ứng khỏi MinIO. */
-router.delete('/occurrences/:id/checklist-items/:stepId/evidence/:evidenceId', async (req, res, next) => {
-    const { id: jobId, stepId, evidenceId } = req.params;
-    if (![jobId, stepId, evidenceId].every((value) => /^\d+$/.test(value))) {
-        return res.status(404).json({ success: false, message: 'Checklist photo not found.' });
-    }
-    try {
-        const editOptions = {
-            lateCompletion: req.body?.lateCompletion === true,
-            today: todayInVietnam()
-        };
-        const objectKey = await maintenanceSchedule.deleteChecklistEvidence(jobId, stepId, evidenceId, editOptions);
-        if (!objectKey) return res.status(404).json({ success: false, message: 'Checklist photo not found.' });
-        await deleteEvidenceObject(objectKey);
-        return res.json({ success: true });
-    } catch (error) {
-        if (error.code === 'INVALID_INPUT') return validationError(res, error.message);
-        return next(error);
-    }
-});
-
-/** Lấy công việc theo ngày/kỳ, đồng thời tạo các công việc đến hạn còn thiếu. */
+/** List jobs for a range of ISO weeks. */
 router.get('/occurrences', async (req, res, next) => {
-    const selectedDate = req.query.date || todayInVietnam();
-    if (!isDate(selectedDate)) return validationError(res, 'Choose a valid date.');
-    const period = ['day', 'week', 'month'].includes(String(req.query.period || ''))
-        ? String(req.query.period)
-        : 'day';
-    const { startDate, endDate } = maintenanceSchedule.dateRangeForPeriod(selectedDate, period);
+    const startWeek = String(req.query.startWeek || maintenanceSchedule.weekStart(todayInVietnam()));
+    const endWeek = String(req.query.endWeek || startWeek);
+    const isWeek = (value) => isDate(value) && new Date(`${value}T00:00:00Z`).getUTCDay() === 1;
+    if (!isWeek(startWeek) || !isWeek(endWeek) || endWeek < startWeek) return validationError(res, 'Choose a valid week range.');
     const teamId = /^\d+$/.test(String(req.query.team || '')) ? Number(req.query.team) : null;
     const status = String(req.query.status || '');
-    if (status && !['scheduled', 'in_progress', 'completed', 'skipped', 'overdue'].includes(status)) {
-        return validationError(res, 'Choose a valid status.');
-    }
+    if (status && !['scheduled', 'in_progress', 'completed', 'skipped', 'overdue'].includes(status)) return validationError(res, 'Choose a valid status.');
     try {
         const today = todayInVietnam();
-        const generationStart = dateOffset(today, -30);
-        const generationEnd = dateOffset(today, 60);
-        await maintenanceSchedule.ensureOccurrencesBetween(generationStart, generationEnd, req.user.id);
-        if (startDate < generationStart || endDate > generationEnd) {
-            await maintenanceSchedule.ensureOccurrencesBetween(startDate, endDate, req.user.id);
-        }
-        const occurrences = await maintenanceSchedule.listOccurrences(startDate, endDate, today, { teamId, status });
-        return res.json({ success: true, occurrences, selectedDate, period, startDate, endDate, today });
-    } catch (error) {
-        return next(error);
-    }
+        await maintenanceSchedule.ensureOccurrencesBetween(startWeek, endWeek, req.user.id);
+        const occurrences = await maintenanceSchedule.listOccurrences(startWeek, endWeek, today, { teamId, status });
+        return res.json({ success: true, occurrences, startWeek, endWeek });
+    } catch (error) { return next(error); }
 });
 
 /** Lưu trạng thái công việc và kết quả checklist, số đo hoặc lý do bỏ qua. */
@@ -295,25 +185,10 @@ router.patch('/occurrences/:id', async (req, res, next) => {
     if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ success: false, message: 'Maintenance visit not found.' });
     const status = String(req.body?.status || 'in_progress');
     if (!OCCURRENCE_STATUSES.has(status)) return validationError(res, 'Choose a valid visit status.');
-    const steps = Array.isArray(req.body?.steps) ? req.body.steps.map((step) => {
-        const value = step.measuredValue;
-        const measuredValue = value == null || value === '' ? null : Number(value);
-        return {
-            id: String(step.id || ''),
-            result: String(step.result || 'pending'),
-            measuredValue,
-            note: String(step.note || '').trim()
-        };
-    }) : [];
-    if (steps.some((step) => !/^\d+$/.test(step.id) || !STEP_RESULTS.has(step.result)
-        || (step.measuredValue != null && !Number.isFinite(step.measuredValue)))) {
-        return validationError(res, 'Review the checklist values and try again.');
-    }
     try {
         const saved = await maintenanceSchedule.saveOccurrence(req.params.id, {
             status,
             skipReason: String(req.body?.skipReason || '').trim(),
-            steps,
             lateCompletion: req.body?.lateCompletion === true
         }, req.user.id, { today: todayInVietnam() });
         return saved
@@ -324,12 +199,5 @@ router.patch('/occurrences/:id', async (req, res, next) => {
         return next(error);
     }
 });
-
-/** Cộng hoặc trừ ngày trên chuỗi ngày ISO. */
-function dateOffset(value, offset) {
-    const date = new Date(`${value}T00:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + offset);
-    return date.toISOString().slice(0, 10);
-}
 
 export default router;

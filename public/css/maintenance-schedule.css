@@ -35,64 +35,6 @@
     box-shadow: 0 1px 4px rgb(30 52 81 / 12%);
 }
 
-.maintenance-schedule-table {
-    min-width: 940px;
-}
-
-.maintenance-schedule-table th {
-    padding: 0.72rem 0.9rem;
-    background: #f7f9fb;
-    color: #6a7b90;
-    font-size: 0.67rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.maintenance-schedule-table td {
-    padding: 0.85rem 0.9rem;
-    color: #354a62;
-    font-size: 0.82rem;
-    line-height: 1.4;
-    vertical-align: middle;
-}
-
-.maintenance-schedule-table td strong,
-.maintenance-schedule-table td small {
-    display: block;
-}
-
-.maintenance-schedule-table td small {
-    margin-top: 0.2rem;
-    color: #728298;
-    font-size: 0.75rem;
-}
-
-.maintenance-schedule-table td strong {
-    color: #293e56;
-    font-size: 0.84rem;
-    font-weight: 650;
-}
-
-.maintenance-schedule-table tbody tr:not(.maintenance-work-detail-row):hover > td {
-    background: #f8fafc;
-}
-
-.maintenance-schedule-table .maintenance-plan-work-row {
-    scroll-margin-top: 1.5rem;
-}
-
-.maintenance-schedule-table .maintenance-plan-work-row.is-jump-highlight > td {
-    background: #f8fafc !important;
-    transition: background-color 180ms ease;
-}
-
-.maintenance-schedule-table .maintenance-overdue {
-    color: #b42318;
-    font-weight: 700;
-}
-
 .maintenance-status.status-overdue {
     color: #a23122;
     background: #fff0ed;
@@ -142,276 +84,20 @@
     gap: 0.45rem;
 }
 
-.maintenance-calendar-filters input[type='month'] {
-    width: 155px;
-}
-
 .maintenance-calendar-filters select {
     min-width: 165px;
 }
-
-.maintenance-calendar-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.8rem 1.1rem;
-    padding: 0 1.3rem 0.85rem;
-    color: #68768a;
-    font-size: 0.76rem;
-}
-
-.maintenance-calendar-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.38rem;
-}
-
-.maintenance-calendar-dot {
-    display: inline-block;
-    flex: 0 0 auto;
-    width: 0.52rem;
-    height: 0.52rem;
-    border-radius: 50%;
-    background: #aab6c5;
-}
-
-.maintenance-calendar-dot.is-scheduled {
-    background: #4c83c3;
-}
-
-.maintenance-calendar-dot.is-in-progress {
-    background: #d59b25;
-}
-
-.maintenance-calendar-dot.is-complete {
-    background: #31966a;
-}
-
-.maintenance-calendar-dot.is-overdue,
-.maintenance-calendar-dot.is-issue {
-    background: #d04b43;
-}
-
-.maintenance-calendar-dot.is-skipped {
-    background: #929cac;
-}
-
-.maintenance-calendar-scroll {
-    overflow-x: auto;
-    padding: 0 1.3rem;
-}
-
-.maintenance-calendar-weekdays,
-.maintenance-calendar-grid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(92px, 1fr));
-    min-width: 690px;
-}
-
-.maintenance-calendar-weekdays {
-    border: 1px solid #e4eaf1;
-    border-bottom: 0;
-    border-radius: 0.7rem 0.7rem 0 0;
-    background: #f6f8fb;
-}
-
-.maintenance-calendar-weekdays span {
-    padding: 0.55rem 0.65rem;
-    color: #6d7a8e;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-align: right;
-    text-transform: uppercase;
-}
-
-.maintenance-calendar-grid {
-    overflow: hidden;
-    border: 1px solid #e4eaf1;
-    border-radius: 0 0 0.7rem 0.7rem;
-}
-
-.maintenance-calendar-day {
-    display: flex;
-    min-height: 112px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.38rem;
-    padding: 0.55rem 0.6rem;
-    border: 0;
-    border-right: 1px solid #e9edf3;
-    border-bottom: 1px solid #e9edf3;
-    background: #fff;
-    color: #33445b;
-    text-align: left;
-    transition: background-color 120ms ease, box-shadow 120ms ease;
-}
-
-button.maintenance-calendar-day:hover {
-    z-index: 1;
-    background: #f4f8fd;
-    box-shadow: inset 0 0 0 1px #91b5dd;
-}
-
-.maintenance-calendar-day.is-outside-month {
-    background: #f8f9fb;
-}
-
-.maintenance-calendar-day.is-selected {
-    z-index: 1;
-    background: #edf5ff;
-    box-shadow: inset 0 0 0 2px #4785c4;
-}
-
-.maintenance-calendar-day.is-today .maintenance-calendar-day-number {
-    display: inline-grid;
-    width: 1.6rem;
-    height: 1.6rem;
-    place-items: center;
-    border-radius: 50%;
-    background: #243f60;
-    color: #fff;
-}
-
-.maintenance-calendar-day-number {
-    align-self: flex-end;
-    color: #607087;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
-.maintenance-calendar-visit-count {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.36rem;
-    font-size: 0.73rem;
-    font-weight: 700;
-}
-
-.maintenance-calendar-check-progress,
-.maintenance-calendar-day-note,
-.maintenance-calendar-no-work {
-    color: #748195;
-    font-size: 0.69rem;
-    line-height: 1.2;
-}
-
-.maintenance-calendar-day.state-overdue .maintenance-calendar-day-note,
-.maintenance-calendar-day.state-issue .maintenance-calendar-day-note,
-.maintenance-calendar-day-note.is-overdue,
-.maintenance-calendar-day-note.is-issue {
-    color: #b23d35;
-    font-weight: 700;
-}
-
-.maintenance-calendar-day.state-complete .maintenance-calendar-check-progress {
-    color: #24704f;
-}
-
-.maintenance-selected-day-header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-top: 1.15rem;
-    padding: 1rem 1.3rem 0.75rem;
-    border-top: 1px solid #e7ecf2;
-}
-
-.maintenance-selected-day-header h3 {
-    margin: 0.2rem 0 0;
-    color: #24364b;
-    font-size: 1.05rem;
-}
-
-.maintenance-selected-day-summary {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.45rem;
-}
-
-.maintenance-selected-day-summary span {
-    padding: 0.28rem 0.55rem;
-    border-radius: 999px;
-    background: #f1f4f8;
-    color: #596a80;
-    font-size: 0.73rem;
-    font-weight: 600;
-}
-
-.maintenance-selected-day-summary .is-overdue {
-    background: #fff0ed;
-    color: #a23122;
-}
-
-.maintenance-day-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 2rem 1rem;
-}
-
-.maintenance-month-overview {
-    display: grid;
-    grid-template-columns: minmax(180px, 240px) minmax(120px, 1fr) auto;
-    align-items: center;
-    gap: 1rem;
-    margin: 0 1.3rem 0.9rem;
-    padding: 0.8rem 0.95rem;
-    border: 1px solid #e8edf3;
-    border-radius: 0.65rem;
-    background: #fafbfd;
-}
-
-.maintenance-month-progress-copy span,
-.maintenance-month-progress-copy strong {
-    display: block;
-}
-
-.maintenance-month-progress-copy span {
-    margin-bottom: 0.15rem;
-    color: #758298;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-}
-
-.maintenance-month-progress-copy strong {
-    color: #2e4058;
-    font-size: 0.82rem;
-}
-
-.maintenance-month-progress-track,
 .maintenance-row-progress {
     overflow: hidden;
     height: 0.42rem;
     border-radius: 999px;
     background: #e9edf2;
 }
-
-.maintenance-month-progress-track span,
 .maintenance-row-progress span {
     display: block;
     height: 100%;
     border-radius: inherit;
     background: #4f88bd;
-}
-
-.maintenance-month-overview-stats {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.4rem 0.75rem;
-    color: #66758a;
-    font-size: 0.72rem;
-    white-space: nowrap;
-}
-
-.maintenance-month-overview-stats .is-overdue,
-.maintenance-month-overview-stats .is-issue {
-    color: #b23d35;
-    font-weight: 700;
 }
 
 .maintenance-matrix-scroll {
@@ -424,10 +110,11 @@ button.maintenance-calendar-day:hover {
 }
 
 .maintenance-month-matrix {
+    --matrix-number-width: 48px;
     --matrix-equipment-width: 258px;
     --matrix-team-width: 118px;
     --matrix-progress-width: 145px;
-    width: max(100%, calc(var(--matrix-equipment-width) + var(--matrix-team-width) + var(--matrix-progress-width) + var(--matrix-days) * 38px));
+    width: max(100%, calc(var(--matrix-number-width) + var(--matrix-equipment-width) + var(--matrix-team-width) + var(--matrix-progress-width) + var(--matrix-days) * 38px));
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
@@ -456,11 +143,22 @@ button.maintenance-calendar-day:hover {
     text-transform: uppercase;
 }
 
+.maintenance-month-matrix .maintenance-matrix-number-heading,
+.maintenance-month-matrix .maintenance-matrix-number {
+    position: sticky;
+    z-index: 6;
+    left: 0;
+    width: var(--matrix-number-width);
+    background: #fff;
+    color: #65768b;
+    font-variant-numeric: tabular-nums;
+}
+
 .maintenance-month-matrix .maintenance-matrix-fixed,
 .maintenance-month-matrix .maintenance-matrix-equipment {
     position: sticky;
     z-index: 5;
-    left: 0;
+    left: var(--matrix-number-width);
     width: var(--matrix-equipment-width);
     min-width: 0;
     padding: 0.3rem 0.75rem 0.3rem 0.9rem;
@@ -471,7 +169,7 @@ button.maintenance-calendar-day:hover {
 .maintenance-month-matrix .maintenance-matrix-team-cell {
     position: sticky;
     z-index: 5;
-    left: var(--matrix-equipment-width);
+    left: calc(var(--matrix-number-width) + var(--matrix-equipment-width));
     width: var(--matrix-team-width);
     min-width: 0;
     background: #fff;
@@ -491,11 +189,6 @@ button.maintenance-calendar-day:hover {
     top: 0;
 }
 
-.maintenance-month-matrix .maintenance-matrix-day-row th {
-    height: 46px;
-    top: 32px;
-}
-
 .maintenance-month-matrix .maintenance-matrix-week {
     min-width: 36px;
     border-bottom: 1px solid #dfe5ed;
@@ -504,60 +197,17 @@ button.maintenance-calendar-day:hover {
     white-space: nowrap;
 }
 
-.maintenance-month-matrix .maintenance-matrix-day-head {
-    width: 38px;
-    min-width: 38px;
-    padding: 0;
-}
-
-.maintenance-matrix-day-head button {
-    display: flex;
-    width: 100%;
-    height: 45px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.1rem;
-    border: 0;
-    background: transparent;
-    color: #66758a;
-}
-
-.maintenance-matrix-day-head button span {
-    font-size: 0.64rem;
-    font-weight: 600;
-}
-
-.maintenance-matrix-day-head button strong {
-    color: #2d425b;
-    font-size: 0.78rem;
-}
-
-.maintenance-month-matrix .maintenance-matrix-day-head.is-selected button {
-    background: #e8f1fa;
-    color: #245b8f;
-}
-
-.maintenance-month-matrix .maintenance-matrix-day-head.is-today button strong {
-    color: #18735b;
-}
-
-.maintenance-month-matrix .maintenance-matrix-day-head.is-weekend button {
-    color: #8994a3;
-}
-
 .maintenance-month-matrix .maintenance-matrix-equipment {
     background: #fff;
     box-shadow: 5px 0 8px -8px #33445a;
 }
 
-.maintenance-matrix-equipment strong,
-.maintenance-matrix-equipment span,
-.maintenance-matrix-equipment small {
+.maintenance-matrix-equipment-link strong,
+.maintenance-matrix-equipment-link span,
+.maintenance-matrix-equipment-link small {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .maintenance-matrix-equipment strong {
@@ -580,11 +230,17 @@ button.maintenance-calendar-day:hover {
 
 .maintenance-matrix-equipment-link {
     display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: inherit;
+    text-align: left;
     text-decoration: none;
+    cursor: pointer;
 }
 
-.maintenance-matrix-equipment-link[href]:hover strong {
+.maintenance-matrix-equipment-link:hover strong {
     color: #a54f0a;
     text-decoration: underline;
     text-underline-offset: 0.15em;
@@ -623,41 +279,56 @@ button.maintenance-calendar-day:hover {
 #maintenanceScheduleOccurrenceForm input[type="checkbox"] { accent-color: #727a80; }
 
 .maintenance-combo { position: relative; }
-.maintenance-combo-native {
+#maintenanceSchedulePlanForm .maintenance-combo-native {
     position: absolute;
     width: 1px;
     height: 1px;
     padding: 0 !important;
     min-height: 0 !important;
+    margin: 0;
+    border: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
     opacity: 0;
     pointer-events: none;
 }
 .maintenance-combo-list {
     position: absolute;
     z-index: 1060;
-    top: 100%;
+    top: calc(100% + 4px);
     left: 0;
     right: 0;
-    max-height: 220px;
+    max-height: 200px;
     overflow-y: auto;
+    padding: 4px;
     background: #fff;
-    border: 1px solid #cbd2d0;
-    border-radius: 4px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+    border: 1px solid #dce4ed;
+    border-radius: 7px;
+    box-shadow: 0 8px 20px rgba(30, 48, 72, .14);
+    scrollbar-width: thin;
+    scrollbar-color: #c4ced8 transparent;
 }
 .maintenance-combo-list[hidden] { display: none; }
 .maintenance-combo-option {
     display: block;
     width: 100%;
+    overflow: hidden;
     border: 0;
-    padding: 8px 10px;
-    background: #fff;
-    color: #263a32;
+    border-radius: 4px;
+    padding: 7px 9px;
+    background: transparent;
+    color: #34465b;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.4;
     text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .maintenance-combo-option:hover,
-.maintenance-combo-option.is-active,
-.maintenance-combo-option[aria-selected="true"] { background: #d9dddf; }
+.maintenance-combo-option.is-active { background: #f0f5f9; }
+.maintenance-combo-option[aria-selected="true"] { background: #edf3f8; color: #264f70; font-weight: 600; }
 
 .maintenance-matrix-visit {
     display: inline-grid;
@@ -733,6 +404,7 @@ button.maintenance-calendar-day:hover {
     background: #f7f9fb;
 }
 
+.matrix-col-number { width: var(--matrix-number-width); }
 .matrix-col-equipment { width: var(--matrix-equipment-width); }
 .matrix-col-team { width: var(--matrix-team-width); }
 .matrix-col-progress { width: var(--matrix-progress-width); }
@@ -777,6 +449,7 @@ button.maintenance-calendar-day:hover {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.55rem 1.05rem;
+    margin-top: 1rem;
     padding: 0.75rem var(--maintenance-content-inset, 1.35rem) 0.45rem;
     color: #66788e;
     font-size: 0.74rem;
@@ -812,285 +485,8 @@ button.maintenance-calendar-day:hover {
     background: transparent;
 }
 
-.maintenance-matrix-hint {
-    margin-left: auto;
-    color: #8893a2;
-}
-
-.maintenance-plan-work-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-top: 1rem;
-    padding: 1rem var(--maintenance-content-inset, 1.35rem) 0.85rem;
-    border-top: 1px solid #e7ecf2;
-    background: transparent;
-    scroll-margin-top: 1rem;
-}
-
-.maintenance-plan-work-title {
-    margin: 0;
-    line-height: 1;
-}
-
-.maintenance-plan-work-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0.2rem 0;
-    border: 0;
-    background: transparent;
-    color: #1d2e45;
-    font-size: 1.2rem;
-    font-weight: 680;
-    letter-spacing: -0.025em;
-    text-align: left;
-    cursor: pointer;
-}
-
-.maintenance-plan-work-toggle::after {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-right: 2px solid #718096;
-    border-bottom: 2px solid #718096;
-    content: '';
-    transform: translateY(-0.12rem) rotate(45deg);
-    transition: transform 150ms ease;
-}
-
-.maintenance-plan-work-toggle[aria-expanded="false"]::after {
-    transform: translateY(0) rotate(-45deg);
-}
-
-.maintenance-plan-work-toggle:hover {
-    color: #b45320;
-}
-
-.maintenance-plan-work-toggle:focus-visible {
-    outline: 2px solid #e69a5b;
-    outline-offset: 4px;
-    border-radius: 0.2rem;
-}
-
-.maintenance-plan-work-header + [data-work-plan-panel][hidden] {
-    display: none !important;
-}
-
-.maintenance-plan-work-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.maintenance-plan-count {
-    flex: 0 0 auto;
-    padding: 0.36rem 0.65rem;
-    border: 1px solid #f1d5c3;
-    border-radius: 999px;
-    background: #fff7ed;
-    color: #9a4b1e;
-    font-size: 0.72rem;
-    font-weight: 650;
-    white-space: nowrap;
-}
-
-.maintenance-plan-check-progress {
-    min-width: 160px;
-}
-
-.maintenance-plan-check-progress > strong {
-    color: #3c4e64;
-    font-size: 0.76rem;
-}
-
-.maintenance-plan-check-progress .maintenance-row-progress {
-    max-width: 145px;
-}
-
-.maintenance-plan-check-progress > small {
-    color: #8390a1;
-    font-size: 0.69rem;
-}
-
-.maintenance-plan-check-progress .maintenance-overdue {
-    color: #b23d35;
-    font-weight: 700;
-}
-
-.maintenance-work-detail-row[hidden] {
-    display: none !important;
-}
-
-.maintenance-work-detail-row.is-filter-hidden {
-    display: none !important;
-}
-
-.maintenance-schedule-table [data-plan-row][hidden] {
-    display: none !important;
-}
-
-.maintenance-work-detail-row > td {
-    padding: 0 !important;
-    border-top: 0;
-    background: #f8fafc;
-}
-
-.maintenance-work-detail {
-    margin: 0;
-    padding: 0.9rem;
-}
-
-.maintenance-work-detail-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.25rem;
-}
-
-.maintenance-work-detail-heading strong,
-.maintenance-work-detail-heading span {
-    display: block;
-}
-
-.maintenance-work-detail-heading strong {
-    color: #304259;
-    font-size: 0.84rem;
-}
-
-.maintenance-work-detail-heading span {
-    margin-top: 0.15rem;
-    color: #8390a1;
-    font-size: 0.72rem;
-}
-
-.maintenance-work-detail-message:empty {
-    display: none;
-}
-
-.maintenance-work-detail-message {
-    padding-top: 0.55rem;
-    color: #77849a;
-    font-size: 0.78rem;
-}
-
-.maintenance-work-to-do-instructions {
-    margin: 0 0 1rem;
-    padding: 0.7rem 0.8rem;
-    border-left: 3px solid #8eabc9;
-    border-radius: 0.35rem;
-    background: #f5f8fb;
-    color: #63748a;
-    font-size: 0.82rem;
-}
-
-.maintenance-work-to-do-list {
-    display: grid;
-    gap: 0.2rem;
-}
-
-.maintenance-work-to-do-item {
-    display: grid;
-    grid-template-columns: 2.1rem minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.65rem 0.2rem;
-}
-
-.maintenance-work-to-do-number {
-    display: inline-grid;
-    width: 1.8rem;
-    height: 1.8rem;
-    place-items: center;
-    border-radius: 50%;
-    background: #eef3f8;
-    color: #60768f;
-    font-size: 0.7rem;
-    font-weight: 700;
-}
-
-.maintenance-work-to-do-content strong {
-    display: block;
-    color: #2f4055;
-    font-size: 0.88rem;
-}
-
-.maintenance-work-to-do-content p {
-    margin: 0.2rem 0 0;
-    color: #7a8799;
-    font-size: 0.78rem;
-}
-
-.maintenance-work-to-do-type,
-.maintenance-work-to-do-required {
-    color: #67778c;
-    font-size: 0.72rem;
-    white-space: nowrap;
-}
-
-.maintenance-work-to-do-required {
-    color: #486b8d;
-    font-weight: 600;
-}
-
 .maintenance-schedule-page .maintenance-filters {
     flex-wrap: wrap;
-}
-
-.maintenance-schedule-steps-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.65rem;
-}
-
-.maintenance-schedule-steps-heading small {
-    display: block;
-    margin-top: 0.2rem;
-    color: #758298;
-}
-
-.maintenance-plan-step-editor,
-.maintenance-occurrence-steps {
-    display: grid;
-    gap: 0.65rem;
-}
-
-.maintenance-plan-step-row {
-    display: grid;
-    grid-template-columns: minmax(220px, 1fr) 155px 115px auto auto;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.65rem;
-    border: 1px solid #e5eaf1;
-    border-radius: 0.65rem;
-    background: #fbfcfe;
-}
-
-.maintenance-plan-step-row [data-step-instruction] {
-    grid-column: 1 / 4;
-    grid-row: 2;
-}
-
-.maintenance-required-option {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: #66758a;
-    font-size: 0.8rem;
-    white-space: nowrap;
-}
-
-.maintenance-plan-step-row [data-remove-plan-step] {
-    white-space: nowrap;
-}
-
-.maintenance-occurrence-meta {
-    margin-top: 0.35rem;
-    color: #718096;
-    font-size: 0.82rem;
 }
 
 .maintenance-occurrence-state-label {
@@ -1100,77 +496,6 @@ button.maintenance-calendar-day:hover {
     font-size: 0.68rem;
     font-weight: 600;
     vertical-align: middle;
-}
-
-#maintenanceSchedulePlanForm.modal-content,
-#maintenanceScheduleOccurrenceForm.modal-content {
-    overflow: hidden;
-    border: 1px solid #dfe5ed;
-    border-radius: 0.9rem;
-    box-shadow: 0 1rem 3rem rgb(26 39 59 / 18%);
-    color: #34435a;
-    font-family: Inter, Arial, system-ui, sans-serif;
-}
-
-#maintenanceSchedulePlanForm .modal-header,
-#maintenanceScheduleOccurrenceForm .modal-header {
-    gap: 1rem;
-    padding: 1.25rem 1.5rem 1rem;
-    border-bottom: 1px solid #e8edf2;
-}
-
-#maintenanceSchedulePlanForm .modal-title,
-#maintenanceScheduleOccurrenceForm .modal-title {
-    margin: 0;
-    color: #1e3048;
-    font-size: 1.25rem;
-    font-weight: 650;
-    overflow-wrap: anywhere;
-}
-
-#maintenanceScheduleOccurrenceForm .maintenance-occurrence-meta {
-    max-width: 54rem;
-    margin-top: 0.45rem;
-    color: #69798e;
-    font-size: 0.8rem;
-    line-height: 1.45;
-}
-
-#maintenanceSchedulePlanForm .modal-body,
-#maintenanceScheduleOccurrenceForm .modal-body {
-    display: block;
-    align-items: initial;
-    justify-content: initial;
-    padding: 1.15rem 1.5rem 1.35rem;
-    overflow-x: hidden;
-    overflow-y: auto;
-}
-
-#maintenanceSchedulePlanForm .form-label,
-#maintenanceScheduleOccurrenceForm .form-label {
-    margin-bottom: 5px;
-    color: #52615b;
-    font-size: 0.75rem;
-    font-weight: 650;
-}
-
-.maintenance-occurrence-section-heading {
-    margin-bottom: 0.25rem;
-}
-
-.maintenance-occurrence-section-heading h3 {
-    margin: 0;
-    color: #304259;
-    font-size: 0.94rem;
-    font-weight: 650;
-}
-
-.maintenance-occurrence-progress {
-    margin: 0 0 0.75rem;
-    padding: 0.7rem 0.8rem;
-    border: 1px solid #dce8e1;
-    border-radius: 0.55rem;
-    background: #f7fbf8;
 }
 
 .maintenance-occurrence-late-action {
@@ -1183,275 +508,83 @@ button.maintenance-calendar-day:hover {
     display: none !important;
 }
 
-.maintenance-occurrence-progress.has-required-pending {
-    border-color: #f0d7a7;
-    background: #fffaf0;
-}
-
-.maintenance-occurrence-progress-copy {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.45rem;
-}
-
-.maintenance-occurrence-progress-copy strong {
-    color: #31485e;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
-.maintenance-occurrence-progress-copy span {
-    color: #66778b;
-    font-size: 0.74rem;
-    text-align: right;
-}
-
-.maintenance-occurrence-progress.has-required-pending .maintenance-occurrence-progress-copy span {
-    color: #996514;
-    font-weight: 600;
-}
-
-.maintenance-occurrence-progress-track {
-    height: 0.35rem;
-    overflow: hidden;
-    border-radius: 999px;
-    background: #e5ece7;
-}
-
-.maintenance-occurrence-progress-track > span {
-    display: block;
-    width: 0;
-    height: 100%;
-    border-radius: inherit;
-    background: #4e9a78;
-    transition: width 160ms ease;
-}
-
-.maintenance-occurrence-progress.has-required-pending .maintenance-occurrence-progress-track > span {
-    background: #d59b25;
-}
-
-#maintenanceScheduleOccurrenceForm .maintenance-occurrence-steps {
-    gap: 0;
-}
-
-.maintenance-occurrence-step {
-    display: block;
-    padding: 0.95rem 0;
-    border: 0;
-    border-bottom: 1px solid #e8edf2;
-}
-
-.maintenance-occurrence-step:last-child {
-    border-bottom: 0;
-}
-
-.maintenance-occurrence-step-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.65rem;
-}
-
-.maintenance-occurrence-step-header strong {
-    color: #2f4055;
-    font-size: 0.94rem;
-    font-weight: 650;
-}
-
-.maintenance-occurrence-requirement {
-    flex: 0 0 auto;
-    color: #63748a;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.maintenance-occurrence-step-actions {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 0.45rem;
-}
-
-.maintenance-occurrence-step-actions .btn {
-    flex: 0 0 auto;
-    padding: 0.3rem 0.6rem;
-    font-size: 0.74rem;
-}
-
-.maintenance-checklist-evidence-count {
-    min-width: 2rem;
-    color: #7b8796;
-    font-size: 0.7rem;
-    text-align: right;
-}
-
-.maintenance-occurrence-step-header p {
-    margin: 0.2rem 0 0;
-    color: #77849a;
-    font-size: 0.8rem;
-    line-height: 1.45;
-}
-
-.maintenance-checklist-evidence {
-    margin-top: 0.8rem;
-    padding-top: 0.7rem;
-    border-top: 1px dashed #e1e7ed;
-}
-
-.maintenance-checklist-evidence[hidden] {
-    display: none !important;
-}
-
-.maintenance-checklist-evidence-status {
-    color: #7b8796;
-    font-size: 0.72rem;
-}
-
-.maintenance-checklist-evidence-gallery {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-    margin-top: 0.65rem;
-}
-
-.maintenance-checklist-evidence-item {
-    position: relative;
-    width: 5.25rem;
-    height: 4.25rem;
-    overflow: hidden;
-    border: 1px solid #dbe3eb;
-    border-radius: 0.45rem;
-    background: #f5f7fa;
-}
-
-.maintenance-checklist-evidence-item > a,
-.maintenance-checklist-evidence-item img {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.maintenance-checklist-evidence-item img {
-    object-fit: cover;
-}
-
-.maintenance-checklist-evidence-remove {
-    position: absolute;
-    top: 0.15rem;
-    right: 0.15rem;
-    display: grid;
-    width: 1.35rem;
-    height: 1.35rem;
-    place-items: center;
-    padding: 0;
-    border: 1px solid rgb(255 255 255 / 75%);
-    border-radius: 50%;
-    background: rgb(25 38 53 / 78%);
-    color: #fff;
-    font-size: 1rem;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.maintenance-checklist-evidence-remove:hover {
-    background: #b42318;
-}
-
-.maintenance-checklist-evidence-status:not(:empty) {
-    display: block;
-    margin-top: 0.4rem;
-    color: #a33a2d;
-}
-
-.maintenance-occurrence-step-controls {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
-    gap: 10px;
-}
-
-.maintenance-occurrence-field.is-not-applicable .form-control {
-    border-color: #e2e8e5;
-    background: #f5f7f6;
-    color: #78857f;
-}
-
-.maintenance-occurrence-field {
-    display: block;
-    min-width: 0;
-    margin: 0;
-}
-
-#maintenanceSchedulePlanForm .form-control,
-#maintenanceSchedulePlanForm .form-select,
-#maintenanceScheduleOccurrenceForm .form-control,
-#maintenanceScheduleOccurrenceForm .form-select {
-    min-height: 38px;
-    padding: 8px 10px;
-    border: 1px solid #ccd6d2;
-    border-radius: 5px;
-    color: #263a32;
-    font-family: inherit;
-    font-size: 0.82rem;
-}
-
-#maintenanceScheduleOccurrenceForm textarea.form-control {
-    min-height: 62px;
-    resize: vertical;
-}
-
-#maintenanceSchedulePlanForm .form-control:focus,
-#maintenanceSchedulePlanForm .form-select:focus,
-#maintenanceScheduleOccurrenceForm .form-control:focus,
-#maintenanceScheduleOccurrenceForm .form-select:focus {
-    border-color: #da700d;
-    box-shadow: 0 0 0 2px #fff2e9;
-}
-
 .maintenance-occurrence-completion {
-    margin-top: 1rem;
-    padding-top: 1rem;
+    margin-top: 1.35rem;
+    padding-top: 1.15rem;
     border-top: 1px solid #e8edf2;
 }
 
 .maintenance-occurrence-final-fields {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
 }
 
 .maintenance-occurrence-final-field {
     min-width: 0;
 }
 
-#maintenanceSchedulePlanForm .modal-footer,
-#maintenanceScheduleOccurrenceForm .modal-footer {
-    padding: 0.85rem 1.5rem 1rem;
-    border-top: 1px solid #e8edf2;
-}
-
-#maintenanceSchedulePlanForm [type="submit"],
-#maintenanceScheduleOccurrenceForm [type="submit"] {
-    border-color: rgb(218 112 13);
-    background: rgb(218 112 13);
-    font-weight: 650;
-}
-
-#maintenanceSchedulePlanForm [type="submit"]:hover,
-#maintenanceSchedulePlanForm [type="submit"]:focus-visible,
-#maintenanceScheduleOccurrenceForm [type="submit"]:hover,
-#maintenanceScheduleOccurrenceForm [type="submit"]:focus-visible {
-    border-color: #bd5f0a;
-    background: #bd5f0a;
-}
-
 #maintenanceSchedulePlanForm .maintenance-plan-modal-section {
-    padding: 0.75rem 0;
-    border-top: 1px solid #e2e8e5;
+    padding: 0 0 1.25rem;
+}
+
+#maintenanceSchedulePlanDetails {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* A prefilled plan is read only when adding a week, but should look like normal content. */
+#maintenanceSchedulePlanDetails:disabled .form-control,
+#maintenanceSchedulePlanDetails:disabled .form-select {
+    border-color: #ccd6df;
+    background: #fff;
+    color: #343a40;
+    opacity: 1;
+}
+
+#maintenanceSchedulePlanDetails:disabled .form-check-input,
+#maintenanceSchedulePlanDetails:disabled .form-check-label {
+    opacity: 1;
+}
+
+#maintenanceSchedulePlanDetails:disabled .maintenance-add-item,
+#maintenanceSchedulePlanDetails:disabled .maintenance-remove-item,
+#maintenanceSchedulePlanDetails:disabled .maintenance-equipment-label a {
+    display: none;
+}
+
+#maintenanceSchedulePlanForm .modal-body,
+#maintenanceScheduleOccurrenceForm .modal-body {
+    counter-reset: maintenance-section;
+}
+
+.maintenance-schedule-modal .maintenance-form-section-title {
+    counter-increment: maintenance-section;
+    margin: 0 0 0.7rem;
+    color: #343a40;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.maintenance-schedule-modal .maintenance-form-section-title::before {
+    content: counter(maintenance-section) ".";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    margin-right: 0.55rem;
+    border-radius: 0.4rem;
+    background: #eceeef;
+    color: #343a40;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    vertical-align: middle;
 }
 
 #maintenanceSchedulePlanForm .maintenance-plan-modal-section > .row {
@@ -1472,55 +605,22 @@ button.maintenance-calendar-day:hover {
 
 #maintenanceSchedulePlanForm .maintenance-plan-modal-section h3 {
     margin: 0 0 0.7rem;
-    color: #3f5049;
-    font-size: 0.94rem;
-    font-weight: 650;
+    color: #343a40;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
 }
 
 #maintenanceSchedulePlanForm .input-group-text {
-    border-color: #ccd6d2;
-    background: #f5f7f6;
-    color: #52615b;
+    border-color: #ccd6df;
+    background: #f8fafc;
+    color: #52657a;
     font-family: inherit;
-    font-size: 0.82rem;
-}
-
-#maintenanceSchedulePlanForm .maintenance-schedule-steps-heading {
-    margin: 0.15rem 0 0.5rem;
-}
-
-#maintenanceSchedulePlanForm .maintenance-schedule-steps-heading strong,
-#maintenanceSchedulePlanForm .maintenance-schedule-steps-heading small {
-    display: block;
-}
-
-#maintenanceSchedulePlanForm .maintenance-schedule-steps-heading strong {
-    color: #52615b;
-    font-size: 0.82rem;
-    font-weight: 650;
-}
-
-#maintenanceSchedulePlanForm .maintenance-schedule-steps-heading small {
-    margin-top: 0.15rem;
-    color: #78857f;
-    font-size: 0.76rem;
-}
-
-#maintenanceSchedulePlanForm .maintenance-plan-step-editor {
-    gap: 0;
-}
-
-#maintenanceSchedulePlanForm .maintenance-plan-step-row {
-    padding: 0.65rem 0;
-    border: 0;
-    border-top: 1px solid #e2e8e5;
-    border-radius: 0;
-    background: transparent;
+    font-size: 0.875rem;
 }
 
 #maintenanceSchedulePlanForm .maintenance-plan-active {
-    padding-top: 0.85rem;
-    border-top: 1px solid #e2e8e5;
+    padding-top: 0.1rem;
 }
 
 #maintenanceSchedulePlanForm .maintenance-plan-active .form-check {
@@ -1540,7 +640,7 @@ button.maintenance-calendar-day:hover {
 }
 
 @media (max-width: 800px) {
-    .maintenance-month-matrix { width: max(100%, calc(var(--matrix-equipment-width) + var(--matrix-days) * 38px)); }
+    .maintenance-month-matrix { width: max(100%, calc(var(--matrix-number-width) + var(--matrix-equipment-width) + var(--matrix-days) * 38px)); }
     .matrix-col-team, .matrix-col-progress { display: none; }
     .maintenance-work-header {
         align-items: stretch;
@@ -1555,39 +655,6 @@ button.maintenance-calendar-day:hover {
         flex-wrap: wrap;
     }
 
-    .maintenance-selected-day-header {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .maintenance-selected-day-summary {
-        justify-content: flex-start;
-    }
-
-    .maintenance-plan-work-header {
-        align-items: flex-start;
-        flex-direction: column;
-        margin-top: 1.35rem;
-    }
-
-    .maintenance-plan-work-actions {
-        align-items: flex-start;
-        flex-wrap: wrap;
-    }
-
-    .maintenance-month-overview {
-        grid-template-columns: 1fr;
-        gap: 0.5rem;
-    }
-
-    .maintenance-month-overview-stats {
-        justify-content: flex-start;
-    }
-
-    .maintenance-matrix-hint {
-        margin-left: 0;
-    }
-
     .maintenance-schedule-page .maintenance-filters {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1598,40 +665,6 @@ button.maintenance-calendar-day:hover {
         min-width: 0;
     }
 
-    .maintenance-plan-step-row {
-        grid-template-columns: minmax(0, 1fr) minmax(125px, 0.65fr);
-    }
-
-    .maintenance-plan-step-row [data-step-unit] {
-        grid-column: 1;
-    }
-
-    .maintenance-plan-step-row [data-step-instruction] {
-        grid-column: 1 / -1;
-        grid-row: 3;
-    }
-
-    .maintenance-required-option {
-        grid-column: 2;
-        grid-row: 2;
-    }
-
-    .maintenance-plan-step-row [data-remove-plan-step] {
-        grid-column: 2;
-        grid-row: 4;
-    }
-
-    .maintenance-occurrence-step-controls {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .maintenance-occurrence-field:last-child {
-        grid-column: 1 / -1;
-    }
-
-    .maintenance-occurrence-final-fields {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 @media (max-width: 480px) {
@@ -1639,60 +672,13 @@ button.maintenance-calendar-day:hover {
         grid-template-columns: 1fr;
     }
 
-    .maintenance-occurrence-step-header {
-        display: block;
-    }
-
-    .maintenance-occurrence-step-actions {
-        justify-content: flex-start;
-        margin-top: 0.4rem;
-    }
-
-    .maintenance-occurrence-progress-copy {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 0.2rem;
-    }
-
-    .maintenance-occurrence-progress-copy span {
-        text-align: left;
-    }
-
-    .maintenance-occurrence-step-controls {
-        grid-template-columns: 1fr;
-    }
-
     .maintenance-occurrence-final-fields {
         grid-template-columns: 1fr;
     }
 
-    .maintenance-calendar-toolbar,
-    .maintenance-selected-day-header {
+    .maintenance-calendar-toolbar{
         padding-right: 1rem;
         padding-left: 1rem;
-    }
-
-    .maintenance-work-to-do-item {
-        grid-template-columns: 1.8rem minmax(0, 1fr);
-        gap: 0.55rem;
-    }
-
-    .maintenance-work-to-do-type,
-    .maintenance-work-to-do-required {
-        grid-column: 2;
-    }
-
-    .maintenance-work-to-do-required {
-        grid-row: 2;
-    }
-
-    .maintenance-work-to-do-type {
-        grid-row: 3;
-    }
-
-    .maintenance-month-overview {
-        margin-right: 1rem;
-        margin-left: 1rem;
     }
 
     .maintenance-calendar-filters {
@@ -1700,12 +686,11 @@ button.maintenance-calendar-day:hover {
         grid-template-columns: 40px minmax(110px, 1fr) 40px;
     }
 
-    .maintenance-calendar-filters input[type='month'] {
+    .maintenance-calendar-filters #maintenanceScheduleYear {
         width: 100%;
     }
 
-    .maintenance-calendar-filters select,
-    .maintenance-calendar-filters [data-calendar-today] {
+    .maintenance-calendar-filters select {
         grid-column: 1 / -1;
         width: 100%;
     }
@@ -1783,53 +768,6 @@ button.maintenance-calendar-day:hover {
     background: #f6f9fc;
 }
 
-.maintenance-calendar-filters .btn-outline-primary {
-    color: #9a3412;
-    border-color: #e7a985;
-    background: #fff;
-}
-
-.maintenance-calendar-filters .btn-outline-primary:hover,
-.maintenance-calendar-filters .btn-outline-primary:focus-visible {
-    color: #7c2d12;
-    border-color: #d97745;
-    background: #fff7ed;
-}
-
-.maintenance-month-overview {
-    grid-template-columns: minmax(210px, 260px) minmax(140px, 1fr) auto;
-    gap: 1.1rem;
-    margin: 0 1.35rem 0.9rem;
-    padding: 0.9rem 1rem;
-    border-color: #e4e9f0;
-    border-radius: 0.7rem;
-    background: #f8fafc;
-}
-
-.maintenance-month-progress-copy span {
-    color: #748398;
-    font-size: 0.66rem;
-}
-
-.maintenance-month-progress-copy strong {
-    color: #24384f;
-    font-size: 0.86rem;
-}
-
-.maintenance-month-progress-track {
-    height: 0.45rem;
-    background: #e5ebf2;
-}
-
-.maintenance-month-progress-track span {
-    background: #4f83b6;
-}
-
-.maintenance-month-overview-stats {
-    color: #65768b;
-    font-size: 0.75rem;
-}
-
 .maintenance-month-matrix .maintenance-matrix-week-row th,
 .maintenance-month-matrix .maintenance-matrix-fixed,
 .maintenance-month-matrix .maintenance-matrix-team,
@@ -1842,11 +780,6 @@ button.maintenance-calendar-day:hover {
 .maintenance-month-matrix .maintenance-matrix-week.week-tone-3 { background: #f5eaf0; }
 .maintenance-month-matrix .maintenance-matrix-week.week-tone-4 { background: #eeeaf6; }
 
-.maintenance-month-matrix .maintenance-matrix-day-head.week-tone-1 { background: #f2f7fb; }
-.maintenance-month-matrix .maintenance-matrix-day-head.week-tone-2 { background: #fbf5ee; }
-.maintenance-month-matrix .maintenance-matrix-day-head.week-tone-3 { background: #faf2f6; }
-.maintenance-month-matrix .maintenance-matrix-day-head.week-tone-4 { background: #f5f2f9; }
-
 .maintenance-month-matrix .maintenance-matrix-cell.week-tone-1 { background: #f7fafc; }
 .maintenance-month-matrix .maintenance-matrix-cell.week-tone-2 { background: #fcf9f5; }
 .maintenance-month-matrix .maintenance-matrix-cell.week-tone-3 { background: #fcf8fa; }
@@ -1854,49 +787,6 @@ button.maintenance-calendar-day:hover {
 
 .maintenance-month-matrix .maintenance-matrix-cell.is-selected {
     background: #e8f1fa;
-}
-
-.maintenance-plan-check-progress > strong {
-    color: #3c526b;
-    font-size: 0.79rem;
-}
-
-.maintenance-plan-check-progress > small {
-    color: #748398;
-    font-size: 0.72rem;
-}
-
-.maintenance-work-to-do.btn-light {
-    border: 1px solid #dfe6ee;
-    background: #fff;
-    color: #3f6287;
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.maintenance-work-to-do.btn-light:hover,
-.maintenance-work-to-do.btn-light:focus-visible {
-    border-color: #b6c9dd;
-    background: #f3f7fb;
-    color: #294f78;
-}
-
-.maintenance-plan-row-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    white-space: nowrap;
-}
-
-.maintenance-plan-row-actions .btn {
-    min-height: 1.9rem;
-    padding: 0.3rem 0.55rem;
-    font-size: 0.74rem;
-}
-
-.maintenance-plan-row-actions .maintenance-edit-plan {
-    color: #b42318;
 }
 
 @media (max-width: 800px) {
@@ -1909,12 +799,10 @@ button.maintenance-calendar-day:hover {
 
     .maintenance-month-matrix .maintenance-matrix-fixed,
     .maintenance-month-matrix .maintenance-matrix-equipment {
-        left: 0;
+        left: var(--matrix-number-width);
         width: var(--matrix-equipment-width);
         min-width: 0;
     }
-
-    .maintenance-month-matrix .maintenance-matrix-day-head,
     .maintenance-month-matrix .maintenance-matrix-cell {
         width: 36px;
         min-width: 36px;
@@ -1924,11 +812,6 @@ button.maintenance-calendar-day:hover {
 @media (max-width: 480px) {
     .maintenance-calendar-title h2 {
         font-size: 1.18rem;
-    }
-
-    .maintenance-month-overview-stats {
-        flex-wrap: wrap;
-        white-space: normal;
     }
 
 }
@@ -1966,17 +849,452 @@ button.maintenance-calendar-day:hover {
     white-space: nowrap;
 }
 
-.maintenance-schedule-page .maintenance-plan-work-header + .table-responsive {
-    margin-right: var(--maintenance-content-inset);
-    margin-left: var(--maintenance-content-inset);
-    margin-bottom: 1rem;
-    border: 1px solid #e0e6ee;
-    border-radius: 0.72rem;
-    background: #fff;
-}
-
 @media (max-width: 480px) {
     .maintenance-schedule-page {
         --maintenance-content-inset: 1rem;
+    }
+}
+
+/* Read-only checklist. */
+.maintenance-checklist-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.maintenance-plan-checklist { display: grid; gap: .5rem; margin: .5rem 0 0 2.1rem; }
+.maintenance-checklist-item { display: flex; gap: .5rem; }
+
+.maintenance-calendar-filters .maintenance-year-input { width: 5.4rem; }
+.maintenance-month-matrix .maintenance-matrix-week.is-current-week { box-shadow: inset 0 -3px #427eb5; }
+.maintenance-month-matrix .maintenance-matrix-cell.is-current-week { box-shadow: inset 1px 0 #b8d1e4, inset -1px 0 #b8d1e4; }
+.maintenance-week-job-list { display: grid; gap: .5rem; }
+.maintenance-week-job { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: .75rem; text-align: left; border: 1px solid #dfe7ed; border-radius: .5rem; background: #fff; color: #33465d; }
+.maintenance-week-job:hover, .maintenance-week-job:focus-visible { background: #f1f7fb; border-color: #a9c4d6; }
+.maintenance-week-job span { color: #60758a; text-transform: capitalize; font-size: .85rem; }
+
+/* Keep the weekly calendar and its dialogs on the same readable type scale. */
+.maintenance-schedule-page,
+.maintenance-schedule-modal {
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.maintenance-schedule-page button,
+.maintenance-schedule-page input,
+.maintenance-schedule-page select,
+.maintenance-schedule-modal button,
+.maintenance-schedule-modal input,
+.maintenance-schedule-modal select {
+    font-family: inherit;
+}
+
+.maintenance-schedule-page .maintenance-calendar-title h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+}
+
+.maintenance-schedule-page .maintenance-module-nav a,
+.maintenance-schedule-page .maintenance-module-actions .btn {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.maintenance-schedule-page .maintenance-month-matrix {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.maintenance-schedule-page .maintenance-month-matrix td {
+    height: 58px;
+}
+
+.maintenance-schedule-page .maintenance-month-matrix th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.maintenance-schedule-page .maintenance-month-matrix .maintenance-matrix-week {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.maintenance-schedule-page .maintenance-matrix-equipment-link {
+    font: inherit;
+    line-height: 1.35;
+}
+
+.maintenance-schedule-page .maintenance-matrix-equipment strong {
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.maintenance-schedule-page .maintenance-matrix-equipment-link span,
+.maintenance-schedule-page .maintenance-matrix-team-cell {
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.maintenance-schedule-page .maintenance-matrix-equipment small {
+    font-size: 0.6875rem;
+    font-weight: 400;
+}
+
+.maintenance-schedule-page .maintenance-matrix-progress-cell strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.maintenance-schedule-page .maintenance-matrix-legend {
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+#maintenanceSchedulePlanForm .form-control,
+#maintenanceSchedulePlanForm .form-select,
+#maintenanceScheduleOccurrenceForm .form-control,
+#maintenanceScheduleOccurrenceForm .form-select {
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+/* Maintenance details: consistent type and a compact, readable information layout. */
+#maintenanceScheduleOccurrenceModal .modal-dialog {
+    max-width: 680px;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-occurrence-heading {
+    min-width: 0;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-occurrence-eyebrow {
+    margin: 0 0 0.3rem;
+    color: #71767c;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-occurrence-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    max-width: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-occurrence-meta > div {
+    min-width: 0;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-occurrence-meta > div + div {
+    padding-left: 1rem;
+    border-left: 1px solid #e3eaf1;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-occurrence-meta dt {
+    margin-bottom: 0.25rem;
+    color: #70777e;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-occurrence-meta dd {
+    margin: 0;
+    color: #343a40;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-occurrence-plan dd {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-checklist-view {
+    margin: 0;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-checklist-view h3 {
+    margin: 0 0 0.65rem;
+    color: #343a40;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-checklist-view ol {
+    margin: 0 0 0 2.1rem;
+    padding-left: 1.35rem;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-checklist-view li {
+    padding-left: 0.2rem;
+    color: #41484f;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-checklist-view li + li {
+    margin-top: 0.35rem;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-checklist-view li::marker {
+    color: #626a71;
+    font-weight: 600;
+}
+
+#maintenanceScheduleOccurrenceForm .maintenance-checklist-view p {
+    margin: 0;
+    color: #737b82;
+    font-size: 0.8125rem;
+}
+
+@media (max-width: 575px) {
+    #maintenanceScheduleOccurrenceForm .maintenance-occurrence-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #maintenanceScheduleOccurrenceForm .maintenance-occurrence-meta > div:nth-child(odd) {
+        padding-left: 0;
+        border-left: 0;
+    }
+}
+
+/* Shared typography and spacing for maintenance dialogs. */
+.maintenance-schedule-modal .modal-content {
+    overflow: hidden;
+    height: auto;
+    border: 1px solid #dfe5ed;
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: 0 1rem 3rem rgb(26 39 59 / 18%);
+    color: #343a40;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.maintenance-schedule-modal .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.35rem 1.6rem 1.15rem;
+    border-bottom: 1px solid #e8edf2;
+}
+
+.maintenance-schedule-modal .modal-title {
+    margin: 0;
+    color: #30363c;
+    font-size: 1.125rem !important;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.maintenance-schedule-modal .modal-body {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 1.35rem 1.6rem 1.5rem;
+    color: #41484f;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.maintenance-schedule-modal .modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.85rem 1.6rem 1rem;
+    border-top: 1px solid #e8edf2;
+}
+
+.maintenance-schedule-modal .form-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #626a71;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.maintenance-schedule-modal .form-control,
+.maintenance-schedule-modal .form-select {
+    min-height: 38px;
+    border: 1px solid #ccd6df;
+    border-radius: 0.35rem;
+    color: #343a40;
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.maintenance-schedule-modal .form-control:focus,
+.maintenance-schedule-modal .form-select:focus {
+    border-color: #da700d;
+    box-shadow: 0 0 0 2px #fff2e9;
+}
+
+.maintenance-schedule-modal .modal-footer .btn {
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.maintenance-schedule-modal .modal-footer .btn-primary {
+    border-color: #da700d;
+    background: #da700d;
+}
+
+.maintenance-schedule-modal .modal-footer .btn-primary:hover,
+.maintenance-schedule-modal .modal-footer .btn-primary:focus-visible {
+    border-color: #bd5f0a;
+    background: #bd5f0a;
+}
+
+#maintenanceDeletePlanModal .modal-dialog {
+    display: flex;
+    align-items: center;
+    width: calc(100% - 2rem);
+    max-width: 460px;
+    min-height: calc(100% - 2rem);
+    margin: 1rem auto;
+}
+
+#maintenanceDeletePlanForm .maintenance-delete-message {
+    margin: 0 0 1.3rem;
+    color: #52657a;
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+#maintenanceDeletePlanForm .maintenance-delete-message strong {
+    color: #2d4259;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+#maintenanceDeletePlanForm .modal-footer .btn-danger {
+    border-color: #b64740;
+    background: #b64740;
+}
+
+#maintenanceDeletePlanForm .modal-footer .btn-danger:hover,
+#maintenanceDeletePlanForm .modal-footer .btn-danger:focus-visible {
+    border-color: #963a34;
+    background: #963a34;
+}
+
+#maintenanceSchedulePlanForm .maintenance-checklist-heading h3 {
+    margin: 0;
+}
+
+#maintenanceSchedulePlanForm .maintenance-add-item,
+#maintenanceSchedulePlanForm .maintenance-remove-item,
+#maintenanceSchedulePlanForm .maintenance-delete-plan {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    font-family: inherit;
+    line-height: 1.3;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+#maintenanceSchedulePlanForm .maintenance-add-item {
+    gap: 0.3rem;
+    min-height: 34px;
+    padding: 0.35rem 0.55rem;
+    color: #526a7e;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+#maintenanceSchedulePlanForm .maintenance-add-item span {
+    font-size: 1.1rem;
+    font-weight: 400;
+    line-height: 1;
+}
+
+#maintenanceSchedulePlanForm .maintenance-add-item:hover,
+#maintenanceSchedulePlanForm .maintenance-add-item:focus-visible {
+    background: #eef4f8;
+    color: #294f6d;
+}
+
+#maintenanceSchedulePlanForm .maintenance-remove-item {
+    flex: 0 0 38px;
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    color: #8795a5;
+}
+
+#maintenanceSchedulePlanForm .maintenance-remove-item:hover,
+#maintenanceSchedulePlanForm .maintenance-remove-item:focus-visible {
+    background: #fff2f1;
+    color: #ae4740;
+}
+
+#maintenanceSchedulePlanForm .maintenance-delete-plan {
+    gap: 0.4rem;
+    min-height: 38px;
+    padding: 0.4rem 0.55rem 0.4rem 0;
+    color: #a45852;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+#maintenanceSchedulePlanForm .modal-footer > .maintenance-delete-plan {
+    margin-left: 0;
+}
+
+#maintenanceSchedulePlanForm .maintenance-delete-plan:hover,
+#maintenanceSchedulePlanForm .maintenance-delete-plan:focus-visible {
+    background: #fff2f1;
+    color: #a7352c;
+}
+
+#maintenanceSchedulePlanForm .maintenance-remove-item svg,
+#maintenanceSchedulePlanForm .maintenance-delete-plan svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+#maintenanceSchedulePlanForm .maintenance-add-item:focus-visible,
+#maintenanceSchedulePlanForm .maintenance-remove-item:focus-visible,
+#maintenanceSchedulePlanForm .maintenance-delete-plan:focus-visible {
+    outline: 2px solid #b9cbd8;
+    outline-offset: 2px;
+}
+
+.maintenance-week-job {
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+@media (max-width: 575px) {
+    .maintenance-schedule-modal .modal-header,
+    .maintenance-schedule-modal .modal-body,
+    .maintenance-schedule-modal .modal-footer {
+        padding-right: 1.15rem;
+        padding-left: 1.15rem;
     }
 }

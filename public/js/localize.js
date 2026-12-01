@@ -713,8 +713,56 @@
     };
 
     const viPlanningTranslations = {
+        'Weekly schedule': 'Lịch bảo trì theo tuần',
+        'Maintenance schedule': 'Lịch bảo trì',
+        'All months': 'Tất cả các tháng',
+        'Previous year': 'Năm trước',
+        'Next year': 'Năm sau',
+        'First week': 'Tuần bắt đầu',
+        'Final week (optional)': 'Tuần kết thúc (không bắt buộc)',
+        'Add to plan': 'Thêm vào kế hoạch',
+        'Maintenance details': 'Chi tiết bảo trì',
+        'Maintenance plan': 'Kế hoạch bảo trì',
+        'Maintenance jobs': 'Công việc bảo trì',
+        Plan: 'Kế hoạch',
+        Week: 'Tuần',
+        'Save status': 'Lưu trạng thái',
+        'Secondary password': 'Mật khẩu cấp 2',
+        'Delete plan': 'Xóa kế hoạch',
+        'and its scheduled work and checklist items? This cannot be undone.': 'cùng các công việc đã lên lịch và các mục checklist? Thao tác này không thể hoàn tác.',
+        'No maintenance jobs are scheduled for this period and team.': 'Không có công việc bảo trì nào được lên lịch trong khoảng thời gian và nhóm đã chọn.',
+        'Choose an existing name': 'Chọn tên có sẵn',
+        'Choose an existing plan name': 'Chọn tên kế hoạch có sẵn',
+        'Choose a responsible person': 'Chọn người phụ trách',
+        'e.g. Monthly pump inspection': 'Ví dụ: Kiểm tra bơm hằng tháng',
+        'Checklist item': 'Mục checklist',
+        'Remove checklist item': 'Xóa mục checklist',
+        'Resize equipment column': 'Thay đổi độ rộng cột thiết bị',
+        'Resize team column': 'Thay đổi độ rộng cột nhóm',
+        'Resize progress column': 'Thay đổi độ rộng cột tiến độ',
+        'Drag to resize': 'Kéo để thay đổi độ rộng',
+        scheduled: 'Đã lên lịch',
+        'in progress': 'Đang thực hiện',
+        skipped: 'Đã bỏ qua',
+        'completed late': 'Hoàn thành muộn',
+        'Responsible person name must be 180 characters or less.': 'Tên người phụ trách không được vượt quá 180 ký tự.',
+        'Repeat interval must be from 1 to 365 weeks.': 'Chu kỳ lặp phải từ 1 đến 365 tuần.',
+        'Choose valid ISO weeks.': 'Chọn các tuần hợp lệ.',
+        'Choose a valid ISO week.': 'Chọn tuần hợp lệ.',
+        'Choose a valid week range.': 'Chọn khoảng tuần hợp lệ.',
+        'The final week must not precede the first week.': 'Tuần kết thúc không được trước tuần bắt đầu.',
+        'Invalid checklist item.': 'Mục checklist không hợp lệ.',
+        'Checklist items must be 240 characters or less.': 'Nội dung checklist không được vượt quá 240 ký tự.',
+        'Add at most 60 checklist items.': 'Chỉ được thêm tối đa 60 mục checklist.',
+        'Checklist item does not belong to this plan.': 'Mục checklist không thuộc kế hoạch này.',
+        'Activate this plan before adding another week.': 'Hãy kích hoạt kế hoạch trước khi thêm tuần.',
+        'This plan already has a job in the selected week.': 'Kế hoạch đã có công việc trong tuần được chọn.',
+        'Secondary password is required.': 'Vui lòng nhập mật khẩu cấp 2.',
+        'Invalid secondary password or secondary authentication is not configured.': 'Mật khẩu cấp 2 không đúng hoặc chưa được thiết lập.',
+        'Could not delete the plan. Please try again.': 'Không thể xóa kế hoạch. Vui lòng thử lại.',
+        'Late completion can only be recorded for a past week.': 'Chỉ có thể ghi nhận hoàn thành muộn cho tuần đã qua.',
+        'This past week is locked. Use Record late completion for unfinished work.': 'Tuần đã qua bị khóa. Chọn “Ghi nhận hoàn thành muộn” cho công việc chưa hoàn thành.',
         'No equipment': 'Không có thiết bị',
-        'No active equipment is available.': 'Chưa có thiết bị đang hoạt động.',
         'Select equipment': 'Chọn thiết bị',
         'Select responsible team': 'Chọn nhóm phụ trách',
         'Responsible person': 'Người phụ trách',
@@ -951,7 +999,6 @@
         'Project not found.': 'Không tìm thấy dự án.',
         'Work package not found.': 'Không tìm thấy gói công việc.',
         'Task not found.': 'Không tìm thấy công việc.',
-        'Checklist item does not belong to this maintenance visit.': 'Mục checklist này không thuộc lượt bảo trì hiện tại.',
         'A work package cannot depend on itself.': 'Gói công việc không thể phụ thuộc vào chính nó.',
         'Choose a predecessor from this project.': 'Chọn công việc tiền nhiệm trong cùng dự án.',
         'This predecessor would create a circular schedule.': 'Công việc tiền nhiệm này sẽ tạo ra lịch phụ thuộc vòng.',
@@ -1271,6 +1318,16 @@
         }
         match = source.match(/^Edit plan · (.+)$/);
         if (match) return `Sửa kế hoạch · ${match[1]}`;
+        match = source.match(/^Add week - (\d{4}-W\d{2})$/);
+        if (match) return `Thêm tuần - ${match[1]}`;
+        match = source.match(/^Edit or delete (.+)$/);
+        if (match) return `Sửa hoặc xóa ${match[1]}`;
+        match = source.match(/^Double-click to add a job in W(\d+)$/);
+        if (match) return `Nhấp đúp để thêm công việc vào tuần ${match[1]}`;
+        match = source.match(/^W(\d+) - (\d+) jobs$/);
+        if (match) return `Tuần ${match[1]} - ${match[2]} công việc`;
+        match = source.match(/^(\d{4}-W\d{2}|W\d+) - Maintenance jobs$/);
+        if (match) return `${match[1]} - Công việc bảo trì`;
         match = source.match(/^Plan: (.*?) · Due: (.*?) · Team: (.*?) · Technician: (.+)$/);
         if (match) return `Kế hoạch: ${match[1]} · Hạn: ${match[2]} · Nhóm: ${match[3]} · Kỹ thuật viên: ${match[4]}`;
         match = source.match(/^Add images for (.+)$/);

@@ -1,34 +1,13 @@
-/**
- * Trang lịch bảo trì: điều hướng lịch, quản lý kế hoạch và ghi kết quả checklist.
- *
- * Dữ liệu ban đầu được render trong maintenance-schedule.hbs. Các thao tác ghi
- * dùng API /planning/api/maintenance-schedule; sau khi lưu thành công trang
- * được tải lại để đồng bộ lịch và số liệu. Script chỉ chạy trên trang có root
- * #maintenanceSchedulePage.
- *
- * Một plan là quy tắc lặp và checklist mẫu; occurrence là một công việc cụ thể
- * theo ngày, có checklist riêng và kết quả riêng. Không nhầm checklist mẫu với
- * checklist đã ghi cho từng occurrence.
- */
+/** Maintenance calendar, plan management and overall job status. */
 (() => {
     const root = document.getElementById('maintenanceSchedulePage');
     if (!root) return;
 
     const planForm = document.getElementById('maintenanceSchedulePlanForm');
     const occurrenceForm = document.getElementById('maintenanceScheduleOccurrenceForm');
-    const planSteps = document.getElementById('maintenanceSchedulePlanSteps');
-    const planStepTemplate = document.getElementById('maintenanceSchedulePlanStepTemplate');
     const planModal = document.getElementById('maintenanceSchedulePlanModal');
     const occurrenceModal = document.getElementById('maintenanceScheduleOccurrenceModal');
-    const occurrenceProgress = document.getElementById('maintenanceScheduleOccurrenceProgress');
-    const workPlansTable = root.querySelector('[data-work-plan-table]');
-    const workPlanHeader = root.querySelector('[data-work-plan-header]');
-    const workPlanSectionToggle = root.querySelector('[data-work-plan-section-toggle]');
-    const workPlanPanel = root.querySelector('[data-work-plan-panel]');
-    const workPlanCount = root.querySelector('[data-work-plan-count]');
-    const clearWorkPlanFilter = root.querySelector('[data-clear-work-plan-filter]');
     const calendarForm = document.getElementById('maintenanceScheduleCalendarFilters');
-    let pendingEvidenceUploads = 0;
 
     // Thu nhỏ các cột cố định để dành thêm chỗ cho ngày trong lịch.
     // Chiều rộng chỉ được lưu trên trình duyệt, không thay đổi dữ liệu kế hoạch.
@@ -85,78 +64,17 @@
         });
     });
 
-    // Chọn tên thiết bị trên lịch để cuộn tới và lọc đúng plan trong Work to do.
-    root.addEventListener('click', (event) => {
-        const link = event.target.closest('[data-jump-to-work-plan]');
-        if (!link) return;
-
-        const planId = String(link.dataset.jumpToWorkPlan || '');
-        const target = document.getElementById(`maintenancePlanWorkRow-${planId}`);
-        const toggle = target?.querySelector('[data-plan-toggle]');
-        if (!target || !toggle || !workPlanHeader) return;
-
-        event.preventDefault();
-        setWorkPlanSectionExpanded(true);
-        setWorkPlanFilter(planId);
-        if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
-        target.classList.remove('is-jump-highlight');
-        void target.offsetWidth;
-        target.classList.add('is-jump-highlight');
-        window.requestAnimationFrame(() => {
-            workPlanHeader.focus({ preventScroll: true });
-            workPlanHeader.scrollIntoView({
-                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-                block: 'start'
-            });
-        });
-        window.setTimeout(() => target.classList.remove('is-jump-highlight'), 1800);
-    });
-
-    clearWorkPlanFilter?.addEventListener('click', () => {
-        workPlansTable?.querySelectorAll('[data-plan-toggle][aria-expanded="true"]').forEach((button) => {
-            setWorkPlanExpanded(button, false);
-        });
-        setWorkPlanFilter('');
-    });
-
-    workPlanSectionToggle?.addEventListener('click', () => {
-        const isExpanded = workPlanSectionToggle.getAttribute('aria-expanded') === 'true';
-        setWorkPlanSectionExpanded(!isExpanded);
-    });
-
-    // Các điều khiển tháng, ngày và nhóm gửi lại form GET để server dựng lịch.
     if (calendarForm) {
+        const yearInput = calendarForm.elements.year;
         const monthInput = calendarForm.elements.month;
-        const dateInput = calendarForm.elements.date;
-        const teamInput = calendarForm.elements.team;
-        const submitCalendarFilters = () => calendarForm.requestSubmit();
-
-        monthInput?.addEventListener('change', submitCalendarFilters);
-        teamInput?.addEventListener('change', submitCalendarFilters);
-        calendarForm.querySelectorAll('[data-calendar-nav]').forEach((button) => {
-            button.addEventListener('click', () => {
-                const [year, month, day] = root.dataset.selectedDate.split('-').map(Number);
-                const nextMonth = new Date(Date.UTC(year, month - 1 + Number(button.dataset.calendarNav), 1));
-                const lastDay = new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth() + 1, 0)).getUTCDate();
-                const nextDate = new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth(), Math.min(day, lastDay)));
-                const monthValue = `${nextMonth.getUTCFullYear()}-${String(nextMonth.getUTCMonth() + 1).padStart(2, '0')}`;
-                monthInput.value = monthValue;
-                dateInput.value = `${monthValue}-${String(nextDate.getUTCDate()).padStart(2, '0')}`;
-                submitCalendarFilters();
-            });
-        });
-        calendarForm.querySelector('[data-calendar-today]')?.addEventListener('click', () => {
-            dateInput.value = root.dataset.today;
-            monthInput.value = root.dataset.today.slice(0, 7);
-            submitCalendarFilters();
-        });
-        document.querySelectorAll('[data-calendar-date]').forEach((button) => {
-            button.addEventListener('click', () => {
-                dateInput.value = button.dataset.calendarDate;
-                monthInput.value = button.dataset.calendarDate.slice(0, 7);
-                submitCalendarFilters();
-            });
-        });
+        const submit = () => calendarForm.requestSubmit();
+        yearInput.addEventListener('change', submit);
+        monthInput.addEventListener('change', submit);
+        calendarForm.elements.team.addEventListener('change', submit);
+        calendarForm.querySelectorAll('[data-calendar-nav]').forEach((button) => button.addEventListener('click', () => {
+            yearInput.value = Math.max(1900, Math.min(2100, Number(yearInput.value) + Number(button.dataset.calendarNav)));
+            submit();
+        }));
     }
 
     /** Gửi request JSON đến API lịch bảo trì và ném lỗi khi server từ chối. */
@@ -179,141 +97,80 @@
         element.classList.toggle('is-visible', Boolean(message));
     }
 
-    /** Tạo một dòng checklist chỉ đọc trong phần công việc cần làm. */
-    function createWorkToDoStep(step, index) {
-        const item = document.createElement('article');
-        item.className = 'maintenance-work-to-do-item';
-        const number = document.createElement('span');
-        number.className = 'maintenance-work-to-do-number';
-        number.textContent = String(index + 1).padStart(2, '0');
-
-        const content = document.createElement('div');
-        content.className = 'maintenance-work-to-do-content';
-        const title = document.createElement('strong');
-        title.textContent = step.title;
-        content.append(title);
-        if (step.instruction) {
-            const instruction = document.createElement('p');
-            instruction.textContent = step.instruction;
-            content.append(instruction);
-        }
-
-        const type = document.createElement('span');
-        type.className = 'maintenance-work-to-do-type';
-        type.textContent = step.response_type === 'measurement'
-            ? `Measure${step.unit ? ` · ${step.unit}` : ''}`
-            : 'Check';
-        const required = document.createElement('span');
-        required.className = 'maintenance-work-to-do-required';
-        required.textContent = step.is_required ? 'Required' : 'Optional';
-        item.append(number, content, type, required);
-        return item;
-    }
-
-    /** Mở hoặc thu gọn checklist chuẩn của một kế hoạch. */
-    function setWorkPlanExpanded(button, expanded) {
-        button.setAttribute('aria-expanded', String(expanded));
-        button.textContent = expanded ? 'Hide checklist' : 'View checklist';
-        const panel = document.getElementById(button.getAttribute('aria-controls'));
-        if (panel) panel.hidden = !expanded;
-    }
-
-    /** Lọc bảng chỉ còn kế hoạch được chọn hoặc khôi phục toàn bộ kế hoạch. */
-    function setWorkPlanFilter(planId) {
-        if (!workPlansTable) return;
-        const selectedPlanId = String(planId || '');
-        workPlansTable.querySelectorAll('[data-plan-row]').forEach((row) => {
-            row.hidden = Boolean(selectedPlanId && row.dataset.planId !== selectedPlanId);
-        });
-        workPlansTable.querySelectorAll('[data-plan-detail]').forEach((row) => {
-            row.classList.toggle('is-filter-hidden', Boolean(selectedPlanId && row.dataset.planId !== selectedPlanId));
-        });
-        if (workPlanCount) {
-            const total = Number(workPlanCount.dataset.total || 0);
-            workPlanCount.textContent = selectedPlanId
-                ? '1 plan shown'
-                : `${total} active ${total === 1 ? 'plan' : 'plans'}`;
-        }
-        if (clearWorkPlanFilter) clearWorkPlanFilter.hidden = !selectedPlanId;
-    }
-
-    /** Hiện hoặc ẩn bảng kế hoạch theo trạng thái của nút tiêu đề. */
-    function setWorkPlanSectionExpanded(expanded) {
-        if (!workPlanSectionToggle || !workPlanPanel) return;
-        workPlanSectionToggle.setAttribute('aria-expanded', String(expanded));
-        workPlanPanel.hidden = !expanded;
-    }
-
-    // Checklist mẫu chỉ tải khi mở lần đầu; data-loading ngăn hai request đồng thời.
-    workPlansTable?.addEventListener('click', async (event) => {
-        const button = event.target.closest('[data-plan-toggle]');
-        if (!button || !workPlansTable.contains(button)) return;
-
-        const isExpanded = button.getAttribute('aria-expanded') === 'true';
-        workPlansTable.querySelectorAll('[data-plan-toggle][aria-expanded="true"]').forEach((openButton) => {
-            if (openButton !== button) setWorkPlanExpanded(openButton, false);
-        });
-        setWorkPlanExpanded(button, !isExpanded);
-        if (isExpanded) return;
-
-        const panel = document.getElementById(button.getAttribute('aria-controls'));
-        if (!panel || panel.dataset.loaded === 'true' || panel.dataset.loading === 'true') return;
-        const instructions = panel.querySelector('[data-work-instructions]');
-        const steps = panel.querySelector('[data-work-steps]');
-        const message = panel.querySelector('[data-work-message]');
-        message.textContent = 'Loading checklist…';
-        panel.dataset.loading = 'true';
+    // Xóa plan yêu cầu nhập lại mật khẩu cấp 2 cho từng lần xác nhận.
+    const deletePlanModal = document.getElementById('maintenanceDeletePlanModal');
+    const deletePlanForm = document.getElementById('maintenanceDeletePlanForm');
+    deletePlanModal?.addEventListener('show.bs.modal', (event) => {
+        deletePlanForm.reset();
+        deletePlanForm.elements.planId.value = event.relatedTarget?.dataset.deletePlanId || '';
+        deletePlanModal.querySelector('[data-delete-plan-label]').textContent = event.relatedTarget?.dataset.deletePlanName || '';
+        showMessage('maintenanceDeletePlanMessage', '');
+    });
+    deletePlanModal?.addEventListener('hidden.bs.modal', () => { deletePlanForm.elements.password.value = ''; });
+    deletePlanForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submit = deletePlanForm.querySelector('[type="submit"]');
+        submit.disabled = true;
+        showMessage('maintenanceDeletePlanMessage', '');
         try {
-            const { plan } = await request(`/planning/api/maintenance-schedule/plans/${encodeURIComponent(button.dataset.planId)}`);
-            instructions.textContent = plan.instructions || '';
-            instructions.hidden = !plan.instructions;
-            steps.replaceChildren(...(plan.steps || []).map(createWorkToDoStep));
-            message.textContent = plan.steps?.length ? '' : 'This plan has no checklist items yet.';
-            panel.dataset.loaded = 'true';
+            await request(`/planning/api/maintenance-schedule/plans/${encodeURIComponent(deletePlanForm.elements.planId.value)}`, {
+                method: 'DELETE', body: JSON.stringify({ password: deletePlanForm.elements.password.value })
+            });
+            deletePlanForm.elements.password.value = '';
+            window.location.reload();
         } catch (error) {
-            message.textContent = error.message;
-        } finally {
-            panel.dataset.loading = 'false';
+            deletePlanForm.elements.password.value = '';
+            showMessage('maintenanceDeletePlanMessage', error.message);
+            submit.disabled = false;
         }
     });
 
-    /** Thêm một mục checklist vào biểu mẫu tạo hoặc sửa kế hoạch. */
-    function addPlanStep(step = {}) {
-        const row = planStepTemplate.content.firstElementChild.cloneNode(true);
-        row.querySelector('[data-step-title]').value = step.title || '';
-        row.querySelector('[data-step-type]').value = step.response_type || step.responseType || 'check';
-        row.querySelector('[data-step-unit]').value = step.unit || '';
-        row.querySelector('[data-step-required]').checked = step.is_required ?? step.isRequired ?? true;
-        row.querySelector('[data-step-instruction]').value = step.instruction || '';
-        updateStepType(row);
-        planSteps.append(row);
-        return row;
+    const checklist = document.getElementById('maintenancePlanChecklist');
+    function addChecklistItem(title = '', id = '') {
+        const row = document.createElement('div');
+        row.className = 'maintenance-checklist-item';
+        const input = document.createElement('input');
+        input.className = 'form-control';
+        input.maxLength = 240;
+        input.placeholder = 'Checklist item';
+        input.setAttribute('aria-label', 'Checklist item');
+        input.value = title;
+        input.dataset.itemId = id;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'maintenance-remove-item';
+        remove.setAttribute('aria-label', 'Remove checklist item');
+        remove.title = 'Remove checklist item';
+        remove.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+        remove.addEventListener('click', () => { row.remove(); storeDraft(); });
+        row.append(input, remove);
+        checklist.append(row);
     }
-
-    /** Cập nhật trường đơn vị đo theo loại mục checklist được chọn. */
-    function updateStepType(row) {
-        const type = row.querySelector('[data-step-type]').value;
-        const unit = row.querySelector('[data-step-unit]');
-        unit.classList.toggle('d-none', type !== 'measurement');
-        unit.required = type === 'measurement';
+    document.querySelector('[data-add-checklist-item]')?.addEventListener('click', () => {
+        addChecklistItem();
+        checklist.lastElementChild.querySelector('input').focus();
+        storeDraft();
+    });
+    function weekValue(dateText) {
+        const date = new Date(`${dateText}T00:00:00Z`);
+        date.setUTCDate(date.getUTCDate() + 3 - (date.getUTCDay() + 6) % 7);
+        const year = date.getUTCFullYear();
+        const jan4 = new Date(Date.UTC(year, 0, 4));
+        jan4.setUTCDate(jan4.getUTCDate() - (jan4.getUTCDay() + 6) % 7 + 3);
+        const number = Math.round((date - jan4) / 604800000) + 1;
+        return `${year}-W${String(number).padStart(2, '0')}`;
     }
-
-    document.querySelector('[data-add-plan-step]')?.addEventListener('click', () => addPlanStep());
-    planSteps?.addEventListener('change', (event) => {
-        if (event.target.matches('[data-step-type]')) updateStepType(event.target.closest('.maintenance-plan-step-row'));
-    });
-    planSteps?.addEventListener('click', (event) => {
-        const remove = event.target.closest('[data-remove-plan-step]');
-        if (!remove) return;
-        remove.closest('.maintenance-plan-step-row').remove();
-    });
-
-    // Form plan: bản nháp tạo mới chỉ lưu trong sessionStorage của tab hiện tại.
-    // Plan đang sửa được tải từ server; không ghi đè bản nháp tạo mới.
-    const frequency = document.getElementById('maintenanceScheduleFrequency');
-    const frequencyUnit = document.getElementById('maintenanceScheduleIntervalUnit');
+    function weekMonday(value) {
+        const match = /^(\d{4})-W(\d{2})$/.exec(value);
+        if (!match) return '';
+        const date = new Date(Date.UTC(Number(match[1]), 0, 4));
+        date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7 + (Number(match[2]) - 1) * 7);
+        return weekValue(date.toISOString().slice(0, 10)) === value ? date.toISOString().slice(0, 10) : '';
+    }
     const draftKey = 'maintenance-plan-draft';
     let editingPlan = false;
+    let quickDate = null;
+    let quickPlanId = '';
     let planLoading = false;
     // Tăng khi mở/đóng modal để bỏ qua phản hồi tải plan đã trở nên cũ.
     let planOpenVersion = 0;
@@ -344,7 +201,9 @@
         input.setAttribute('role', 'combobox');
         input.setAttribute('aria-autocomplete', 'list');
         input.setAttribute('aria-expanded', 'false');
-        const sync = () => { if (!editable) input.value = select.selectedOptions[0]?.textContent.trim() || ''; };
+        const sync = () => {
+            if (!editable && select.selectedIndex >= 0) input.value = select.selectedOptions[0]?.textContent.trim() || '';
+        };
         if (!editable) comboRefresh.push(sync);
         let active = -1;
         // Tạo lại các lựa chọn theo chuỗi tìm kiếm, không phân biệt chữ hoa.
@@ -356,6 +215,7 @@
                 const item = document.createElement('button');
                 item.type = 'button'; item.className = 'maintenance-combo-option';
                 item.setAttribute('role', 'option'); item.textContent = option.textContent.trim();
+                item.title = item.textContent;
                 item.setAttribute('aria-selected', String(!editable && option.selected));
                 item.addEventListener('mousedown', (event) => event.preventDefault());
                 item.addEventListener('click', () => {
@@ -388,25 +248,19 @@
         select.addEventListener('invalid', () => input.focus());
         sync();
     }
-    planForm?.querySelectorAll('[data-fill-input], select[name="machineId"], select[name="teamId"], select[name="frequency"]').forEach(searchableSelect);
+    planForm?.querySelectorAll('[data-fill-input], select[name="machineId"], select[name="teamId"]').forEach(searchableSelect);
+    window.addEventListener('app-language-change', () => comboRefresh.forEach((refresh) => refresh()));
     /** Lưu các trường và checklist chưa gửi; lỗi storage không chặn form. */
     function storeDraft() {
-        if (editingPlan || planLoading) return;
+        if (editingPlan || planLoading || quickDate) return;
         const fields = {};
-        for (const name of ['name', 'machineId', 'teamId', 'assigneeName', 'frequency', 'intervalCount', 'startDate', 'endDate', 'instructions']) fields[name] = planForm.elements[name].value;
+        for (const name of ['name', 'machineId', 'teamId', 'assigneeName', 'repeatWeeks', 'startWeek', 'endWeek']) fields[name] = planForm.elements[name].value;
+        fields.steps = Array.from(checklist.querySelectorAll('input'), (input) => ({ id: input.dataset.itemId, title: input.value }));
         fields.isActive = document.getElementById('maintenanceSchedulePlanActive').checked;
-        fields.steps = Array.from(planSteps.querySelectorAll('.maintenance-plan-step-row'), (row) => ({
-            title: row.querySelector('[data-step-title]').value, responseType: row.querySelector('[data-step-type]').value,
-            unit: row.querySelector('[data-step-unit]').value, instruction: row.querySelector('[data-step-instruction]').value,
-            isRequired: row.querySelector('[data-step-required]').checked
-        }));
         try { sessionStorage.setItem(draftKey, JSON.stringify(fields)); } catch (_) { /* storage may be unavailable */ }
     }
     planForm?.addEventListener('input', storeDraft);
     planForm?.addEventListener('change', storeDraft);
-    planForm?.addEventListener('click', (event) => {
-        if (event.target.closest('[data-add-plan-step], [data-remove-plan-step]')) queueMicrotask(storeDraft);
-    });
     planModal?.addEventListener('hide.bs.modal', () => { storeDraft(); planOpenVersion += 1; });
     planForm?.addEventListener('invalid', (event) => {
         const control = event.target;
@@ -415,38 +269,72 @@
             : control.validationMessage;
         showMessage('maintenanceSchedulePlanMessage', message);
     }, true);
-    frequency?.addEventListener('change', () => {
-        const labels = { daily: 'day(s)', weekly: 'week(s)', monthly: 'month(s)', quarterly: 'quarter(s)', semiannual: '6-month period(s)', annual: 'year(s)' };
-        frequencyUnit.textContent = labels[frequency.value] || 'period(s)';
-    });
-
     // Mở form mới từ bản nháp hoặc tải plan cần sửa. Không cho lưu trong lúc tải.
+    matrix?.addEventListener('dblclick', (event) => {
+        const cell = event.target.closest('[data-quick-start]');
+        if (cell) bootstrap.Modal.getOrCreateInstance(planModal).show(cell);
+    });
+    matrix?.addEventListener('click', (event) => {
+        const plan = event.target.closest('.maintenance-edit-plan');
+        if (plan) bootstrap.Modal.getOrCreateInstance(planModal).show(plan);
+    });
     planModal?.addEventListener('show.bs.modal', async (event) => {
         const trigger = event.relatedTarget;
+        quickDate = trigger?.dataset.quickStart || null;
+        quickPlanId = quickDate ? trigger.dataset.planId || '' : '';
+        document.getElementById('maintenanceScheduleFields').hidden = Boolean(quickDate);
+        document.getElementById('maintenanceSchedulePlanDetails').disabled = Boolean(quickDate);
         const version = ++planOpenVersion;
         editingPlan = Boolean(trigger?.classList.contains('maintenance-edit-plan'));
-        planLoading = editingPlan;
+        planLoading = editingPlan || Boolean(quickDate);
         const submit = planForm.querySelector('[type="submit"]');
-        submit.disabled = editingPlan;
+        submit.textContent = quickDate ? 'Add to plan' : 'Save plan';
+        const deleteButton = planForm.querySelector('[data-delete-current-plan]');
+        deleteButton.classList.add('d-none');
+        deleteButton.removeAttribute('data-delete-plan-id');
+        deleteButton.removeAttribute('data-delete-plan-name');
+        submit.disabled = planLoading;
         planForm.reset();
+        checklist.replaceChildren();
         comboRefresh.forEach((refresh) => refresh());
-        planSteps.replaceChildren();
         showMessage('maintenanceSchedulePlanMessage', '');
         planForm.elements.id.value = '';
         document.getElementById('maintenanceSchedulePlanTitle').textContent = 'New plan';
         document.getElementById('maintenanceSchedulePlanActive').checked = true;
-        document.getElementById('maintenanceScheduleStartDate').value = root.dataset.today;
-        frequency.dispatchEvent(new Event('change'));
+        planForm.elements.startWeek.value = weekValue(root.dataset.today);
+        if (quickDate) {
+            planForm.elements.startWeek.value = weekValue(quickDate);
+            planForm.elements.endWeek.value = weekValue(quickDate);
+            planForm.elements.repeatWeeks.value = 1;
+            document.getElementById('maintenanceSchedulePlanTitle').textContent = 'Add week - ' + weekValue(quickDate);
+            comboRefresh.forEach((refresh) => refresh());
+            try {
+                const { plan } = await request(`/planning/api/maintenance-schedule/plans/${encodeURIComponent(quickPlanId)}`);
+                if (version !== planOpenVersion) return;
+                planForm.elements.name.value = plan.name;
+                planForm.elements.machineId.value = plan.machine_id ?? '';
+                planForm.elements.teamId.value = plan.team_id;
+                planForm.elements.assigneeName.value = plan.assignee_name || '';
+                document.getElementById('maintenanceSchedulePlanActive').checked = plan.is_active;
+                (plan.steps || []).forEach((step) => addChecklistItem(step.title));
+                comboRefresh.forEach((refresh) => refresh());
+                submit.disabled = false;
+            } catch (error) {
+                if (version === planOpenVersion) showMessage('maintenanceSchedulePlanMessage', error.message);
+            } finally {
+                if (version === planOpenVersion) planLoading = false;
+            }
+            return;
+        }
         if (!editingPlan) {
             let draft;
             try { draft = JSON.parse(sessionStorage.getItem(draftKey) || 'null'); } catch (_) { draft = null; }
             if (draft) {
-                for (const name of ['name', 'machineId', 'teamId', 'assigneeName', 'frequency', 'intervalCount', 'startDate', 'endDate', 'instructions']) if (draft[name] != null) planForm.elements[name].value = draft[name];
+                for (const name of ['name', 'machineId', 'teamId', 'assigneeName', 'repeatWeeks', 'startWeek', 'endWeek']) if (draft[name] != null) planForm.elements[name].value = draft[name];
                 document.getElementById('maintenanceSchedulePlanActive').checked = draft.isActive !== false;
-                for (const step of draft.steps || []) addPlanStep(step);
-                frequency.dispatchEvent(new Event('change'));
+                (draft.steps || []).forEach((step) => addChecklistItem(step.title, step.id));
                 comboRefresh.forEach((refresh) => refresh());
-            } else addPlanStep();
+            }
             return;
         }
 
@@ -460,17 +348,16 @@
             planForm.elements.machineId.value = plan.machine_id ?? '';
             planForm.elements.teamId.value = plan.team_id;
             planForm.elements.assigneeName.value = plan.assignee_name || '';
-            planForm.elements.frequency.value = plan.frequency;
-            planForm.elements.intervalCount.value = plan.interval_count;
-            planForm.elements.startDate.value = String(plan.start_date).slice(0, 10);
-            planForm.elements.endDate.value = plan.end_date ? String(plan.end_date).slice(0, 10) : '';
-            planForm.elements.instructions.value = plan.instructions || '';
+            planForm.elements.repeatWeeks.value = plan.repeat_weeks;
+            planForm.elements.startWeek.value = weekValue(plan.start_week);
+            planForm.elements.endWeek.value = plan.end_week ? weekValue(plan.end_week) : '';
+            (plan.steps || []).forEach((step) => addChecklistItem(step.title, step.id));
             document.getElementById('maintenanceSchedulePlanActive').checked = plan.is_active;
             document.getElementById('maintenanceSchedulePlanTitle').textContent = `Edit plan · ${plan.machine_code || plan.name}`;
-            frequency.dispatchEvent(new Event('change'));
+            deleteButton.dataset.deletePlanId = plan.id;
+            deleteButton.dataset.deletePlanName = plan.name;
+            deleteButton.classList.remove('d-none');
             comboRefresh.forEach((refresh) => refresh());
-            planSteps.replaceChildren();
-            for (const step of plan.steps) addPlanStep(step);
         } catch (error) {
             showMessage('maintenanceSchedulePlanMessage', error.message);
         } finally {
@@ -487,24 +374,29 @@
         const button = planForm.querySelector('[type="submit"]');
         button.disabled = true;
         const id = planForm.elements.id.value;
+        if (quickDate) {
+            try {
+                await request(`/planning/api/maintenance-schedule/plans/${encodeURIComponent(quickPlanId)}/occurrences`, {
+                    method: 'POST', body: JSON.stringify({ weekStart: quickDate })
+                });
+                window.location.reload();
+            } catch (error) {
+                showMessage('maintenanceSchedulePlanMessage', error.message);
+                button.disabled = false;
+            }
+            return;
+        }
         const body = {
             name: planForm.elements.name.value,
             machineId: planForm.elements.machineId.value,
             teamId: planForm.elements.teamId.value,
             assigneeName: planForm.elements.assigneeName.value,
-            frequency: planForm.elements.frequency.value,
-            intervalCount: planForm.elements.intervalCount.value,
-            startDate: planForm.elements.startDate.value,
-            endDate: planForm.elements.endDate.value,
-            instructions: planForm.elements.instructions.value,
+            repeatWeeks: planForm.elements.repeatWeeks.value,
+            startWeek: weekMonday(planForm.elements.startWeek.value),
+            endWeek: planForm.elements.endWeek.value ? weekMonday(planForm.elements.endWeek.value) : null,
             isActive: document.getElementById('maintenanceSchedulePlanActive').checked,
-            steps: Array.from(planSteps.querySelectorAll('.maintenance-plan-step-row'), (row) => ({
-                title: row.querySelector('[data-step-title]').value,
-                responseType: row.querySelector('[data-step-type]').value,
-                unit: row.querySelector('[data-step-unit]').value,
-                instruction: row.querySelector('[data-step-instruction]').value,
-                isRequired: row.querySelector('[data-step-required]').checked
-            }))
+            steps: Array.from(checklist.querySelectorAll('input'), (input) => ({ id: input.dataset.itemId, title: input.value }))
+
         };
         try {
             await request(`/planning/api/maintenance-schedule/plans${id ? `/${encodeURIComponent(id)}` : ''}`, {
@@ -518,394 +410,99 @@
         }
     });
 
-    /** Tạo một trường nhập kết quả cho checklist của công việc bảo trì. */
-    function createOccurrenceField(labelText, control) {
-        const field = document.createElement('label');
-        field.className = 'maintenance-occurrence-field';
-        const label = document.createElement('span');
-        label.className = 'form-label';
-        label.textContent = labelText;
-        field.append(label, control);
-        return field;
-    }
-
-    /** Dựng biểu mẫu nhập kết quả cho một mục checklist của công việc. */
-    function addOccurrenceStep(step) {
-        const card = document.createElement('div');
-        card.className = 'maintenance-occurrence-step';
-        card.dataset.stepId = step.id;
-        card.dataset.required = String(Boolean(step.required));
-
-        const header = document.createElement('div');
-        header.className = 'maintenance-occurrence-step-header';
-        const titleBlock = document.createElement('div');
-        const title = document.createElement('strong');
-        title.textContent = step.title;
-        titleBlock.append(title);
-        if (step.instruction) {
-            const instruction = document.createElement('p');
-            instruction.textContent = step.instruction;
-            titleBlock.append(instruction);
-        }
-        const requirement = document.createElement('span');
-        requirement.className = 'maintenance-occurrence-requirement';
-        requirement.textContent = step.required ? 'Required' : 'Optional';
-        const evidence = createChecklistEvidence(step);
-        const stepActions = document.createElement('div');
-        stepActions.className = 'maintenance-occurrence-step-actions';
-        stepActions.append(requirement, evidence.uploadButton, evidence.count);
-        header.append(titleBlock, stepActions);
-
-        const controls = document.createElement('div');
-        controls.className = 'maintenance-occurrence-step-controls';
-        const result = document.createElement('select');
-        result.className = 'form-select form-select-sm';
-        result.dataset.stepResult = '';
-        for (const [value, label] of [['pending', 'Not checked'], ['pass', 'Pass'], ['fail', 'Fail'], ['na', 'N/A']]) {
-            const option = document.createElement('option');
-            option.value = value;
-            option.textContent = label;
-            result.append(option);
-        }
-        result.value = step.result || 'pending';
-
-        const measurement = document.createElement('input');
-        measurement.className = 'form-control form-control-sm';
-        measurement.type = 'number';
-        measurement.step = 'any';
-        measurement.dataset.stepMeasurement = '';
-        const hasMeasurement = step.responseType === 'measurement';
-        measurement.dataset.measurementEnabled = String(hasMeasurement);
-        measurement.value = hasMeasurement ? (step.measuredValue ?? '') : '';
-        measurement.placeholder = hasMeasurement
-            ? (step.unit ? `Enter ${step.unit}` : 'Enter a value')
-            : 'Not applicable';
-        measurement.disabled = !hasMeasurement;
-        const measurementField = createOccurrenceField(step.unit ? `Measurement (${step.unit})` : 'Measurement', measurement);
-        measurementField.classList.toggle('is-not-applicable', !hasMeasurement);
-
-        const note = document.createElement('textarea');
-        note.className = 'form-control form-control-sm';
-        note.rows = 2;
-        note.maxLength = 1000;
-        note.dataset.stepNote = '';
-        note.value = step.note || '';
-        note.placeholder = 'Describe the result or finding';
-        controls.append(
-            createOccurrenceField('Result', result),
-            measurementField,
-            createOccurrenceField('Note or finding', note)
-        );
-        card.append(header, controls, evidence.section, evidence.input);
-        updateChecklistEvidenceControls(evidence.section);
-        return card;
-    }
-
-    /** Dựng nút tải ảnh cùng hàng tiêu đề và thư viện ảnh cho một mục checklist. */
-    function createChecklistEvidence(step) {
-        const section = document.createElement('section');
-        section.className = 'maintenance-checklist-evidence';
-        section.dataset.checklistEvidence = '';
-
-        const uploadButton = document.createElement('button');
-        uploadButton.className = 'btn btn-sm btn-light';
-        uploadButton.type = 'button';
-        uploadButton.dataset.addChecklistEvidence = '';
-        uploadButton.textContent = 'Add image';
-
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/jpeg,image/png,image/webp';
-        input.multiple = true;
-        input.hidden = true;
-        input.dataset.checklistEvidenceInput = '';
-        input.id = `maintenanceChecklistEvidenceInput-${step.id}`;
-        input.setAttribute('aria-label', `Add images for ${step.title}`);
-        uploadButton.setAttribute('aria-controls', input.id);
-
-        const count = document.createElement('small');
-        count.className = 'maintenance-checklist-evidence-count';
-        count.dataset.checklistEvidenceCount = '';
-
-        const gallery = document.createElement('div');
-        gallery.className = 'maintenance-checklist-evidence-gallery';
-        gallery.dataset.checklistEvidenceGallery = '';
-        const status = document.createElement('small');
-        status.className = 'maintenance-checklist-evidence-status';
-        status.dataset.checklistEvidenceStatus = '';
-        status.setAttribute('role', 'status');
-
-        section.append(gallery, status);
-        (step.evidence || []).forEach((evidence) => appendChecklistEvidence(section, evidence));
-        section.hidden = section.querySelectorAll('[data-evidence-id]').length === 0;
-        return { section, input, uploadButton, count };
-    }
-
-    /** Thêm ảnh đã lưu vào thư viện ảnh của mục checklist. */
-    function appendChecklistEvidence(section, evidence) {
-        const fileUrl = evidence.file_url || evidence.fileUrl;
-        if (!fileUrl) return;
-        const item = document.createElement('div');
-        item.className = 'maintenance-checklist-evidence-item';
-        item.dataset.evidenceId = evidence.id;
-
-        const link = document.createElement('a');
-        link.href = fileUrl;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.title = evidence.file_name || evidence.fileName || 'Open photo evidence';
-        const image = document.createElement('img');
-        image.src = fileUrl;
-        image.alt = evidence.file_name || evidence.fileName || 'Checklist photo evidence';
-        image.loading = 'lazy';
-        link.append(image);
-
-        const remove = document.createElement('button');
-        remove.className = 'maintenance-checklist-evidence-remove';
-        remove.type = 'button';
-        remove.dataset.removeChecklistEvidence = '';
-        remove.setAttribute('aria-label', `Remove ${image.alt}`);
-        remove.textContent = '×';
-        item.append(link, remove);
-        section.querySelector('[data-checklist-evidence-gallery]').append(item);
-    }
-
-    /** Cập nhật giới hạn số ảnh và trạng thái nút tải ảnh. */
-    function updateChecklistEvidenceControls(section) {
-        const count = section.querySelectorAll('[data-evidence-id]').length;
-        const card = section.closest('.maintenance-occurrence-step');
-        const button = card?.querySelector('[data-add-checklist-evidence]');
-        if (button) button.disabled = count >= 5;
-        const countLabel = card?.querySelector('[data-checklist-evidence-count]');
-        if (countLabel) countLabel.textContent = `${count}/5`;
-        const status = section.querySelector('[data-checklist-evidence-status]');
-        section.hidden = count === 0 && !status.textContent.trim();
-    }
-
-    // Ảnh được tải/xóa riêng qua API; việc lưu checklist chờ các lượt tải kết thúc.
-    const occurrenceSteps = document.getElementById('maintenanceScheduleOccurrenceSteps');
-    occurrenceSteps?.addEventListener('click', async (event) => {
-        const addButton = event.target.closest('[data-add-checklist-evidence]');
-        if (addButton) {
-            addButton.closest('.maintenance-occurrence-step')?.querySelector('[data-checklist-evidence-input]')?.click();
-            return;
-        }
-
-        const removeButton = event.target.closest('[data-remove-checklist-evidence]');
-        if (!removeButton) return;
-        const item = removeButton.closest('[data-evidence-id]');
-        const card = removeButton.closest('.maintenance-occurrence-step');
-        const section = removeButton.closest('[data-checklist-evidence]');
-        const jobId = occurrenceForm.elements.id.value;
-        if (!item || !card || !section || !jobId) return;
-        removeButton.disabled = true;
-        section.querySelector('[data-checklist-evidence-status]').textContent = '';
-        try {
-            await request(`/planning/api/maintenance-schedule/occurrences/${encodeURIComponent(jobId)}/checklist-items/${encodeURIComponent(card.dataset.stepId)}/evidence/${encodeURIComponent(item.dataset.evidenceId)}`, {
-                method: 'DELETE',
-                body: JSON.stringify({ lateCompletion: occurrenceForm.dataset.lateCompletion === 'true' })
-            });
-            item.remove();
-            updateChecklistEvidenceControls(section);
-        } catch (error) {
-            section.querySelector('[data-checklist-evidence-status]').textContent = error.message;
-            removeButton.disabled = false;
-        }
+    document.getElementById('maintenanceWeekJobsModal')?.addEventListener('show.bs.modal', (event) => {
+        const trigger = event.relatedTarget;
+        let occurrences = [];
+        try { occurrences = JSON.parse(trigger?.dataset.occurrences || '[]'); } catch { /* ignore invalid data */ }
+        document.getElementById('maintenanceWeekJobsTitle').textContent = (trigger?.dataset.week || 'Week') + ' - Maintenance jobs';
+        document.getElementById('maintenanceWeekJobsList').replaceChildren(...occurrences.map((occurrence) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'maintenance-week-job';
+            button.dataset.bsToggle = 'modal';
+            button.dataset.bsTarget = '#maintenanceScheduleOccurrenceModal';
+            button.dataset.occurrence = JSON.stringify(occurrence);
+            const name = document.createElement('strong');
+            name.textContent = weekValue(occurrence.week_start) + ' - ' + occurrence.plan_name;
+            const status = document.createElement('span');
+            status.textContent = String(occurrence.display_status || occurrence.status || '').replaceAll('_', ' ');
+            button.append(name, status);
+            return button;
+        }));
     });
 
-    occurrenceSteps?.addEventListener('change', async (event) => {
-        const input = event.target.closest('[data-checklist-evidence-input]');
-        if (!input || !input.files?.length) return;
-        const section = input.closest('[data-checklist-evidence]');
-        const card = input.closest('.maintenance-occurrence-step');
-        const jobId = occurrenceForm.elements.id.value;
-        const submitButton = occurrenceForm.querySelector('[type="submit"]');
-        if (!section || !card || !jobId) return;
-
-        const files = Array.from(input.files);
-        const currentCount = section.querySelectorAll('[data-evidence-id]').length;
-        if (files.length > 5 - currentCount) {
-            section.hidden = false;
-            section.querySelector('[data-checklist-evidence-status]').textContent = 'Each checklist item can have up to 5 photos.';
-            input.value = '';
-            return;
-        }
-        if (files.some((file) => file.size > 10 * 1024 * 1024)) {
-            section.hidden = false;
-            section.querySelector('[data-checklist-evidence-status]').textContent = 'Each photo must be 10 MB or smaller.';
-            input.value = '';
-            return;
-        }
-        input.disabled = true;
-        section.hidden = false;
-        section.querySelector('[data-checklist-evidence-status]').textContent = 'Uploading image…';
-        pendingEvidenceUploads += 1;
-        if (submitButton) submitButton.disabled = true;
-        try {
-            for (const file of files) {
-                const formData = new FormData();
-                formData.append('image', file);
-                formData.append('lateCompletion', occurrenceForm.dataset.lateCompletion === 'true' ? 'true' : 'false');
-                const response = await fetch(
-                    `/planning/api/maintenance-schedule/occurrences/${encodeURIComponent(jobId)}/checklist-items/${encodeURIComponent(card.dataset.stepId)}/evidence`,
-                    { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' }, body: formData }
-                );
-                const data = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(data.message || `Upload failed (${response.status})`);
-                appendChecklistEvidence(section, data.evidence);
-            }
-            section.querySelector('[data-checklist-evidence-status]').textContent = '';
-        } catch (error) {
-            section.querySelector('[data-checklist-evidence-status]').textContent = error.message;
-        } finally {
-            input.value = '';
-            input.disabled = false;
-            pendingEvidenceUploads = Math.max(0, pendingEvidenceUploads - 1);
-            if (submitButton && pendingEvidenceUploads === 0) submitButton.disabled = false;
-        }
-    });
-
-    /** Chỉ hiện trường lý do khi người dùng chọn bỏ qua công việc. */
     function updateSkipReason() {
-        const isSkipped = document.getElementById('maintenanceScheduleOccurrenceStatus').value === 'skipped';
-        document.getElementById('maintenanceScheduleSkipReasonWrap').classList.toggle('d-none', !isSkipped);
+        document.getElementById('maintenanceScheduleSkipReasonWrap').classList.toggle('d-none', document.getElementById('maintenanceScheduleOccurrenceStatus').value !== 'skipped');
     }
-
-    /** Khóa hoặc mở các trường checklist và ảnh bằng chứng. */
-    function setOccurrenceReadOnly(readOnly) {
-        const submitButton = occurrenceForm.querySelector('[type="submit"]');
-        occurrenceSteps.querySelectorAll('[data-step-result], [data-step-note], [data-remove-checklist-evidence], [data-checklist-evidence-input]')
-            .forEach((control) => { control.disabled = readOnly; });
-        occurrenceSteps.querySelectorAll('[data-add-checklist-evidence]').forEach((control) => {
-            const count = control.closest('.maintenance-occurrence-step')?.querySelectorAll('[data-evidence-id]').length || 0;
-            control.disabled = readOnly || count >= 5;
-        });
-        occurrenceSteps.querySelectorAll('[data-step-measurement]').forEach((control) => {
-            control.disabled = readOnly || control.dataset.measurementEnabled !== 'true';
-        });
-        document.getElementById('maintenanceScheduleSkipReason').disabled = readOnly;
-        submitButton.disabled = readOnly;
-    }
-
-    /** Hiển thị số mục đã ghi nhận và các mục bắt buộc còn thiếu của công việc hiện tại. */
-    function updateOccurrenceProgress() {
-        if (!occurrenceProgress || !occurrenceSteps) return;
-        const cards = Array.from(occurrenceSteps.querySelectorAll('.maintenance-occurrence-step'));
-        const total = cards.length;
-        const recorded = cards.filter((card) => card.querySelector('[data-step-result]').value !== 'pending').length;
-        const pendingRequired = cards.filter((card) => card.dataset.required === 'true'
-            && card.querySelector('[data-step-result]').value === 'pending');
-        const pendingOptional = cards.filter((card) => card.dataset.required !== 'true'
-            && card.querySelector('[data-step-result]').value === 'pending');
-        const failedWithoutNote = cards.some((card) => card.querySelector('[data-step-result]').value === 'fail'
-            && !card.querySelector('[data-step-note]').value.trim());
-        const percent = total ? Math.round((recorded / total) * 100) : 0;
-        const label = occurrenceProgress.querySelector('[data-occurrence-progress-label]');
-        const detail = occurrenceProgress.querySelector('[data-occurrence-progress-detail]');
-        const bar = occurrenceProgress.querySelector('[role="progressbar"]');
-        const fill = occurrenceProgress.querySelector('[data-occurrence-progress-fill]');
-
-        label.textContent = `${recorded} / ${total} checks recorded`;
-        if (!total) {
-            detail.textContent = 'No checklist items.';
-        } else if (pendingRequired.length) {
-            detail.textContent = `${pendingRequired.length} required ${pendingRequired.length === 1 ? 'check remains' : 'checks remain'} before completion.`;
-        } else if (failedWithoutNote) {
-            detail.textContent = 'Add a note to each failed check before completion.';
-        } else if (pendingOptional.length) {
-            detail.textContent = `Required checks are recorded; ${pendingOptional.length} optional ${pendingOptional.length === 1 ? 'check remains' : 'checks remain'} unrecorded.`;
-        } else {
-            detail.textContent = 'All checklist items have a recorded result.';
-        }
-        bar.setAttribute('aria-valuenow', String(percent));
-        bar.setAttribute('aria-valuetext', `${recorded} of ${total} checks recorded`);
-        fill.style.width = `${percent}%`;
-        occurrenceProgress.classList.toggle('has-required-pending', pendingRequired.length > 0);
-    }
-
     document.getElementById('maintenanceScheduleOccurrenceStatus')?.addEventListener('change', updateSkipReason);
     document.querySelector('[data-record-late-completion]')?.addEventListener('click', () => {
         occurrenceForm.dataset.lateCompletion = 'true';
-        const notice = document.getElementById('maintenanceScheduleLateNotice');
-        notice.hidden = true;
-        const statusField = document.getElementById('maintenanceScheduleOccurrenceStatus');
-        statusField.value = 'completed';
-        statusField.disabled = true;
-        setOccurrenceReadOnly(false);
-        const submitButton = occurrenceForm.querySelector('[type="submit"]');
-        submitButton.textContent = 'Save late completion';
+        document.getElementById('maintenanceScheduleLateNotice').hidden = true;
+        document.getElementById('maintenanceScheduleOccurrenceStatus').value = 'completed';
+        document.getElementById('maintenanceScheduleSkipReason').disabled = false;
+        occurrenceForm.querySelector('[type="submit"]').disabled = false;
         updateSkipReason();
     });
-    occurrenceSteps?.addEventListener('change', (event) => {
-        if (event.target.matches('[data-step-result], [data-step-note]')) updateOccurrenceProgress();
-    });
-    // Dữ liệu occurrence được nhúng trong nút lịch khi server render trang.
-    // Ngày quá hạn mặc định chỉ đọc; người dùng phải chọn luồng hoàn thành muộn.
     occurrenceModal?.addEventListener('show.bs.modal', (event) => {
         occurrenceForm.reset();
         showMessage('maintenanceScheduleOccurrenceMessage', '');
-        const button = event.relatedTarget;
         let occurrence;
-        try { occurrence = JSON.parse(button?.dataset.occurrence || '{}'); } catch { occurrence = {}; }
+        try { occurrence = JSON.parse(event.relatedTarget?.dataset.occurrence || '{}'); } catch { occurrence = {}; }
         occurrenceForm.elements.id.value = occurrence.id || '';
-        const equipmentName = [occurrence.machine_code, occurrence.machine_name].filter(Boolean).join(' - ') || 'Equipment checklist';
         const title = document.getElementById('maintenanceScheduleOccurrenceTitle');
         const lateStatus = document.getElementById('maintenanceScheduleLateStatus');
-        // Giữ lại span trạng thái: gán textContent trực tiếp sẽ xóa span này.
-        title.replaceChildren(document.createTextNode(equipmentName), lateStatus);
-        document.getElementById('maintenanceScheduleOccurrenceMeta').textContent = `Plan: ${occurrence.plan_name || '—'} · Due: ${occurrence.due_date || '—'} · Team: ${occurrence.team_name || '—'} · Technician: ${occurrence.assignee_name || 'Unassigned'}`;
-        const statusField = document.getElementById('maintenanceScheduleOccurrenceStatus');
+        title.replaceChildren(document.createTextNode([occurrence.machine_code, occurrence.machine_name].filter(Boolean).join(' - ') || occurrence.plan_name || 'Maintenance plan'), lateStatus);
         lateStatus.hidden = !occurrence.completed_late;
-        occurrenceForm.dataset.lateCompletion = 'false';
-        const submitButton = occurrenceForm.querySelector('[type="submit"]');
-        submitButton.textContent = 'Save checklist';
-        const lateNotice = document.getElementById('maintenanceScheduleLateNotice');
-        lateNotice.hidden = true;
-        statusField.disabled = false;
-        statusField.value = occurrence.status === 'scheduled' ? 'in_progress' : occurrence.status || 'in_progress';
-        statusField.disabled = ['completed', 'skipped'].includes(occurrence.status);
-        document.getElementById('maintenanceScheduleSkipReason').value = occurrence.skip_reason || '';
-        const steps = document.getElementById('maintenanceScheduleOccurrenceSteps');
-        steps.replaceChildren(...(occurrence.steps || []).map(addOccurrenceStep));
-        updateOccurrenceProgress();
-        if (occurrence.skip_reason) document.getElementById('maintenanceScheduleSkipReason').value = occurrence.skip_reason;
-        const isPastDue = String(occurrence.due_date || '').slice(0, 10) < String(root.dataset.today || '');
-        const isClosed = ['completed', 'skipped'].includes(occurrence.status);
-        if (isPastDue) {
-            statusField.disabled = true;
-            if (isClosed) {
-                setOccurrenceReadOnly(true);
-            } else {
-                lateNotice.hidden = false;
-                setOccurrenceReadOnly(true);
+        const metadata = [
+            ['Plan', occurrence.plan_name || '-'],
+            ['Week', occurrence.week_start ? weekValue(occurrence.week_start) : '-'],
+            ['Team', occurrence.team_name || '-'],
+            ['Technician', occurrence.assignee_name || 'Unassigned']
+        ];
+        document.getElementById('maintenanceScheduleOccurrenceMeta').replaceChildren(...metadata.map(([label, value], index) => {
+            const field = document.createElement('div');
+            const term = document.createElement('dt');
+            const detail = document.createElement('dd');
+            term.textContent = label;
+            detail.textContent = value;
+            if (index === 0) {
+                field.className = 'maintenance-occurrence-plan';
+                detail.title = value;
             }
-        } else {
-            setOccurrenceReadOnly(false);
-        }
+            field.append(term, detail);
+            return field;
+        }));
+        const items = occurrence.steps || [];
+        document.getElementById('maintenanceOccurrenceChecklist').replaceChildren(...items.map((item) => {
+            const li = document.createElement('li');
+            li.textContent = item.title;
+            return li;
+        }));
+        document.getElementById('maintenanceOccurrenceChecklistEmpty').hidden = items.length > 0;
+        occurrenceForm.dataset.lateCompletion = 'false';
+        const status = document.getElementById('maintenanceScheduleOccurrenceStatus');
+        status.value = occurrence.status === 'scheduled' ? 'in_progress' : occurrence.status || 'in_progress';
+        document.getElementById('maintenanceScheduleSkipReason').value = occurrence.skip_reason || '';
+        const past = String(occurrence.week_start || '') < weekMonday(weekValue(root.dataset.today));
+        const closed = ['completed', 'skipped'].includes(occurrence.status);
+        status.disabled = past || closed;
+        document.getElementById('maintenanceScheduleSkipReason').disabled = past || closed;
+        occurrenceForm.querySelector('[type="submit"]').disabled = past || closed;
+        document.getElementById('maintenanceScheduleLateNotice').hidden = !past || closed;
         updateSkipReason();
     });
-
-    // Chỉ gửi kết quả của occurrence hiện tại; checklist mẫu không bị thay đổi.
     occurrenceForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
-        if (pendingEvidenceUploads > 0) return;
         showMessage('maintenanceScheduleOccurrenceMessage', '');
         const button = occurrenceForm.querySelector('[type="submit"]');
         button.disabled = true;
-        const body = {
-            status: document.getElementById('maintenanceScheduleOccurrenceStatus').value,
-            skipReason: document.getElementById('maintenanceScheduleSkipReason').value,
-            lateCompletion: occurrenceForm.dataset.lateCompletion === 'true',
-            steps: Array.from(document.querySelectorAll('#maintenanceScheduleOccurrenceSteps .maintenance-occurrence-step'), (card) => ({
-                id: card.dataset.stepId,
-                result: card.querySelector('[data-step-result]').value,
-                measuredValue: card.querySelector('[data-step-measurement]').value,
-                note: card.querySelector('[data-step-note]').value
-            }))
-        };
         try {
             await request(`/planning/api/maintenance-schedule/occurrences/${encodeURIComponent(occurrenceForm.elements.id.value)}`, {
-                method: 'PATCH', body: JSON.stringify(body)
+                method: 'PATCH', body: JSON.stringify({
+                    status: document.getElementById('maintenanceScheduleOccurrenceStatus').value,
+                    skipReason: document.getElementById('maintenanceScheduleSkipReason').value,
+                    lateCompletion: occurrenceForm.dataset.lateCompletion === 'true'
+                })
             });
             window.location.reload();
         } catch (error) {
