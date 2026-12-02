@@ -515,6 +515,8 @@
 
 /* The water report has dense daily bars; a shorter plot keeps the page scannable. */
 .water-report .kpi-chart-card .chart-container { height: 320px; }
+.water-report .kpi-chart-card .chart-body { overflow-x: auto; }
+.water-report .kpi-chart-card .chart-container { min-width: 760px; }
 
 .kpi-chart-card .apexcharts-legend {
     display: flex !important;

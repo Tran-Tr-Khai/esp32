@@ -7,6 +7,7 @@ import {
     populateYearSelect
 } from '../electricity/period-controls.js';
 import { WATER_API, WATER_REPORT } from './config.js';
+import { dailyCategories, monthlyCategories } from './chart-periods.js';
 
 const t = (value) => window.AppI18n?.t?.(value) || value;
 
@@ -337,6 +338,7 @@ if (typeof document !== 'undefined') {
                 display: true,
                 text: xTitle
             };
+            if (!isPopupWater) options.scales.x.ticks.autoSkip = false;
             options.scales.y.ticks.callback = (value) => formatNum(value);
             options.plugins.tooltip.callbacks = {
                 label: (context) =>
@@ -369,54 +371,46 @@ if (typeof document !== 'undefined') {
         }
 
         function renderDailyChart(chartDiv, data, chartCanvasId = 'volume-chart-canvas') {
-            if (!data.length) {
-                showNoData(chartDiv);
-                return;
-            }
-
-            const { categories, series } = buildSeries(data, (row) => row.date);
-            const cats = categories.map(formatDayLabel);
+            const { categories, series } = buildSeries(
+                data,
+                (row) => String(row.date).slice(0, 10),
+                dailyCategories(state.year, state.month)
+            );
+            const cats = categories.map((category) => category.slice(-2));
 
             applyChart(chartDiv, buildChartConfig(cats, series, t('Date')), chartCanvasId);
         }
 
         function renderMonthlyChart(chartDiv, data, chartCanvasId = 'volume-chart-canvas') {
-            if (!data.length) {
-                showNoData(chartDiv);
-                return;
-            }
-
             const { categories, series } = buildSeries(
                 data,
-                (row) => `${row.year}-${String(row.month).padStart(2, '0')}`
+                (row) => `${row.year}-${String(row.month).padStart(2, '0')}`,
+                monthlyCategories(state.year)
             );
             const cats = categories.map(formatMonthLabel);
 
             applyChart(chartDiv, buildChartConfig(cats, series, t('Month')), chartCanvasId);
         }
 
-        function buildSeries(data, getCategory) {
+        function buildSeries(data, getCategory, categories) {
             const valuesByLocation = new Map();
-            const categories = new Set();
 
             data.forEach((row) => {
                 const category = getCategory(row);
                 const locationValues = valuesByLocation.get(row.location) || new Map();
                 locationValues.set(category, Number(row.consume_m3 ?? 0));
                 valuesByLocation.set(row.location, locationValues);
-                categories.add(category);
             });
 
-            const orderedCategories = [...categories].sort();
             const locations = orderLocations([...valuesByLocation.keys()]);
 
             return {
-                categories: orderedCategories,
+                categories,
                 series: locations.map((location) => {
                     const values = valuesByLocation.get(location);
                     return {
                         name: location === VSIP_LOCATION ? 'VSIP' : location,
-                        data: orderedCategories.map((category) => values.get(category) ?? 0)
+                        data: categories.map((category) => values.get(category) ?? null)
                     };
                 })
             };
@@ -430,12 +424,6 @@ if (typeof document !== 'undefined') {
             return isPopupWater
                 ? ordered.sort((a, b) => getPopupLocationRank(a) - getPopupLocationRank(b))
                 : ordered;
-        }
-
-        function formatDayLabel(value) {
-            const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
-            const date = new Date(year, month - 1, day);
-            return `${date.toLocaleString('en-US', { month: 'short' })} ${String(day).padStart(2, '0')}`;
         }
 
         function formatMonthLabel(value) {
@@ -521,13 +509,7 @@ if (typeof document !== 'undefined') {
         }
 
         function showSpinner(container) {
-            container.innerHTML =
-                `<div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>${t('Loading…')}</p></div>`;
-        }
-
-        function showNoData(container) {
-            container.innerHTML =
-                `<div class="no-data">${t('No data available for selected period')}</div>`;
+            container.innerHTML = `<div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><p>${t('Loading…')}</p></div>`;
         }
 
         function showError(container) {
