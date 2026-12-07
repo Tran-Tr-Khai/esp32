@@ -1,46 +1,43 @@
 <div class="container-fluid p-0 management-sheet-page">
-    <div class="card mb-0 management-sheet-card">
-        <div class="card-body p-0 management-sheet-body">
-            <iframe id="google-sheet-iframe"
-                {{#if sheetId}}
-                    {{#if (eq mode "pub")}}
-                    src="https://docs.google.com/spreadsheets/d/{{sheetId}}/pubhtml?gid={{#if gid}}{{gid}}{{else}}0{{/if}}&single=true&widget=true&headers=false"
-                    {{else}}
-                    src="https://docs.google.com/spreadsheets/d/{{sheetId}}/view?rm=minimal#gid={{#if gid}}{{gid}}{{else}}0{{/if}}{{#if range}}&range={{range}}{{/if}}"
-                    {{/if}}
-                {{else}}
-                src="about:blank"
-                {{/if}}
-                title="Google Sheet"
-                allow="fullscreen"
-                class="management-sheet-iframe"
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade">
-            </iframe>
-        </div>
+  <div class="card mb-0 management-sheet-card">
+    <div class="card-body p-0 management-sheet-body">
+      <iframe
+        id="google-sheet-iframe"
+        {{#if sheetId}}
+          {{#if (eq mode "pub")}}src="https://docs.google.com/spreadsheets/d/{{ sheetId }}/pubhtml?gid={{#if gid}}{{ gid }}{{else}}0{{/if}}&single=true&widget=true&headers=false"{{else}}src="https://docs.google.com/spreadsheets/d/{{ sheetId }}/view?rm=minimal#gid={{#if gid}}{{ gid }}{{else}}0{{/if}}{{#if range}}&range={{ range }}{{/if}}"{{/if}}
+        {{else}}
+          src="about:blank"
+        {{/if}}
+        class="management-sheet-iframe"
+        title="Google Sheet"
+        allow="fullscreen"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
     </div>
+  </div>
 </div>
 
 <style>
-.management-sheet-page {
+  .management-sheet-page {
     height: 100vh;
     height: 100dvh;
-}
+  }
 
-.management-sheet-card,
-.management-sheet-body {
+  .management-sheet-card,
+  .management-sheet-body {
     height: 100%;
     min-height: 0;
-}
+  }
 
-.management-sheet-body {
+  .management-sheet-body {
     overflow: hidden;
-}
+  }
 
-.management-sheet-iframe {
+  .management-sheet-iframe {
     display: block;
     width: 100%;
     height: 100%;
     border: 0;
-}
+  }
 </style>

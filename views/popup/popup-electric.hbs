@@ -1,90 +1,82 @@
-<link rel="stylesheet" href="/css/popup-dashboard.css">
-<link rel="stylesheet" href="/css/popup-electric.css">
-<link rel="stylesheet" href="/css/popup-electric-diagram.css">
+<link rel="stylesheet" href="/css/popup-dashboard.css" />
+<link rel="stylesheet" href="/css/popup-electric.css" />
+<link rel="stylesheet" href="/css/popup-electric-diagram.css" />
 
 <main class="content popup-dashboard popup-electric-diagram">
-    <header class="popup-dashboard__header">
-        <div class="popup-dashboard__brand">
-            <div class="popup-dashboard__brand-icon" aria-hidden="true">
-                <i class="bi bi-lightning-charge-fill"></i>
-            </div>
-            <div>
-                <h1 data-i18n='Electricity Distribution'>Electricity Distribution</h1>
-            </div>
-        </div>
-        <time class="popup-dashboard__clock">
-            <i class="bi bi-clock" aria-hidden="true"></i>
-            <span id="popup-electric-clock">--:--:--</span>
-        </time>
+  <header class="popup-dashboard__header">
+    <div class="popup-dashboard__brand">
+      <div class="popup-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></div>
+      <div>
+        <h1 data-i18n="Electricity Distribution">Electricity Distribution</h1>
+      </div>
+    </div>
+    <time class="popup-dashboard__clock"> <i class="bi bi-clock" aria-hidden="true"></i>
+      <span id="popup-electric-clock">--:--:--</span> </time>
+  </header>
+
+  <section class="popup-electric-top-grid">
+    <article class="popup-electric-diagram-panel popup-electric-diagram__panel">
+      <div class="popup-electric-section-title">
+        <i class="bi bi-diagram-3-fill"></i> <span data-i18n="Electric Diagram">Electric Diagram</span>
+      </div>
+      <div id="diagram-wrapper" class="diagram-wrapper popup-electric-diagram__wrapper">
+        <svg
+          id="power-diagram-svg"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Electricity Distribution Diagram"
+        >
+          <image
+            id="power-diagram-img-svg"
+            href="/img/photos/electric-distribution.svg"
+            x="0"
+            y="0"
+            width="1280"
+            height="720"
+          />
+          <g id="sensor-layer"></g>
+        </svg>
+      </div>
+    </article>
+
+  </section>
+
+  <section class="popup-dashboard__zone popup-electric-zone">
+    <header class="popup-dashboard__zone-header popup-electric-zone-header">
+      <h2>
+        <i class="bi bi-bar-chart-fill"></i> <span data-i18n="Today">Today</span>
+        <span id="popup-electric-today-label">--</span>
+      </h2>
+      <div class="popup-dashboard__total popup-electric-total">
+        <strong id="popup-electric-today-total">--</strong> <small>kWh</small>
+      </div>
     </header>
+    <div class="popup-dashboard__chart popup-electric-chart">
+      <canvas id="popup-electric-today-chart"></canvas>
+      <div id="popup-electric-today-error" class="popup-electric-no-data" hidden>
+        <span data-i18n="Unable to load electricity data">Unable to load electricity data</span>
+      </div>
+    </div>
+  </section>
 
-    <section class="popup-electric-top-grid">
-        <article class="popup-electric-diagram-panel popup-electric-diagram__panel">
-            <div class="popup-electric-section-title">
-                <i class="bi bi-diagram-3-fill"></i>
-                <span data-i18n='Electric Diagram'>Electric Diagram</span>
-            </div>
-            <div class="diagram-wrapper popup-electric-diagram__wrapper" id="diagram-wrapper">
-                <svg
-                    id="power-diagram-svg"
-                    viewBox="0 0 1280 720"
-                    preserveAspectRatio="xMidYMid meet"
-                    role="img"
-                    aria-label="Electricity Distribution Diagram">
-                    <image
-                        href="/img/photos/electric-distribution.svg"
-                        id="power-diagram-img-svg"
-                        x="0"
-                        y="0"
-                        width="1280"
-                        height="720"
-                    />
-                    <g id="sensor-layer"></g>
-                </svg>
-            </div>
-        </article>
-
-    </section>
-
-    <section class="popup-dashboard__zone popup-electric-zone">
-        <header class="popup-dashboard__zone-header popup-electric-zone-header">
-            <h2>
-                <i class="bi bi-bar-chart-fill"></i>
-                <span data-i18n='Today'>Today</span>
-                <span id="popup-electric-today-label">--</span>
-            </h2>
-            <div class="popup-dashboard__total popup-electric-total">
-                <strong id="popup-electric-today-total">--</strong>
-                <small>kWh</small>
-            </div>
-        </header>
-        <div class="popup-dashboard__chart popup-electric-chart">
-            <canvas id="popup-electric-today-chart"></canvas>
-            <div class="popup-electric-no-data" id="popup-electric-today-error" hidden>
-                <span data-i18n='Unable to load electricity data'>Unable to load electricity data</span>
-            </div>
-        </div>
-    </section>
-
-    <section class="popup-dashboard__zone popup-electric-zone">
-        <header class="popup-dashboard__zone-header popup-electric-zone-header">
-            <h2>
-                <i class="bi bi-calendar3"></i>
-                <span data-i18n='Month'>Month</span>
-                <span id="popup-electric-month-label">--</span>
-            </h2>
-            <div class="popup-dashboard__total popup-electric-total">
-                <strong id="popup-electric-month-total">--</strong>
-                <small>kWh</small>
-            </div>
-        </header>
-        <div class="popup-dashboard__chart popup-electric-chart">
-            <canvas id="popup-electric-month-chart"></canvas>
-            <div class="popup-electric-no-data" id="popup-electric-month-error" hidden>
-                <span data-i18n='Unable to load electricity data'>Unable to load electricity data</span>
-            </div>
-        </div>
-    </section>
+  <section class="popup-dashboard__zone popup-electric-zone">
+    <header class="popup-dashboard__zone-header popup-electric-zone-header">
+      <h2>
+        <i class="bi bi-calendar3"></i> <span data-i18n="Month">Month</span>
+        <span id="popup-electric-month-label">--</span>
+      </h2>
+      <div class="popup-dashboard__total popup-electric-total">
+        <strong id="popup-electric-month-total">--</strong> <small>kWh</small>
+      </div>
+    </header>
+    <div class="popup-dashboard__chart popup-electric-chart">
+      <canvas id="popup-electric-month-chart"></canvas>
+      <div id="popup-electric-month-error" class="popup-electric-no-data" hidden>
+        <span data-i18n="Unable to load electricity data">Unable to load electricity data</span>
+      </div>
+    </div>
+  </section>
 </main>
 
 <script type="module" src="/js/features/electricity/popup-page.js"></script>

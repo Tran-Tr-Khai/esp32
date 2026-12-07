@@ -1,77 +1,68 @@
-<link rel="stylesheet" href="/css/environment.css">
-<link rel="stylesheet" href="/css/popup-dashboard.css">
-<link rel="stylesheet" href="/css/popup-environment.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="/css/environment.css" />
+<link rel="stylesheet" href="/css/popup-dashboard.css" />
+<link rel="stylesheet" href="/css/popup-environment.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
 
 <main class="content popup-dashboard popup-env">
-    <header class="popup-dashboard__header">
-        <div class="popup-dashboard__brand">
-            <div class="popup-dashboard__brand-icon" aria-hidden="true">
-                <i class="fas fa-industry"></i>
-            </div>
-            <div>
-                <h1>Factory Environment</h1>
-            </div>
-        </div>
-
-        <div class="popup-dashboard__clock" id="popup-env-clock">--:--:--</div>
-
-        <div id="weather-result" class="popup-env-weather">
-            <span class="env-weather-loading">
-                <i class="fas fa-spinner fa-spin"></i> Loading weather...
-            </span>
-        </div>
-    </header>
-
-    <section class="popup-env-workshop-grid">
-        {{#each popupWorkshopColumns}}
-        <article class="popup-env-workshop-column">
-            <div class="popup-env-workshop-slot" data-factory-slot="{{@index}}"></div>
-
-            {{#each cameras}}
-            <article class="popup-env-card popup-env-camera-card" data-camera-index="{{popupIndex}}" role="button" tabindex="0">
-                <div class="popup-env-camera-frame">
-                    <img
-                        class="popup-env-camera-snapshot"
-                        data-camera-snapshot="{{canvasId}}"
-                        alt="{{label}} snapshot"
-                    >
-                    <div class="popup-env-camera-state" data-camera-state="{{canvasId}}">
-                        Loading snapshot...
-                    </div>
-                    <div class="popup-env-camera-hint">
-                        Click to open live stream
-                    </div>
-                </div>
-            </article>
-            {{/each}}
-
-            <article class="popup-env-card popup-env-chart-card">
-                <header>
-                    <div>
-                        <p>{{factory}} - Daily average by month</p>
-                    </div>
-                    <span>00-24</span>
-                </header>
-                <div class="popup-env-chart-frame">
-                    <canvas id="{{chartId}}"></canvas>
-                </div>
-            </article>
-        </article>
-        {{/each}}
-    </section>
-
-    <div class="popup-env-workshop-controls">
-        <div class="popup-env-tools">
-            <div class="input-group input-group-sm date">
-                <input type="text" id="popup-env-date" class="form-control" placeholder="Date">
-                <button type="button" class="btn btn-primary btn-sm" id="popup-env-refresh">
-                    <i class="fas fa-rotate"></i>
-                    Refresh
-                </button>
-            </div>
-        </div>
+  <header class="popup-dashboard__header">
+    <div class="popup-dashboard__brand">
+      <div class="popup-dashboard__brand-icon" aria-hidden="true"><i class="fas fa-industry"></i></div>
+      <div>
+        <h1>Factory Environment</h1>
+      </div>
     </div>
+
+    <div id="popup-env-clock" class="popup-dashboard__clock">--:--:--</div>
+
+    <div id="weather-result" class="popup-env-weather">
+      <span class="env-weather-loading"> <i class="fas fa-spinner fa-spin"></i> Loading weather... </span>
+    </div>
+  </header>
+
+  <section class="popup-env-workshop-grid">
+    {{#each popupWorkshopColumns}}
+      <article class="popup-env-workshop-column">
+        <div class="popup-env-workshop-slot" data-factory-slot="{{ @index }}"></div>
+
+        {{#each cameras}}
+          <article
+            class="popup-env-card popup-env-camera-card"
+            data-camera-index="{{ popupIndex }}"
+            role="button"
+            tabindex="0"
+          >
+            <div class="popup-env-camera-frame">
+              <img class="popup-env-camera-snapshot" data-camera-snapshot="{{ canvasId }}" alt="{{ label }} snapshot" />
+              <div class="popup-env-camera-state" data-camera-state="{{ canvasId }}">Loading snapshot...</div>
+              <div class="popup-env-camera-hint">Click to open live stream</div>
+            </div>
+          </article>
+        {{/each}}
+
+        <article class="popup-env-card popup-env-chart-card">
+          <header>
+            <div>
+              <p>{{ factory }} - Daily average by month</p>
+            </div>
+            <span>00-24</span>
+          </header>
+          <div class="popup-env-chart-frame">
+            <canvas id="{{ chartId }}"></canvas>
+          </div>
+        </article>
+      </article>
+    {{/each}}
+  </section>
+
+  <div class="popup-env-workshop-controls">
+    <div class="popup-env-tools">
+      <div class="input-group input-group-sm date">
+        <input id="popup-env-date" class="form-control" type="text" placeholder="Date" />
+        <button id="popup-env-refresh" class="btn btn-primary btn-sm" type="button"> <i class="fas fa-rotate"></i>
+          Refresh </button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -84,24 +75,27 @@
 <script src="/js/rtsp-relay.js"></script>
 <script type="module" src="/js/features/environment/environment-popup-page.js"></script>
 
-<div class="modal fade" id="popup-env-live-modal" tabindex="-1" aria-labelledby="popup-env-live-modal-label" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="popup-env-live-modal-label">
-                    <i class="fas fa-video me-2"></i>
-                    <span id="popup-env-live-title">Live Camera</span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-0">
-                <div class="popup-env-live-frame">
-                    <canvas id="popup-env-live-canvas"></canvas>
-                    <div class="popup-env-camera-state" id="popup-env-live-state">
-                        Connecting...
-                    </div>
-                </div>
-            </div>
+<div
+  id="popup-env-live-modal"
+  class="modal fade"
+  tabindex="-1"
+  aria-labelledby="popup-env-live-modal-label"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 id="popup-env-live-modal-label" class="modal-title">
+          <i class="fas fa-video me-2"></i> <span id="popup-env-live-title">Live Camera</span>
+        </h5>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div class="popup-env-live-frame">
+          <canvas id="popup-env-live-canvas"></canvas>
+          <div id="popup-env-live-state" class="popup-env-camera-state">Connecting...</div>
         </div>
+      </div>
     </div>
+  </div>
 </div>

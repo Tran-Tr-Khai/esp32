@@ -1,332 +1,346 @@
 <main class="content machine-workshop-page">
-    <div class="container-fluid p-0">
-        <div class="machine-page-top mb-3">
-            <div class="machine-page-heading">
-                <div>
-                    <h2 class="h3 mb-0 machine-page-title">Weaving for Workshop 2</h2>
-                    <p class="machine-page-subtitle">Real-time production status and performance</p>
-                </div>
-            </div>
+  <div class="container-fluid p-0">
+    <div class="machine-page-top mb-3">
+      <div class="machine-page-heading">
+        <div>
+          <h2 class="h3 mb-0 machine-page-title">Weaving for Workshop 2</h2>
+          <p class="machine-page-subtitle">Real-time production status and performance</p>
         </div>
-
-        <div class="machine-filter-bar mb-3" id="statusFilterGroup">
-            <label class="form-check form-check-inline px-3">
-                <input class="form-check-input" type="radio" name="statusFilter" value="all" checked>
-                <span class="form-check-label">All</span>
-            </label>
-            <label class="form-check form-check-inline px-3">
-                <input class="form-check-input" type="radio" name="statusFilter" value="running">
-                <span>Running</span>
-                <div class="legend-box-filter running"></div>
-            </label>
-            <label class="form-check form-check-inline px-3">
-                <input class="form-check-input" type="radio" name="statusFilter" value="stopped">
-                <span>Stopped</span>
-                <div class="legend-box-filter stopped"></div>
-            </label>
-            <label class="form-check form-check-inline px-3">
-                <input class="form-check-input" type="radio" name="statusFilter" value="changeover">
-                <span>Changeover</span>
-                <div class="legend-box-filter changeover"></div>
-            </label>
-            <label class="form-check form-check-inline px-3">
-                <input class="form-check-input" type="radio" name="statusFilter" value="disconnected">
-                <span>Disconnected</span>
-                <div class="legend-box-filter disconnected"></div>
-            </label>
-        </div>
-
-        <div class="machine-page-layout">
-            <div class="machine-main-col">
-                <div class="overview-panel machine-overview-panel mb-4 p-3">
-                    <div class="status-summary d-flex justify-content-around flex-wrap text-center mb-3">
-                        <div class="status-item rp-running">
-                            <div class="title">Running</div>
-                            <div class="value" id="running-count">0</div>
-                        </div>
-
-                        <div class="status-item rp-stopped">
-                            <div class="title">Stopped</div>
-                            <div class="value" id="stopped-count">0</div>
-                        </div>
-
-                        <div class="status-item rp-changeover">
-                            <div class="title">ChangeOver</div>
-                            <div class="value" id="changeover-count">0</div>
-                        </div>
-
-                        <div class="status-item rp-disconnected">
-                            <div class="title">Disconnected</div>
-                            <div class="value" id="disconnected-count">0</div>
-                        </div>
-
-                    </div>
-                    <div class="machine-grid-scroll mt-4">
-                        <div class="row g-2 mt-0" id="machineGrid"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="machine-sidebar-col">
-                <div class="machine-sidebar-stack">
-                    <div class="machine-side-card machine-history-card mb-4 p-3">
-                        <div class="col-12 mb-3">
-                            <label for="history-from-date" class="form-label"><strong>From Date</strong></label>
-                            <input type="text" id="history-from-date" class="form-control" placeholder="Start Date">
-                        </div>
-                        <div class="col-12 mb-3">
-                            <label for="history-to-date" class="form-label"><strong>To Date</strong></label>
-                            <input type="text" id="history-to-date" class="form-control" placeholder="End Date">
-                        </div>
-                        <div class="col-12 mb-3">
-                            <label for="history-exclude-date" class="form-label"><strong>Except Date</strong></label>
-                            <input type="text" id="history-exclude-date" class="form-control" placeholder="Except Date">
-                        </div>
-                        <div class="col-12 d-flex justify-content-end">
-                            <div class="d-grid d-md-flex machine-history-actions">
-                                <button class="btn machine-search-btn" type="button" id="history-search-btn">
-                                    <i class="bi bi-search"></i> Search
-                                </button>
-                                <button class="btn machine-reset-btn" type="button" id="reset-to-today-btn" title="View today's data.">
-                                    <i class="bi bi-arrow-clockwise"></i> Reset
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="machine-side-card machine-performance-card">
-                        <div class="machine-performance-header">
-                            <h4 class="machine-performance-title">
-                                <i class="bi bi-play-circle-fill me-1"></i>Machine Running
-                            </h4>
-                            <i class="bi bi-question-circle-fill machine-performance-help"
-                                data-bs-toggle="tooltip"
-                                data-bs-placement="top"
-                                data-bs-title="Shows the operating rate and the current statuses of 252 monitored machines.">
-                            </i>
-                        </div>
-
-                        <div class="machine-performance-hero">
-                            <div class="machine-performance-number" id="machines-running-percent">0%</div>
-                        </div>
-
-                        <div class="machine-performance-metrics">
-                            <div class="machine-performance-metric-row">
-                                <span class="machine-performance-label machine-performance-label-neutral">
-                                    <i class="bi bi-gear-fill me-1"></i>Machines Calculated:
-                                </span>
-                                <strong id="machines-calculated" class="machine-performance-value machine-performance-value-neutral">252 / 360</strong>
-                            </div>
-                            <div class="machine-performance-metric-row">
-                                <span class="machine-performance-label machine-performance-label-running">
-                                    <i class="bi bi-graph-up-arrow me-2"></i>Performance running:
-                                </span>
-                                <strong id="total-percent" class="machine-performance-value machine-performance-value-running">0% (0/252)</strong>
-                            </div>
-                            <div class="machine-performance-metric-row">
-                                <span class="machine-performance-label machine-performance-label-stopped">
-                                    <i class="bi bi-stop-circle-fill me-1"></i>Stopped Now:
-                                </span>
-                                <strong id="machines-stopped-percent" class="machine-performance-value machine-performance-value-stopped">0% (0/252)</strong>
-                            </div>
-                            <div class="machine-performance-metric-row machine-performance-metric-row-last">
-                                <span class="machine-performance-label machine-performance-label-changeover">
-                                    <i class="bi bi-arrow-repeat me-1"></i>Changeover Now:
-                                </span>
-                                <strong id="machines-changeover-percent" class="machine-performance-value machine-performance-value-changeover">0% (0/252)</strong>
-                            </div>
-                        </div>
-
-                        <a href="#" class="btn w-100 mt-3 machine-performance-link" data-bs-toggle="modal" data-bs-target="#performanceDetailModal">
-                            <i class="bi bi-file-text me-2"></i>View Details Report
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
+      </div>
     </div>
-    <!-- Machine Detail Modal -->
-    <div class="modal fade" id="machineDashboardModal" tabindex="-1" aria-labelledby="machineDashboardModalLabel"
-        aria-hidden="true" data-id="">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="machineDashboardModalLabel">Weaving Machine Dashboard</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="p-3" id="modalMachineDashoardContent">
-                    <div class="row mb-4 mt-4">
-                        <div class="col-md-3">
-                            <label for="machine-id" class="form-label"><strong>Machine Number</strong></label>
-                            <input type="text" name="machine-id" id="machine-id" class="form-control" value=""
-                                placeholder="Machine No">
-                        </div>
-                        <div class="col-md-3">
-                            <label for="from" class="form-label"><strong>From Date</strong></label>
-                            <input type="text" name="from" id="from-date" class="form-control" placeholder="Date">
-                        </div>
-                        <div class="col-md-3">
-                            <label for="to" class="form-label"><strong>To Date</strong></label>
-                            <div class="input-group date">
-                                <input type="text" name="to" id="to-date" class="form-control" placeholder="Date">
-                                <button type="submit" class="btn btn-primary" id="search-btn"><i
-                                        class="bi bi-funnel"></i>
-                                    Search</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row text-center">
-                        <!-- Percent Running -->
-                        <div class="col-md-6 mb-2">
-                            <div class="card border-primary">
-                                <div class="card-body">
-                                    <h5 class="card-title text-primary">Total Percent</h5>
-                                    <p id="max-percent" class="card-text display-4">0.00%</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 mb-2">
-                            <div class="card border-success">
-                                <div class="card-body">
-                                    <h5 class="card-title text-success">Percent Running</h5>
 
-                                    <div class="d-flex justify-content-center align-items-center gap-4">
-                                        <!-- Left: Main percent -->
-                                        <p id="percent-running" class="card-text display-4 mb-0 mr-3">
-                                            0.00%
-                                        </p>
-                                        <p id="sub-percent" class="card-text display-4 mb-0 mr-3">
-                                            (-0.00%)
-                                        </p>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row text-center mb-4">
-                        <!-- Hours Running -->
-                        <div class="col-md-4 mb-4">
-                            <div class="card border-success">
-                                <div class="card-body">
-                                    <h5 class="card-title text-success">Hours Running</h5>
-                                    <p id="time-running" class="card-text display-4">0:00</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Hours Stopped -->
-                        <div class="col-md-4 mb-4">
-                            <div class="card border-danger">
-                                <div class="card-body">
-                                    <h5 class="card-title text-danger">Hours Stopped</h5>
-                                    <p id="time-stopped" class="card-text display-4">0:00</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Hours Change Over -->
-                        <div class="col-md-4 mb-4">
-                            <div class="card border-warning">
-                                <div class="card-body">
-                                    <h5 class="card-title text-warning">Change Over</h5>
-                                    <p id="time-changeover" class="card-text display-4">0:00
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card flex-fill p-4">
-                        <h5>Working Timeline</h5>
-                        <div class="mb-2 d-flex gap-1 align-items-center">
-                            <div><strong>Status Legend:</strong></div>
-                            <div class="legend-box running"></div><span>Running</span>
-                            <div class="legend-box stopped"></div><span>Stopped</span>
-                            <div class="legend-box changeover"></div><span>Changeover</span>
-                            <div class="legend-box disconnected"></div><span>Disconnected</span>
-                        </div>
-                        <div id="multi-day-timelines"></div>
-                    </div>
-
-                    <div class="card flex-fill p-4">
-                        <h3>Working in month</h3>
-                        <div class="row mb-4">
-                            <div class="col-md-3">
-                                <div class="input-group date">
-                                    <input type="text" id="monthpicker" class="form-control w-25"
-                                        placeholder="Select Month" />
-                                    <button id="btn-search-month" type="submit" class="btn btn-primary"><i
-                                            class="bi bi-funnel"></i>
-                                        Search</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="calendar" id="calendar-header">
-                            <!-- Weekday headers -->
-                            <div><strong>Sun</strong></div>
-                            <div><strong>Mon</strong></div>
-                            <div><strong>Tue</strong></div>
-                            <div><strong>Wed</strong></div>
-                            <div><strong>Thu</strong></div>
-                            <div><strong>Fri</strong></div>
-                            <div><strong>Sat</strong></div>
-                        </div>
-                        <div class="calendar" id="calendar">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div id="statusFilterGroup" class="machine-filter-bar mb-3">
+      <label class="form-check form-check-inline px-3">
+        <input class="form-check-input" type="radio" name="statusFilter" value="all" checked />
+        <span class="form-check-label">All</span>
+      </label> <label class="form-check form-check-inline px-3">
+        <input class="form-check-input" type="radio" name="statusFilter" value="running" />
+        <span>Running</span>
+        <div class="legend-box-filter running"></div>
+      </label> <label class="form-check form-check-inline px-3">
+        <input class="form-check-input" type="radio" name="statusFilter" value="stopped" />
+        <span>Stopped</span>
+        <div class="legend-box-filter stopped"></div>
+      </label> <label class="form-check form-check-inline px-3">
+        <input class="form-check-input" type="radio" name="statusFilter" value="changeover" />
+        <span>Changeover</span>
+        <div class="legend-box-filter changeover"></div>
+      </label> <label class="form-check form-check-inline px-3">
+        <input class="form-check-input" type="radio" name="statusFilter" value="disconnected" />
+        <span>Disconnected</span>
+        <div class="legend-box-filter disconnected"></div>
+      </label>
     </div>
+
+    <div class="machine-page-layout">
+      <div class="machine-main-col">
+        <div class="overview-panel machine-overview-panel mb-4 p-3">
+          <div class="status-summary d-flex justify-content-around flex-wrap text-center mb-3">
+            <div class="status-item rp-running">
+              <div class="title">Running</div>
+              <div id="running-count" class="value">0</div>
+            </div>
+
+            <div class="status-item rp-stopped">
+              <div class="title">Stopped</div>
+              <div id="stopped-count" class="value">0</div>
+            </div>
+
+            <div class="status-item rp-changeover">
+              <div class="title">ChangeOver</div>
+              <div id="changeover-count" class="value">0</div>
+            </div>
+
+            <div class="status-item rp-disconnected">
+              <div class="title">Disconnected</div>
+              <div id="disconnected-count" class="value">0</div>
+            </div>
+
+          </div>
+          <div class="machine-grid-scroll mt-4">
+            <div id="machineGrid" class="row g-2 mt-0"></div>
+          </div>
+        </div>
+      </div>
+      <div class="machine-sidebar-col">
+        <div class="machine-sidebar-stack">
+          <div class="machine-side-card machine-history-card mb-4 p-3">
+            <div class="col-12 mb-3">
+              <label class="form-label" for="history-from-date"><strong>From Date</strong></label>
+              <input id="history-from-date" class="form-control" type="text" placeholder="Start Date" />
+            </div>
+            <div class="col-12 mb-3">
+              <label class="form-label" for="history-to-date"><strong>To Date</strong></label>
+              <input id="history-to-date" class="form-control" type="text" placeholder="End Date" />
+            </div>
+            <div class="col-12 mb-3">
+              <label class="form-label" for="history-exclude-date"><strong>Except Date</strong></label>
+              <input id="history-exclude-date" class="form-control" type="text" placeholder="Except Date" />
+            </div>
+            <div class="col-12 d-flex justify-content-end">
+              <div class="d-grid d-md-flex machine-history-actions">
+                <button id="history-search-btn" class="btn machine-search-btn" type="button">
+                  <i class="bi bi-search"></i> Search </button>
+                <button id="reset-to-today-btn" class="btn machine-reset-btn" type="button" title="View today's data.">
+                  <i class="bi bi-arrow-clockwise"></i> Reset </button>
+              </div>
+            </div>
+          </div>
+          <div class="machine-side-card machine-performance-card">
+            <div class="machine-performance-header">
+              <h4 class="machine-performance-title"><i class="bi bi-play-circle-fill me-1"></i>Machine Running</h4>
+              <i
+                class="bi bi-question-circle-fill machine-performance-help"
+                data-bs-toggle="tooltip"
+                data-bs-placement="top"
+                data-bs-title="Shows the operating rate and the current statuses of 252 monitored machines."
+              > </i>
+            </div>
+
+            <div class="machine-performance-hero">
+              <div id="machines-running-percent" class="machine-performance-number">0%</div>
+            </div>
+
+            <div class="machine-performance-metrics">
+              <div class="machine-performance-metric-row">
+                <span class="machine-performance-label machine-performance-label-neutral">
+                  <i class="bi bi-gear-fill me-1"></i>Machines Calculated: </span>
+                <strong id="machines-calculated" class="machine-performance-value machine-performance-value-neutral"
+                >252 / 360</strong>
+              </div>
+              <div class="machine-performance-metric-row">
+                <span class="machine-performance-label machine-performance-label-running">
+                  <i class="bi bi-graph-up-arrow me-2"></i>Performance running: </span>
+                <strong id="total-percent" class="machine-performance-value machine-performance-value-running"
+                >0% (0/252)</strong>
+              </div>
+              <div class="machine-performance-metric-row">
+                <span class="machine-performance-label machine-performance-label-stopped">
+                  <i class="bi bi-stop-circle-fill me-1"></i>Stopped Now: </span>
+                <strong
+                  id="machines-stopped-percent"
+                  class="machine-performance-value machine-performance-value-stopped"
+                >0% (0/252)</strong>
+              </div>
+              <div class="machine-performance-metric-row machine-performance-metric-row-last">
+                <span class="machine-performance-label machine-performance-label-changeover">
+                  <i class="bi bi-arrow-repeat me-1"></i>Changeover Now: </span>
+                <strong
+                  id="machines-changeover-percent"
+                  class="machine-performance-value machine-performance-value-changeover"
+                >0% (0/252)</strong>
+              </div>
+            </div>
+
+            <a
+              class="btn w-100 mt-3 machine-performance-link"
+              href="#"
+              data-bs-toggle="modal"
+              data-bs-target="#performanceDetailModal"
+            > <i class="bi bi-file-text me-2"></i>View Details Report </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Machine Detail Modal -->
+  <div
+    id="machineDashboardModal"
+    class="modal fade"
+    tabindex="-1"
+    aria-labelledby="machineDashboardModalLabel"
+    aria-hidden="true"
+    data-id=""
+  >
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 id="machineDashboardModalLabel" class="modal-title">Weaving Machine Dashboard</h5>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div id="modalMachineDashoardContent" class="p-3">
+          <div class="row mb-4 mt-4">
+            <div class="col-md-3">
+              <label class="form-label" for="machine-id"><strong>Machine Number</strong></label>
+              <input
+                id="machine-id"
+                class="form-control"
+                type="text"
+                name="machine-id"
+                value=""
+                placeholder="Machine No"
+              />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="from"><strong>From Date</strong></label>
+              <input id="from-date" class="form-control" type="text" name="from" placeholder="Date" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="to"><strong>To Date</strong></label>
+              <div class="input-group date">
+                <input id="to-date" class="form-control" type="text" name="to" placeholder="Date" />
+                <button id="search-btn" class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Search</button>
+              </div>
+            </div>
+          </div>
+          <div class="row text-center">
+            <!-- Percent Running -->
+            <div class="col-md-6 mb-2">
+              <div class="card border-primary">
+                <div class="card-body">
+                  <h5 class="card-title text-primary">Total Percent</h5>
+                  <p id="max-percent" class="card-text display-4">0.00%</p>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 mb-2">
+              <div class="card border-success">
+                <div class="card-body">
+                  <h5 class="card-title text-success">Percent Running</h5>
+
+                  <div class="d-flex justify-content-center align-items-center gap-4">
+                    <!-- Left: Main percent -->
+                    <p id="percent-running" class="card-text display-4 mb-0 mr-3">0.00%</p>
+                    <p id="sub-percent" class="card-text display-4 mb-0 mr-3">(-0.00%)</p>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row text-center mb-4">
+            <!-- Hours Running -->
+            <div class="col-md-4 mb-4">
+              <div class="card border-success">
+                <div class="card-body">
+                  <h5 class="card-title text-success">Hours Running</h5>
+                  <p id="time-running" class="card-text display-4">0:00</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hours Stopped -->
+            <div class="col-md-4 mb-4">
+              <div class="card border-danger">
+                <div class="card-body">
+                  <h5 class="card-title text-danger">Hours Stopped</h5>
+                  <p id="time-stopped" class="card-text display-4">0:00</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hours Change Over -->
+            <div class="col-md-4 mb-4">
+              <div class="card border-warning">
+                <div class="card-body">
+                  <h5 class="card-title text-warning">Change Over</h5>
+                  <p id="time-changeover" class="card-text display-4">0:00</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card flex-fill p-4">
+            <h5>Working Timeline</h5>
+            <div class="mb-2 d-flex gap-1 align-items-center">
+              <div><strong>Status Legend:</strong></div>
+              <div class="legend-box running"></div>
+              <span>Running</span>
+              <div class="legend-box stopped"></div>
+              <span>Stopped</span>
+              <div class="legend-box changeover"></div>
+              <span>Changeover</span>
+              <div class="legend-box disconnected"></div>
+              <span>Disconnected</span>
+            </div>
+            <div id="multi-day-timelines"></div>
+          </div>
+
+          <div class="card flex-fill p-4">
+            <h3>Working in month</h3>
+            <div class="row mb-4">
+              <div class="col-md-3">
+                <div class="input-group date">
+                  <input id="monthpicker" class="form-control w-25" type="text" placeholder="Select Month" />
+                  <button id="btn-search-month" class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i>
+                    Search</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="calendar-header" class="calendar">
+              <!-- Weekday headers -->
+              <div><strong>Sun</strong></div>
+              <div><strong>Mon</strong></div>
+              <div><strong>Tue</strong></div>
+              <div><strong>Wed</strong></div>
+              <div><strong>Thu</strong></div>
+              <div><strong>Fri</strong></div>
+              <div><strong>Sat</strong></div>
+            </div>
+            <div id="calendar" class="calendar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </main>
-<div class="modal fade" id="performanceDetailModal" tabindex="-1" aria-labelledby="performanceDetailModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="performanceDetailModalLabel">Running Performance Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3 p-3 bg-light rounded border small">
-                    <strong>From:</strong> <span id="perf-modal-from-date" class="me-3"></span>
-                    <strong>To:</strong> <span id="perf-modal-to-date" class="me-3"></span>
-                    <strong>Excluded:</strong> <span id="perf-modal-exclude-date"></span>
-                </div>
-
-                <div class="table-responsive rounded">
-                    <table class="table table-striped table-hover table-bordered small">
-                        <thead class="text-center" style="position: sticky; top: 0;">
-                            <tr>
-                                <th>Date</th>
-                                <th>Machine Count</th>
-                                <th>Running %</th>
-                                <th>Running (hrs)</th>
-                                <th>Stopped (hrs)</th>
-                                <th>Changeover (hrs)</th>
-                                <th>Low Perf. Count (<80%)
-                                    <i class="bi bi-question-circle-fill ms-1"
-                                        style="cursor: help;"
-                                        data-bs-toggle="tooltip"
-                                        data-bs-placement="top"
-                                        data-bs-title="Counts low-performing machines. For past dates: machines below 80% efficiency. For today: machines running 10% below the workshop's real-time average.">
-                                    </i>
-                                </th>
-                                <th>Machine List</th>
-                            </tr>
-                        </thead>
-                        <tbody id="performance-details-table-body">
-                            <tr>
-                                <td colspan="8" class="text-center">Loading...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            </div>
+<div
+  id="performanceDetailModal"
+  class="modal fade"
+  tabindex="-1"
+  aria-labelledby="performanceDetailModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 id="performanceDetailModalLabel" class="modal-title">Running Performance Details</h5>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3 p-3 bg-light rounded border small">
+          <strong>From:</strong> <span id="perf-modal-from-date" class="me-3"></span> <strong>To:</strong>
+          <span id="perf-modal-to-date" class="me-3"></span> <strong>Excluded:</strong>
+          <span id="perf-modal-exclude-date"></span>
         </div>
+
+        <div class="table-responsive rounded">
+          <table class="table table-striped table-hover table-bordered small">
+            <thead class="text-center" style="position: sticky; top: 0;">
+              <tr>
+                <th>Date</th>
+                <th>Machine Count</th>
+                <th>Running %</th>
+                <th>Running (hrs)</th>
+                <th>Stopped (hrs)</th>
+                <th>Changeover (hrs)</th>
+                <th>
+                  Low Perf. Count (<80%)
+                  <i
+                    class="bi bi-question-circle-fill ms-1"
+                    style="cursor: help;"
+                    data-bs-toggle="tooltip"
+                    data-bs-placement="top"
+                    data-bs-title="Counts low-performing machines. For past dates: machines below 80% efficiency. For today: machines running 10% below the workshop's real-time average."
+                  > </i>
+                </th>
+                <th>Machine List</th>
+              </tr>
+            </thead>
+            <tbody id="performance-details-table-body">
+              <tr>
+                <td class="text-center" colspan="8">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Close</button>
+      </div>
     </div>
+  </div>
 </div>
 <!-- Tooltip element -->
 <div id="custom-tooltip" style="z-index: 9999;"></div>

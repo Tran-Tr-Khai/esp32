@@ -1,108 +1,101 @@
-<link rel="stylesheet" href="/css/system-monitor.css">
-<link rel="stylesheet" href="/css/electricity-cost-analytics.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="/css/system-monitor.css" />
+<link rel="stylesheet" href="/css/electricity-cost-analytics.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
 
 <main class="pm-dashboard electricity-cost-analytics-page">
-    <div class="pm-header">
-        <div class="pm-header-left">
-            <i class="fas fa-bolt pm-header-icon"></i>
-            <div>
-                <div class="cost-analytics-page-title-row">
-                    <h1 class="pm-title">Cost Analytics</h1>
-                </div>
-                <div class="cost-analytics-subtitle-row">
-                    <p class="pm-subtitle">Solar and EVN cost insight - PNS CHUN</p>
-                </div>
-            </div>
+  <div class="pm-header">
+    <div class="pm-header-left">
+      <i class="fas fa-bolt pm-header-icon"></i>
+      <div>
+        <div class="cost-analytics-page-title-row">
+          <h1 class="pm-title">Cost Analytics</h1>
         </div>
-        <nav class="pm-nav">
-            <a href="/electricity" class="nav-tab">
-                <i class="fas fa-chart-line"></i> Operational
-            </a>
-            <a href="/electricity/report" class="nav-tab">
-                <i class="fas fa-file-alt"></i> Report
-            </a>
-            <a href="/electricity/kpi" class="nav-tab active">
-                <i class="fas fa-chart-bar"></i> Cost Analytics
-            </a>
-        </nav>
+        <div class="cost-analytics-subtitle-row">
+          <p class="pm-subtitle">Solar and EVN cost insight - PNS CHUN</p>
+        </div>
+      </div>
     </div>
+    <nav class="pm-nav">
+      <a class="nav-tab" href="/electricity"> <i class="fas fa-chart-line"></i> Operational </a>
+      <a class="nav-tab" href="/electricity/report"> <i class="fas fa-file-alt"></i> Report </a>
+      <a class="nav-tab active" href="/electricity/kpi"> <i class="fas fa-chart-bar"></i> Cost Analytics </a>
+    </nav>
+  </div>
 
-    <section class="cost-analytics-toolbar" aria-label="Cost analytics controls">
-        <div class="cost-analytics-toolbar__group">
-            <div class="cost-analytics-control">
-                <label class="cost-analytics-control__label" for="cost-analytics-month">Month</label>
-                <select id="cost-analytics-month" class="form-control cost-analytics-control__input cost-analytics-control__input--compact"></select>
-            </div>
-            <div class="cost-analytics-control">
-                <label class="cost-analytics-control__label" for="cost-analytics-year">Year</label>
-                <select id="cost-analytics-year" class="form-control cost-analytics-control__input cost-analytics-control__input--compact"></select>
-            </div>
-            <div class="cost-analytics-control cost-analytics-control--unit">
-                <label class="cost-analytics-control__label" for="cost-analytics-unit">Unit</label>
-                <select id="cost-analytics-unit" class="form-control cost-analytics-control__input">
-                    <option value="kwh">kWh</option>
-                    <option value="vnd" selected>VND</option>
-                </select>
-            </div>
+  <section class="cost-analytics-toolbar" aria-label="Cost analytics controls">
+    <div class="cost-analytics-toolbar__group">
+      <div class="cost-analytics-control">
+        <label class="cost-analytics-control__label" for="cost-analytics-month">Month</label>
+        <select
+          id="cost-analytics-month"
+          class="form-control cost-analytics-control__input cost-analytics-control__input--compact"
+        ></select>
+      </div>
+      <div class="cost-analytics-control">
+        <label class="cost-analytics-control__label" for="cost-analytics-year">Year</label>
+        <select
+          id="cost-analytics-year"
+          class="form-control cost-analytics-control__input cost-analytics-control__input--compact"
+        ></select>
+      </div>
+      <div class="cost-analytics-control cost-analytics-control--unit">
+        <label class="cost-analytics-control__label" for="cost-analytics-unit">Unit</label>
+        <select id="cost-analytics-unit" class="form-control cost-analytics-control__input">
+          <option value="kwh">kWh</option>
+          <option value="vnd" selected>VND</option>
+        </select>
+      </div>
+    </div>
+    <div class="cost-analytics-toolbar__actions">
+      <button id="cost-analytics-refresh" class="cost-analytics-refresh" type="button"> <i class="fas fa-sync-alt"></i>
+        Refresh </button>
+    </div>
+  </section>
+
+  <section class="cost-analytics-grid" aria-label="Cost analytics insights">
+    <article class="cost-analytics-card cost-analytics-card--solar">
+      <header class="cost-analytics-card__header">
+        <div>
+          <h3 class="cost-analytics-card__title"><i class="fas fa-chart-pie"></i> Cost Distribution</h3>
         </div>
-        <div class="cost-analytics-toolbar__actions">
-            <button id="cost-analytics-refresh" class="cost-analytics-refresh" type="button">
-                <i class="fas fa-sync-alt"></i>
-                Refresh
-            </button>
+        <div id="cost-analytics-month-label" class="cost-analytics-card__badge">--</div>
+      </header>
+      <div class="cost-analytics-split">
+        <div class="cost-analytics-split__chart">
+          <div id="cost-analytics-solar-chart" class="cost-analytics-chart-shell"></div>
         </div>
-    </section>
+        <div id="cost-analytics-solar-legend" class="cost-analytics-split__legend"></div>
+      </div>
+    </article>
 
-    <section class="cost-analytics-grid" aria-label="Cost analytics insights">
-        <article class="cost-analytics-card cost-analytics-card--solar">
-            <header class="cost-analytics-card__header">
-                <div>
-                    <h3 class="cost-analytics-card__title">
-                        <i class="fas fa-chart-pie"></i>
-                        Cost Distribution
-                    </h3>
-                </div>
-                <div id="cost-analytics-month-label" class="cost-analytics-card__badge">--</div>
-            </header>
-            <div class="cost-analytics-split">
-                <div class="cost-analytics-split__chart">
-                    <div id="cost-analytics-solar-chart" class="cost-analytics-chart-shell"></div>
-                </div>
-                <div class="cost-analytics-split__legend" id="cost-analytics-solar-legend"></div>
-            </div>
-        </article>
+    <article class="cost-analytics-card cost-analytics-card--hourly">
+      <header class="cost-analytics-card__header">
+        <div>
+          <h3 class="cost-analytics-card__title"><i class="fas fa-bolt"></i> Day</h3>
+        </div>
+        <div id="cost-analytics-hourly-badge" class="cost-analytics-card__badge cost-analytics-card__badge--muted">
+          Daily view
+        </div>
+      </header>
+      <div class="cost-analytics-chart-shell cost-analytics-chart-shell--wide">
+        <div id="cost-analytics-hourly-chart" class="cost-analytics-chart-canvas"></div>
+      </div>
+    </article>
 
-        <article class="cost-analytics-card cost-analytics-card--hourly">
-            <header class="cost-analytics-card__header">
-                <div>
-                    <h3 class="cost-analytics-card__title">
-                        <i class="fas fa-bolt"></i>
-                        Day
-                    </h3>
-                </div>
-                <div id="cost-analytics-hourly-badge" class="cost-analytics-card__badge cost-analytics-card__badge--muted">Daily view</div>
-            </header>
-            <div class="cost-analytics-chart-shell cost-analytics-chart-shell--wide">
-                <div id="cost-analytics-hourly-chart" class="cost-analytics-chart-canvas"></div>
-            </div>
-        </article>
-
-        <article class="cost-analytics-card cost-analytics-card--month">
-            <header class="cost-analytics-card__header">
-                <div>
-                    <h3 class="cost-analytics-card__title">
-                        <i class="fas fa-signal"></i>
-                        Month
-                    </h3>
-                </div>
-                <div id="cost-analytics-month-badge" class="cost-analytics-card__badge cost-analytics-card__badge--muted">--</div>
-            </header>
-            <div class="cost-analytics-chart-shell cost-analytics-chart-shell--wide">
-                <div id="cost-analytics-month-chart" class="cost-analytics-chart-canvas"></div>
-            </div>
-        </article>
-    </section>
+    <article class="cost-analytics-card cost-analytics-card--month">
+      <header class="cost-analytics-card__header">
+        <div>
+          <h3 class="cost-analytics-card__title"><i class="fas fa-signal"></i> Month</h3>
+        </div>
+        <div id="cost-analytics-month-badge" class="cost-analytics-card__badge cost-analytics-card__badge--muted">
+          --
+        </div>
+      </header>
+      <div class="cost-analytics-chart-shell cost-analytics-chart-shell--wide">
+        <div id="cost-analytics-month-chart" class="cost-analytics-chart-canvas"></div>
+      </div>
+    </article>
+  </section>
 </main>
 
 <script type="module" src="/js/features/electricity/cost-analytics-page.js"></script>

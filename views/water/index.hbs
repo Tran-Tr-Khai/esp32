@@ -1,99 +1,88 @@
-<link rel="stylesheet" href="/css/system-monitor.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="/css/system-monitor.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
 
 <div class="pm-dashboard">
-    <div class="pm-header">
-        <div class="pm-header-left">
-            <i class="fas fa-droplet pm-header-icon"></i>
-            <div>
-                <h1 class="pm-title">Water Distribution Monitoring</h1>
-                <p class="pm-subtitle">Factory water network status</p>
-            </div>
-        </div>
-        <nav class="pm-nav">
-            <a href="/water" class="nav-tab active">
-                <i class="fas fa-chart-line"></i> Operational
-            </a>
-            <a href="/water/report" class="nav-tab">
-                <i class="fas fa-file-alt"></i> Report & Analytics
-            </a>
-        </nav>
+  <div class="pm-header">
+    <div class="pm-header-left">
+      <i class="fas fa-droplet pm-header-icon"></i>
+      <div>
+        <h1 class="pm-title">Water Distribution Monitoring</h1>
+        <p class="pm-subtitle">Factory water network status</p>
+      </div>
     </div>
+    <nav class="pm-nav">
+      <a class="nav-tab active" href="/water"> <i class="fas fa-chart-line"></i> Operational </a>
+      <a class="nav-tab" href="/water/report"> <i class="fas fa-file-alt"></i> Report & Analytics </a>
+    </nav>
+  </div>
 
-    <section class="pm-zone" id="diagram-container">
-        <div class="pm-zone-title">
-            <i class="fas fa-project-diagram"></i> Water Distribution Diagram
-        </div>
-        <div class="diagram-wrapper" id="diagram-wrapper">
-            <svg
-                id="power-diagram-svg"
-                viewBox="0 0 1280 720"
-                style="max-height: 85vh; width: auto; max-width: 100%; display: block; margin: 0 auto;"
-                preserveAspectRatio="xMidYMid meet"
-                role="img"
-                aria-label="Water Distribution Diagram"
-            >
-                <image
-                    href="/img/photos/water system - v2.svg"
-                    id="power-diagram-img-svg"
-                    x="0"
-                    y="0"
-                    width="1280"
-                    height="720"
-                />
-                <g id="sensor-layer"></g>
-            </svg>
-        </div>
-    </section>
+  <section id="diagram-container" class="pm-zone">
+    <div class="pm-zone-title"><i class="fas fa-project-diagram"></i> Water Distribution Diagram</div>
+    <div id="diagram-wrapper" class="diagram-wrapper">
+      <svg
+        id="power-diagram-svg"
+        viewBox="0 0 1280 720"
+        style="max-height: 85vh; width: auto; max-width: 100%; display: block; margin: 0 auto;"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="Water Distribution Diagram"
+      >
+        <image
+          id="power-diagram-img-svg"
+          href="/img/photos/water system - v2.svg"
+          x="0"
+          y="0"
+          width="1280"
+          height="720"
+        />
+        <g id="sensor-layer"></g>
+      </svg>
+    </div>
+  </section>
 
-    <section class="pm-zone">
-        <div class="pm-zone-title">
-            <i class="fas fa-chart-area"></i> Water Parameters Trend
+  <section class="pm-zone">
+    <div class="pm-zone-title"><i class="fas fa-chart-area"></i> Water Parameters Trend</div>
+    <div id="pm-controls" class="pm-chart-controls">
+      <div class="control-group">
+        <label>Location</label>
+        <select id="fm-loc" class="form-select">
+          <option value="">-- Loading... --</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Param</label>
+        <div class="dropdown" style="min-width: 200px; position: relative;">
+          <button
+            id="btnParamsToggle"
+            class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
+            type="button"
+            aria-expanded="false"
+          > Select Param </button>
+          <div
+            id="menuParams"
+            class="dropdown-menu param-dropdown-menu p-2 shadow"
+            style="width: 100%; max-height: 300px; overflow-y: auto; display: none;"
+          ></div>
         </div>
-        <div id="pm-controls" class="pm-chart-controls">
-            <div class="control-group">
-                <label>Location</label>
-                <select id="fm-loc" class="form-select">
-                    <option value="">-- Loading... --</option>
-                </select>
-            </div>
-            <div class="control-group">
-                <label>Param</label>
-                <div class="dropdown" style="min-width: 200px; position: relative;">
-                    <button
-                        class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
-                        type="button"
-                        id="btnParamsToggle"
-                        aria-expanded="false"
-                    >
-                        Select Param
-                    </button>
-                    <div
-                        class="dropdown-menu param-dropdown-menu p-2 shadow"
-                        id="menuParams"
-                        style="width: 100%; max-height: 300px; overflow-y: auto; display: none;"
-                    ></div>
-                </div>
-            </div>
-            <div class="control-group">
-                <label>From Date</label>
-                <input type="date" id="fm-from" value="" class="form-control">
-            </div>
-            <div class="control-group">
-                <label>To Date</label>
-                <input type="date" id="fm-to" value="" class="form-control">
-            </div>
-            <div class="control-group">
-                <label>Except Date</label>
-                <input type="date" id="fm-except" class="form-control" placeholder="Except Date" readonly>
-            </div>
-            <div class="control-group">
-                <label>&nbsp;</label>
-                <button id="btn-update" class="btn btn-primary">View Chart</button>
-            </div>
-        </div>
-        <div id="water-timeseries-chart-wrapper" class="mt-4"></div>
-    </section>
+      </div>
+      <div class="control-group">
+        <label>From Date</label>
+        <input id="fm-from" class="form-control" type="date" value="" />
+      </div>
+      <div class="control-group">
+        <label>To Date</label>
+        <input id="fm-to" class="form-control" type="date" value="" />
+      </div>
+      <div class="control-group">
+        <label>Except Date</label>
+        <input id="fm-except" class="form-control" type="date" placeholder="Except Date" readonly />
+      </div>
+      <div class="control-group">
+        <label>&nbsp;</label> <button id="btn-update" class="btn btn-primary">View Chart</button>
+      </div>
+    </div>
+    <div id="water-timeseries-chart-wrapper" class="mt-4"></div>
+  </section>
 </div>
 
 <script src="/js/diagram-zoom.js"></script>

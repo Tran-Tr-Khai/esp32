@@ -1,85 +1,61 @@
-<link rel="stylesheet" href="/css/popup-dashboard.css">
-<link rel="stylesheet" href="/css/popup-solar.css">
+<link rel="stylesheet" href="/css/popup-dashboard.css" />
+<link rel="stylesheet" href="/css/popup-solar.css" />
 
 <main class="content popup-dashboard popup-sol">
-    <header class="popup-dashboard__header">
-        <div class="popup-dashboard__brand">
-            <div class="popup-dashboard__brand-icon" aria-hidden="true">
-                <i class="bi bi-sun-fill"></i>
-            </div>
-            <div>
-                <h1>Solar Generation</h1>
-            </div>
+  <header class="popup-dashboard__header">
+    <div class="popup-dashboard__brand">
+      <div class="popup-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-sun-fill"></i></div>
+      <div>
+        <h1>Solar Generation</h1>
+      </div>
+    </div>
+    <time class="popup-dashboard__clock"> <i class="bi bi-clock" aria-hidden="true"></i>
+      <span id="popup-sol-clock">--:--:--</span> </time>
+  </header>
+
+  <section class="popup-sol-top-panel">
+    <article class="popup-sol-camera-card" data-solar-camera-card role="button" tabindex="0">
+      <div class="popup-sol-camera-frame">
+        <img
+          class="popup-sol-camera-snapshot"
+          data-solar-camera-snapshot="{{ popupSolarCamera.canvasId }}"
+          alt="{{ popupSolarCamera.label }} snapshot"
+        />
+        <div class="popup-sol-camera-state" data-solar-camera-state="{{ popupSolarCamera.canvasId }}">
+          Loading snapshot...
         </div>
-        <time class="popup-dashboard__clock">
-            <i class="bi bi-clock" aria-hidden="true"></i>
-            <span id="popup-sol-clock">--:--:--</span>
-        </time>
+      </div>
+    </article>
+    <article class="popup-sol-hero-card">
+      <img class="popup-sol-hero-image" src="/img/photos/solar-pns.jpg" alt="Solar PNS" />
+    </article>
+  </section>
+
+  <section class="popup-dashboard__zone popup-sol-zone popup-sol-zone-power">
+    <header class="popup-dashboard__zone-header popup-sol-zone-header">
+      <h2><i class="bi bi-lightning-charge-fill"></i> Power <span>00:00 - 23:59</span></h2>
+      <div class="popup-dashboard__total popup-sol-total">
+        <strong id="popup-sol-power-label">--</strong> <small>kW</small>
+      </div>
     </header>
+    <div class="popup-dashboard__chart popup-sol-chart">
+      <canvas id="solar-power-5min-chart"></canvas>
+    </div>
+    <div class="popup-sol-legend"><span class="popup-sol-legend-color"></span> Power (kW)</div>
+  </section>
 
-    <section class="popup-sol-top-panel">
-        <article class="popup-sol-camera-card" data-solar-camera-card role="button" tabindex="0">
-            <div class="popup-sol-camera-frame">
-                <img
-                    class="popup-sol-camera-snapshot"
-                    data-solar-camera-snapshot="{{popupSolarCamera.canvasId}}"
-                    alt="{{popupSolarCamera.label}} snapshot"
-                >
-                <div class="popup-sol-camera-state" data-solar-camera-state="{{popupSolarCamera.canvasId}}">
-                    Loading snapshot...
-                </div>
-            </div>
-        </article>
-        <article class="popup-sol-hero-card">
-            <img
-                src="/img/photos/solar-pns.jpg"
-                alt="Solar PNS"
-                class="popup-sol-hero-image"
-            >
-        </article>
-    </section>
-
-    <section class="popup-dashboard__zone popup-sol-zone popup-sol-zone-power">
-        <header class="popup-dashboard__zone-header popup-sol-zone-header">
-            <h2>
-                <i class="bi bi-lightning-charge-fill"></i>
-                Power
-                <span>00:00 - 23:59</span>
-            </h2>
-            <div class="popup-dashboard__total popup-sol-total">
-                <strong id="popup-sol-power-label">--</strong>
-                <small>kW</small>
-            </div>
-        </header>
-        <div class="popup-dashboard__chart popup-sol-chart">
-            <canvas id="solar-power-5min-chart"></canvas>
-        </div>
-        <div class="popup-sol-legend">
-            <span class="popup-sol-legend-color"></span>
-            Power (kW)
-        </div>
-    </section>
-
-    <section class="popup-dashboard__zone popup-sol-zone">
-        <header class="popup-dashboard__zone-header popup-sol-zone-header">
-            <h2>
-                <i class="bi bi-bar-chart-fill"></i>
-                Monthly Generation
-                <span id="popup-sol-month-label">--</span>
-            </h2>
-            <div class="popup-dashboard__total popup-sol-total">
-                <strong id="popup-sol-month-total">--</strong>
-                <small>kWh</small>
-            </div>
-        </header>
-        <div class="popup-dashboard__chart popup-sol-chart">
-            <canvas id="popup-sol-month-chart"></canvas>
-        </div>
-        <div class="popup-sol-legend">
-            <span class="popup-sol-legend-color"></span>
-            Daily generation (kWh)
-        </div>
-    </section>
+  <section class="popup-dashboard__zone popup-sol-zone">
+    <header class="popup-dashboard__zone-header popup-sol-zone-header">
+      <h2><i class="bi bi-bar-chart-fill"></i> Monthly Generation <span id="popup-sol-month-label">--</span></h2>
+      <div class="popup-dashboard__total popup-sol-total">
+        <strong id="popup-sol-month-total">--</strong> <small>kWh</small>
+      </div>
+    </header>
+    <div class="popup-dashboard__chart popup-sol-chart">
+      <canvas id="popup-sol-month-chart"></canvas>
+    </div>
+    <div class="popup-sol-legend"><span class="popup-sol-legend-color"></span> Daily generation (kWh)</div>
+  </section>
 </main>
 
 <script>
@@ -90,24 +66,27 @@
 <script src="/js/rtsp-relay.js"></script>
 <script type="module" src="/js/features/solar/solar-popup-page.js"></script>
 
-<div class="modal fade popup-sol-live-modal" id="popup-sol-live-modal" tabindex="-1" aria-labelledby="popup-sol-live-modal-label" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="popup-sol-live-modal-label">
-                    <i class="bi bi-camera-video-fill me-2"></i>
-                    <span id="popup-sol-live-title">Live Camera</span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-0">
-                <div class="popup-sol-live-frame">
-                    <canvas id="popup-sol-live-canvas"></canvas>
-                    <div class="popup-sol-camera-state" id="popup-sol-live-state">
-                        Connecting...
-                    </div>
-                </div>
-            </div>
+<div
+  id="popup-sol-live-modal"
+  class="modal fade popup-sol-live-modal"
+  tabindex="-1"
+  aria-labelledby="popup-sol-live-modal-label"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 id="popup-sol-live-modal-label" class="modal-title">
+          <i class="bi bi-camera-video-fill me-2"></i> <span id="popup-sol-live-title">Live Camera</span>
+        </h5>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div class="popup-sol-live-frame">
+          <canvas id="popup-sol-live-canvas"></canvas>
+          <div id="popup-sol-live-state" class="popup-sol-camera-state">Connecting...</div>
         </div>
+      </div>
     </div>
+  </div>
 </div>

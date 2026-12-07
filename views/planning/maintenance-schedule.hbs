@@ -1,182 +1,620 @@
-<div class="container-fluid p-0 maintenance-page maintenance-schedule-page" id="maintenanceSchedulePage"
-    data-year="{{year}}" data-today="{{today}}">
-    <div class="maintenance-module-toolbar">
-        <nav class="maintenance-module-nav" aria-label="Maintenance planning sections">
-            <a class="is-active" href="/planning">Weekly schedule</a>
-        </nav>
-        {{#unless setupRequired}}
-        <div class="maintenance-module-actions">
-            <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#maintenanceSchedulePlanModal">
-                <i data-feather="plus"></i> Create plan
-            </button>
-        </div>
-        {{/unless}}
-    </div>
+<div
+  id="maintenanceSchedulePage"
+  class="container-fluid p-0 maintenance-page maintenance-schedule-page"
+  data-year="{{ year }}"
+  data-today="{{ today }}"
+>
+  <div class="maintenance-module-toolbar">
+    <nav class="maintenance-module-nav" aria-label="Maintenance planning sections">
+      <a class="is-active" href="/planning">Weekly schedule</a>
+    </nav>
+    {{#unless setupRequired}}
+      <div class="maintenance-module-actions">
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-bs-toggle="modal"
+          data-bs-target="#maintenanceSchedulePlanModal"
+        > <i data-feather="plus"></i> Create plan </button>
+      </div>
+    {{/unless}}
+  </div>
 
-    {{#if setupRequired}}
+  {{#if setupRequired}}
     <div class="alert alert-info" role="status">
-        <strong data-i18n="Maintenance schedule is not available yet.">Maintenance schedule is not available yet.</strong>
-        <span data-i18n="Please contact your administrator for assistance.">Please contact your administrator for assistance.</span>
+      <strong data-i18n="Maintenance schedule is not available yet.">Maintenance schedule is not available yet.</strong>
+      <span data-i18n="Please contact your administrator for assistance."
+      >Please contact your administrator for assistance.</span>
     </div>
-    {{else}}
-    <section class="maintenance-panel" id="maintenanceScheduleDailyPanel">
-        <div class="maintenance-calendar-toolbar">
-            <div class="maintenance-calendar-title"><h2>Maintenance schedule</h2></div>
-            <form class="maintenance-calendar-filters" id="maintenanceScheduleCalendarFilters" method="get" action="/planning">
-                <label class="visually-hidden" for="maintenanceScheduleYear">Year</label>
-                <button class="btn btn-sm btn-light" type="button" data-calendar-nav="-1" aria-label="Previous year"><i data-feather="chevron-left"></i></button>
-                <input class="form-control form-control-sm maintenance-year-input" id="maintenanceScheduleYear" name="year" type="number" min="1900" max="2100" value="{{year}}" required aria-label="Year">
-                <button class="btn btn-sm btn-light" type="button" data-calendar-nav="1" aria-label="Next year"><i data-feather="chevron-right"></i></button>
-                <label class="visually-hidden" for="maintenanceScheduleMonth">Month</label>
-                <select class="form-select form-select-sm" id="maintenanceScheduleMonth" name="month">
-                    <option value="">All months</option>
-                    <option value="01" {{#if (eq month '01')}}selected{{/if}}>January</option><option value="02" {{#if (eq month '02')}}selected{{/if}}>February</option>
-                    <option value="03" {{#if (eq month '03')}}selected{{/if}}>March</option><option value="04" {{#if (eq month '04')}}selected{{/if}}>April</option>
-                    <option value="05" {{#if (eq month '05')}}selected{{/if}}>May</option><option value="06" {{#if (eq month '06')}}selected{{/if}}>June</option>
-                    <option value="07" {{#if (eq month '07')}}selected{{/if}}>July</option><option value="08" {{#if (eq month '08')}}selected{{/if}}>August</option>
-                    <option value="09" {{#if (eq month '09')}}selected{{/if}}>September</option><option value="10" {{#if (eq month '10')}}selected{{/if}}>October</option>
-                    <option value="11" {{#if (eq month '11')}}selected{{/if}}>November</option><option value="12" {{#if (eq month '12')}}selected{{/if}}>December</option>
-                </select>
-                <label class="visually-hidden" for="maintenanceScheduleTeam">Maintenance team</label>
-                <select class="form-select form-select-sm" id="maintenanceScheduleTeam" name="team">
-                    <option value="">All teams</option>
-                    {{#each teams}}<option value="{{id}}" {{#if (eq ../filters.team id)}}selected{{/if}}>{{name}}</option>{{/each}}
-                </select>
-            </form>
+  {{else}}
+    <section id="maintenanceScheduleDailyPanel" class="maintenance-panel">
+      <div class="maintenance-calendar-toolbar">
+        <div class="maintenance-calendar-title">
+          <h2>Maintenance schedule</h2>
         </div>
-        {{#unless assets.length}}
-        <div class="alert alert-light m-3"><span>No active equipment is available.</span> <a href="/materials">Add machine</a></div>
-        {{/unless}}
-        <div class="maintenance-matrix-scroll">
-            <table class="maintenance-month-matrix" style="--matrix-days: {{matrixWeeks.length}}">
-                <colgroup>
-                    <col class="matrix-col-number"><col class="matrix-col-equipment"><col class="matrix-col-team">
-                    {{#each matrixWeeks}}<col class="matrix-col-day">{{/each}}
-                    <col class="matrix-col-progress">
-                </colgroup>
-                <thead>
-                    <tr class="maintenance-matrix-week-row">
-                        <th class="maintenance-matrix-number-heading" scope="col">STT</th>
-                        <th class="maintenance-matrix-fixed">Equipment / plan<span class="maintenance-column-resize" data-resize-column="equipment" role="separator" tabindex="0" aria-label="Resize equipment column" aria-orientation="vertical" title="Drag to resize"></span></th>
-                        <th class="maintenance-matrix-team">Team<span class="maintenance-column-resize" data-resize-column="team" role="separator" tabindex="0" aria-label="Resize team column" aria-orientation="vertical" title="Drag to resize"></span></th>
-                        {{#each matrixWeeks}}<th class="maintenance-matrix-week week-tone-{{tone}} {{#if isToday}}is-current-week{{/if}}" title="{{start}} - {{end}}">{{label}}</th>{{/each}}
-                        <th class="maintenance-matrix-completion">Progress<span class="maintenance-column-resize is-left" data-resize-column="progress" role="separator" tabindex="0" aria-label="Resize progress column" aria-orientation="vertical" title="Drag to resize"></span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{#each matrixRows}}
-                    <tr>
-                        <td class="maintenance-matrix-number">{{rowNumber}}</td>
-                        <td class="maintenance-matrix-equipment">
-                            <button class="maintenance-matrix-equipment-link maintenance-edit-plan" type="button" data-plan-id="{{id}}" aria-label="Edit or delete {{name}}"><strong>{{#if machine_id}}{{machine_code}} - {{machine_name}}{{else}}No equipment{{/if}}</strong><span>{{name}}</span><small>{{assignee_name}}</small></button>
-                            <span class="maintenance-column-resize" data-resize-column="equipment" aria-hidden="true"></span>
-                        </td>
-                        <td class="maintenance-matrix-team-cell">{{team_name}}<span class="maintenance-column-resize" data-resize-column="team" aria-hidden="true"></span></td>
-                        {{#each cells}}
-                        <td {{#unless occurrence}}data-quick-start="{{start}}" data-plan-id="{{../id}}" title="Double-click to add a job in {{label}}"{{/unless}} class="maintenance-matrix-cell week-tone-{{tone}} {{#if isToday}}is-current-week{{/if}}">
-                            {{#if occurrence}}
-                            {{#if multiple}}<button class="maintenance-matrix-visit state-{{markerState}}" type="button" data-bs-toggle="modal" data-bs-target="#maintenanceWeekJobsModal" data-occurrences="{{json occurrences}}" data-week="{{label}}" aria-label="{{label}} - {{occurrences.length}} jobs" title="{{label}} - {{occurrences.length}} jobs">{{#if (eq markerState 'scheduled')}}<i data-feather="calendar" aria-hidden="true"></i>{{else}}{{marker}}{{/if}}</button>
-                            {{else}}<button class="maintenance-matrix-visit state-{{markerState}}" type="button" data-bs-toggle="modal" data-bs-target="#maintenanceScheduleOccurrenceModal" data-occurrence="{{json occurrence}}" aria-label="{{label}} - {{occurrence.plan_name}} - {{maintenanceStatus occurrence.display_status}}" title="{{label}} - {{maintenanceStatus occurrence.display_status}}">{{#if (eq markerState 'scheduled')}}<i data-feather="calendar" aria-hidden="true"></i>{{else}}{{marker}}{{/if}}</button>{{/if}}
-                            {{else}}<span class="maintenance-matrix-empty-mark" aria-hidden="true">&middot;</span>{{/if}}
-                        </td>
-                        {{/each}}
-                        <td class="maintenance-matrix-progress-cell"><span class="maintenance-column-resize is-left" data-resize-column="progress" aria-hidden="true"></span><strong>{{completedCount}} / {{jobCount}}</strong><div class="maintenance-row-progress"><span style="width: {{progressPercent}}%"></span></div></td>
-                    </tr>
-                    {{else}}
-                    <tr><td class="maintenance-matrix-empty-state" colspan="{{matrixColumnCount}}">No maintenance jobs are scheduled for this period and team.</td></tr>
-                    {{/each}}
-                </tbody>
-            </table>
+        <form
+          id="maintenanceScheduleCalendarFilters"
+          class="maintenance-calendar-filters"
+          method="get"
+          action="/planning"
+        >
+          <label class="visually-hidden" for="maintenanceScheduleYear">Year</label>
+          <button class="btn btn-sm btn-light" type="button" data-calendar-nav="-1" aria-label="Previous year"><i
+              data-feather="chevron-left"
+            ></i></button>
+          <input
+            id="maintenanceScheduleYear"
+            class="form-control form-control-sm maintenance-year-input"
+            name="year"
+            type="number"
+            min="1900"
+            max="2100"
+            value="{{ year }}"
+            required
+            aria-label="Year"
+          />
+          <button class="btn btn-sm btn-light" type="button" data-calendar-nav="1" aria-label="Next year"><i
+              data-feather="chevron-right"
+            ></i></button>
+          <label class="visually-hidden" for="maintenanceScheduleMonth">Month</label>
+          <select id="maintenanceScheduleMonth" class="form-select form-select-sm" name="month">
+            <option value="">All months</option>
+            <option
+              value="01"
+              {{#if (eq month '01')}}
+                selected
+              {{/if}}
+            >
+              January
+            </option>
+            <option
+              value="02"
+              {{#if (eq month '02')}}
+                selected
+              {{/if}}
+            >
+              February
+            </option>
+            <option
+              value="03"
+              {{#if (eq month '03')}}
+                selected
+              {{/if}}
+            >
+              March
+            </option>
+            <option
+              value="04"
+              {{#if (eq month '04')}}
+                selected
+              {{/if}}
+            >
+              April
+            </option>
+            <option
+              value="05"
+              {{#if (eq month '05')}}
+                selected
+              {{/if}}
+            >
+              May
+            </option>
+            <option
+              value="06"
+              {{#if (eq month '06')}}
+                selected
+              {{/if}}
+            >
+              June
+            </option>
+            <option
+              value="07"
+              {{#if (eq month '07')}}
+                selected
+              {{/if}}
+            >
+              July
+            </option>
+            <option
+              value="08"
+              {{#if (eq month '08')}}
+                selected
+              {{/if}}
+            >
+              August
+            </option>
+            <option
+              value="09"
+              {{#if (eq month '09')}}
+                selected
+              {{/if}}
+            >
+              September
+            </option>
+            <option
+              value="10"
+              {{#if (eq month '10')}}
+                selected
+              {{/if}}
+            >
+              October
+            </option>
+            <option
+              value="11"
+              {{#if (eq month '11')}}
+                selected
+              {{/if}}
+            >
+              November
+            </option>
+            <option
+              value="12"
+              {{#if (eq month '12')}}
+                selected
+              {{/if}}
+            >
+              December
+            </option>
+          </select>
+          <label class="visually-hidden" for="maintenanceScheduleTeam">Maintenance team</label>
+          <select id="maintenanceScheduleTeam" class="form-select form-select-sm" name="team">
+            <option value="">All teams</option>
+            {{#each teams}}
+              <option
+                value="{{ id }}"
+                {{#if (eq ../filters.team id)}}
+                  selected
+                {{/if}}
+              >
+                {{ name }}
+              </option>
+            {{/each}}
+          </select>
+        </form>
+      </div>
+      {{#unless assets.length}}
+        <div class="alert alert-light m-3">
+          <span>No active equipment is available.</span> <a href="/materials">Add machine</a>
         </div>
-        <div class="maintenance-matrix-legend">
-            <span><i class="maintenance-matrix-symbol state-scheduled" data-feather="calendar" aria-hidden="true"></i>Scheduled</span>
-            <span><i class="maintenance-matrix-symbol state-in-progress">◐</i>In progress</span>
-            <span><i class="maintenance-matrix-symbol state-complete">✓</i>Complete</span>
-            <span><i class="maintenance-matrix-symbol state-overdue">!</i>Overdue</span>
-            <span><i class="maintenance-matrix-symbol state-skipped">–</i>Skipped</span>
-        </div>
+      {{/unless}}
+      <div class="maintenance-matrix-scroll">
+        <table class="maintenance-month-matrix" style="--matrix-days: {{ matrixWeeks.length }}">
+          <colgroup>
+            <col class="matrix-col-number" />
+            <col class="matrix-col-equipment" />
+            <col class="matrix-col-team" />
+            {{#each matrixWeeks}}
+              <col class="matrix-col-day" />
+            {{/each}}
+            <col class="matrix-col-progress" />
+          </colgroup>
+          <thead>
+            <tr class="maintenance-matrix-week-row">
+              <th class="maintenance-matrix-number-heading" scope="col">STT</th>
+              <th class="maintenance-matrix-fixed">
+                Equipment / plan<span
+                  class="maintenance-column-resize"
+                  data-resize-column="equipment"
+                  role="separator"
+                  tabindex="0"
+                  aria-label="Resize equipment column"
+                  aria-orientation="vertical"
+                  title="Drag to resize"
+                ></span>
+              </th>
+              <th class="maintenance-matrix-team">
+                Team<span
+                  class="maintenance-column-resize"
+                  data-resize-column="team"
+                  role="separator"
+                  tabindex="0"
+                  aria-label="Resize team column"
+                  aria-orientation="vertical"
+                  title="Drag to resize"
+                ></span>
+              </th>
+              {{#each matrixWeeks}}
+                <th
+                  class="
+                    maintenance-matrix-week
+                    week-tone-{{ tone }}
+                    {{#if isToday}}
+                      is-current-week
+                    {{/if}}
+                  "
+                  title="{{ start }} - {{ end }}"
+                >
+                  {{ label }}
+                </th>
+              {{/each}}
+              <th class="maintenance-matrix-completion">
+                Progress<span
+                  class="maintenance-column-resize is-left"
+                  data-resize-column="progress"
+                  role="separator"
+                  tabindex="0"
+                  aria-label="Resize progress column"
+                  aria-orientation="vertical"
+                  title="Drag to resize"
+                ></span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each matrixRows}}
+              <tr>
+                <td class="maintenance-matrix-number">{{ rowNumber }}</td>
+                <td class="maintenance-matrix-equipment">
+                  <button
+                    class="maintenance-matrix-equipment-link maintenance-edit-plan"
+                    type="button"
+                    data-plan-id="{{ id }}"
+                    aria-label="Edit or delete {{ name }}"
+                  ><strong>{{#if machine_id}}{{ machine_code }} - {{ machine_name }}{{else}}No equipment{{/if}}</strong><span>{{ name }}</span><small>{{ assignee_name }}</small></button>
+                  <span class="maintenance-column-resize" data-resize-column="equipment" aria-hidden="true"></span>
+                </td>
+                <td class="maintenance-matrix-team-cell">
+                  {{ team_name }}<span class="maintenance-column-resize" data-resize-column="team" aria-hidden="true"
+                  ></span>
+                </td>
+                {{#each cells}}
+                  <td
+                    {{#unless occurrence}}
+                      data-quick-start="{{ start }}" data-plan-id="{{ ../id }}" title="Double-click to add a job in{{ label }}"
+                    {{/unless}}
+                    class="
+                      maintenance-matrix-cell
+                      week-tone-{{ tone }}
+                      {{#if isToday}}
+                        is-current-week
+                      {{/if}}
+                    "
+                  >
+                    {{#if occurrence}}
+                            {{#if multiple}}<button
+                              class="maintenance-matrix-visit state-{{ markerState }}"
+                              type="button"
+                              data-bs-toggle="modal"
+                              data-bs-target="#maintenanceWeekJobsModal"
+                              data-occurrences="{{json occurrences}}"
+                              data-week="{{ label }}"
+                              aria-label="{{ label }} - {{ occurrences.length }} jobs"
+                              title="{{ label }} - {{ occurrences.length }} jobs"
+                            >{{#if (eq markerState 'scheduled')}}<i data-feather="calendar" aria-hidden="true"
+                              ></i>{{else}}{{ marker }}{{/if}}</button>
+                            {{else}}<button
+                              class="maintenance-matrix-visit state-{{ markerState }}"
+                              type="button"
+                              data-bs-toggle="modal"
+                              data-bs-target="#maintenanceScheduleOccurrenceModal"
+                              data-occurrence="{{json occurrence}}"
+                              aria-label="{{ label }} - {{ occurrence.plan_name }} - {{maintenanceStatus occurrence.display_status}}"
+                              title="{{ label }} - {{maintenanceStatus occurrence.display_status}}"
+                            >{{#if (eq markerState 'scheduled')}}<i data-feather="calendar" aria-hidden="true"
+                              ></i>{{else}}{{ marker }}{{/if}}</button>{{/if}}
+                            {{else}}<span class="maintenance-matrix-empty-mark" aria-hidden="true"
+                    >&middot;</span>{{/if}}
+                  </td>
+                {{/each}}
+                <td class="maintenance-matrix-progress-cell">
+                  <span class="maintenance-column-resize is-left" data-resize-column="progress" aria-hidden="true"
+                  ></span>
+                  <strong>{{ completedCount }} / {{ jobCount }}</strong>
+                  <div class="maintenance-row-progress"><span style="width: {{ progressPercent }}%"></span></div>
+                </td>
+              </tr>
+            {{else}}
+              <tr>
+                <td class="maintenance-matrix-empty-state" colspan="{{ matrixColumnCount }}">
+                  No maintenance jobs are scheduled for this period and team.
+                </td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+      <div class="maintenance-matrix-legend">
+        <span><i class="maintenance-matrix-symbol state-scheduled" data-feather="calendar" aria-hidden="true"
+          ></i>Scheduled</span>
+        <span><i class="maintenance-matrix-symbol state-in-progress">◐</i>In progress</span>
+        <span><i class="maintenance-matrix-symbol state-complete">✓</i>Complete</span>
+        <span><i class="maintenance-matrix-symbol state-overdue">!</i>Overdue</span>
+        <span><i class="maintenance-matrix-symbol state-skipped">–</i>Skipped</span>
+      </div>
 
     </section>
-    {{/if}}
+  {{/if}}
 </div>
 
 {{#unless setupRequired}}
-<div class="modal fade maintenance-schedule-modal" id="maintenanceDeletePlanModal" tabindex="-1" aria-labelledby="maintenanceDeletePlanTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><form class="modal-content" id="maintenanceDeletePlanForm">
-        <div class="modal-header"><h2 class="modal-title fs-5" id="maintenanceDeletePlanTitle">Delete plan</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div
+    id="maintenanceDeletePlanModal"
+    class="modal fade maintenance-schedule-modal"
+    tabindex="-1"
+    aria-labelledby="maintenanceDeletePlanTitle"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="maintenanceDeletePlanForm" class="modal-content">
+        <div class="modal-header">
+          <h2 id="maintenanceDeletePlanTitle" class="modal-title fs-5">Delete plan</h2>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
         <div class="modal-body">
-            <p class="maintenance-delete-message">Delete <strong data-delete-plan-label></strong> and its scheduled work and checklist items? This cannot be undone.</p>
-            <input type="hidden" name="planId">
-            <label class="form-label" for="maintenanceDeletePlanPassword">Secondary password</label>
-            <input class="form-control" id="maintenanceDeletePlanPassword" name="password" type="password" autocomplete="current-password" required>
-            <div class="maintenance-form-message" id="maintenanceDeletePlanMessage" role="alert"></div>
+          <p class="maintenance-delete-message">
+            Delete <strong data-delete-plan-label></strong>
+            and its scheduled work and checklist items? This cannot be undone.
+          </p>
+          <input type="hidden" name="planId" />
+          <label class="form-label" for="maintenanceDeletePlanPassword">Secondary password</label>
+          <input
+            id="maintenanceDeletePlanPassword"
+            class="form-control"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <div id="maintenanceDeletePlanMessage" class="maintenance-form-message" role="alert"></div>
         </div>
-        <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger" type="submit">Delete plan</button></div>
-    </form></div>
-</div>
-<div class="modal fade maintenance-schedule-modal" id="maintenanceSchedulePlanModal" tabindex="-1" aria-labelledby="maintenanceSchedulePlanTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><form class="modal-content" id="maintenanceSchedulePlanForm">
-        <div class="modal-header"><h2 class="modal-title fs-5" id="maintenanceSchedulePlanTitle">New plan</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-footer">
+          <button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button
+            class="btn btn-danger"
+            type="submit"
+          >Delete plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div
+    id="maintenanceSchedulePlanModal"
+    class="modal fade maintenance-schedule-modal"
+    tabindex="-1"
+    aria-labelledby="maintenanceSchedulePlanTitle"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <form id="maintenanceSchedulePlanForm" class="modal-content">
+        <div class="modal-header">
+          <h2 id="maintenanceSchedulePlanTitle" class="modal-title fs-5">New plan</h2>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
         <div class="modal-body">
-            <input type="hidden" name="id">
-            <fieldset id="maintenanceSchedulePlanDetails">
+          <input type="hidden" name="id" />
+          <fieldset id="maintenanceSchedulePlanDetails">
             <section class="maintenance-plan-modal-section">
-                <h3 class="maintenance-form-section-title">Plan details</h3>
-                <div class="row g-3">
-                <div class="col-md-7"><label class="form-label" for="maintenanceSchedulePlanName">Plan name</label><input class="form-control" id="maintenanceSchedulePlanName" name="name" required maxlength="180" placeholder="e.g. Monthly pump inspection"><select class="form-select mt-1" data-fill-input="maintenanceSchedulePlanName" aria-label="Choose an existing plan name"><option value="">Choose an existing name</option>{{#each planTableRows}}<option value="{{name}}">{{name}}</option>{{/each}}</select></div>
-                <div class="col-md-5"><div class="maintenance-equipment-label"><label class="form-label" for="maintenanceScheduleMachine">Equipment</label><a href="/materials" target="_blank" rel="noopener" title="Add a machine, then refresh this page">+ Add machine</a></div><select class="form-select" id="maintenanceScheduleMachine" name="machineId"><option value="" selected>No equipment</option>{{#each assets}}<option value="{{id}}">{{code}} · {{name}} ({{workshop_name}})</option>{{/each}}</select></div>
-                <div class="col-md-6"><label class="form-label" for="maintenanceScheduleTeamSelect">Responsible team</label><select class="form-select" id="maintenanceScheduleTeamSelect" name="teamId" required><option value="" selected disabled>Select responsible team</option>{{#each teams}}<option value="{{id}}">{{name}}</option>{{/each}}</select></div>
-                <div class="col-md-6"><label class="form-label" for="maintenanceScheduleAssignee">Responsible person</label><input class="form-control" id="maintenanceScheduleAssignee" name="assigneeName" maxlength="180" autocomplete="off" placeholder="Enter a name"><select class="form-select mt-1" data-fill-input="maintenanceScheduleAssignee" aria-label="Choose a responsible person"><option value="">Choose an existing name</option>{{#each technicians}}<option value="{{name}}">{{name}}</option>{{/each}}</select></div>
-            </div>
-            </section>
-            <section class="maintenance-plan-modal-section" id="maintenanceScheduleFields">
-                <h3 class="maintenance-form-section-title">Schedule</h3>
-                <div class="row g-3">
-                <div class="col-sm-6"><label class="form-label" for="maintenanceScheduleInterval">Repeat every</label><div class="input-group"><input class="form-control" id="maintenanceScheduleInterval" name="repeatWeeks" type="number" min="1" max="365" value="1" required><span class="input-group-text">week(s)</span></div></div>
-                <div class="col-sm-6"><label class="form-label" for="maintenanceScheduleStartWeek">First week</label><input class="form-control" id="maintenanceScheduleStartWeek" name="startWeek" type="week" required></div>
-                <div class="col-sm-6"><label class="form-label" for="maintenanceScheduleEndWeek">Final week (optional)</label><input class="form-control" id="maintenanceScheduleEndWeek" name="endWeek" type="week"></div>
+              <h3 class="maintenance-form-section-title">Plan details</h3>
+              <div class="row g-3">
+                <div class="col-md-7">
+                  <label class="form-label" for="maintenanceSchedulePlanName">Plan name</label>
+                  <input
+                    id="maintenanceSchedulePlanName"
+                    class="form-control"
+                    name="name"
+                    required
+                    maxlength="180"
+                    placeholder="e.g. Monthly pump inspection"
+                  />
+                  <select
+                    class="form-select mt-1"
+                    data-fill-input="maintenanceSchedulePlanName"
+                    aria-label="Choose an existing plan name"
+                  >
+                    <option value="">Choose an existing name</option>
+                    {{#each planTableRows}}
+                      <option value="{{ name }}">{{ name }}</option>
+                    {{/each}}
+                  </select>
                 </div>
+                <div class="col-md-5">
+                  <div class="maintenance-equipment-label">
+                    <label class="form-label" for="maintenanceScheduleMachine">Equipment</label><a
+                      href="/materials"
+                      target="_blank"
+                      rel="noopener"
+                      title="Add a machine, then refresh this page"
+                    >+ Add machine</a>
+                  </div>
+                  <select id="maintenanceScheduleMachine" class="form-select" name="machineId">
+                    <option value="" selected>No equipment</option>
+                    {{#each assets}}
+                      <option value="{{ id }}">{{ code }} · {{ name }} ({{ workshop_name }})</option>
+                    {{/each}}
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="maintenanceScheduleTeamSelect">Responsible team</label>
+                  <select id="maintenanceScheduleTeamSelect" class="form-select" name="teamId" required>
+                    <option value="" selected disabled>Select responsible team</option>
+                    {{#each teams}}
+                      <option value="{{ id }}">{{ name }}</option>
+                    {{/each}}
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="maintenanceScheduleAssignee">Responsible person</label>
+                  <input
+                    id="maintenanceScheduleAssignee"
+                    class="form-control"
+                    name="assigneeName"
+                    maxlength="180"
+                    autocomplete="off"
+                    placeholder="Enter a name"
+                  />
+                  <select
+                    class="form-select mt-1"
+                    data-fill-input="maintenanceScheduleAssignee"
+                    aria-label="Choose a responsible person"
+                  >
+                    <option value="">Choose an existing name</option>
+                    {{#each technicians}}
+                      <option value="{{ name }}">{{ name }}</option>
+                    {{/each}}
+                  </select>
+                </div>
+              </div>
+            </section>
+            <section id="maintenanceScheduleFields" class="maintenance-plan-modal-section">
+              <h3 class="maintenance-form-section-title">Schedule</h3>
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="maintenanceScheduleInterval">Repeat every</label>
+                  <div class="input-group">
+                    <input
+                      id="maintenanceScheduleInterval"
+                      class="form-control"
+                      name="repeatWeeks"
+                      type="number"
+                      min="1"
+                      max="365"
+                      value="1"
+                      required
+                    />
+                    <span class="input-group-text">week(s)</span>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="maintenanceScheduleStartWeek">First week</label>
+                  <input id="maintenanceScheduleStartWeek" class="form-control" name="startWeek" type="week" required />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="maintenanceScheduleEndWeek">Final week (optional)</label>
+                  <input id="maintenanceScheduleEndWeek" class="form-control" name="endWeek" type="week" />
+                </div>
+              </div>
             </section>
             <section class="maintenance-plan-modal-section">
-                <div class="maintenance-checklist-heading"><h3 class="maintenance-form-section-title">Checklist items</h3><button class="maintenance-add-item" type="button" data-add-checklist-item><span aria-hidden="true">+</span> Add item</button></div>
-                <div id="maintenancePlanChecklist" class="maintenance-plan-checklist"></div>
+              <div class="maintenance-checklist-heading">
+                <h3 class="maintenance-form-section-title">Checklist items</h3>
+                <button class="maintenance-add-item" type="button" data-add-checklist-item><span aria-hidden="true"
+                  >+</span>
+                  Add item</button>
+              </div>
+              <div id="maintenancePlanChecklist" class="maintenance-plan-checklist"></div>
             </section>
-            <div class="maintenance-plan-active"><label class="form-check"><input class="form-check-input" type="checkbox" id="maintenanceSchedulePlanActive" checked><span class="form-check-label">Plan active</span></label></div>
-            </fieldset>
-            <div class="maintenance-form-message" id="maintenanceSchedulePlanMessage" role="alert"></div>
-        </div>
-        <div class="modal-footer"><button class="maintenance-delete-plan me-auto d-none" type="button" data-delete-current-plan data-bs-toggle="modal" data-bs-target="#maintenanceDeletePlanModal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 3h4l1 4H9l1-4ZM6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg><span>Delete plan</span></button><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save plan</button></div>
-    </form></div>
-</div>
-
-<div class="modal fade maintenance-schedule-modal" id="maintenanceWeekJobsModal" tabindex="-1" aria-labelledby="maintenanceWeekJobsTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title fs-5" id="maintenanceWeekJobsTitle">Maintenance jobs</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-        <div class="modal-body"><div class="maintenance-week-job-list" id="maintenanceWeekJobsList"></div></div>
-    </div></div>
-</div>
-
-<div class="modal fade maintenance-schedule-modal" id="maintenanceScheduleOccurrenceModal" tabindex="-1" aria-labelledby="maintenanceScheduleOccurrenceTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><form class="modal-content" id="maintenanceScheduleOccurrenceForm">
-        <div class="modal-header"><div class="maintenance-occurrence-heading"><p class="maintenance-occurrence-eyebrow">Maintenance details</p><h2 class="modal-title fs-5" id="maintenanceScheduleOccurrenceTitle">Maintenance details<span class="maintenance-occurrence-state-label" id="maintenanceScheduleLateStatus" hidden>Completed Late</span></h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-        <div class="modal-body"><input type="hidden" name="id">
-            <section class="maintenance-occurrence-information"><h3 class="maintenance-form-section-title">Plan details</h3><dl class="maintenance-occurrence-meta" id="maintenanceScheduleOccurrenceMeta"></dl></section>
-            <div class="maintenance-occurrence-late-action" id="maintenanceScheduleLateNotice" hidden>
-                <button class="btn btn-sm btn-light" type="button" data-record-late-completion>Record late completion</button>
+            <div class="maintenance-plan-active">
+              <label class="form-check">
+                <input id="maintenanceSchedulePlanActive" class="form-check-input" type="checkbox" checked />
+                <span class="form-check-label">Plan active</span>
+              </label>
             </div>
-            <section class="maintenance-checklist-view"><h3 class="maintenance-form-section-title">Checklist items</h3><ol id="maintenanceOccurrenceChecklist"></ol><p id="maintenanceOccurrenceChecklistEmpty" hidden>No checklist items.</p></section>
-            <div class="maintenance-occurrence-completion">
-                <h3 class="maintenance-form-section-title">Overall status</h3>
-                <div class="maintenance-occurrence-final-fields">
-                    <div class="maintenance-occurrence-final-field"><label class="visually-hidden" for="maintenanceScheduleOccurrenceStatus">Overall status</label><select class="form-select" id="maintenanceScheduleOccurrenceStatus"><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="skipped">Skipped</option></select></div>
-                    <div class="maintenance-occurrence-final-field d-none" id="maintenanceScheduleSkipReasonWrap"><label class="form-label" for="maintenanceScheduleSkipReason">Reason for skipping</label><input class="form-control" id="maintenanceScheduleSkipReason" maxlength="500"></div>
-                </div>
-            </div>
-            <div class="maintenance-form-message" id="maintenanceScheduleOccurrenceMessage" role="alert"></div>
+          </fieldset>
+          <div id="maintenanceSchedulePlanMessage" class="maintenance-form-message" role="alert"></div>
         </div>
-        <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save status</button></div>
-    </form></div>
-</div>
+        <div class="modal-footer">
+          <button
+            class="maintenance-delete-plan me-auto d-none"
+            type="button"
+            data-delete-current-plan
+            data-bs-toggle="modal"
+            data-bs-target="#maintenanceDeletePlanModal"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 7h16M10 3h4l1 4H9l1-4ZM6 7l1 13h10l1-13M10 11v5m4-5v5" />
+            </svg>
+            <span>Delete plan</span>
+          </button><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button
+            class="btn btn-primary"
+            type="submit"
+          >Save plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-<script src="/js/planning/maintenance-schedule.js"></script>
+  <div
+    id="maintenanceWeekJobsModal"
+    class="modal fade maintenance-schedule-modal"
+    tabindex="-1"
+    aria-labelledby="maintenanceWeekJobsTitle"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="maintenanceWeekJobsTitle" class="modal-title fs-5">Maintenance jobs</h2>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="maintenanceWeekJobsList" class="maintenance-week-job-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="maintenanceScheduleOccurrenceModal"
+    class="modal fade maintenance-schedule-modal"
+    tabindex="-1"
+    aria-labelledby="maintenanceScheduleOccurrenceTitle"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <form id="maintenanceScheduleOccurrenceForm" class="modal-content">
+        <div class="modal-header">
+          <div class="maintenance-occurrence-heading">
+            <p class="maintenance-occurrence-eyebrow">Maintenance details</p>
+            <h2 id="maintenanceScheduleOccurrenceTitle" class="modal-title fs-5">
+              Maintenance details<span
+                id="maintenanceScheduleLateStatus"
+                class="maintenance-occurrence-state-label"
+                hidden
+              >Completed Late</span>
+            </h2>
+          </div>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="id" />
+          <section class="maintenance-occurrence-information">
+            <h3 class="maintenance-form-section-title">Plan details</h3>
+            <dl id="maintenanceScheduleOccurrenceMeta" class="maintenance-occurrence-meta"></dl>
+          </section>
+          <div id="maintenanceScheduleLateNotice" class="maintenance-occurrence-late-action" hidden>
+            <button class="btn btn-sm btn-light" type="button" data-record-late-completion
+            >Record late completion</button>
+          </div>
+          <section class="maintenance-checklist-view">
+            <h3 class="maintenance-form-section-title">Checklist items</h3>
+            <ol id="maintenanceOccurrenceChecklist"></ol>
+            <p id="maintenanceOccurrenceChecklistEmpty" hidden>No checklist items.</p>
+          </section>
+          <div class="maintenance-occurrence-completion">
+            <h3 class="maintenance-form-section-title">Overall status</h3>
+            <div class="maintenance-occurrence-final-fields">
+              <div class="maintenance-occurrence-final-field">
+                <label class="visually-hidden" for="maintenanceScheduleOccurrenceStatus">Overall status</label>
+                <select id="maintenanceScheduleOccurrenceStatus" class="form-select">
+                  <option value="in_progress">In progress</option>
+                  <option value="completed">Completed</option>
+                  <option value="skipped">Skipped</option>
+                </select>
+              </div>
+              <div id="maintenanceScheduleSkipReasonWrap" class="maintenance-occurrence-final-field d-none">
+                <label class="form-label" for="maintenanceScheduleSkipReason">Reason for skipping</label>
+                <input id="maintenanceScheduleSkipReason" class="form-control" maxlength="500" />
+              </div>
+            </div>
+          </div>
+          <div id="maintenanceScheduleOccurrenceMessage" class="maintenance-form-message" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button
+            class="btn btn-primary"
+            type="submit"
+          >Save status</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/planning/maintenance-schedule.js"></script>
 {{/unless}}

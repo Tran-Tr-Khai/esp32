@@ -1,163 +1,143 @@
 <div class="container-fluid p-3">
-    <div class="row mb-3">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="card-title mb-0">
-                        <i class="bi bi-folder-fill me-2"></i>
-                        Maintenance BOM Documents
-                    </h5>
-                    <div>
-                        <button class="btn btn-sm btn-primary" id="refresh-files">
-                            <i class="bi bi-arrow-clockwise"></i> Refresh
-                        </button>
-                        <a href="https://drive.google.com/drive/folders/{{folderId}}" 
-                           target="_blank" 
-                           class="btn btn-sm btn-outline-secondary">
-                            <i class="bi bi-box-arrow-up-right"></i> Open in Drive
-                        </a>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <!-- Loading Spinner -->
-                    <div id="loading-spinner" class="text-center py-5">
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">Loading...</span>
-                        </div>
-                        <p class="mt-2 text-muted">Loading files from Google Drive...</p>
-                    </div>
-
-                    <!-- Error Message -->
-                    <div id="error-message" class="alert alert-danger d-none" role="alert">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                        <span id="error-text"></span>
-                    </div>
-
-                    <!-- Files Table -->
-                    <div id="files-container" class="d-none">
-                        <div class="input-group mb-3">
-                            <span class="input-group-text">
-                                <i class="bi bi-search"></i>
-                            </span>
-                            <input type="text" 
-                                   class="form-control" 
-                                   id="search-files" 
-                                   placeholder="Search files by name...">
-                        </div>
-
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped align-middle" id="files-table">
-                                <thead style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
-                                    <tr>
-                                        <th style="width: 60px;">Icon</th>
-                                        <th>File Name</th>
-                                        <th style="width: 100px;">Size</th>
-                                        <th style="width: 150px;">Modified</th>
-                                        <th style="width: 100px; text-align: center;">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="files-table-body">
-                                    <!-- Files will be inserted here via JavaScript -->
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div id="no-results" class="text-center py-4 d-none">
-                            <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
-                            <p class="text-muted mt-2">No files found</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+  <div class="row mb-3">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0"><i class="bi bi-folder-fill me-2"></i> Maintenance BOM Documents</h5>
+          <div>
+            <button id="refresh-files" class="btn btn-sm btn-primary"> <i class="bi bi-arrow-clockwise"></i> Refresh </button>
+            <a
+              class="btn btn-sm btn-outline-secondary"
+              href="https://drive.google.com/drive/folders/{{ folderId }}"
+              target="_blank"
+            > <i class="bi bi-box-arrow-up-right"></i> Open in Drive </a>
+          </div>
         </div>
+        <div class="card-body">
+          <!-- Loading Spinner -->
+          <div id="loading-spinner" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+            <p class="mt-2 text-muted">Loading files from Google Drive...</p>
+          </div>
+
+          <!-- Error Message -->
+          <div id="error-message" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> <span id="error-text"></span>
+          </div>
+
+          <!-- Files Table -->
+          <div id="files-container" class="d-none">
+            <div class="input-group mb-3">
+              <span class="input-group-text"> <i class="bi bi-search"></i> </span>
+              <input id="search-files" class="form-control" type="text" placeholder="Search files by name..." />
+            </div>
+
+            <div class="table-responsive">
+              <table id="files-table" class="table table-hover table-striped align-middle">
+                <thead style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                  <tr>
+                    <th style="width: 60px;">Icon</th>
+                    <th>File Name</th>
+                    <th style="width: 100px;">Size</th>
+                    <th style="width: 150px;">Modified</th>
+                    <th style="width: 100px; text-align: center;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="files-table-body"><!-- Files will be inserted here via JavaScript --></tbody>
+              </table>
+            </div>
+
+            <div id="no-results" class="text-center py-4 d-none">
+              <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+              <p class="text-muted mt-2">No files found</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
+  </div>
 </div>
 
 <!-- Preview Modal -->
-<div class="modal fade" id="previewModal" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="previewModalLabel">
-                    <i class="bi bi-eye me-2"></i>
-                    <span id="preview-file-name">File Preview</span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-0" style="height: 80vh;">
-                <div id="preview-loading" class="text-center py-5">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading preview...</span>
-                    </div>
-                </div>
-                <iframe id="preview-iframe" 
-                        style="width: 100%; height: 100%; border: none; display: none;"
-                        allowfullscreen>
-                </iframe>
-                <div id="preview-error" class="alert alert-warning m-4 d-none">
-                    <i class="bi bi-exclamation-triangle me-2"></i>
-                    This file type cannot be previewed. Please download it instead.
-                </div>
-            </div>
-            <div class="modal-footer">
-                <a id="download-link" href="#" target="_blank" class="btn btn-primary">
-                    <i class="bi bi-download me-1"></i> Download
-                </a>
-                <a id="open-drive-link" href="#" target="_blank" class="btn btn-secondary">
-                    <i class="bi bi-box-arrow-up-right me-1"></i> Open in Drive
-                </a>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-            </div>
+<div id="previewModal" class="modal fade" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 id="previewModalLabel" class="modal-title">
+          <i class="bi bi-eye me-2"></i> <span id="preview-file-name">File Preview</span>
+        </h5>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0" style="height: 80vh;">
+        <div id="preview-loading" class="text-center py-5">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading preview...</span>
+          </div>
         </div>
+        <iframe id="preview-iframe" style="width: 100%; height: 100%; border: none; display: none;" allowfullscreen
+        ></iframe>
+        <div id="preview-error" class="alert alert-warning m-4 d-none">
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          This file type cannot be previewed. Please download it instead.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a id="download-link" class="btn btn-primary" href="#" target="_blank"> <i class="bi bi-download me-1"></i>
+          Download </a>
+        <a id="open-drive-link" class="btn btn-secondary" href="#" target="_blank">
+          <i class="bi bi-box-arrow-up-right me-1"></i> Open in Drive </a>
+        <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Close</button>
+      </div>
     </div>
+  </div>
 </div>
 
 <style>
-#files-table tbody tr {
+  #files-table tbody tr {
     transition: background-color 0.2s;
-}
+  }
 
-#files-table tbody tr:hover {
+  #files-table tbody tr:hover {
     background-color: rgba(0, 123, 255, 0.1) !important;
-}
+  }
 
-.file-icon {
+  .file-icon {
     font-size: 1.5rem;
-}
+  }
 
-.file-thumbnail {
+  .file-thumbnail {
     width: 40px;
     height: 40px;
     object-fit: cover;
     border-radius: 4px;
     border: 1px solid #dee2e6;
-}
+  }
 
-.file-icon-img {
+  .file-icon-img {
     width: 32px;
     height: 32px;
     object-fit: contain;
-}
+  }
 
-.btn-action {
+  .btn-action {
     padding: 0.25rem 0.5rem;
     font-size: 0.875rem;
-}
+  }
 
-/* Fix modal behind navbar issue */
-.modal {
+  /* Fix modal behind navbar issue */
+  .modal {
     z-index: 1060;
-}
+  }
 
-.modal-backdrop {
+  .modal-backdrop {
     z-index: 1050;
-}
+  }
 </style>
 
 <script type="module">
-import { createApiClient } from '/js/core/api-client.js';
+  import { createApiClient } from "/js/core/api-client.js";
 
-document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener("DOMContentLoaded", function () {
     const api = createApiClient();
     let allFiles = [];
     let currentFileIndex = -1;
@@ -166,84 +146,84 @@ document.addEventListener('DOMContentLoaded', function() {
     loadFiles();
 
     // Refresh button
-    document.getElementById('refresh-files').addEventListener('click', loadFiles);
+    document.getElementById("refresh-files").addEventListener("click", loadFiles);
 
     // Search functionality
-    document.getElementById('search-files').addEventListener('input', function(e) {
-        filterFiles(e.target.value);
+    document.getElementById("search-files").addEventListener("input", function (e) {
+      filterFiles(e.target.value);
     });
 
     // Load files from API
     async function loadFiles() {
-        const loadingSpinner = document.getElementById('loading-spinner');
-        const errorMessage = document.getElementById('error-message');
-        const filesContainer = document.getElementById('files-container');
+      const loadingSpinner = document.getElementById("loading-spinner");
+      const errorMessage = document.getElementById("error-message");
+      const filesContainer = document.getElementById("files-container");
 
-        loadingSpinner.classList.remove('d-none');
-        errorMessage.classList.add('d-none');
-        filesContainer.classList.add('d-none');
+      loadingSpinner.classList.remove("d-none");
+      errorMessage.classList.add("d-none");
+      filesContainer.classList.add("d-none");
 
-        try {
-            const data = await api.get('/management/api/drive-files');
+      try {
+        const data = await api.get("/management/api/drive-files");
 
-            allFiles = data.files;
-            displayFiles(allFiles);
+        allFiles = data.files;
+        displayFiles(allFiles);
 
-            loadingSpinner.classList.add('d-none');
-            filesContainer.classList.remove('d-none');
-
-        } catch (error) {
-            console.error('Error loading files:', error);
-            loadingSpinner.classList.add('d-none');
-            errorMessage.classList.remove('d-none');
-            document.getElementById('error-text').textContent = error.message;
-        }
+        loadingSpinner.classList.add("d-none");
+        filesContainer.classList.remove("d-none");
+      } catch (error) {
+        console.error("Error loading files:", error);
+        loadingSpinner.classList.add("d-none");
+        errorMessage.classList.remove("d-none");
+        document.getElementById("error-text").textContent = error.message;
+      }
     }
 
     // Display files in table
     function displayFiles(files) {
-        const tbody = document.getElementById('files-table-body');
-        const noResults = document.getElementById('no-results');
-        
-        tbody.innerHTML = '';
+      const tbody = document.getElementById("files-table-body");
+      const noResults = document.getElementById("no-results");
 
-        if (files.length === 0) {
-            noResults.classList.remove('d-none');
-            return;
-        }
+      tbody.innerHTML = "";
 
-        noResults.classList.add('d-none');
+      if (files.length === 0) {
+        noResults.classList.remove("d-none");
+        return;
+      }
 
-        files.forEach((file, index) => {
-            const row = document.createElement('tr');
-            row.setAttribute('data-index', index);
-            
-            const modifiedDate = file.modifiedTime ? 
-                new Date(file.modifiedTime).toLocaleDateString('en-GB') : 'N/A';
+      noResults.classList.add("d-none");
 
-            row.innerHTML = `
+      files.forEach((file, index) => {
+        const row = document.createElement("tr");
+        row.setAttribute("data-index", index);
+
+        const modifiedDate = file.modifiedTime ? new Date(file.modifiedTime).toLocaleDateString("en-GB") : "N/A";
+
+        row.innerHTML = `
                 <td class="text-center">
-                    ${file.thumbnailLink ? 
-                        `<img src="${file.thumbnailLink}" class="file-thumbnail" alt="${escapeHtml(file.name)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">` +
-                        `<i class="${file.icon} file-icon text-primary" style="display:none;"></i>` :
-                        file.iconLink ? 
-                        `<img src="${file.iconLink}" class="file-icon-img" alt="${escapeHtml(file.name)}">` :
-                        `<i class="${file.icon} file-icon text-primary"></i>`
+                    ${
+                      file.thumbnailLink
+                        ? `<img src="${file.thumbnailLink}" class="file-thumbnail" alt="${escapeHtml(file.name)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">` +
+                          `<i class="${file.icon} file-icon text-primary" style="display:none;"></i>`
+                        : file.iconLink
+                          ? `<img src="${file.iconLink}" class="file-icon-img" alt="${escapeHtml(file.name)}">`
+                          : `<i class="${file.icon} file-icon text-primary"></i>`
                     }
                 </td>
                 <td>
                     ${escapeHtml(file.name)}
                 </td>
-                <td>${file.mimeType === 'application/vnd.google-apps.folder' ? '-' : file.formattedSize}</td>
+                <td>${file.mimeType === "application/vnd.google-apps.folder" ? "-" : file.formattedSize}</td>
                 <td>${modifiedDate}</td>
                 <td class="text-center">
-                    ${file.mimeType === 'application/vnd.google-apps.folder' ? 
-                        `<a href="${file.webViewLink}" target="_blank" class="btn btn-sm btn-warning btn-action" title="Open Folder">
+                    ${
+                      file.mimeType === "application/vnd.google-apps.folder"
+                        ? `<a href="${file.webViewLink}" target="_blank" class="btn btn-sm btn-warning btn-action" title="Open Folder">
                             <i class="bi bi-folder-open"></i>
-                         </a>` :
-                        `<button class="btn btn-sm btn-primary btn-action preview-btn" 
+                         </a>`
+                        : `<button class="btn btn-sm btn-primary btn-action preview-btn" 
                                 data-index="${index}"
-                                ${!file.isPreviewable ? 'disabled' : ''}
+                                ${!file.isPreviewable ? "disabled" : ""}
                                 title="Preview">
                             <i class="bi bi-eye"></i>
                          </button>`
@@ -257,115 +237,114 @@ document.addEventListener('DOMContentLoaded', function() {
                 </td>
             `;
 
-            // Click row to preview (if previewable and not a folder)
-            if (file.isPreviewable && file.mimeType !== 'application/vnd.google-apps.folder') {
-                row.addEventListener('click', function(e) {
-                    if (!e.target.closest('.btn-action')) {
-                        previewFile(index);
-                    }
-                });
-                row.style.cursor = 'pointer';
-            } else if (file.mimeType === 'application/vnd.google-apps.folder') {
-                // Folders open in Drive when clicked
-                row.addEventListener('click', function(e) {
-                    if (!e.target.closest('.btn-action')) {
-                        window.open(file.webViewLink, '_blank');
-                    }
-                });
-                row.style.cursor = 'pointer';
+        // Click row to preview (if previewable and not a folder)
+        if (file.isPreviewable && file.mimeType !== "application/vnd.google-apps.folder") {
+          row.addEventListener("click", function (e) {
+            if (!e.target.closest(".btn-action")) {
+              previewFile(index);
             }
+          });
+          row.style.cursor = "pointer";
+        } else if (file.mimeType === "application/vnd.google-apps.folder") {
+          // Folders open in Drive when clicked
+          row.addEventListener("click", function (e) {
+            if (!e.target.closest(".btn-action")) {
+              window.open(file.webViewLink, "_blank");
+            }
+          });
+          row.style.cursor = "pointer";
+        }
 
-            tbody.appendChild(row);
-        });
+        tbody.appendChild(row);
+      });
 
-        // Preview button click handlers
-        document.querySelectorAll('.preview-btn').forEach(btn => {
-            btn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                const index = parseInt(this.getAttribute('data-index'));
-                previewFile(index);
-            });
+      // Preview button click handlers
+      document.querySelectorAll(".preview-btn").forEach((btn) => {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          const index = parseInt(this.getAttribute("data-index"));
+          previewFile(index);
         });
+      });
     }
 
     // Filter files by search term
     function filterFiles(searchTerm) {
-        const filtered = allFiles.filter(file => 
-            file.name.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-        displayFiles(filtered);
+      const filtered = allFiles.filter((file) => file.name.toLowerCase().includes(searchTerm.toLowerCase()));
+      displayFiles(filtered);
     }
 
     // Preview file in modal
     function previewFile(index) {
-        currentFileIndex = index;
-        const file = allFiles[index];
+      currentFileIndex = index;
+      const file = allFiles[index];
 
-        if (!file.isPreviewable) {
-            alert('This file type cannot be previewed. Please download it instead.');
-            return;
-        }
+      if (!file.isPreviewable) {
+        alert("This file type cannot be previewed. Please download it instead.");
+        return;
+      }
 
-        // Check if it's an Excel/Spreadsheet file for fullscreen
-        const isSpreadsheet = file.mimeType === 'application/vnd.google-apps.spreadsheet' ||
-                            file.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
-                            file.mimeType === 'application/vnd.ms-excel';
+      // Check if it's an Excel/Spreadsheet file for fullscreen
+      const isSpreadsheet =
+        file.mimeType === "application/vnd.google-apps.spreadsheet" ||
+        file.mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+        file.mimeType === "application/vnd.ms-excel";
 
-        const modalDialog = document.querySelector('#previewModal .modal-dialog');
-        if (isSpreadsheet) {
-            modalDialog.classList.add('modal-fullscreen');
-        } else {
-            modalDialog.classList.remove('modal-fullscreen');
-        }
+      const modalDialog = document.querySelector("#previewModal .modal-dialog");
+      if (isSpreadsheet) {
+        modalDialog.classList.add("modal-fullscreen");
+      } else {
+        modalDialog.classList.remove("modal-fullscreen");
+      }
 
-        // Set modal title
-        document.getElementById('preview-file-name').textContent = file.name;
+      // Set modal title
+      document.getElementById("preview-file-name").textContent = file.name;
 
-        // Set download and drive links
-        document.getElementById('download-link').href = file.webContentLink || file.webViewLink;
-        document.getElementById('open-drive-link').href = file.webViewLink;
+      // Set download and drive links
+      document.getElementById("download-link").href = file.webContentLink || file.webViewLink;
+      document.getElementById("open-drive-link").href = file.webViewLink;
 
-        // Show loading
-        document.getElementById('preview-loading').style.display = 'block';
-        document.getElementById('preview-iframe').style.display = 'none';
-        document.getElementById('preview-error').classList.add('d-none');
+      // Show loading
+      document.getElementById("preview-loading").style.display = "block";
+      document.getElementById("preview-iframe").style.display = "none";
+      document.getElementById("preview-error").classList.add("d-none");
 
-        // Set iframe source
-        const iframe = document.getElementById('preview-iframe');
-        iframe.src = file.previewUrl;
+      // Set iframe source
+      const iframe = document.getElementById("preview-iframe");
+      iframe.src = file.previewUrl;
 
-        // Show modal
-        const modal = new bootstrap.Modal(document.getElementById('previewModal'));
-        modal.show();
+      // Show modal
+      const modal = new bootstrap.Modal(document.getElementById("previewModal"));
+      modal.show();
 
-        // Handle iframe load
-        iframe.onload = function() {
-            document.getElementById('preview-loading').style.display = 'none';
-            iframe.style.display = 'block';
-        };
+      // Handle iframe load
+      iframe.onload = function () {
+        document.getElementById("preview-loading").style.display = "none";
+        iframe.style.display = "block";
+      };
 
-        // Handle iframe error
-        iframe.onerror = function() {
-            document.getElementById('preview-loading').style.display = 'none';
-            document.getElementById('preview-error').classList.remove('d-none');
-        };
+      // Handle iframe error
+      iframe.onerror = function () {
+        document.getElementById("preview-loading").style.display = "none";
+        document.getElementById("preview-error").classList.remove("d-none");
+      };
     }
 
     // Clear iframe when modal closes
-    document.getElementById('previewModal').addEventListener('hidden.bs.modal', function() {
-        document.getElementById('preview-iframe').src = 'about:blank';
+    document.getElementById("previewModal").addEventListener("hidden.bs.modal", function () {
+      document.getElementById("preview-iframe").src = "about:blank";
     });
 
     // Helper: Escape HTML
     function escapeHtml(text) {
-        const map = {
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        };
-        return text.replace(/[&<>"']/g, m => map[m]);
+      const map = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
+      return text.replace(/[&<>"']/g, (m) => map[m]);
     }
-});
+  });
 </script>

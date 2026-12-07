@@ -1,64 +1,54 @@
-<div class='notes-page' id='notesPage'>
-    <section class='notes-intro' aria-label='Note tools'>
-        <div class='notes-extension-actions'>
-            <a
-                class='notes-extension-button'
-                href='/notes/download/chatgpt-extension'
-                download='task-notes-chatgpt-capture.zip'
-            >
-                <span aria-hidden='true'>↓</span>
-                Download extension
-            </a>
-            <div class='notes-install-help'>
-                <button
-                    class='notes-help-button'
-                    type='button'
-                    aria-label='How to install the extension'
-                    aria-describedby='notesInstallPopup'
-                >?</button>
-                <div class='notes-install-popup' id='notesInstallPopup' role='tooltip'>
-                    <ol>
-                        <li>Extract the downloaded ZIP.</li>
-                        <li>Open
-                            <code>chrome://extensions</code>
-                            or
-                            <code>edge://extensions</code>.</li>
-                        <li>Turn on Developer mode and choose Load unpacked.</li>
-                        <li>Select the extracted
-                            <code>task-notes-chatgpt-capture</code>
-                            folder.</li>
-                    </ol>
-                </div>
-            </div>
+<div id="notesPage" class="notes-page">
+  <section class="notes-intro" aria-label="Note tools">
+    <div class="notes-extension-actions">
+      <a
+        class="notes-extension-button"
+        href="/notes/download/chatgpt-extension"
+        download="task-notes-chatgpt-capture.zip"
+      > <span aria-hidden="true">↓</span> Download extension </a>
+      <div class="notes-install-help">
+        <button
+          class="notes-help-button"
+          type="button"
+          aria-label="How to install the extension"
+          aria-describedby="notesInstallPopup"
+        >?</button>
+        <div id="notesInstallPopup" class="notes-install-popup" role="tooltip">
+          <ol>
+            <li>Extract the downloaded ZIP.</li>
+            <li>Open <code>chrome://extensions</code> or <code>edge://extensions</code>.</li>
+            <li>Turn on Developer mode and choose Load unpacked.</li>
+            <li>Select the extracted <code>task-notes-chatgpt-capture</code> folder.</li>
+          </ol>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="notes-workspace">
+    <section id="noteEditor" class="notes-editor">
+      <div class="notes-editor-toolbar"><span id="noteMeta" class="notes-editor-meta"></span></div>
+
+      <label class="visually-hidden" for="noteContent">Note content</label>
+      <div
+        id="noteContent"
+        class="notes-content-input"
+        contenteditable="true"
+        role="textbox"
+        aria-multiline="true"
+        data-placeholder="Paste content from ChatGPT here..."
+      ></div>
+      <p id="noteStatus" class="notes-status" role="status" aria-live="polite"></p>
     </section>
 
-    <main class='notes-workspace'>
-        <section class='notes-editor' id='noteEditor'>
-            <div class='notes-editor-toolbar'>
-                <span class='notes-editor-meta' id='noteMeta'></span>
-            </div>
-
-            <label class='visually-hidden' for='noteContent'>Note content</label>
-            <div
-                class='notes-content-input'
-                id='noteContent'
-                contenteditable='true'
-                role='textbox'
-                aria-multiline='true'
-                data-placeholder='Paste content from ChatGPT here...'
-            ></div>
-            <p class='notes-status' id='noteStatus' role='status' aria-live='polite'></p>
-        </section>
-
-        <aside class='notes-history' aria-label='Note history'>
-            <div class='notes-history-header'>
-                <div>
-                    <p>Recent notes</p>
-                </div>
-                <button class='notes-new-button' type='button' id='newNoteButton'>New note</button>
-            </div>
-            <div class='notes-history-list' id='noteHistory' aria-live='polite'></div>
-        </aside>
-    </main>
+    <aside class="notes-history" aria-label="Note history">
+      <div class="notes-history-header">
+        <div>
+          <p>Recent notes</p>
+        </div>
+        <button id="newNoteButton" class="notes-new-button" type="button">New note</button>
+      </div>
+      <div id="noteHistory" class="notes-history-list" aria-live="polite"></div>
+    </aside>
+  </main>
 </div>

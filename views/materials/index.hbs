@@ -1,525 +1,613 @@
-<main class='materials-page'>
-    <div class='materials-container'>
-        <header class='materials-header'>
-            <div>
-                <span class='materials-kicker'>machine / spare part</span>
-            </div>
-            <div class='materials-header-actions'>
-                <a class='materials-home-link active' href='/materials'>
-                    <i data-feather='package'></i>
-                    Home
-                </a>
-                <a class='materials-home-link' href='/materials/inventory'>
-                    <i data-feather='clipboard'></i>
-                    Inventory
-                </a>
-            </div>
-        </header>
+<main class="materials-page">
+  <div class="materials-container">
+    <header class="materials-header">
+      <div><span class="materials-kicker">machine / spare part</span></div>
+      <div class="materials-header-actions">
+        <a class="materials-home-link active" href="/materials"> <i data-feather="package"></i> Home </a>
+        <a class="materials-home-link" href="/materials/inventory"> <i data-feather="clipboard"></i> Inventory </a>
+      </div>
+    </header>
 
-        <nav class='materials-breadcrumbs' aria-label='Materials breadcrumb'>
-            {{#each breadcrumbs}}
+    <nav class="materials-breadcrumbs" aria-label="Materials breadcrumb">
+      {{#each breadcrumbs}}
                 {{#if @last}}
-                    <span>{{name}}</span>
+                    <span>{{ name }}</span>
                 {{else}}
-                    <a href='{{url}}'>{{name}}</a>
-                    <i data-feather='chevron-right'></i>
+                    <a href="{{ url }}">{{ name }}</a>
+                    <i data-feather="chevron-right"></i>
                 {{/if}}
             {{/each}}
-        </nav>
+    </nav>
 
-        {{#if materialsOverview}}
-            <section class='materials-overview' aria-label='Materials overview'>
-                <article class='materials-overview-card'>
-                    <span class='materials-overview-label'>Total machines</span>
-                    <strong>{{totalMachines}}</strong>
-                </article>
-                <article class='materials-overview-chart-card'>
-                    <span class='materials-overview-label'>Machines by workshop</span>
-                    <div class='materials-chart-wrap'>
-                        <canvas id='materials-workshop-machine-chart' aria-label='Machine count by workshop'></canvas>
-                    </div>
-                </article>
-            </section>
-            <script>window.materialsWorkshopMachineChart = {{{json workshopMachineChart}}};</script>
-        {{/if}}
+    {{#if materialsOverview}}
+      <section class="materials-overview" aria-label="Materials overview">
+        <article class="materials-overview-card">
+          <span class="materials-overview-label">Total machines</span> <strong>{{ totalMachines }}</strong>
+        </article>
+        <article class="materials-overview-chart-card">
+          <span class="materials-overview-label">Machines by workshop</span>
+          <div class="materials-chart-wrap">
+            <canvas id="materials-workshop-machine-chart" aria-label="Machine count by workshop"></canvas>
+          </div>
+        </article>
+      </section>
+      <script>window.materialsWorkshopMachineChart = {{{json workshopMachineChart}}};</script>
+    {{/if}}
 
-        {{#if workshops}}
-            <section class='materials-section'>
-                <div class='materials-card-grid materials-workshop-grid'>
-                    {{#each workshops}}
-                        <a
-                            class='materials-card'
-                            href='/materials/workshop/{{id}}'
-                        >
-                            <span class='materials-card-icon'>
-                                <i data-feather='layers'></i>
-                            </span>
-                            <span class='materials-card-index'>{{code}}</span>
-                            <h3>{{name}}</h3>
-                            <p>{{description}}</p>
-                            <span class='materials-card-meta'>
-                                {{machineCount machine_count}}
-                                <i data-feather='chevron-right'></i>
-                            </span>
+    {{#if workshops}}
+      <section class="materials-section">
+        <div class="materials-card-grid materials-workshop-grid">
+          {{#each workshops}}
+                        <a class="materials-card" href="/materials/workshop/{{ id }}">
+                          <span class="materials-card-icon"> <i data-feather="layers"></i> </span>
+                          <span class="materials-card-index">{{ code }}</span>
+                          <h3>{{ name }}</h3>
+                          <p>{{ description }}</p>
+                          <span class="materials-card-meta"> {{machineCount machine_count}}
+                            <i data-feather="chevron-right"></i> </span>
                         </a>
                     {{/each}}
-                </div>
-            </section>
-        {{/if}}
+        </div>
+      </section>
+    {{/if}}
 
-        {{#if workshop}}
-            <section class='materials-section'>
-                <form class='materials-machine-toolbar' method='get'>
-                    <div class='materials-toolbar-search-field'><input class='materials-workshop-search-input' type='search' name='q' value='{{machineSearch}}' placeholder='Search machines...' aria-label='Search machines' autocomplete='off' autocorrect='off' autocapitalize='off' spellcheck='false' /></div>
-                    <select name='team' data-selected-team='{{selectedTeamId}}' aria-label='Filter by responsible team'>
-                        <option value=''>All teams</option>
-                        {{#each teams}}<option value='{{id}}'>{{name}}</option>{{/each}}
-                    </select>
-                    {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
-                        <button class='materials-action-button materials-open-modal materials-add-machine-button' type='button' data-modal='machine-create-modal'>
-                            <i data-feather='plus'></i> Add machine
-                        </button>
+    {{#if workshop}}
+      <section class="materials-section">
+        <form class="materials-machine-toolbar" method="get">
+          <div class="materials-toolbar-search-field">
+            <input
+              class="materials-workshop-search-input"
+              type="search"
+              name="q"
+              value="{{ machineSearch }}"
+              placeholder="Search machines..."
+              aria-label="Search machines"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+          <select name="team" data-selected-team="{{ selectedTeamId }}" aria-label="Filter by responsible team">
+            <option value="">All teams</option>
+            {{#each teams}}
+              <option value="{{ id }}">{{ name }}</option>
+            {{/each}}
+          </select>
+          {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+                        <button
+                          class="materials-action-button materials-open-modal materials-add-machine-button"
+                          type="button"
+                          data-modal="machine-create-modal"
+                        > <i data-feather="plus"></i> Add machine </button>
                     {{/ifRole}}
-                </form>
-                <script>window.materialsWorkshopMachineOptions = {{{json machineOptions}}};</script>
+        </form>
+        <script>window.materialsWorkshopMachineOptions = {{{json machineOptions}}};</script>
 
-                <div class='materials-machine-grid'>
-                    {{#each machines}}
-                        <a class='materials-machine-card' href='/materials/machine/{{id}}'>
-                            <button
-                                class='materials-machine-image materials-image-trigger'
-                                type='button'
-                                data-image-url='{{image_url}}'
-                                data-image-alt='{{name}}'
-                                aria-label='Preview machine image'
-                            >
-                                {{#if image_url}}
-                                    <img src='{{image_url}}' alt='{{name}}' />
-                                {{else}}
-                                    <i data-feather='cpu'></i>
+        <div class="materials-machine-grid">
+          {{#each machines}}
+                        <a class="materials-machine-card" href="/materials/machine/{{ id }}">
+                          <button
+                            class="materials-machine-image materials-image-trigger"
+                            type="button"
+                            data-image-url="{{ image_url }}"
+                            data-image-alt="{{ name }}"
+                            aria-label="Preview machine image"
+                          >
+                            {{#if image_url}}
+                              <img src="{{ image_url }}" alt="{{ name }}" />
+                            {{else}}
+                                    <i data-feather="cpu"></i>
                                 {{/if}}
-                            </button>
+                          </button>
 
-                            <div class='materials-machine-body'>
-                                {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+                          <div class="materials-machine-body">
+                            {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
                                     <button
-                                        class='materials-edit-button materials-open-machine-edit'
-                                        type='button'
-                                        data-modal='machine-edit-modal'
-                                        data-machine-id='{{id}}'
-                                        data-machine-code='{{code}}'
-                                        data-machine-name='{{name}}'
-                                        data-machine-model='{{model}}'
-                                        data-machine-manufacturer='{{manufacturer}}'
-                                        data-machine-location='{{storage_location}}'
-                                        data-machine-status='{{status}}'
-                                        data-machine-description='{{description}}'
-                                        data-machine-specifications='{{specifications}}'
-                                        data-machine-team-ids='{{#each responsible_teams}}{{id}}{{#unless @last}},{{/unless}}{{/each}}'
-                                        title='Edit machine'
-                                    >
-                                        <i data-feather='edit-2'></i>
-                                    </button>
+                                      class="materials-edit-button materials-open-machine-edit"
+                                      type="button"
+                                      data-modal="machine-edit-modal"
+                                      data-machine-id="{{ id }}"
+                                      data-machine-code="{{ code }}"
+                                      data-machine-name="{{ name }}"
+                                      data-machine-model="{{ model }}"
+                                      data-machine-manufacturer="{{ manufacturer }}"
+                                      data-machine-location="{{ storage_location }}"
+                                      data-machine-status="{{ status }}"
+                                      data-machine-description="{{ description }}"
+                                      data-machine-specifications="{{ specifications }}"
+                                      data-machine-team-ids="{{#each responsible_teams}}{{ id }}{{#unless @last}},{{/unless}}{{/each}}"
+                                      title="Edit machine"
+                                    > <i data-feather="edit-2"></i> </button>
                                     <button
-                                        class='materials-delete-button materials-delete-machine'
-                                        type='button'
-                                        data-machine-id='{{id}}'
-                                        data-machine-name='{{name}}'
-                                        title='Delete machine'
-                                    >
-                                        <i data-feather='trash-2'></i>
-                                    </button>
+                                      class="materials-delete-button materials-delete-machine"
+                                      type="button"
+                                      data-machine-id="{{ id }}"
+                                      data-machine-name="{{ name }}"
+                                      title="Delete machine"
+                                    > <i data-feather="trash-2"></i> </button>
                                 {{/ifRole}}
-                                <h3>{{name}}</h3>
-                                {{#if code}}<p>{{code}}</p>{{/if}}
-                                <p>
-                                    {{manufacturer}}
-                                    <span>/</span>
-                                    {{model}}
-                                    {{#if storage_location}}
+                            <h3>{{ name }}</h3>
+                            {{#if code}}
+                              <p>{{ code }}</p>
+                            {{/if}}
+                            <p>
+                              {{ manufacturer }} <span>/</span> {{ model }} {{#if storage_location}}
                                         <span>/</span>
-                                        {{storage_location}}
+                                        {{ storage_location }}
                                     {{/if}}
-                                </p>
-                                <div class='materials-machine-teams'>
-                                    {{#each responsible_teams}}<span>{{name}}</span>{{/each}}
-                                </div>
-                                <span class='materials-card-meta'>
-                                    {{material_count}} materials · View machine
-                                    <i data-feather='arrow-right'></i>
-                                </span>
+                            </p>
+                            <div class="materials-machine-teams">
+                              {{#each responsible_teams}}<span>{{ name }}</span>{{/each}}
                             </div>
+                            <span class="materials-card-meta"> {{ material_count }} materials · View machine
+                              <i data-feather="arrow-right"></i> </span>
+                          </div>
                         </a>
                     {{else}}
-                        <div class='materials-empty'>
-                            No machines match this workshop and filter.
-                        </div>
-                    {{/each}}
-                </div>
-            </section>
-        {{/if}}
+            <div class="materials-empty">No machines match this workshop and filter.</div>
+          {{/each}}
+        </div>
+      </section>
+    {{/if}}
 
-        {{#if detail}}
-            <section class='materials-detail'>
-                <div class='materials-detail-hero'>
-                    <button
-                        class='materials-detail-image materials-image-trigger'
-                        type='button'
-                        data-image-url='{{detail.machine.image_url}}'
-                        data-image-alt='{{detail.machine.name}}'
-                        aria-label='Preview machine image'
-                    >
-                        {{#if detail.machine.image_url}}
-                            <img src='{{detail.machine.image_url}}' alt='{{detail.machine.name}}' />
-                        {{else}}
-                            <i data-feather='cpu'></i>
+    {{#if detail}}
+      <section class="materials-detail">
+        <div class="materials-detail-hero">
+          <button
+            class="materials-detail-image materials-image-trigger"
+            type="button"
+            data-image-url="{{ detail.machine.image_url }}"
+            data-image-alt="{{ detail.machine.name }}"
+            aria-label="Preview machine image"
+          >
+            {{#if detail.machine.image_url}}
+              <img src="{{ detail.machine.image_url }}" alt="{{ detail.machine.name }}" />
+            {{else}}
+                            <i data-feather="cpu"></i>
                             <span>No machine image</span>
                         {{/if}}
-                    </button>
+          </button>
 
-                    <div class='materials-detail-title'>
-                        <span class='materials-machine-eyebrow'>Machine overview</span>
-                        <h2>{{detail.machine.name}}</h2>
-                        {{#if detail.machine.description}}
-                            <p class='materials-machine-description'>{{detail.machine.description}}</p>
-                        {{/if}}
+          <div class="materials-detail-title">
+            <span class="materials-machine-eyebrow">Machine overview</span>
+            <h2>{{ detail.machine.name }}</h2>
+            {{#if detail.machine.description}}
+              <p class="materials-machine-description">{{ detail.machine.description }}</p>
+            {{/if}}
 
-                        <div class='materials-facts'>
-                            <span>
-                                <b>Model</b>
-                                <em>{{detail.machine.model}}</em>
-                            </span>
-                            <span>
-                                <b>Manufacturer</b>
-                                <em>{{detail.machine.manufacturer}}</em>
-                            </span>
-                            <span>
-                                <b>Status</b>
-                                <em class='materials-status-value'>{{detail.machine.status}}</em>
-                            </span>
-                            {{#if detail.machine.storage_location}}
-                                <span>
-                                    <b>Location</b>
-                                    <em>{{detail.machine.storage_location}}</em>
-                                </span>
+            <div class="materials-facts">
+              <span> <b>Model</b> <em>{{ detail.machine.model }}</em> </span>
+              <span> <b>Manufacturer</b> <em>{{ detail.machine.manufacturer }}</em> </span>
+              <span> <b>Status</b> <em class="materials-status-value">{{ detail.machine.status }}</em> </span>
+              {{#if detail.machine.storage_location}}
+                                <span> <b>Location</b> <em>{{ detail.machine.storage_location }}</em> </span>
                             {{/if}}
-                        </div>
-                        {{#if detail.machine.specifications}}
-                            <div class='materials-machine-specifications'>
-                                <span>Specifications</span>
-                                <p>{{formatMachineSpecifications detail.machine.specifications}}</p>
-                            </div>
-                        {{/if}}
-                    </div>
+            </div>
+            {{#if detail.machine.specifications}}
+              <div class="materials-machine-specifications">
+                <span>Specifications</span>
+                <p>{{formatMachineSpecifications detail.machine.specifications}}</p>
+              </div>
+            {{/if}}
+          </div>
 
-                </div>
+        </div>
 
-                <div class='materials-detail-columns'>
-                    <article class='materials-parts'>
-                        <div class='materials-panel-heading'>
-                            <span>Related materials</span>
-                            <i data-feather='box'></i>
-                            {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+        <div class="materials-detail-columns">
+          <article class="materials-parts">
+            <div class="materials-panel-heading">
+              <span>Related materials</span> <i data-feather="box"></i> {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
                                 <button
-                                    class='materials-action-button materials-open-modal materials-parts-action'
-                                    type='button'
-                                    data-modal='material-create-modal'
-                                >
-                                    <i data-feather='plus'></i>
-                                    Add material
-                                </button>
+                                  class="materials-action-button materials-open-modal materials-parts-action"
+                                  type="button"
+                                  data-modal="material-create-modal"
+                                > <i data-feather="plus"></i> Add material </button>
                             {{/ifRole}}
-                        </div>
+            </div>
 
-                        <div class='inventory-table-wrap materials-related-table-wrap'>
-                            <table class='inventory-table materials-related-table materials-related-main-table'>
-                                <colgroup>
-                                    <col class='related-width-image' />
-                                    <col class='related-width-code' />
-                                    <col class='related-width-name' />
-                                    <col class='related-width-part' />
-                                    <col class='related-width-model' />
-                                    <col class='related-width-supplier' />
-                                    <col class='related-width-total' />
-                                    <col class='related-width-stock' />
-                                    <col class='related-width-installed' />
-                                    <col class='related-width-date' />
-                                    <col class='related-width-action' />
-                                </colgroup>
-                                <thead>
-                                    <tr>
-                                        <th class='inventory-th-image related-col-image' data-i18n='Image'>Image</th>
-                                        <th class='related-col-text related-col-code' data-i18n='Code'>Code</th>
-                                        <th class='related-col-text' data-i18n='Name'>Name</th>
-                                        <th class='related-col-text related-col-part' data-i18n='Machine Part'>Machine Part</th>
-                                        <th class='related-col-text' data-i18n='Model'>Model</th>
-                                        <th class='related-col-text related-col-supplier' data-i18n='Supplier'>Supplier</th>
-                                        <th class='related-col-number' data-i18n='Total Used'>Total Used</th>
-                                        <th class='related-col-stock' data-i18n='Stock'>Stock</th>
-                                        <th class='related-col-number' data-i18n='On Machine'>On Machine</th>
-                                        <th class='related-col-date' data-i18n='Last Change'>Last Change</th>
-                                        <th class='related-col-action' data-i18n='Install / Return'>Install / Return</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {{#each detail.materials}}
-                                        <tr class='materials-related-row'>
-                                            <td class='related-col-image'>
-                                                <div class='inventory-item-image'>
-                                    {{#if image_url}}
-                                        <img src='{{image_url}}' alt='{{name}}' />
-                                    {{else}}
-                                        <i data-feather='box'></i>
+            <div class="inventory-table-wrap materials-related-table-wrap">
+              <table class="inventory-table materials-related-table materials-related-main-table">
+                <colgroup>
+                  <col class="related-width-image" />
+                  <col class="related-width-code" />
+                  <col class="related-width-name" />
+                  <col class="related-width-part" />
+                  <col class="related-width-model" />
+                  <col class="related-width-supplier" />
+                  <col class="related-width-total" />
+                  <col class="related-width-stock" />
+                  <col class="related-width-installed" />
+                  <col class="related-width-date" />
+                  <col class="related-width-action" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th class="inventory-th-image related-col-image" data-i18n="Image">Image</th>
+                    <th class="related-col-text related-col-code" data-i18n="Code">Code</th>
+                    <th class="related-col-text" data-i18n="Name">Name</th>
+                    <th class="related-col-text related-col-part" data-i18n="Machine Part">Machine Part</th>
+                    <th class="related-col-text" data-i18n="Model">Model</th>
+                    <th class="related-col-text related-col-supplier" data-i18n="Supplier">Supplier</th>
+                    <th class="related-col-number" data-i18n="Total Used">Total Used</th>
+                    <th class="related-col-stock" data-i18n="Stock">Stock</th>
+                    <th class="related-col-number" data-i18n="On Machine">On Machine</th>
+                    <th class="related-col-date" data-i18n="Last Change">Last Change</th>
+                    <th class="related-col-action" data-i18n="Install / Return">Install / Return</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each detail.materials}}
+                    <tr class="materials-related-row">
+                      <td class="related-col-image">
+                        <div class="inventory-item-image">
+                          {{#if image_url}}
+                            <img src="{{ image_url }}" alt="{{ name }}" />
+                          {{else}}
+                                        <i data-feather="box"></i>
                                     {{/if}}
-                                                </div>
-                                            </td>
-                                            <td class='related-col-text related-col-code'>{{code}}</td>
-                                            <td class='materials-related-name related-col-text'>
-                                                <a class='materials-inventory-link' href='/materials/inventory?search={{name}}'>{{name}}</a>
-                                                {{#if remark}}<small>{{remark}}</small>{{/if}}
-                                            </td>
-                                            <td class='related-col-text related-col-part'>{{machine_part}}</td>
-                                            <td class='related-col-text'>{{model}}</td>
-                                            <td class='related-col-text related-col-supplier'>{{supplier}}</td>
-                                            <td class='materials-related-number related-col-number'>{{total_issued}}</td>
-                                            <td class='materials-related-stock related-col-stock'><strong>{{inventory}}</strong></td>
-                                            <td class='materials-related-number related-col-number'>{{quantity_installed}}</td>
-                                            <td class='materials-related-date related-col-date'>{{formatTimestamp last_change}}</td>
-                                            <td class='materials-related-usage related-col-action'>
-                                                {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
-                                                    <form class='materials-use-form' data-machine-id='{{machine_id}}' data-material-id='{{id}}'>
-                                        <button
-                                            type='button'
-                                            class='materials-use-minus'
-                                            title='Remove material from this machine'
-                                            aria-label='Remove material from this machine'
-                                        >-</button>
-                                        <input
-                                            name='quantity'
-                                            type='number'
-                                            min='1'
-                                            value='1'
-                                            aria-label='Quantity to install or return'
-                                        />
-                                        <button
-                                            type='submit'
-                                            data-operation='install'
-                                            class='materials-use-plus'
-                                            title='Install material on this machine'
-                                            aria-label='Install material on this machine'
-                                        >+</button>
-                                                    </form>
-                                                {{else}}-{{/ifRole}}
-                                            </td>
-                                        </tr>
-                                    {{else}}
-                                        <tr><td colspan='11' class='inventory-empty'>No related materials recorded.</td></tr>
-                                    {{/each}}
-                                </tbody>
-                            </table>
                         </div>
-                    </article>
+                      </td>
+                      <td class="related-col-text related-col-code">{{ code }}</td>
+                      <td class="materials-related-name related-col-text">
+                        <a class="materials-inventory-link" href="/materials/inventory?search={{ name }}">{{ name }}</a>
+                        {{#if remark}}<small>{{ remark }}</small>{{/if}}
+                      </td>
+                      <td class="related-col-text related-col-part">{{ machine_part }}</td>
+                      <td class="related-col-text">{{ model }}</td>
+                      <td class="related-col-text related-col-supplier">{{ supplier }}</td>
+                      <td class="materials-related-number related-col-number">{{ total_issued }}</td>
+                      <td class="materials-related-stock related-col-stock"><strong>{{ inventory }}</strong></td>
+                      <td class="materials-related-number related-col-number">{{ quantity_installed }}</td>
+                      <td class="materials-related-date related-col-date">{{formatTimestamp last_change}}</td>
+                      <td class="materials-related-usage related-col-action">
+                        {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+                          <form
+                            class="materials-use-form"
+                            data-machine-id="{{ machine_id }}"
+                            data-material-id="{{ id }}"
+                          >
+                            <button
+                              class="materials-use-minus"
+                              type="button"
+                              title="Remove material from this machine"
+                              aria-label="Remove material from this machine"
+                            >-</button>
+                            <input
+                              name="quantity"
+                              type="number"
+                              min="1"
+                              value="1"
+                              aria-label="Quantity to install or return"
+                            />
+                            <button
+                              class="materials-use-plus"
+                              type="submit"
+                              data-operation="install"
+                              title="Install material on this machine"
+                              aria-label="Install material on this machine"
+                            >+</button>
+                          </form>
+                        {{else}}-{{/ifRole}}
+                      </td>
+                    </tr>
+                  {{else}}
+                    <tr>
+                      <td class="inventory-empty" colspan="11">No related materials recorded.</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+        <div id="material-removal-modal" class="materials-modal" aria-hidden="true" data-static-backdrop>
+          <section
+            class="materials-modal-card materials-removal-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="material-removal-title"
+          >
+            <button class="materials-modal-close" type="button" data-modal-close aria-label="Close"><i data-feather="x"
+              ></i></button>
+            <span class="materials-kicker">Remove material</span>
+            <h3 id="material-removal-title">Choose the removal reason</h3>
+            <p class="materials-removal-help">
+              Select whether this unused material returns to stock, or is being replaced during maintenance.
+            </p>
+            <div class="materials-removal-options">
+              <button type="button" data-removal-operation="return"> <strong>Return unused to stock</strong>
+                <span>Stock increases; On Machine and Total Issued decrease.</span> </button>
+              <button type="button" data-removal-operation="replace"> <strong>Maintenance replacement</strong>
+                <span>Part is removed as scrap; Stock and Total Issued stay unchanged.</span> </button>
+            </div>
+          </section>
+        </div>
+        <div id="material-create-modal" class="materials-modal" aria-hidden="true" data-static-backdrop>
+          <form
+            class="materials-modal-card materials-sheet materials-create-material-form materials-related-assignment-form"
+            data-machine-id="{{ detail.machine.id }}"
+            data-material-search-url="/materials/api/materials/suggestions"
+            autocomplete="off"
+          >
+            <button class="materials-modal-close" type="button" data-modal-close><i data-feather="x"></i></button>
+            <span class="materials-kicker">Machine material</span>
+            <h3>Assign material from inventory</h3>
+            <p class="materials-assignment-note">
+              Select an existing material from Inventory. Material details are managed in the inventory master.
+            </p>
+            <input type="hidden" name="materialId" />
+            <section class="inventory-form-section">
+              <h4>Material information</h4>
+              <div class="materials-related-form-grid">
+                <div class="materials-related-field materials-related-span-3">
+                  <label>Material name *</label>
+                  <input
+                    class="materials-material-search-input"
+                    required
+                    autocomplete="off"
+                    readonly
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  />
                 </div>
+                <div class="materials-related-field">
+                  <label>Model</label>
+                  <input name="model" autocomplete="off" readonly />
+                </div>
+                <div class="materials-related-field">
+                  <label>Supplier</label>
+                  <input name="supplier" autocomplete="off" readonly />
+                </div>
+              </div>
             </section>
+            <section class="inventory-form-section">
+              <h4>Machine assignment</h4>
+              <div class="materials-related-form-grid">
+                <div class="materials-related-field">
+                  <label>Machine part</label>
+                  <input name="machinePart" maxlength="150" placeholder="e.g. Drive assembly" />
+                </div>
+                <div class="materials-related-field">
+                  <label>Installed qty</label>
+                  <input name="quantityUsed" type="number" min="0" value="1" />
+                </div>
+                <div class="materials-related-field">
+                  <label>Required qty</label>
+                  <input name="quantityRequired" type="number" min="1" value="1" />
+                </div>
+                <div class="materials-related-field">
+                  <label>Expiry date</label>
+                  <input name="expiryDate" type="date" readonly />
+                </div>
+                <div class="materials-related-field materials-related-span-3">
+                  <label>Machine remark</label>
+                  <input name="remark" />
+                </div>
+              </div>
+            </section>
+            <p class="materials-assignment-help">
+              Material not in inventory? <a href="/materials/inventory">Open Inventory and add it first</a>.
+            </p>
+            <button class="materials-submit-button" type="submit"><i data-feather="check"></i> Assign material</button>
+          </form>
+        </div>
+      {{/ifRole}}
 
-            {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
-                <div class='materials-modal' id='material-removal-modal' aria-hidden='true' data-static-backdrop>
-                    <section class='materials-modal-card materials-removal-modal-card' role='dialog' aria-modal='true' aria-labelledby='material-removal-title'>
-                        <button class='materials-modal-close' type='button' data-modal-close aria-label='Close'><i data-feather='x'></i></button>
-                        <span class='materials-kicker'>Remove material</span>
-                        <h3 id='material-removal-title'>Choose the removal reason</h3>
-                        <p class='materials-removal-help'>Select whether this unused material returns to stock, or is being replaced during maintenance.</p>
-                        <div class='materials-removal-options'>
-                            <button type='button' data-removal-operation='return'>
-                                <strong>Return unused to stock</strong>
-                                <span>Stock increases; On Machine and Total Issued decrease.</span>
-                            </button>
-                            <button type='button' data-removal-operation='replace'>
-                                <strong>Maintenance replacement</strong>
-                                <span>Part is removed as scrap; Stock and Total Issued stay unchanged.</span>
-                            </button>
-                        </div>
-                    </section>
-                </div>
-                <div class='materials-modal' id='material-create-modal' aria-hidden='true' data-static-backdrop>
-                    <form
-                        class='materials-modal-card materials-sheet materials-create-material-form materials-related-assignment-form'
-                        data-machine-id='{{detail.machine.id}}'
-                        data-material-search-url='/materials/api/materials/suggestions'
-                        autocomplete='off'
-                    >
-                        <button class='materials-modal-close' type='button' data-modal-close><i
-                                data-feather='x'
-                            ></i></button>
-                        <span class='materials-kicker'>Machine material</span>
-                        <h3>Assign material from inventory</h3>
-                        <p class='materials-assignment-note'>Select an existing material from Inventory. Material details are managed in the inventory master.</p>
-                        <input type='hidden' name='materialId' />
-                        <section class='inventory-form-section'>
-                            <h4>Material information</h4>
-                            <div class='materials-related-form-grid'>
-                                <div class='materials-related-field materials-related-span-3'><label>Material name *</label><input
-                                        class='materials-material-search-input'
-                                        required
-                                        autocomplete='off'
-                                        readonly
-                                        autocorrect='off'
-                                        autocapitalize='off'
-                                        spellcheck='false'
-                                    /></div>
-                                <div class='materials-related-field'><label>Model</label><input name='model' autocomplete='off' readonly /></div>
-                                <div class='materials-related-field'><label>Supplier</label><input name='supplier' autocomplete='off' readonly /></div>
-                            </div>
-                        </section>
-                        <section class='inventory-form-section'>
-                            <h4>Machine assignment</h4>
-                            <div class='materials-related-form-grid'>
-                                <div class='materials-related-field'><label>Machine part</label><input name='machinePart' maxlength='150' placeholder='e.g. Drive assembly' /></div>
-                                <div class='materials-related-field'><label>Installed qty</label><input name='quantityUsed' type='number' min='0' value='1' /></div>
-                                <div class='materials-related-field'><label>Required qty</label><input name='quantityRequired' type='number' min='1' value='1' /></div>
-                                <div class='materials-related-field'><label>Expiry date</label><input name='expiryDate' type='date' readonly /></div>
-                                <div class='materials-related-field materials-related-span-3'><label>Machine remark</label><input name='remark' /></div>
-                            </div>
-                        </section>
-                        <p class='materials-assignment-help'>Material not in inventory? <a href='/materials/inventory'>Open Inventory and add it first</a>.</p>
-                        <button class='materials-submit-button' type='submit'><i
-                                data-feather='check'
-                            ></i>
-                            Assign material</button>
-                    </form>
-                </div>
-            {{/ifRole}}
+      {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+        <div id="material-edit-modal" class="materials-modal" aria-hidden="true">
+          <form class="materials-modal-card materials-sheet materials-edit-material-form" autocomplete="off">
+            <button class="materials-modal-close" type="button" data-modal-close><i data-feather="x"></i></button>
+            <span class="materials-kicker">Material correction</span>
+            <h3>Edit material row</h3>
+            <input type="hidden" name="materialId" />
+            <div class="materials-sheet-row">
+              <label>Material name *</label>
+              <input name="name" autocomplete="off" required />
+            </div>
+            <div class="materials-sheet-row">
+              <label>Model</label>
+              <input name="model" />
+            </div>
+            <div class="materials-sheet-row">
+              <label>Supplier</label>
+              <input name="supplier" />
+            </div>
+            <div class="materials-sheet-row">
+              <label>Expiry date</label>
+              <input name="expiryDate" type="date" />
+            </div>
+            <div class="materials-sheet-row">
+              <label>Operating life (months)</label>
+              <input name="operatingLifeMonths" type="number" min="0" step="1" />
+            </div>
+            <div class="materials-sheet-row">
+              <label>Material image</label>
+              <input name="image" type="file" accept="image/*" />
+            </div>
+            <div class="materials-sheet-row">
+              <label>Remark</label>
+              <input name="remark" />
+            </div>
+            <p class="materials-edit-note">Used history is adjusted with the + and - controls.</p>
+            <button class="materials-submit-button" type="submit"><i data-feather="check"></i> Save changes</button>
+          </form>
+        </div>
+      {{/ifRole}}
+    {{/if}}
 
-            {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
-                <div class='materials-modal' id='material-edit-modal' aria-hidden='true'>
-                        <form class='materials-modal-card materials-sheet materials-edit-material-form' autocomplete='off'>
-                        <button class='materials-modal-close' type='button' data-modal-close><i
-                                data-feather='x'
-                            ></i></button>
-                        <span class='materials-kicker'>Material correction</span>
-                        <h3>Edit material row</h3>
-                        <input type='hidden' name='materialId' />
-                        <div class='materials-sheet-row'><label>Material name *</label><input
-                                name='name'
-                                autocomplete='off'
-                                required
-                            /></div>
-                        <div class='materials-sheet-row'><label>Model</label><input
-                                name='model'
-                            /></div>
-                        <div class='materials-sheet-row'><label>Supplier</label><input
-                                name='supplier'
-                            /></div>
-                        <div class='materials-sheet-row'><label>Expiry date</label><input
-                                name='expiryDate'
-                                type='date'
-                            /></div>
-                        <div class='materials-sheet-row'><label>Operating life (months)</label><input
-                                name='operatingLifeMonths'
-                                type='number'
-                                min='0'
-                                step='1'
-                            /></div>
-                        <div class='materials-sheet-row'><label>Material image</label><input
-                                name='image'
-                                type='file'
-                                accept='image/*'
-                            /></div>
-                        <div class='materials-sheet-row'><label>Remark</label><input
-                                name='remark'
-                            /></div>
-                        <p class='materials-edit-note'>Used history is adjusted with the + and -
-                            controls.</p>
-                        <button class='materials-submit-button' type='submit'><i
-                                data-feather='check'
-                            ></i>
-                            Save changes</button>
-                    </form>
+    {{#if workshop}}
+      {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
+        <div id="machine-image-modal" class="materials-modal materials-image-modal" aria-hidden="true">
+          <div class="materials-image-modal-content">
+            <button class="materials-modal-close" type="button" data-modal-close><i data-feather="x"></i></button>
+            <img id="materials-image-preview" src="" alt="Preview" />
+          </div>
+        </div>
+        <div id="machine-edit-modal" class="materials-modal" aria-hidden="true" data-static-backdrop>
+          <form class="materials-modal-card materials-sheet materials-edit-machine-form materials-machine-modern-form">
+            <button class="materials-modal-close" type="button" data-modal-close><i data-feather="x"></i></button>
+            <span class="materials-kicker">{{ workshop.name }}</span>
+            <h3>Edit machine</h3>
+            <input type="hidden" name="machineId" />
+            <section class="inventory-form-section">
+              <h4>Basic information</h4>
+              <div class="materials-machine-form-grid">
+                <div class="materials-machine-field">
+                  <label>Machine code *</label>
+                  <input name="code" maxlength="50" required />
                 </div>
-            {{/ifRole}}
-        {{/if}}
-
-        {{#if workshop}}
-            {{#ifRole 'ADMIN, USER1, SYSADMIN'}}
-                <div
-                    class='materials-modal materials-image-modal'
-                    id='machine-image-modal'
-                    aria-hidden='true'
-                >
-                    <div class='materials-image-modal-content'>
-                        <button class='materials-modal-close' type='button' data-modal-close><i
-                                data-feather='x'
-                            ></i></button>
-                        <img id='materials-image-preview' src='' alt='Preview' />
-                    </div>
+                <div class="materials-machine-field materials-machine-span-2">
+                  <label>Machine name *</label>
+                  <input name="name" required />
                 </div>
-                <div class='materials-modal' id='machine-edit-modal' aria-hidden='true' data-static-backdrop>
-                    <form class='materials-modal-card materials-sheet materials-edit-machine-form materials-machine-modern-form'>
-                        <button class='materials-modal-close' type='button' data-modal-close><i
-                                data-feather='x'
-                            ></i></button>
-                        <span class='materials-kicker'>{{workshop.name}}</span>
-                        <h3>Edit machine</h3>
-                        <input type='hidden' name='machineId' />
-                        <section class='inventory-form-section'><h4>Basic information</h4><div class='materials-machine-form-grid'>
-                            <div class='materials-machine-field'><label>Machine code *</label><input name='code' maxlength='50' required /></div>
-                            <div class='materials-machine-field materials-machine-span-2'><label>Machine name *</label><input name='name' required /></div>
-                            <div class='materials-machine-field'><label>Status</label><select name='status'><option value='Active'>Active</option><option value='Inactive'>Inactive</option><option value='Maintenance'>Maintenance</option></select></div>
-                            <div class='materials-machine-field'><label>Model</label><input name='model' /></div>
-                            <div class='materials-machine-field'><label>Manufacturer</label><input name='manufacturer' /></div>
-                            <div class='materials-machine-field'><label>Storage location</label><input name='storageLocation' /></div>
-                        </div></section>
-                        <section class='inventory-form-section'><h4>Additional information</h4><div class='materials-machine-form-grid'>
-                            <div class='materials-machine-field materials-machine-span-3'><label>Machine image</label><input name='image' type='file' accept='image/*' /></div>
-                            <div class='materials-machine-field materials-machine-span-3'><label>Description</label><textarea name='description'></textarea></div>
-                            <div class='materials-machine-field materials-machine-span-3'><label>Specifications</label><textarea name='specifications'></textarea></div>
-                        </div></section>
-                        <section class='inventory-form-section materials-machine-team-section'><h4>Responsible teams</h4><fieldset class='materials-team-selector'>
-                            <legend class='sr-only'>Responsible teams *</legend><label class='materials-team-select-all'><input type='checkbox' data-select-all-teams /><span>All teams</span></label>
-                            {{#each teams}}<label><input type='checkbox' name='responsibleTeamIds' value='{{id}}' /><span>{{name}}</span></label>{{/each}}
-                        </fieldset></section>
-                        <button class='materials-submit-button' type='submit'><i
-                                data-feather='check'
-                            ></i>
-                            Save changes</button>
-                    </form>
+                <div class="materials-machine-field">
+                  <label>Status</label>
+                  <select name="status">
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Maintenance">Maintenance</option>
+                  </select>
                 </div>
-                <div class='materials-modal' id='machine-create-modal' aria-hidden='true' data-static-backdrop>
-                    <form
-                        class='materials-modal-card materials-sheet materials-create-machine-form materials-machine-modern-form'
-                        data-workshop-id='{{workshop.id}}'
-                        data-machine-search-url='/materials/api/machines/suggestions'
-                        autocomplete='off'
-                    >
-                        <button class='materials-modal-close' type='button' data-modal-close><i
-                                data-feather='x'
-                            ></i></button>
-                        <span class='materials-kicker'>{{workshop.name}}</span>
-                        <h3>Add machine</h3>
-                        <section class='inventory-form-section'><h4>Basic information</h4><div class='materials-machine-form-grid'>
-                            <div class='materials-machine-field'><label>Machine code *</label><input name='code' maxlength='50' required autocomplete='off' /></div>
-                            <div class='materials-machine-field materials-machine-span-2'><label>Machine name *</label><input class='materials-machine-search-input' required autocomplete='off' readonly autocorrect='off' autocapitalize='off' spellcheck='false' /><input type='hidden' name='name' required /></div>
-                            <div class='materials-machine-field'><label>Status</label><select name='status'><option value='Active'>Active</option><option value='Inactive'>Inactive</option><option value='Maintenance'>Maintenance</option></select></div>
-                            <div class='materials-machine-field'><label>Model</label><input name='model' autocomplete='off' /></div>
-                            <div class='materials-machine-field'><label>Manufacturer</label><input name='manufacturer' autocomplete='off' /></div>
-                            <div class='materials-machine-field'><label>Storage location</label><input name='storageLocation' /></div>
-                        </div></section>
-                        <section class='inventory-form-section'><h4>Additional information</h4><div class='materials-machine-form-grid'>
-                            <div class='materials-machine-field materials-machine-span-3'><label>Machine image</label><input name='image' type='file' accept='image/*' /></div>
-                            <div class='materials-machine-field materials-machine-span-3'><label>Description</label><textarea name='description'></textarea></div>
-                            <div class='materials-machine-field materials-machine-span-3'><label>Specifications</label><textarea name='specifications'></textarea></div>
-                        </div></section>
-                        <section class='inventory-form-section materials-machine-team-section'><h4>Responsible teams</h4><fieldset class='materials-team-selector'>
-                            <legend class='sr-only'>Responsible teams *</legend><label class='materials-team-select-all'><input type='checkbox' data-select-all-teams /><span>All teams</span></label>
-                            {{#each teams}}<label><input type='checkbox' name='responsibleTeamIds' value='{{id}}' /><span>{{name}}</span></label>{{/each}}
-                        </fieldset></section>
-                        <button class='materials-submit-button' type='submit'><i
-                                data-feather='check'
-                            ></i>
-                            Add machine</button>
-                    </form>
+                <div class="materials-machine-field">
+                  <label>Model</label>
+                  <input name="model" />
                 </div>
-            {{/ifRole}}
-        {{/if}}
-    </div>
+                <div class="materials-machine-field">
+                  <label>Manufacturer</label>
+                  <input name="manufacturer" />
+                </div>
+                <div class="materials-machine-field">
+                  <label>Storage location</label>
+                  <input name="storageLocation" />
+                </div>
+              </div>
+            </section>
+            <section class="inventory-form-section">
+              <h4>Additional information</h4>
+              <div class="materials-machine-form-grid">
+                <div class="materials-machine-field materials-machine-span-3">
+                  <label>Machine image</label>
+                  <input name="image" type="file" accept="image/*" />
+                </div>
+                <div class="materials-machine-field materials-machine-span-3">
+                  <label>Description</label>
+                  <textarea name="description"></textarea>
+                </div>
+                <div class="materials-machine-field materials-machine-span-3">
+                  <label>Specifications</label>
+                  <textarea name="specifications"></textarea>
+                </div>
+              </div>
+            </section>
+            <section class="inventory-form-section materials-machine-team-section">
+              <h4>Responsible teams</h4>
+              <fieldset class="materials-team-selector">
+                <legend class="sr-only">Responsible teams *</legend>
+                <label class="materials-team-select-all">
+                  <input type="checkbox" data-select-all-teams />
+                  <span>All teams</span>
+                </label>
+                {{#each teams}}<label>
+                  <input type="checkbox" name="responsibleTeamIds" value="{{ id }}" />
+                  <span>{{ name }}</span>
+                </label>{{/each}}
+              </fieldset>
+            </section>
+            <button class="materials-submit-button" type="submit"><i data-feather="check"></i> Save changes</button>
+          </form>
+        </div>
+        <div id="machine-create-modal" class="materials-modal" aria-hidden="true" data-static-backdrop>
+          <form
+            class="materials-modal-card materials-sheet materials-create-machine-form materials-machine-modern-form"
+            data-workshop-id="{{ workshop.id }}"
+            data-machine-search-url="/materials/api/machines/suggestions"
+            autocomplete="off"
+          >
+            <button class="materials-modal-close" type="button" data-modal-close><i data-feather="x"></i></button>
+            <span class="materials-kicker">{{ workshop.name }}</span>
+            <h3>Add machine</h3>
+            <section class="inventory-form-section">
+              <h4>Basic information</h4>
+              <div class="materials-machine-form-grid">
+                <div class="materials-machine-field">
+                  <label>Machine code *</label>
+                  <input name="code" maxlength="50" required autocomplete="off" />
+                </div>
+                <div class="materials-machine-field materials-machine-span-2">
+                  <label>Machine name *</label>
+                  <input
+                    class="materials-machine-search-input"
+                    required
+                    autocomplete="off"
+                    readonly
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  />
+                  <input type="hidden" name="name" required />
+                </div>
+                <div class="materials-machine-field">
+                  <label>Status</label>
+                  <select name="status">
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Maintenance">Maintenance</option>
+                  </select>
+                </div>
+                <div class="materials-machine-field">
+                  <label>Model</label>
+                  <input name="model" autocomplete="off" />
+                </div>
+                <div class="materials-machine-field">
+                  <label>Manufacturer</label>
+                  <input name="manufacturer" autocomplete="off" />
+                </div>
+                <div class="materials-machine-field">
+                  <label>Storage location</label>
+                  <input name="storageLocation" />
+                </div>
+              </div>
+            </section>
+            <section class="inventory-form-section">
+              <h4>Additional information</h4>
+              <div class="materials-machine-form-grid">
+                <div class="materials-machine-field materials-machine-span-3">
+                  <label>Machine image</label>
+                  <input name="image" type="file" accept="image/*" />
+                </div>
+                <div class="materials-machine-field materials-machine-span-3">
+                  <label>Description</label>
+                  <textarea name="description"></textarea>
+                </div>
+                <div class="materials-machine-field materials-machine-span-3">
+                  <label>Specifications</label>
+                  <textarea name="specifications"></textarea>
+                </div>
+              </div>
+            </section>
+            <section class="inventory-form-section materials-machine-team-section">
+              <h4>Responsible teams</h4>
+              <fieldset class="materials-team-selector">
+                <legend class="sr-only">Responsible teams *</legend>
+                <label class="materials-team-select-all">
+                  <input type="checkbox" data-select-all-teams />
+                  <span>All teams</span>
+                </label>
+                {{#each teams}}<label>
+                  <input type="checkbox" name="responsibleTeamIds" value="{{ id }}" />
+                  <span>{{ name }}</span>
+                </label>{{/each}}
+              </fieldset>
+            </section>
+            <button class="materials-submit-button" type="submit"><i data-feather="check"></i> Add machine</button>
+          </form>
+        </div>
+      {{/ifRole}}
+    {{/if}}
+  </div>
 </main>

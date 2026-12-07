@@ -1,94 +1,82 @@
-<link rel="stylesheet" href="/css/popup-dashboard.css">
-<link rel="stylesheet" href="/css/system-monitor.css">
-<link rel="stylesheet" href="/css/system-report.css">
-<link rel="stylesheet" href="/css/popup-water.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="/css/popup-dashboard.css" />
+<link rel="stylesheet" href="/css/system-monitor.css" />
+<link rel="stylesheet" href="/css/system-report.css" />
+<link rel="stylesheet" href="/css/popup-water.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
 
 <main class="content popup-dashboard popup-water">
-    <header class="popup-dashboard__header">
-        <div class="popup-dashboard__brand">
-            <div class="popup-dashboard__brand-icon" aria-hidden="true">
-                <i class="fas fa-droplet"></i>
-            </div>
-            <div>
-                <h1>Water System</h1>
-            </div>
-        </div>
-    </header>
+  <header class="popup-dashboard__header">
+    <div class="popup-dashboard__brand">
+      <div class="popup-dashboard__brand-icon" aria-hidden="true"><i class="fas fa-droplet"></i></div>
+      <div>
+        <h1>Water System</h1>
+      </div>
+    </div>
+  </header>
 
-    <section class="popup-water-top-grid">
-        <article class="popup-water-panel popup-water-diagram-panel">
-            <div class="popup-water-section-title">
-                <i class="fas fa-project-diagram"></i>
-                Water Diagram
-            </div>
-            <div class="diagram-wrapper popup-water-diagram-wrapper" id="diagram-wrapper">
-                <svg
-                    id="power-diagram-svg"
-                    viewBox="0 0 1280 720"
-                    style="max-height: 100%; width: auto; max-width: 100%; display: block; margin: 0 auto;"
-                    preserveAspectRatio="xMidYMid meet"
-                    role="img"
-                    aria-label="Water Distribution Diagram">
-                    <image
-                        href="/img/photos/water system - v2.svg"
-                        id="power-diagram-img-svg"
-                        x="0"
-                        y="0"
-                        width="1280"
-                        height="720"
-                    />
-                    <g id="sensor-layer"></g>
-                </svg>
-            </div>
-        </article>
+  <section class="popup-water-top-grid">
+    <article class="popup-water-panel popup-water-diagram-panel">
+      <div class="popup-water-section-title"><i class="fas fa-project-diagram"></i> Water Diagram</div>
+      <div id="diagram-wrapper" class="diagram-wrapper popup-water-diagram-wrapper">
+        <svg
+          id="power-diagram-svg"
+          viewBox="0 0 1280 720"
+          style="max-height: 100%; width: auto; max-width: 100%; display: block; margin: 0 auto;"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Water Distribution Diagram"
+        >
+          <image
+            id="power-diagram-img-svg"
+            href="/img/photos/water system - v2.svg"
+            x="0"
+            y="0"
+            width="1280"
+            height="720"
+          />
+          <g id="sensor-layer"></g>
+        </svg>
+      </div>
+    </article>
 
-        <article class="popup-water-panel popup-water-camera-panel">
-            <div class="popup-water-camera-stack">
-                {{#each popupWaterCameras}}
-                <article class="popup-water-camera-card" data-camera-index="{{@index}}" role="button" tabindex="0">
-                    <div class="popup-water-camera-label">{{workshop}}</div>
-                    <div class="popup-water-camera-frame">
-                        <img
-                            class="popup-water-camera-snapshot"
-                            data-water-camera-snapshot="{{canvasId}}"
-                            alt="{{label}} snapshot"
-                        >
-                        <div class="popup-water-camera-state" data-water-camera-state="{{canvasId}}">
-                            Loading snapshot...
-                        </div>
-                    </div>
-                </article>
-                {{/each}}
+    <article class="popup-water-panel popup-water-camera-panel">
+      <div class="popup-water-camera-stack">
+        {{#each popupWaterCameras}}
+          <article class="popup-water-camera-card" data-camera-index="{{ @index }}" role="button" tabindex="0">
+            <div class="popup-water-camera-label">{{ workshop }}</div>
+            <div class="popup-water-camera-frame">
+              <img
+                class="popup-water-camera-snapshot"
+                data-water-camera-snapshot="{{ canvasId }}"
+                alt="{{ label }} snapshot"
+              />
+              <div class="popup-water-camera-state" data-water-camera-state="{{ canvasId }}">Loading snapshot...</div>
             </div>
-        </article>
-    </section>
+          </article>
+        {{/each}}
+      </div>
+    </article>
+  </section>
 
-    <section class="popup-water-bottom-grid">
-        <article class="popup-water-panel popup-water-bottom-panel">
-            <div class="popup-water-chart-stack">
-                <section class="popup-water-chart-block">
-                    <div class="popup-water-chart-title">
-                        <i class="fas fa-chart-area"></i>
-                        Day
-                    </div>
-                    <div class="chart-body popup-water-chart-body">
-                        <div id="volume-chart-day" class="chart-container"></div>
-                    </div>
-                </section>
-                <section class="popup-water-chart-block">
-                    <div class="popup-water-chart-title">
-                        <i class="fas fa-chart-line"></i>
-                        Month
-                    </div>
-                    <div class="chart-body popup-water-chart-body">
-                        <div id="volume-chart-month" class="chart-container"></div>
-                    </div>
-                </section>
-            </div>
-            <div id="popup-water-shared-legend" class="popup-water-shared-legend" aria-label="Water locations legend"></div>
-        </article>
-    </section>
+  <section class="popup-water-bottom-grid">
+    <article class="popup-water-panel popup-water-bottom-panel">
+      <div class="popup-water-chart-stack">
+        <section class="popup-water-chart-block">
+          <div class="popup-water-chart-title"><i class="fas fa-chart-area"></i> Day</div>
+          <div class="chart-body popup-water-chart-body">
+            <div id="volume-chart-day" class="chart-container"></div>
+          </div>
+        </section>
+        <section class="popup-water-chart-block">
+          <div class="popup-water-chart-title"><i class="fas fa-chart-line"></i> Month</div>
+          <div class="chart-body popup-water-chart-body">
+            <div id="volume-chart-month" class="chart-container"></div>
+          </div>
+        </section>
+      </div>
+      <div id="popup-water-shared-legend" class="popup-water-shared-legend" aria-label="Water locations legend"></div>
+    </article>
+  </section>
 </main>
 
 <script>
@@ -100,24 +88,27 @@
 <script type="module" src="/js/features/water/water-popup-page.js"></script>
 <script type="module" src="/js/features/water/water-report-page.js"></script>
 
-<div class="modal fade popup-water-live-modal" id="popup-water-live-modal" tabindex="-1" aria-labelledby="popup-water-live-modal-label" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="popup-water-live-modal-label">
-                    <i class="fas fa-video me-2"></i>
-                    <span id="popup-water-live-title">Live Camera</span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-0">
-                <div class="popup-water-live-frame">
-                    <canvas id="popup-water-live-canvas"></canvas>
-                    <div class="popup-water-camera-state" id="popup-water-live-state">
-                        Connecting...
-                    </div>
-                </div>
-            </div>
+<div
+  id="popup-water-live-modal"
+  class="modal fade popup-water-live-modal"
+  tabindex="-1"
+  aria-labelledby="popup-water-live-modal-label"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 id="popup-water-live-modal-label" class="modal-title">
+          <i class="fas fa-video me-2"></i> <span id="popup-water-live-title">Live Camera</span>
+        </h5>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div class="popup-water-live-frame">
+          <canvas id="popup-water-live-canvas"></canvas>
+          <div id="popup-water-live-state" class="popup-water-camera-state">Connecting...</div>
         </div>
+      </div>
     </div>
+  </div>
 </div>
