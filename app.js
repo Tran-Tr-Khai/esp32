@@ -31,10 +31,7 @@ import {
 import boilerRoute from './routes/boiler/index.route.js';
 import managementRoute from './routes/management/index.route.js';
 import notesRoute from './routes/notes/index.route.js';
-import materialsRoute from './routes/materials/index.route.js';
-import docsRoute from './routes/docs/index.route.js';
-import planningRoute from './routes/planning/index.route.js';
-import { getTeams as getDocsTeams } from './models/docs.model.js';
+import erpmroRoute from './routes/erpmro/index.route.js';
 import { closePostgres } from './utils/postgres.js';
 import { sessionConfig } from './middlewares/middleware.js';
 import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
@@ -74,15 +71,7 @@ app.get('/internal/auth/session', (req, res) => {
 });
 
 app.use(async (req, res, next) => {
-    if (req.session.user) {
-        res.locals.user = req.session.user;
-        try {
-            res.locals.docTeams = await getDocsTeams();
-        } catch (error) {
-            console.error('[docs] Could not load teams:', error.message);
-            res.locals.docTeams = [];
-        }
-    }
+    if (req.session.user) res.locals.user = req.session.user;
     res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
     res.locals.isPopupPage = req.path === '/popup' || req.path.startsWith('/popup/');
     res.locals.popupPages = popupPages;
@@ -110,9 +99,11 @@ app.use('/water', waterRoute);
 app.use('/boiler', boilerRoute);
 app.use('/management', managementRoute);
 app.use('/notes', notesRoute);
-app.use('/materials', materialsRoute);
-app.use('/docs', docsRoute);
-app.use('/planning', planningRoute);
+app.use('/materials', (_req, res) => res.redirect(301, '/maintenance/parts'));
+app.use('/docs', (_req, res) => res.redirect(301, '/maintenance/documents'));
+app.use('/planning', (_req, res) => res.redirect(301, '/maintenance'));
+app.use('/maintenance-projects', (_req, res) => res.redirect(301, '/maintenance'));
+app.use('/maintenance', erpmroRoute);
 
 // Realtime collector bridges used by the dashboard pages.
 app.ws('/ws/machine-status', bridgeMachineWebSocket);

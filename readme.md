@@ -1,17 +1,18 @@
 Enable npm install - Open PowerShell as Admin
-Set-ExecutionPolicy RemoteSigned 
+Set-ExecutionPolicy RemoteSigned
 =======Mở port PowerShell Admin
 New-NetFirewallRule -DisplayName "Allow Node.js" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow
 
 1. Install dependencies
-npm install
+   npm install
 
 2. Run local
-npm start
+   npm start
 
 3. Deploy
-+ npm install -g pm2 pm2-windows-service
-+ Set Path: C:\Users\<USER_NAME>\AppData\Roaming\npm 
+
+- npm install -g pm2 pm2-windows-service
+- Set Path: C:\Users\<USER_NAME>\AppData\Roaming\npm
 
 =====start server
 pm2 start app.js --name esp32
@@ -49,4 +50,4 @@ Set Destination to: http://localhost:3000
 Click Apply.
 
 5. Check port
-netstat -ano | findStr "port_number"
+   netstat -ano | findStr "port_number"

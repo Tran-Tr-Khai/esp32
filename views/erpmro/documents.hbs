@@ -1,0 +1,304 @@
+<main class='mro-shell'>
+  <header class='mro-list-page-heading'>
+    <div>
+      <h1 class='erpmro-page-title'>Thư viện tài liệu</h1>
+    </div>
+    <button class='mro-action-add' type='button' data-open-document-create>+ Thêm tài liệu</button>
+  </header>
+
+  <form class='mro-list-filters' action='/maintenance/documents' method='get'>
+    <label>
+      Nhóm phụ trách
+      <select name='team'>
+        <option value=''>Tất cả nhóm</option>
+        {{#each filterTeams}}
+          <option
+            value='{{ id }}'
+            {{#if selected}}
+              selected
+            {{/if}}
+          >
+            {{ name }}
+          </option>
+        {{/each}}
+      </select>
+    </label>
+    <label>
+      Workshop
+      <select name='workshop'>
+        <option value=''>Tất cả Workshop</option>
+        {{#each filterWorkshops}}
+          <option
+            value='{{ id }}'
+            {{#if selected}}
+              selected
+            {{/if}}
+          >
+            {{ name }}
+          </option>
+        {{/each}}
+      </select>
+    </label>
+    <label>
+      Máy
+      <select name='machine'>
+        <option value=''>Tất cả máy</option>
+        {{#each filterMachines}}
+          <option
+            value='{{ id }}'
+            {{#if selected}}
+              selected
+            {{/if}}
+          >
+            {{ name }}
+          </option>
+        {{/each}}
+      </select>
+    </label>
+    <label class='mro-list-filter-search'> Tìm tài liệu <span class='mro-filter-autocomplete' data-mro-autocomplete>
+        <input
+          type='search'
+          name='q'
+          value='{{ search }}'
+          placeholder='Tên tài liệu hoặc file'
+          autocomplete='off'
+          aria-autocomplete='list'
+          aria-expanded='false'
+          aria-controls='mro-document-search-options'
+        />
+        <span
+          id='mro-document-search-options'
+          class='mro-filter-suggestions'
+          role='listbox'
+          aria-label='Gợi ý tìm tài liệu'
+          hidden
+        > {{#each searchSuggestions}}
+            <button
+              class='mro-filter-suggestion'
+              type='button'
+              role='option'
+              tabindex='-1'
+              aria-selected='false'
+              data-value='{{ this }}'
+            >{{ this }}</button>
+          {{/each}} </span>
+      </span> </label>
+    <button type='submit'>Lọc</button>
+    <input type='hidden' name='sort' value='{{ sort }}' />
+    <input type='hidden' name='dir' value='{{ sortDirection }}' />
+  </form>
+
+  <div class='mro-documents-table-wrap mro-data-table-wrap'>
+    <table
+      class='mro-catalog-table mro-data-table mro-table-align'
+      data-resize-key='erpmro-documents-table-widths-v4'
+      data-min-widths='100,150,150,170,180,420'
+      data-fill-weights='0,0.7,0.6,0.7,0.8,2'
+    >
+      <thead>
+        <tr>
+          {{#each sortHeaders}}
+            {{> mro-sort-th}}
+          {{/each}}
+          <th scope='col'>Nhóm phụ trách</th>
+          <th scope='col'>Workshop</th>
+          <th scope='col'>Máy</th>
+          <th scope='col'>Nhóm tài liệu</th>
+          <th scope='col'>Tài liệu trong nhóm</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each documents}}
+          <tr>
+            <td class='mro-cell-number'>{{ fileCount }}</td>
+            <td>{{ teamName }}</td>
+            <td>{{#if workshopName}}{{ workshopName }}{{else}}—{{/if}}</td>
+            <td>{{#if machineName}}{{ machineName }}{{else}}—{{/if}}</td>
+            <td>{{ groupName }}</td>
+            <td>
+              <details class='mro-document-group-files'>
+                <summary>Xem danh sách tài liệu</summary>
+                <ul class='mro-document-file-list'>
+                  {{#each files}}
+                    <li class='mro-document-file'>
+                      <div class='mro-document-file-info'>
+                        <strong>{{ title }}</strong>
+                        <small> {{ fileName }} · {{ documentTypeLabel }} · {{ typeLabel }} · {{ fileSizeLabel }}
+                          {{#if linkedMachines.length}} · {{ linkedMachines.length }} thiết bị liên kết{{/if}} </small>
+                      </div>
+                      <div class='mro-document-file-actions'>
+                        {{#if available}}
+                          <a
+                            href='/maintenance/documents/files/{{ id }}'
+                            data-document-preview
+                            data-document-title='{{ title }}'
+                            data-document-mime='{{ mimeType }}'
+                          >Mở</a>
+                        {{else}}
+                          <span>Thiếu tệp</span>
+                        {{/if}} <button
+                          class='mro-action-edit'
+                          type='button'
+                          data-edit-document='{{ id }}'
+                          data-document-title='{{ title }}'
+                          data-document-type='{{ documentType }}'
+                          data-document-team='{{ teamId }}'
+                          data-document-workshop='{{ workshopName }}'
+                          data-document-machine='{{ machineName }}'
+                          data-document-group-name='{{ groupName }}'
+                        >Chỉnh sửa</button>
+                        <button
+                          class='mro-action-delete'
+                          type='button'
+                          data-delete-document='{{ id }}'
+                          data-document-title='{{ title }}'
+                        >Xóa</button>
+                      </div>
+                    </li>
+                  {{/each}}
+                </ul>
+              </details>
+            </td>
+          </tr>
+        {{else}}
+          <tr>
+            <td colspan='6'>Chưa có tài liệu.</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{> mro-pagination
+    pagination
+  }}
+
+  <dialog id='mro-document-create-dialog' class='mro-google-sync-dialog' aria-labelledby='mro-document-create-title'>
+    <div class='mro-google-sync-head'>
+      <h2 id='mro-document-create-title' data-document-form-title>Thêm tài liệu</h2>
+      <button type='button' data-close-document-create aria-label='Đóng'>×</button>
+    </div>
+    <form
+      id='mro-document-create-form'
+      class='mro-entry-form'
+      action='/maintenance/api/documents'
+      method='post'
+      enctype='multipart/form-data'
+    >
+      <div class='mro-google-sync-preview mro-document-add-fields'>
+        <label>
+          Nhóm phụ trách
+          <select name='teamId' required>
+            <option value=''>Chọn nhóm phụ trách</option>
+            {{#each documentTeamChoices}}
+              <option value='{{ id }}'>{{ name }}</option>
+            {{/each}}
+          </select>
+        </label>
+        <div class='mro-document-assignment-fields'>
+          <label>
+            Workshop
+            <select name='workshopName' data-document-workshop-select>
+              <option value=''>Không chọn workshop</option>
+              {{#each documentWorkshopChoices}}
+                <option value='{{ this }}'>{{ this }}</option>
+              {{/each}}
+            </select>
+          </label> <label>
+            Máy
+            <select name='machineName' data-document-machine-select>
+              <option value=''>—</option>
+              <option value='__custom__'>Máy khác / nhập tên</option>
+              {{#each documentMachineChoices}}
+                <option value='{{ code }}' data-workshop='{{ workshopName }}'>{{ label }}</option>
+              {{/each}}
+            </select>
+          </label> <small>Chọn máy sẽ tự chọn workshop tương ứng.</small>
+          <label data-document-machine-custom-field hidden>
+            Mã hoặc tên máy khác
+            <input
+              type='text'
+              maxlength='300'
+              autocomplete='off'
+              data-document-machine-custom
+              placeholder='Nhập mã hoặc tên máy'
+            />
+          </label> <small data-document-machine-custom-help hidden>Chọn workshop ở trên cho máy này.</small>
+        </div>
+        <label>
+          Nhóm tài liệu
+          <input type='text' name='groupName' maxlength='300' required />
+        </label>
+        <label>
+          Tên tài liệu
+          <input type='text' name='title' maxlength='300' required />
+        </label>
+        <label>
+          Loại tài liệu
+          <select name='documentType' required>
+            <option value='other'>Khác</option>
+            <option value='parts_book'>Parts Book</option>
+            <option value='manual'>Hướng dẫn sử dụng</option>
+            <option value='drawing'>Bản vẽ</option>
+            <option value='procedure'>Quy trình</option>
+            <option value='repair_report'>Báo cáo sửa chữa</option>
+          </select>
+        </label>
+        <label>
+          <span data-document-file-caption>Tệp tài liệu</span>
+          <input
+            type='file'
+            name='file'
+            accept='.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf,image/jpeg,image/png,image/gif,image/webp'
+            required
+          />
+        </label>
+        <small>Nhận PDF, JPG, PNG, GIF, WebP; tối đa 300 MB.</small>
+        <p class='mro-document-add-message' data-document-add-message role='alert' hidden></p>
+      </div>
+      <div class='mro-google-sync-actions'>
+        <button type='button' data-close-document-create>Hủy</button>
+        <button
+          class='mro-google-sync-submit'
+          type='submit'
+          data-document-form-submit
+          {{#unless documentTeamChoices.length}}
+            disabled
+          {{/unless}}
+        >Lưu tài liệu</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog
+    id='mro-document-delete-dialog'
+    class='mro-google-sync-dialog mro-document-delete-dialog'
+    aria-labelledby='mro-document-delete-title'
+  >
+    <div class='mro-google-sync-head'>
+      <div>
+        <h2 id='mro-document-delete-title'>Xóa tài liệu</h2>
+        <p data-document-delete-name></p>
+        <p>Tài liệu sẽ được ẩn khỏi thư viện; file gốc và lịch sử phiên bản vẫn được giữ lại.</p>
+      </div>
+      <button type='button' data-close-document-delete aria-label='Đóng'>×</button>
+    </div>
+    <form id='mro-document-delete-form'>
+      <div class='mro-google-sync-preview mro-document-add-fields'>
+        <label>
+          Password cấp 2
+          <input type='password' name='password' autocomplete='current-password' required />
+        </label>
+        <p class='mro-document-add-message' data-document-delete-message role='alert' hidden></p>
+      </div>
+      <div class='mro-google-sync-actions'>
+        <button type='button' data-close-document-delete>Hủy</button>
+        <button class='mro-action-danger' type='submit'>Xóa tài liệu</button>
+      </div>
+    </form>
+  </dialog>
+
+  {{> document-viewer}}
+</main>
+<script src='/js/erpmro/document-viewer.js' defer></script>
+<script src='/js/erpmro/document-create.js' defer></script>
+<script src='/js/erpmro/document-delete.js' defer></script>

@@ -1,0 +1,15 @@
+<main class='mro-shell mro-repair-photos-page'>
+  <a class='mro-back' href='{{ backUrl }}'>← Lịch sử {{ machineCode }}</a>
+  <h1>Ảnh sự cố & sửa chữa</h1>
+  <p>{{ record.incident_type }} · {{ record.incident_date }} · {{ machineCode }}</p>
+  <div class='mro-repair-photo-grid'>
+    {{#each photos}}
+      <figure>
+        <img src='{{ url }}' data-full-src='{{ previewUrl }}' alt='Ảnh {{ number }} của sự cố' loading='lazy' />
+        <figcaption>
+          Ảnh {{ number }} · <a href='{{ originalUrl }}' target='_blank' rel='noopener noreferrer'>Xem ảnh gốc</a>
+        </figcaption>
+      </figure>
+    {{/each}}
+  </div>
+</main>

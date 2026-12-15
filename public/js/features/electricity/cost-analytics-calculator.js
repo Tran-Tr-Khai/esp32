@@ -1,7 +1,4 @@
-import {
-    buildDailyConsumptionTrendSeries,
-    extractSolarBarValues
-} from './report-transformers.js';
+import { buildDailyConsumptionTrendSeries, extractSolarBarValues } from './report-transformers.js';
 
 const ESCO_PRICE_VND_PER_KWH = 1657.5;
 const TARIFF_RATES_VND_PER_KWH = Object.freeze({

@@ -166,9 +166,7 @@ async function loadReport() {
             monthly_kwh: Number(item.monthly_kwh || 0),
             today_kwh: 0
         }))
-        .filter(
-            (item) => item.monthly_kwh > 0 && !isExcludedReportLocation(item.location)
-        )
+        .filter((item) => item.monthly_kwh > 0 && !isExcludedReportLocation(item.location))
         .sort((left, right) => right.monthly_kwh - left.monthly_kwh);
 
     const todayDate = toLocalDateKey(period.now);
@@ -267,7 +265,9 @@ let reportLoadToken = 0;
 
 function handleLanguageChange() {
     if (!started) return;
-    loadReport().catch((error) => console.error('Failed to translate electricity report popup', error));
+    loadReport().catch((error) =>
+        console.error('Failed to translate electricity report popup', error)
+    );
 }
 
 function showReportState(message) {

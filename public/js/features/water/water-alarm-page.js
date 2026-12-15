@@ -619,8 +619,7 @@ if (typeof document !== 'undefined') {
 
             realtime = createWebSocketClient({
                 path: WS_URL,
-                parseMessage: (data) =>
-                    parseWaterRealtimeMessage(data, 'water_alarm_update'),
+                parseMessage: (data) => parseWaterRealtimeMessage(data, 'water_alarm_update'),
                 onMessage: renderStatusPayload,
                 onError: handleRealtimeError,
                 onMessageError: (error) =>

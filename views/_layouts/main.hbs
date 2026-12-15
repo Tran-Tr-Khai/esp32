@@ -24,16 +24,8 @@
     <link href="/css/secondary-auth.css" rel="stylesheet" />
     <link href="/css/machine.css" rel="stylesheet" />
     <link href="/css/machine-dashboard.css" rel="stylesheet" />
-    <link href="/css/docs.css" rel="stylesheet" />
     {{#if notesPage}}
       <link href="/css/notes.css" rel="stylesheet" />
-    {{/if}}
-    {{#if materialsPage}}
-      <link href="/css/materials.css" rel="stylesheet" />
-    {{/if}}
-    {{#if planningPage}}
-      <link href="/css/planning.css" rel="stylesheet" />
-      <link href="/css/maintenance-schedule.css" rel="stylesheet" />
     {{/if}}
     {{#if isPopupPage}}
       <link href="/css/popup-rotation.css" rel="stylesheet" />
@@ -65,9 +57,6 @@
     class="
       {{#if isPopupPage}}
         popup-pre-page
-      {{/if}}
-      {{#if materialsPage}}
-        materials-layout-page
       {{/if}}
     "
   >
@@ -187,20 +176,10 @@
               {{/ifRole}}
 
               <li class="sidebar-item">
-                <a
-                  class="sidebar-link has-submenu collapsed"
-                  href="javascript:void(0);"
-                  data-target="docs-submenu"
-                  aria-expanded="false"
-                > <i class="align-middle" data-feather="book-open"></i> <span class="align-middle">Ebook</span>
-                  <i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i> </a>
-                <ul id="docs-submenu" class="sidebar-submenu">
-                  {{#each docTeams}}
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/docs/team/{{ id }}"> <span class="align-middle">{{ name }}</span> </a>
-                    </li>
-                  {{/each}}
-                </ul>
+                <a class="sidebar-link" href="/maintenance/documents">
+                  <i class="align-middle" data-feather="book-open"></i>
+                  <span class="align-middle">Tài liệu</span>
+                </a>
               </li>
 
               <li class="sidebar-item">
@@ -456,9 +435,6 @@
     <script src="/js/app.js"></script>
     <script src="/js/localize.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
-    {{#if materialsPage}}
-      <script src="/js/materials/materials.js"></script>
-    {{/if}}
     {{#if notesPage}}
       <script src="/js/features/notes/notes-page.js"></script>
     {{/if}}
@@ -550,22 +526,10 @@
 				if (exactLink) exactLink.closest(".sidebar-item").classList.add("active");
 				else topLevelLinks.forEach(link => {
 					const href = link.getAttribute("href");
-					if ((href === '/materials' && currentPath.startsWith('/materials/'))
-						|| (href === '/maintenance' && currentPath.startsWith('/maintenance/'))) {
+					if (href === '/maintenance' && currentPath.startsWith('/maintenance/')) {
 						link.closest(".sidebar-item").classList.add("active");
+					}
 				});
-			}
-
-			// Expand docs submenu for any /docs/* sub-page not matched by exact links
-			if (!foundActive && currentPath.startsWith('/docs/')) {
-				const docsToggle = document.querySelector('[data-target="docs-submenu"]');
-				const docsSubmenu = document.getElementById('docs-submenu');
-				if (docsToggle && docsSubmenu) {
-					docsToggle.closest('.sidebar-item').classList.add('active');
-					docsSubmenu.classList.add('show');
-					docsToggle.classList.remove('collapsed');
-					docsToggle.setAttribute('aria-expanded', 'true');
-				}
 			}
 
 			// Manual toggle for submenu items

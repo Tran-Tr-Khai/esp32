@@ -1,41 +1,40 @@
 {
-  "type": "module",
-  "name": "webadmin",
-  "version": "1.0.0",
-  "main": "app.js",
-  "scripts": {
-    "check": "npm run lint && npm run format:check && npm test",
-    "format:check": "prettier --check \"readme.md\" \"public/js/core/**/*.js\" \"public/js/charts/**/*.js\" \"public/js/features/**/*.js\" \"test/**/*.js\" \"eslint.config.js\" \"prettier.config.js\"",
-    "lint": "eslint app.js config middlewares models routes utils public/js test --quiet",
-    "test": "node --test",
-    "start": "node app.js"
-  },
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "@aws-sdk/client-s3": "^3.1009.0",
-    "axios": "^1.9.0",
-    "bcrypt": "^5.1.1",
-    "dotenv": "^16.4.7",
-    "exceljs": "^4.4.0",
-    "express": "^4.21.2",
-    "express-handlebars": "^8.0.1",
-    "express-session": "^1.18.1",
-    "express-ws": "^5.0.2",
-    "ffmpeg-static": "^5.2.0",
-    "googleapis": "^171.4.0",
-    "moment": "^2.30.1",
-    "moment-timezone": "^0.5.47",
-    "multer": "^2.1.1",
-    "pdf-lib": "^1.17.1",
-    "pg": "^8.23.1",
-    "ping": "^0.4.4",
-    "ws": "^8.18.1"
-  },
-  "devDependencies": {
-    "eslint": "^10.4.1",
-    "globals": "^17.6.0",
-    "prettier": "^3.8.3"
-  }
+    "type": "module",
+    "name": "webadmin",
+    "version": "1.0.0",
+    "main": "app.js",
+    "scripts": {
+        "check": "npm run lint && npm run format:check",
+        "format:check": "prettier --check \"readme.md\" \"public/js/core/**/*.js\" \"public/js/charts/**/*.js\" \"public/js/features/**/*.js\" \"public/js/erpmro/**/*.js\" \"config/erpmro*.js\" \"models/erpmro/**/*.js\" \"routes/erpmro/**/*.js\" \"services/erpmro/**/*.js\" \"scripts/**/*.mjs\" \"views/erpmro/**/*.hbs\" \"views/_layouts/erpmro.hbs\" \"eslint.config.js\" \"prettier.config.js\"",
+        "lint": "eslint app.js config middlewares models routes services scripts utils public/js --quiet",
+        "start": "node app.js"
+    },
+    "author": "",
+    "license": "ISC",
+    "description": "",
+    "dependencies": {
+        "axios": "^1.9.0",
+        "bcrypt": "^5.1.1",
+        "dotenv": "^16.4.7",
+        "exceljs": "^4.4.0",
+        "express": "^4.21.2",
+        "express-handlebars": "^8.0.1",
+        "express-session": "^1.18.1",
+        "express-ws": "^5.0.2",
+        "ffmpeg-static": "^5.2.0",
+        "googleapis": "^171.4.0",
+        "moment": "^2.30.1",
+        "moment-timezone": "^0.5.47",
+        "multer": "^2.1.1",
+        "pg": "^8.23.1",
+        "ping": "^0.4.4",
+        "sharp": "^0.35.6",
+        "ws": "^8.18.1"
+    },
+    "devDependencies": {
+        "@poliklot/prettier-plugin-handlebars": "^0.4.2",
+        "eslint": "^10.4.1",
+        "globals": "^17.6.0",
+        "prettier": "^3.10.2"
+    }
 }

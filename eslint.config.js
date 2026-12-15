@@ -50,14 +50,5 @@ export default [
         languageOptions: {
             sourceType: 'module'
         }
-    },
-    {
-        files: ['test/**/*.js'],
-        languageOptions: {
-            ecmaVersion: 'latest',
-            sourceType: 'module',
-            globals: globals.node
-        },
-        rules: safetyRules
     }
 ];

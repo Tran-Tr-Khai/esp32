@@ -16,9 +16,13 @@ export function withAlpha(color, alpha) {
 
     if (color.startsWith('#')) {
         const hex = color.slice(1);
-        const fullHex = hex.length === 3
-            ? hex.split('').map((part) => part + part).join('')
-            : hex;
+        const fullHex =
+            hex.length === 3
+                ? hex
+                      .split('')
+                      .map((part) => part + part)
+                      .join('')
+                : hex;
 
         if (fullHex.length === 6) {
             const r = parseInt(fullHex.slice(0, 2), 16);

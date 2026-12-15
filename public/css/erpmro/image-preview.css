@@ -1,0 +1,29 @@
+.mro-image-preview[hidden] {
+  display: none;
+}
+.mro-image-preview {
+  position: fixed;
+  z-index: 1200;
+  width: 260px;
+  max-width: calc(100vw - 20px);
+  padding: 8px;
+  border: 1px solid var(--mro-color-border);
+  border-radius: 6px;
+  background: var(--mro-color-surface);
+  box-shadow: 0 8px 24px rgb(25 30 35 / 20%);
+  pointer-events: none;
+}
+.mro-image-preview img {
+  display: block;
+  width: 100%;
+  height: 190px;
+  border-radius: 3px;
+  background: var(--mro-color-surface-muted);
+  object-fit: contain;
+}
+.mro-image-preview p {
+  margin: 7px 0 0;
+  color: var(--mro-color-text-strong);
+  font-size: var(--mro-font-size-secondary);
+  line-height: 1.35;
+}

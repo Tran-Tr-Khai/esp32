@@ -1,0 +1,446 @@
+html,
+body.erpmro-app {
+    margin: 0;
+    min-height: 100%;
+    font-family: var(--mro-font-family);
+}
+body.erpmro-app {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+}
+.erpmro-app-sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    height: 100vh;
+    padding: 24px 12px 16px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    box-shadow: inset -1px 0 var(--mro-color-muted);
+    box-sizing: border-box;
+    min-width: 0;
+}
+.erpmro-app-brand {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 0 4px 28px 12px;
+    border-bottom: 1px solid var(--mro-color-muted);
+}
+.erpmro-app-brand-copy {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+.erpmro-app-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--mro-color-muted);
+    cursor: pointer;
+}
+.erpmro-app-toggle:hover,
+.erpmro-app-toggle:focus-visible {
+    background: var(--mro-color-surface-soft);
+    color: var(--mro-color-text);
+}
+.erpmro-app-toggle svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.erpmro-app-brand span {
+    color: var(--mro-color-accent);
+    font-size: var(--mro-font-size-caption);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+}
+.erpmro-app-brand strong {
+    color: var(--mro-color-text);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+.erpmro-app-nav {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    padding-top: 20px;
+    min-width: 0;
+}
+.erpmro-app-nav a,
+.erpmro-app-nav .erpmro-nav-disabled {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    color: var(--mro-color-text);
+    text-decoration: none;
+    font-size: var(--mro-font-size-body);
+    font-weight: 700;
+    box-sizing: border-box;
+}
+.erpmro-app-nav .erpmro-nav-disabled {
+    color: var(--mro-color-subtle);
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+.erpmro-app-nav svg,
+.erpmro-app-home svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.erpmro-app-nav a:hover,
+.erpmro-app-nav a:focus-visible {
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+}
+.erpmro-app-nav a.is-active {
+    background: var(--mro-color-accent);
+    color: var(--mro-color-surface);
+}
+.erpmro-app-home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    margin-top: auto;
+    padding: 9px 12px;
+    border-top: 1px solid var(--mro-color-muted);
+    color: var(--mro-color-text);
+    text-decoration: none;
+    font-size: var(--mro-font-size-body);
+    font-weight: 700;
+    box-sizing: border-box;
+}
+.erpmro-app-home:hover,
+.erpmro-app-home:focus-visible {
+    color: var(--mro-color-accent);
+    background: var(--mro-color-surface);
+}
+.erpmro-app-content {
+    min-width: 0;
+    min-height: 100vh;
+}
+.mro-assets-image-cell img,
+.mro-machine-photo:not(.mro-machine-photo-empty),
+.mro-repair-photo-grid img,
+.mro-table-photo {
+    cursor: zoom-in;
+}
+.mro-assets-image-cell img:focus-visible,
+.mro-machine-photo:focus-visible,
+.mro-repair-photo-grid img:focus-visible,
+.mro-table-photo:focus-visible {
+    outline: 2px solid var(--mro-color-accent);
+    outline-offset: 2px;
+}
+.mro-image-viewer {
+    box-sizing: border-box;
+    width: min(94vw, 1200px);
+    max-width: 94vw;
+    max-height: 94dvh;
+    margin: auto;
+    padding: 42px 18px 12px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 5px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.25);
+    text-align: center;
+}
+.mro-image-viewer[open]:not(.mro-document-viewer) {
+    display: flex;
+    flex-direction: column;
+    height: min(86dvh, 820px);
+}
+.mro-image-viewer::backdrop {
+    background: rgba(35, 38, 43, 0.76);
+}
+.mro-image-viewer[open]:not(.mro-document-viewer) img {
+    display: block;
+    flex: 0 1 auto;
+    max-width: 100%;
+    max-height: calc(86dvh - 100px);
+    margin: auto;
+    object-fit: contain;
+}
+.mro-image-viewer[open]:not(.mro-document-viewer) p {
+    flex: 0 0 auto;
+    margin: 9px 0 0;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
+    max-height: 3em;
+    overflow: auto;
+}
+.mro-image-viewer-close {
+    position: absolute;
+    top: 7px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 3px;
+    background: #f0f0f0;
+    color: var(--mro-color-text);
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+}
+.mro-image-viewer-close:hover {
+    background: var(--mro-color-border-soft);
+}
+.mro-document-viewer iframe {
+    display: block;
+    width: 100%;
+    height: min(78dvh, 800px);
+    max-height: calc(94dvh - 90px);
+    border: 0;
+    background: var(--mro-color-surface-muted);
+}
+.mro-document-viewer img {
+    max-height: min(78dvh, 800px);
+}
+.mro-document-viewer [hidden] {
+    display: none !important;
+}
+.mro-document-viewer-fallback {
+    padding: 32px 20px;
+    color: var(--mro-color-muted);
+}
+.mro-document-viewer-fallback p {
+    margin-top: 0;
+}
+.mro-document-viewer-fallback a {
+    color: var(--mro-color-link);
+}
+@media (min-width: 901px) {
+    html.erpmro-sidebar-collapsed body.erpmro-app {
+        grid-template-columns: 64px minmax(0, 1fr);
+    }
+    html.erpmro-sidebar-collapsed .erpmro-app-sidebar {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+    html.erpmro-sidebar-collapsed .erpmro-app-brand {
+        justify-content: center;
+        padding: 0 0 20px;
+    }
+    html.erpmro-sidebar-collapsed .erpmro-app-brand-copy {
+        display: none;
+    }
+    html.erpmro-sidebar-collapsed .erpmro-app-toggle svg {
+        transform: rotate(180deg);
+    }
+    html.erpmro-sidebar-collapsed .erpmro-app-nav a,
+    html.erpmro-sidebar-collapsed .erpmro-app-nav .erpmro-nav-disabled,
+    html.erpmro-sidebar-collapsed .erpmro-app-home {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+    html.erpmro-sidebar-collapsed .erpmro-app-nav a span,
+    html.erpmro-sidebar-collapsed .erpmro-app-nav .erpmro-nav-disabled span,
+    html.erpmro-sidebar-collapsed .erpmro-app-home span {
+        display: none;
+    }
+}
+body.erpmro-app .mro-assets-page {
+    min-height: calc(100vh - 30px);
+}
+@media (max-width: 900px) {
+    body.erpmro-app {
+        display: block;
+    }
+    .erpmro-app-sidebar {
+        position: relative;
+        height: auto;
+        min-height: 0;
+        padding: 10px 14px;
+        gap: 8px;
+    }
+    .erpmro-app-brand {
+        display: block;
+        padding: 3px 2px 8px;
+    }
+    .erpmro-app-brand-copy {
+        display: flex;
+        align-items: baseline;
+        gap: 9px;
+    }
+    .erpmro-app-toggle {
+        display: none;
+    }
+    .erpmro-app-brand strong {
+        font-size: 15px;
+    }
+    .erpmro-app-nav {
+        display: flex;
+        gap: 5px;
+        padding: 0;
+        overflow-x: auto;
+    }
+    .erpmro-app-nav a,
+    .erpmro-app-nav .erpmro-nav-disabled {
+        min-height: 37px;
+        padding: 7px 10px;
+        white-space: nowrap;
+    }
+    .erpmro-app-home {
+        position: absolute;
+        top: 7px;
+        right: 14px;
+        min-height: 30px;
+        margin: 0;
+        padding: 4px 7px;
+        border: 0;
+        font-size: var(--mro-font-size-caption);
+    }
+    .erpmro-app-content {
+        min-height: calc(100vh - 92px);
+    }
+}
+@media (max-width: 540px) {
+    .erpmro-app-brand {
+        padding-right: 135px;
+    }
+    .erpmro-app-brand strong {
+        font-size: var(--mro-font-size-body);
+    }
+    .erpmro-app-nav a,
+    .erpmro-app-nav .erpmro-nav-disabled {
+        font-size: var(--mro-font-size-body);
+    }
+    .erpmro-app-nav svg {
+        width: 16px;
+        height: 16px;
+    }
+}
+
+.mro-shell {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+    margin: 0;
+    padding: var(--mro-page-top-gutter) var(--mro-page-gutter) var(--mro-page-bottom-gutter);
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font-family: var(--mro-font-family);
+}
+.mro-shell * {
+    box-sizing: border-box;
+}
+.mro-back {
+    display: block;
+    width: max-content;
+    margin-left: auto;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-body);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.mro-back:hover,
+.mro-back:focus-visible {
+    color: var(--mro-color-accent);
+}
+.erpmro-app-content .erpmro-page-title {
+    margin: 0;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-page-title);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+.erpmro-app-content
+    :is(
+        .mro-fleet-header,
+        .mro-history-heading,
+        .mro-list-page-heading,
+        .mro-assets-list-head,
+        .mro-parts-heading,
+        .pm-head
+    ) {
+    gap: var(--mro-space-4);
+    margin-bottom: var(--mro-page-section-gap);
+}
+.erpmro-app-content
+    :is(
+        .mro-fleet-header p,
+        .mro-history-heading p,
+        .mro-list-page-heading p,
+        .mro-parts-heading p,
+        .pm-head p:last-child
+    ) {
+    margin: var(--mro-space-2) 0 0;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-body);
+    line-height: 1.4;
+}
+.erpmro-app-content .mro-list-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.erpmro-app-content :is(.mro-assets-toolbar, .mro-history-filters, .mro-parts-filters) {
+    gap: var(--mro-form-gap);
+    margin-bottom: var(--mro-page-section-gap);
+}
+.erpmro-app-content :is(.mro-fleet-filters, .pm-filters) {
+    gap: var(--mro-form-gap);
+}
+.erpmro-app-content
+    :is(
+        .mro-fleet-filters label,
+        .mro-history-filters label,
+        .mro-assets-toolbar label,
+        .mro-parts-filters label,
+        .pm-filters label
+    ) {
+    gap: var(--mro-space-1);
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
+    font-weight: 600;
+}
+.erpmro-app-content :is(.mro-parts-summary, .mro-fleet-kpis) {
+    gap: var(--mro-space-3);
+    margin-bottom: var(--mro-page-section-gap);
+}
+.erpmro-app-content :is(.mro-fleet-main-grid, .mro-fleet-lower-grid) {
+    gap: var(--mro-form-gap);
+    margin-bottom: var(--mro-page-section-gap);
+}
+@media (max-width: 720px) {
+    .mro-shell {
+        padding: var(--mro-page-top-gutter-mobile) var(--mro-page-gutter-mobile)
+            var(--mro-page-bottom-gutter-mobile);
+    }
+    .erpmro-app-content .mro-list-page-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+}

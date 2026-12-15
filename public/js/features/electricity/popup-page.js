@@ -78,7 +78,10 @@ export function createElectricityPopupPage({
             series: data.series || [],
             isLargePresentation: isLargePresentation()
         });
-        setText('popup-electric-today-total', formatEnergy(data.total, { locale: getDisplayLocale() }));
+        setText(
+            'popup-electric-today-total',
+            formatEnergy(data.total, { locale: getDisplayLocale() })
+        );
     }
 
     async function loadMonthConsumption(period) {
@@ -90,7 +93,10 @@ export function createElectricityPopupPage({
             series: data.series || [],
             isLargePresentation: isLargePresentation()
         });
-        setText('popup-electric-month-total', formatEnergy(data.total, { locale: getDisplayLocale() }));
+        setText(
+            'popup-electric-month-total',
+            formatEnergy(data.total, { locale: getDisplayLocale() })
+        );
     }
 
     async function refresh() {

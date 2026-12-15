@@ -1,0 +1,4 @@
+table.mro-data-table tbody tr.is-navigation-highlighted > td,
+table.mro-data-table tbody tr.is-navigation-highlighted:hover > td {
+  background-color: #e2e5e8;
+}

@@ -1,0 +1,284 @@
+<main class='mro-parts-page'>
+  <header class='mro-parts-heading'>
+    <div>
+      <h1 class='erpmro-page-title'>Vật tư bảo trì</h1>
+    </div>
+    <div class='mro-parts-actions'>
+      <button class='mro-action-import' type='button' data-open-google-parts-sync>Đồng bộ Google Sheet</button><button
+        class='mro-action-add'
+        type='button'
+        data-open-part-create
+      >+ Thêm vật tư</button>
+    </div>
+  </header>
+  <div class='mro-parts-summary' aria-label='Tổng quan vật tư'>
+    <div><span>Vật tư</span><strong>{{ totalCount }}</strong></div>
+    <div><span>Ghi nhận hết tồn</span><strong>{{ lowStockCount }}</strong></div>
+    <a
+      class='
+        mro-parts-summary-link
+        {{#if stockFilter}}
+          is-active
+        {{/if}}
+      '
+      href='{{ stockReviewUrl }}'
+    ><span>Cần đối soát tồn kho</span><strong>{{ stockReviewCount }}</strong></a>
+  </div>
+  <form class='mro-parts-filters' action='/maintenance/parts' method='get' role='search'>
+    <label>
+      Nhà máy
+      <select name='site'>
+        <option value='all'>Tất cả nhà máy</option>
+        {{#each sites}}
+          <option
+            value='{{ code }}'
+            {{#if selected}}
+              selected
+            {{/if}}
+          >
+            {{ code }}
+          </option>
+        {{/each}}
+      </select>
+    </label>
+    <label class='mro-list-filter-search'> Tìm vật tư <span class='mro-filter-autocomplete' data-mro-autocomplete>
+        <input
+          name='search'
+          type='search'
+          value='{{ search }}'
+          placeholder='Mã, tên, model hoặc nơi mua'
+          autocomplete='off'
+          aria-autocomplete='list'
+          aria-expanded='false'
+          aria-controls='mro-part-search-options'
+        />
+        <span
+          id='mro-part-search-options'
+          class='mro-filter-suggestions'
+          role='listbox'
+          aria-label='Gợi ý tìm vật tư'
+          hidden
+        > {{#each searchSuggestions}}
+            <button
+              class='mro-filter-suggestion'
+              type='button'
+              role='option'
+              tabindex='-1'
+              aria-selected='false'
+              data-value='{{ this }}'
+            >{{ this }}</button>
+          {{/each}} </span>
+      </span> </label>
+    <button type='submit'>Lọc</button>
+    <input type='hidden' name='sort' value='{{ sort }}' />
+    <input type='hidden' name='dir' value='{{ sortDirection }}' />
+    {{#if stockFilter}}
+      <input type='hidden' name='stock' value='{{ stockFilter }}' />
+    {{/if}}
+  </form>
+  <section class='mro-parts-panel' aria-label='Kết quả vật tư'>
+    <div class='mro-parts-table-wrap mro-data-table-wrap'>
+      <table
+        class='mro-parts-table mro-catalog-table mro-data-table mro-table-align'
+        data-resize-key='erpmro-parts-table-widths-v8'
+        data-min-widths='150,76,220,130,150,120,135,115,120,130'
+        data-fill-weights='0.5,0,1.2,0.5,0.5,0,0.3,0.3,0,0.8'
+      >
+        <thead>
+          <tr>
+            {{> mro-sort-th
+              updatedAtSortHeader
+            }}
+            <th scope='col'>Ảnh</th>
+            {{#each sortHeaders}}
+              {{> mro-sort-th}}
+            {{/each}}
+          </tr>
+        </thead>
+        <tbody>
+          {{#each rows}}
+            <tr>
+              <td>{{ updatedAtLabel }}</td>
+              <td class='mro-parts-image-cell mro-cell-center'>
+                {{#if image_filename}}
+                  <img
+                    class='mro-table-photo'
+                    src='/maintenance/parts/images/{{ image_filename }}?size=thumb&amp;v={{ image_filename }}'
+                    alt='Ảnh {{ name }}'
+                    loading='lazy'
+                  />
+                {{else}}—{{/if}}
+              </td>
+              <td>
+                <button
+                  class='mro-parts-name'
+                  type='button'
+                  data-edit-part
+                  data-code='{{ code }}'
+                  data-name='{{ name }}'
+                  data-model='{{ model }}'
+                  data-supplier='{{ supplier }}'
+                  data-purchase-place='{{ purchase_place }}'
+                  data-purchase-price='{{ purchase_price }}'
+                  data-purchase-date='{{ purchase_date }}'
+                  data-note='{{ note }}'
+                  data-scope='{{ scope }}'
+                  data-stock='{{ stock_quantity }}'
+                  data-unit='{{ unit }}'
+                  data-storage='{{ storage_location }}'
+                >{{ name }}</button><small>{{#if isRepairHistoryOnly}}Từ lịch sử · {{/if}}{{ code }}</small>{{#if legacy_code}}<small>Mã lịch sử:
+                  {{ legacy_code }}</small>{{/if}}
+              </td>
+              <td>{{ modelLabel }}</td>
+              <td>{{ supplierLabel }}</td>
+              <td class='mro-cell-number'>{{ purchasePriceLabel }}</td>
+              <td>{{ purchasePlaceLabel }}</td>
+              <td>{{ purchaseDateLabel }}</td>
+              <td class='mro-cell-number'>
+                <strong
+                  class='
+                    {{#if isLowStock}}
+                      mro-parts-low
+                    {{/if}}
+                  '
+                >{{ balanceLabel }}</strong>
+                <small class='mro-parts-stock-date'>Chốt tồn: {{ stockConfirmedAtLabel }}</small>
+              </td>
+              <td class='mro-parts-history-cell'>
+                <span class='mro-parts-last-used'>{{ latestUseDateLabel }}</span>
+                {{#if needsStockReview}}<small class='mro-parts-stock-review'>Cần cập nhật tồn</small>{{/if}}
+                <button
+                  class='mro-parts-history-trigger'
+                  type='button'
+                  data-part-history
+                  data-code='{{ code }}'
+                  data-name='{{ name }}'
+                >Xem chi tiết ({{ usageCount }} lần đã dùng)</button>
+              </td>
+            </tr>
+          {{else}}
+            <tr>
+              <td class='mro-parts-empty mro-cell-center' colspan='10'>Không có vật tư trong phạm vi lọc.</td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {{> mro-pagination
+    pagination
+  }}
+  <dialog id='mro-part-create-dialog' class='mro-parts-dialog'>
+    <form id='mro-part-create-form' class='mro-entry-form'>
+      <div class='mro-parts-dialog-head'>
+        <h2 id='mro-part-form-title'>Thêm vật tư</h2>
+        <button type='button' data-close-part-dialog aria-label='Đóng'>×</button>
+      </div>
+      <div class='mro-parts-form-grid'>
+        <label>
+          Mã vật tư
+          <input name='code' required maxlength='80' placeholder='Ví dụ: BRG-6205-ZZ' />
+        </label>
+        <label>
+          Tên vật tư
+          <input name='name' required maxlength='200' />
+        </label>
+        <label>
+          Model
+          <input name='model' />
+        </label>
+        <input name='note' type='hidden' />
+        <input name='storage_location' type='hidden' value='MRO' />
+        <label>
+          Nhà cung cấp
+          <input name='supplier' />
+        </label>
+        <label>
+          Nơi mua
+          <input name='purchase_place' />
+        </label>
+        <label>
+          Giá mua (₫)
+          <input name='purchase_price' type='number' min='0' step='any' />
+        </label>
+        <label>
+          Ngày mua
+          <input name='purchase_date' type='date' />
+        </label>
+        <label>
+          Phạm vi
+          <select name='scope' required>
+            <option value='MRO'>Kho MRO</option>
+            <option value='WS1'>Workshop 1</option>
+            <option value='WS2'>Workshop 2</option>
+            <option value='WS3'>Workshop 3</option>
+            <option value='WS4'>Workshop 4</option>
+          </select>
+        </label>
+        <label>
+          Tồn ghi nhận
+          <input name='stock_quantity' type='number' min='0' step='any' />
+        </label>
+        <label>
+          Đơn vị
+          <input name='unit' value='cái' />
+        </label>
+        <label class='mro-parts-stock-confirm'>
+          Xác nhận tồn kho hiện tại
+          <input name='confirm_stock' type='checkbox' value='1' />
+        </label>
+      </div>
+      <p class='mro-parts-dialog-message' role='alert' hidden></p>
+      <div class='mro-parts-dialog-actions'>
+        <button type='button' data-close-part-dialog>Hủy</button><button type='submit'>Lưu vật tư</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id='mro-part-history-dialog' class='mro-part-history-dialog' aria-labelledby='mro-part-history-title'>
+    <div class='mro-part-history-head'>
+      <div>
+        <h2 id='mro-part-history-title'></h2>
+        <p id='mro-part-history-summary' role='status'></p>
+      </div>
+      <button type='button' data-close-part-history aria-label='Đóng'>×</button>
+    </div>
+    <div class='mro-part-history-controls'>
+      <label>
+        Tháng sử dụng
+        <select id='mro-part-history-month'>
+          <option value='all'>Tất cả tháng</option>
+        </select>
+      </label>
+    </div>
+    <div class='mro-part-history-table-wrap'>
+      <table class='mro-part-history-table mro-data-table mro-table-align'>
+        <thead>
+          <tr>
+            <th scope='col'>Ngày sử dụng</th>
+            <th scope='col'>Thiết bị</th>
+            <th class='mro-cell-number' scope='col'>Số lần sử dụng</th>
+          </tr>
+        </thead>
+        <tbody id='mro-part-history-rows'></tbody>
+      </table>
+    </div>
+    <div class='mro-part-history-footer'><button type='button' data-close-part-history>Đóng</button></div>
+  </dialog>
+  <dialog id='mro-part-google-sync-dialog' class='mro-google-sync-dialog'>
+    <div class='mro-google-sync-head'>
+      <div>
+        <h2>Đồng bộ vật tư từ Google Sheet</h2>
+        <p>Nguồn gồm các tab SPARE PARTS MRO và WS1–WS4.</p>
+      </div>
+      <button type='button' data-close-part-dialog aria-label='Đóng'>×</button>
+    </div>
+    <div id='mro-part-google-preview' class='mro-google-sync-preview' role='status'>
+      Dữ liệu sẽ được đọc khi mở hộp thoại.
+    </div>
+    <div class='mro-google-sync-actions'>
+      <button type='button' data-close-part-dialog>Đóng</button>
+      <button class='mro-google-sync-submit' type='button' data-commit-google-parts disabled>Đồng bộ vật tư</button>
+    </div>
+  </dialog>
+</main>
+<script src='/js/erpmro/parts.js' defer></script>

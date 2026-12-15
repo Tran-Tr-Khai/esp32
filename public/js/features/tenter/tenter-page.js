@@ -363,7 +363,9 @@ function renderMachineSelector() {
     selector.replaceChildren();
 
     if (!machineIds.length) {
-        selector.append(createElement('div', 'tenter-state-message', t('No Tenter data available.')));
+        selector.append(
+            createElement('div', 'tenter-state-message', t('No Tenter data available.'))
+        );
         return;
     }
 
@@ -399,9 +401,7 @@ function createWidthProfileIndicator() {
         'article',
         'tenter-process-indicator tenter-width-profile-indicator'
     );
-    card.append(
-        createElement('span', 'tenter-indicator-label', t('Width profile'))
-    );
+    card.append(createElement('span', 'tenter-indicator-label', t('Width profile')));
     card.append(createWidthProfileTrend());
     return card;
 }
@@ -457,7 +457,8 @@ function createWidthProfileTrend() {
 
     const caption = createElement('div', 'tenter-sparkline-caption');
     const seconds = Math.round((trend.end - trend.start) / 1000);
-    const duration = seconds < 60 ? `${seconds} ${t('seconds')}` : `${Math.round(seconds / 60)} ${t('min')}`;
+    const duration =
+        seconds < 60 ? `${seconds} ${t('seconds')}` : `${Math.round(seconds / 60)} ${t('min')}`;
     caption.append(
         createElement('span', '', `${t('Recent')} · ${duration}`),
         createElement('span', '', `${formatReading(trend.min)}–${formatReading(trend.max)} mm`)
@@ -510,7 +511,8 @@ function createTrend(metric) {
     svg.append(createSvgElement('path', { d: trend.path, class: 'tenter-sparkline-path' }));
     const caption = createElement('div', 'tenter-sparkline-caption');
     const seconds = Math.round((trend.end - trend.start) / 1000);
-    const duration = seconds < 60 ? `${seconds} ${t('seconds')}` : `${Math.round(seconds / 60)} ${t('min')}`;
+    const duration =
+        seconds < 60 ? `${seconds} ${t('seconds')}` : `${Math.round(seconds / 60)} ${t('min')}`;
     caption.append(
         createElement('span', '', `${t('Recent')} · ${duration}`),
         createElement(
@@ -589,9 +591,11 @@ function createChamberPanel(readings) {
         );
         if (Number.isFinite(zone.actual) && Number.isFinite(zone.setpoint)) {
             actual.classList.add(
-                zone.actual < zone.setpoint ? 'is-below-setpoint' :
-                    zone.actual > zone.setpoint ? 'is-above-setpoint' :
-                        'is-at-setpoint'
+                zone.actual < zone.setpoint
+                    ? 'is-below-setpoint'
+                    : zone.actual > zone.setpoint
+                      ? 'is-above-setpoint'
+                      : 'is-at-setpoint'
             );
         }
         const setpoint = createElement(
@@ -680,13 +684,15 @@ function createProcessDetails(readings = {}) {
         const table = createElement('table', 'tenter-reading-table');
         const head = document.createElement('thead');
         const row = document.createElement('tr');
-        [t('Parameter'), setpointGroup ? 'PV' : valueLabel, ...(setpointGroup ? ['SV'] : [])].forEach(
-            (text) => {
-                const cell = createElement('th', '', text);
-                cell.scope = 'col';
-                row.append(cell);
-            }
-        );
+        [
+            t('Parameter'),
+            setpointGroup ? 'PV' : valueLabel,
+            ...(setpointGroup ? ['SV'] : [])
+        ].forEach((text) => {
+            const cell = createElement('th', '', text);
+            cell.scope = 'col';
+            row.append(cell);
+        });
         head.append(row);
         const body = document.createElement('tbody');
         keys.forEach((key) => {

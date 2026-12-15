@@ -1,6 +1,6 @@
 FROM node:22-bookworm-slim
 
-RUN apt-get update \ 
+RUN apt-get update \
     && apt-get install -y --no-install-recommends iputils-ping \
     && rm -rf /var/lib/apt/lists/*
 
@@ -12,6 +12,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY . ./
 
 ENV NODE_ENV=production
+ENV PORT=3001
 EXPOSE 3001
 
 USER node

@@ -1,0 +1,12 @@
+{{#if show}}
+  <nav class='mro-pagination' aria-label='Phân trang {{ label }}'>
+    <span>{{ total }} {{ label }} · Trang {{ page }}/{{ pages }}</span>
+    <div class='mro-pagination-links'>
+      {{#if previousUrl}}<a href='{{ previousUrl }}'>← Trước</a>{{/if}} {{#each links}}
+                {{#if gap}}<span class='mro-pagination-gap' aria-hidden='true'>…</span>
+                {{else if current}}<span class='mro-pagination-current' aria-current='page'>{{ number }}</span>
+                {{else}}<a href='{{ url }}' aria-label='Trang {{ number }}'>{{ number }}</a>{{/if}}
+            {{/each}} {{#if nextUrl}}<a href='{{ nextUrl }}'>Tiếp →</a>{{/if}}
+    </div>
+  </nav>
+{{/if}}

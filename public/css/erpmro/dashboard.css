@@ -1,0 +1,870 @@
+.mro-fleet-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: var(--mro-page-top-gutter) var(--mro-page-gutter) var(--mro-page-bottom-gutter);
+  box-sizing: border-box;
+  color: var(--mro-color-text);
+  background: var(--mro-color-surface);
+  font-family: var(--mro-font-family);
+}
+.mro-fleet-page *,
+.mro-fleet-page *::before,
+.mro-fleet-page *::after {
+  box-sizing: border-box;
+}
+.mro-fleet-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+.mro-fleet-header p {
+  margin: 6px 0 0;
+  color: var(--mro-color-muted);
+  font-size: var(--mro-font-size-body);
+}
+.mro-fleet-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mro-fleet-filters label {
+  display: grid;
+  gap: 6px;
+  color: var(--mro-color-text-strong);
+  font-size: var(--mro-font-size-body);
+  font-weight: 600;
+}
+.mro-fleet-filters select,
+.mro-fleet-filters input {
+  min-width: 145px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--mro-color-border);
+  border-radius: 6px;
+  color: var(--mro-color-text);
+  background: var(--mro-color-surface);
+  font: inherit;
+  font-size: var(--mro-font-size-control);
+  font-weight: 400;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+.mro-fleet-page .mro-fleet-filters select {
+  min-width: 153px;
+}
+.mro-fleet-filters .mro-month-field {
+  width: 160px;
+}
+.mro-fleet-filters input {
+  min-width: 160px;
+  padding-right: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.mro-fleet-page .mro-fleet-filters select:hover,
+.mro-fleet-page .mro-fleet-filters input:hover {
+  border-color: #b8bbc0;
+}
+.mro-fleet-page .mro-fleet-filters select:focus-visible,
+.mro-fleet-page .mro-fleet-filters input:focus-visible {
+  border-color: var(--mro-color-accent);
+  outline: 2px solid var(--mro-color-focus);
+  outline-offset: 1px;
+}
+.mro-fleet-filters input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+}
+.mro-fleet-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.mro-fleet-kpi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 5px;
+  min-height: 94px;
+  padding: 15px 17px;
+  border: 1px solid #dfe2e5;
+  border-radius: 6px;
+  background: var(--mro-color-surface);
+  box-shadow: 0 2px 5px rgb(55 58 64 / 4%);
+}
+.mro-fleet-kpi > span {
+  color: var(--mro-color-muted);
+  font-size: var(--mro-font-size-body);
+  font-weight: 650;
+}
+.mro-fleet-kpi > strong {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--mro-color-text);
+  font-size: 30px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mro-fleet-kpi > small {
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-secondary);
+}
+.mro-fleet-kpi.is-incidents > strong,
+.mro-fleet-kpi.is-repeat > strong {
+  color: var(--mro-state-danger-text);
+}
+.mro-fleet-kpi.is-affected > strong {
+  color: var(--mro-state-info-text);
+}
+.mro-fleet-kpi.is-downtime > strong {
+  color: var(--mro-color-accent);
+  font-size: 25px;
+}
+.mro-fleet-main-grid,
+.mro-fleet-lower-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.mro-fleet-panel {
+  min-width: 0;
+  border: 1px solid #dfe2e5;
+  border-radius: 6px;
+  background: var(--mro-color-surface);
+  box-shadow: 0 2px 5px rgb(55 58 64 / 4%);
+}
+.mro-fleet-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 63px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e6e8ea;
+}
+.mro-fleet-machine-panel .mro-fleet-panel-heading {
+  min-height: 55px;
+  padding-block: 8px;
+}
+.mro-fleet-panel-heading h2 {
+  margin: 0;
+  color: var(--mro-color-text);
+  font-size: var(--mro-font-size-section-title);
+  font-weight: 700;
+}
+.mro-fleet-panel-heading p {
+  margin: 5px 0 0;
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-body);
+}
+.mro-fleet-panel-heading > a {
+  color: var(--mro-color-muted);
+  font-size: var(--mro-font-size-body);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mro-fleet-panel-heading > a:hover {
+  color: var(--mro-color-accent);
+  text-decoration: underline;
+}
+.mro-fleet-table-wrap {
+  overflow-x: auto;
+}
+.mro-fleet-site-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--mro-font-size-body);
+  white-space: normal;
+}
+.mro-fleet-site-table tr > :nth-child(1) {
+  width: 13%;
+}
+.mro-fleet-site-table tr > :nth-child(2) {
+  width: 17%;
+}
+.mro-fleet-site-table tr > :nth-child(3) {
+  width: 9%;
+}
+.mro-fleet-site-table tr > :nth-child(4) {
+  width: 17%;
+}
+.mro-fleet-site-table tr > :nth-child(5) {
+  width: 10%;
+}
+.mro-fleet-site-table tr > :nth-child(6) {
+  width: 17%;
+}
+.mro-fleet-site-table tr > :nth-child(7) {
+  width: 17%;
+}
+.mro-fleet-site-table th,
+.mro-fleet-site-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--mro-color-surface-muted);
+  overflow-wrap: anywhere;
+}
+.mro-fleet-site-table thead th {
+  color: var(--mro-color-muted);
+  background: #f7f8f9;
+  font-size: var(--mro-font-size-secondary);
+  font-weight: 600;
+}
+.mro-fleet-site-table tbody th {
+  font-weight: 500;
+}
+.mro-fleet-site-table tbody th small {
+  display: block;
+  margin-top: 3px;
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-caption);
+}
+.mro-fleet-site-table tbody tr:last-child th,
+.mro-fleet-site-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.mro-fleet-filter-trigger {
+  max-width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--mro-color-link);
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.mro-fleet-filter-trigger:hover,
+.mro-fleet-filter-trigger:focus-visible {
+  color: var(--mro-color-accent);
+  text-decoration-color: currentColor;
+}
+.mro-fleet-filter-trigger[aria-pressed="true"] {
+  color: var(--mro-color-accent);
+  background: transparent;
+  text-decoration-color: currentColor;
+}
+.mro-fleet-parts-count strong {
+  display: block;
+  color: var(--mro-color-text);
+  font-size: var(--mro-font-size-body);
+  font-weight: 700;
+}
+.mro-fleet-parts-count small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-caption);
+}
+.is-incident-text {
+  color: var(--mro-state-danger-text);
+  font-weight: 700;
+}
+.mro-fleet-machine-table-wrap {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--mro-color-border-soft);
+  border-radius: 4px;
+}
+.mro-fleet-machine-table {
+  width: 100%;
+  min-width: 560px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--mro-font-size-body);
+}
+.mro-fleet-machine-table th,
+.mro-fleet-machine-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--mro-color-surface-muted);
+  vertical-align: middle;
+}
+.mro-fleet-machine-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  color: var(--mro-color-muted);
+  background: #f7f8f9;
+  font-size: var(--mro-font-size-secondary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mro-fleet-machine-table th:nth-child(1),
+.mro-fleet-machine-table td:nth-child(1) {
+  width: 8%;
+}
+.mro-fleet-machine-table th:nth-child(2),
+.mro-fleet-machine-table td:nth-child(2) {
+  width: 27%;
+}
+.mro-fleet-machine-table th:nth-child(3),
+.mro-fleet-machine-table td:nth-child(3) {
+  width: 12%;
+}
+.mro-fleet-machine-table th:nth-child(4),
+.mro-fleet-machine-table td:nth-child(4) {
+  width: 17%;
+}
+.mro-fleet-machine-table th:nth-child(5),
+.mro-fleet-machine-table td:nth-child(5) {
+  width: 18%;
+}
+.mro-fleet-machine-table th:nth-child(6),
+.mro-fleet-machine-table td:nth-child(6) {
+  width: 18%;
+  padding-inline: 5px;
+}
+.mro-fleet-table-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.mro-fleet-table-sort-button:hover,
+.mro-fleet-table-sort-button:focus-visible,
+.mro-fleet-table-sort-button[aria-pressed="true"],
+.mro-fleet-machine-table th[aria-sort="ascending"] .mro-fleet-table-sort-button,
+.mro-fleet-machine-table th[aria-sort="descending"] .mro-fleet-table-sort-button,
+.mro-fleet-site-table th[aria-sort="ascending"] .mro-fleet-table-sort-button,
+.mro-fleet-site-table th[aria-sort="descending"] .mro-fleet-table-sort-button {
+  color: var(--mro-color-accent);
+}
+.mro-fleet-table-sort-button [data-sort-indicator] {
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-caption);
+}
+.mro-fleet-machine-table tbody tr:hover {
+  background: #fafbfc;
+}
+.mro-fleet-machine-rank {
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.mro-fleet-machine-filter {
+  color: var(--mro-color-link);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.mro-fleet-machine-filter-clear {
+  color: var(--mro-color-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mro-fleet-machine-filter-clear:hover,
+.mro-fleet-machine-filter-clear:focus-visible {
+  color: var(--mro-color-accent);
+}
+.mro-fleet-machine-detail {
+  color: var(--mro-color-text-strong);
+  font-size: var(--mro-font-size-body);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.mro-fleet-machine-filter:hover,
+.mro-fleet-machine-filter:focus-visible,
+.mro-fleet-machine-filter.is-machine-filtered {
+  color: var(--mro-color-accent);
+}
+.mro-fleet-machine-detail:hover,
+.mro-fleet-machine-detail:focus-visible {
+  color: var(--mro-color-accent);
+  text-decoration-color: currentColor;
+}
+.mro-fleet-machine-table td small {
+  display: block;
+  margin-top: 3px;
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-caption);
+  line-height: 1.35;
+}
+.mro-fleet-machine-number strong {
+  color: var(--mro-state-danger-text);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.mro-fleet-machine-number small {
+  color: var(--mro-color-subtle);
+}
+.mro-fleet-machine-downtime,
+.mro-fleet-machine-date {
+  color: var(--mro-color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mro-material-signals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--mro-color-border-soft);
+  background: #fafbfc;
+}
+.mro-material-signal {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  color: var(--mro-color-muted);
+  background: #f0f1f2;
+  font-size: var(--mro-font-size-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mro-material-signal strong {
+  color: var(--mro-color-text-strong);
+  font-size: var(--mro-font-size-body);
+  font-variant-numeric: tabular-nums;
+}
+.mro-material-signal.is-shortage {
+  color: var(--mro-state-danger-text);
+  background: #fff0ee;
+}
+.mro-material-signal.is-shortage strong {
+  color: var(--mro-state-danger-text);
+}
+.mro-material-signal.is-watch {
+  color: #9a5b00;
+  background: #fff4dc;
+}
+.mro-material-signal.is-watch strong {
+  color: #9a5b00;
+}
+.mro-material-signal.is-unknown {
+  color: var(--mro-color-subtle);
+  background: #f0f1f2;
+}
+.mro-material-signal.is-available {
+  color: #287044;
+  background: #eaf5ee;
+}
+.mro-material-signal.is-available strong {
+  color: #287044;
+}
+.mro-material-table-wrap {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.mro-material-table {
+  width: 100%;
+  min-width: 570px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--mro-font-size-body);
+}
+.mro-material-table th,
+.mro-material-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--mro-color-surface-muted);
+  text-align: left;
+  vertical-align: middle;
+}
+.mro-material-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  color: var(--mro-color-muted);
+  background: #f7f8f9;
+  font-size: var(--mro-font-size-secondary);
+  font-weight: 700;
+}
+.mro-material-table th:first-child,
+.mro-material-table td:first-child {
+  width: 7%;
+}
+.mro-material-table th:nth-child(2),
+.mro-material-table td:nth-child(2) {
+  width: 57%;
+}
+.mro-material-table th:nth-child(3),
+.mro-material-table td:nth-child(3) {
+  width: 14%;
+}
+.mro-material-table th:nth-child(4),
+.mro-material-table td:nth-child(4) {
+  width: 22%;
+}
+.mro-material-table .mro-material-rank {
+  color: var(--mro-color-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.mro-material-table tbody tr:hover {
+  background: #fafbfc;
+}
+.mro-material-name-preview {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--mro-color-subtle);
+  text-underline-offset: 3px;
+}
+.mro-material-name-preview:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--mro-color-focus);
+  outline-offset: 2px;
+}
+.mro-material-table td:nth-child(2) strong {
+  display: block;
+  color: var(--mro-color-text-strong);
+  font-size: var(--mro-font-size-body);
+  line-height: 1.35;
+}
+.mro-material-table td:nth-child(2) small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-secondary);
+  overflow-wrap: anywhere;
+}
+.mro-material-machines {
+  margin-top: 3px;
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-secondary);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.mro-material-machines > span {
+  color: var(--mro-color-muted);
+  font-weight: 650;
+}
+.mro-material-machines a {
+  color: var(--mro-color-link);
+  text-decoration: underline;
+  text-decoration-color: #c5ced6;
+  text-underline-offset: 2px;
+}
+.mro-material-machines a:hover,
+.mro-material-machines a:focus-visible {
+  color: var(--mro-color-accent);
+  text-decoration-color: currentColor;
+}
+.mro-material-usage {
+  color: var(--mro-color-text-strong);
+  font-size: 16px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.mro-material-stock-value {
+  color: var(--mro-color-text-strong);
+  font-size: var(--mro-font-size-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mro-material-stock-value.is-shortage {
+  color: var(--mro-state-danger-text);
+}
+.mro-material-stock-value.is-watch {
+  color: #9a5b00;
+}
+.mro-material-stock-value.is-available {
+  color: #287044;
+}
+.mro-material-stock-value.is-unknown {
+  color: var(--mro-color-subtle);
+  font-weight: 500;
+}
+.mro-fleet-lower-grid > .mro-fleet-panel {
+  display: flex;
+  height: 430px;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mro-fleet-empty {
+  margin: 0;
+  padding: 19px 16px;
+  color: var(--mro-color-subtle);
+  font-size: var(--mro-font-size-body);
+}
+.mro-fleet-trend-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-height: 230px;
+  padding: 15px 12px 10px;
+}
+.mro-fleet-trend-panel {
+  display: flex;
+  flex-direction: column;
+}
+.mro-fleet-trend-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mro-color-border-soft);
+  border-radius: 5px;
+  background: var(--mro-color-surface-muted);
+}
+.mro-fleet-trend-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 29px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--mro-color-muted);
+  background: transparent;
+  font: inherit;
+  font-size: var(--mro-font-size-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mro-fleet-trend-controls button[aria-pressed="true"] {
+  border-color: var(--mro-color-border);
+  color: var(--mro-color-text-strong);
+  background: var(--mro-color-surface);
+}
+.mro-fleet-trend-controls button:hover,
+.mro-fleet-trend-controls button:focus-visible {
+  color: var(--mro-color-accent);
+}
+.mro-fleet-trend-control-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.mro-fleet-trend-control-mark i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+}
+.mro-fleet-trend-control-mark .is-incident {
+  background: var(--mro-state-danger);
+}
+.mro-fleet-trend-control-mark .is-material {
+  background: var(--mro-color-muted);
+}
+.mro-fleet-trend-control-mark.is-combo-downtime .is-downtime-line {
+  width: 11px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--mro-color-muted);
+}
+.mro-fleet-chart-column {
+  display: grid;
+  grid-template-rows: 18px minmax(100px, 1fr) 22px;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 2px 3px;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--mro-color-text);
+  background: transparent;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.mro-fleet-chart-column:hover:not(.is-selected) {
+  background: #f7f8f9;
+}
+.mro-fleet-chart-column.is-selected {
+  background: #fff5e9;
+}
+.mro-fleet-chart-values {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--mro-font-size-caption);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.mro-fleet-chart-values b {
+  color: var(--mro-state-danger-text);
+}
+.mro-fleet-chart-values b.is-material {
+  color: var(--mro-color-muted);
+}
+.mro-fleet-trend-panel[data-trend-mode="incidents-materials"] .mro-fleet-chart-bar-wrap .is-incident-scale {
+  display: none;
+}
+.mro-fleet-trend-panel[data-trend-mode="incidents-materials"] .mro-fleet-combo-overlay,
+.mro-fleet-trend-panel[data-trend-mode="incidents-downtime"] .mro-fleet-chart-values .is-material,
+.mro-fleet-trend-panel[data-trend-mode="incidents-downtime"] .mro-fleet-chart-bar-wrap .is-material,
+.mro-fleet-trend-panel[data-trend-mode="incidents-downtime"] .mro-fleet-chart-bar-wrap .is-shared-scale {
+  display: none;
+}
+.mro-fleet-trend-panel[data-trend-mode="incidents-downtime"] .mro-fleet-combo-overlay {
+  display: block;
+}
+.mro-fleet-chart-bar-wrap {
+  display: flex;
+  width: 100%;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+  border-bottom: 1px solid #dfe2e5;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(25% - 1px),
+    #f0f1f2 calc(25% - 1px),
+    #f0f1f2 25%
+  );
+}
+.mro-fleet-chart-bar-wrap i {
+  display: block;
+  flex: 0 1 12px;
+  min-width: 4px;
+  min-height: 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--mro-state-danger);
+}
+.mro-fleet-chart-bar-wrap i.is-material {
+  background: var(--mro-color-muted);
+}
+.mro-fleet-combo-overlay {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 42px;
+  right: 12px;
+  bottom: 39px;
+  left: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 81px);
+  overflow: visible;
+  pointer-events: none;
+}
+.mro-fleet-combo-line {
+  fill: none;
+  stroke: var(--mro-color-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+.mro-fleet-combo-value {
+  fill: var(--mro-color-muted);
+  font-family: var(--mro-font-family);
+  font-size: var(--mro-font-size-micro);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mro-fleet-combo-value.is-selected {
+  fill: var(--mro-color-text-strong);
+}
+.mro-fleet-combo-point {
+  fill: var(--mro-color-surface);
+  stroke: var(--mro-color-muted);
+  stroke-width: 2.2;
+  vector-effect: non-scaling-stroke;
+}
+.mro-fleet-combo-point.is-selected {
+  fill: var(--mro-color-muted);
+  stroke: var(--mro-color-surface);
+  stroke-width: 2.8;
+}
+.mro-fleet-chart-column > span {
+  align-self: center;
+  color: var(--mro-color-muted);
+  font-size: var(--mro-font-size-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mro-fleet-chart-column.is-selected > span {
+  color: var(--mro-color-accent);
+  font-weight: 700;
+}
+@media (max-width: 1000px) {
+  .mro-fleet-main-grid,
+  .mro-fleet-lower-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .mro-fleet-page {
+    padding: var(--mro-page-top-gutter-mobile) var(--mro-page-gutter-mobile) var(--mro-page-bottom-gutter-mobile);
+  }
+  .mro-fleet-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .mro-fleet-trend-panel .mro-fleet-panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .mro-fleet-trend-controls {
+    align-self: flex-start;
+  }
+  .mro-fleet-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mro-fleet-page .mro-fleet-filters label,
+  .mro-fleet-page .mro-fleet-filters select,
+  .mro-fleet-page .mro-fleet-filters input {
+    width: 100%;
+    min-width: 0;
+  }
+  .mro-fleet-page .mro-fleet-filters .mro-month-field {
+    width: 100%;
+  }
+  .mro-fleet-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mro-fleet-kpi {
+    min-height: 84px;
+    padding: 12px;
+  }
+  .mro-fleet-kpi > strong {
+    font-size: 25px;
+  }
+  .mro-fleet-kpi.is-downtime > strong {
+    font-size: 21px;
+  }
+  .mro-fleet-trend-chart {
+    gap: 2px;
+    padding-inline: 6px;
+  }
+  .mro-material-table {
+    min-width: 530px;
+  }
+  .mro-fleet-chart-column > span,
+  .mro-fleet-chart-values {
+    font-size: 9px;
+  }
+}

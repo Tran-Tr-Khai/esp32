@@ -1,0 +1,14 @@
+<dialog
+  id='mro-document-viewer'
+  class='mro-image-viewer mro-document-viewer'
+  aria-labelledby='mro-document-viewer-title'
+>
+  <button class='mro-image-viewer-close' type='button' data-document-viewer-close aria-label='Đóng'>×</button>
+  <iframe data-document-viewer-frame title='Xem tài liệu' hidden></iframe>
+  <img data-document-viewer-image alt='' hidden />
+  <div class='mro-document-viewer-fallback' data-document-viewer-fallback hidden>
+    <p>Trình duyệt chưa hỗ trợ xem trước định dạng này.</p>
+    <a data-document-viewer-download href='#'>Tải tài liệu xuống</a>
+  </div>
+  <p id='mro-document-viewer-title' data-document-viewer-title></p>
+</dialog>

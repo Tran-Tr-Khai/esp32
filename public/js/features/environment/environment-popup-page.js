@@ -521,8 +521,8 @@ import {
             }
             setLiveCameraState('Connecting...');
             modal?.show();
-        const player = await window.loadPlayer({
-            url: createCameraWebSocketUrl(camera.ip),
+            const player = await window.loadPlayer({
+                url: createCameraWebSocketUrl(camera.ip),
                 canvas,
                 wasmMemorySize: 64 * 1024 * 1024,
                 disableGl: true,

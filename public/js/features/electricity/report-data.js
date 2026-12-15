@@ -159,7 +159,7 @@ export function createElectricityReportDataModule({
 
     async function loadLocationFilter() {
         try {
-        const data = await api.meters.locations();
+            const data = await api.meters.locations();
             const select = getEl('filter-location');
             if (!select) return;
 
@@ -183,7 +183,7 @@ export function createElectricityReportDataModule({
             if (!select) return;
 
             const location = getEl('filter-location')?.value || '';
-        const data = await api.meters.list(location || null);
+            const data = await api.meters.list(location || null);
 
             select.replaceChildren(createOption('', 'All Names'));
             if (Array.isArray(data.devices)) {
@@ -251,7 +251,7 @@ export function createElectricityReportDataModule({
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
 
-        const result = await api.reports.meterHistory(Object.fromEntries(params));
+            const result = await api.reports.meterHistory(Object.fromEntries(params));
             if (loadToken !== tableLoadToken) return;
 
             tableLoading.style.display = 'none';
@@ -341,7 +341,7 @@ export function createElectricityReportDataModule({
             if (currentFilters.location) params.append('location', currentFilters.location);
             if (currentFilters.name) params.append('name', currentFilters.name);
 
-        const result = await api.reports.meterHistory(Object.fromEntries(params));
+            const result = await api.reports.meterHistory(Object.fromEntries(params));
             if (!result.data || result.data.length === 0) {
                 alert(t('No data to export'));
                 return;
@@ -471,7 +471,7 @@ export function createElectricityReportDataModule({
                 page: evnPage,
                 pageSize: evnPageSize
             });
-        const result = await api.reports.evnHistory(Object.fromEntries(params));
+            const result = await api.reports.evnHistory(Object.fromEntries(params));
             if (loadToken !== evnLoadToken) return;
             loading.style.display = 'none';
             content.style.display = 'block';
@@ -546,7 +546,7 @@ export function createElectricityReportDataModule({
                 page: 1,
                 pageSize: 100000
             });
-        const result = await api.reports.evnHistory(Object.fromEntries(params));
+            const result = await api.reports.evnHistory(Object.fromEntries(params));
             if (!result.data || result.data.length === 0) {
                 alert(t('No EVN data to export'));
                 return;

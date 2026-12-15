@@ -1,0 +1,504 @@
+<main class='mro-fleet-page'>
+  <header class='mro-fleet-header'>
+    <div>
+      <h1 class='erpmro-page-title'>Tổng quan</h1>
+      <p>Sự cố và vật tư bảo trì theo phạm vi đã chọn</p>
+    </div>
+    <form class='mro-fleet-filters' method='get' action='/maintenance' data-fleet-filters>
+      <label>
+        Nhà máy
+        <select name='site'>
+          {{#each siteOptions}}
+            <option
+              value='{{ code }}'
+              {{#if selected}}
+                selected
+              {{/if}}
+            >
+              {{ name }}
+            </option>
+          {{/each}}
+        </select>
+      </label>
+      <label>
+        Khu vực
+        <select name='area'>
+          {{#each areaOptions}}
+            <option
+              value='{{ id }}'
+              {{#if selected}}
+                selected
+              {{/if}}
+            >
+              {{ name }}
+            </option>
+          {{/each}}
+        </select>
+      </label>
+      <label> Tháng <span class='mro-month-field'>
+          <span aria-hidden='true'>{{ monthLabel }}</span>
+          <input type='month' name='month' value='{{ month }}' aria-label='Chọn tháng thống kê' lang='vi' />
+        </span> </label>
+      {{#if selectedMachineId}}
+        <input type='hidden' name='machine' value='{{ selectedMachineId }}' />
+      {{/if}}
+      <input type='hidden' name='trend' value='{{ trendMode }}' data-fleet-trend-input />
+    </form>
+  </header>
+
+  <section class='mro-fleet-kpis' aria-label='Chỉ số sự cố trong tháng'>
+    <article class='mro-fleet-kpi is-incidents'>
+      <span>Sự cố đã ghi nhận</span> <strong>{{ counts.incidentsDisplay }}</strong>
+      <small>Trong tháng {{ monthLabel }}</small>
+    </article>
+    <article class='mro-fleet-kpi is-affected'>
+      <span>Thiết bị gặp sự cố</span> <strong>{{ counts.affectedMachinesDisplay }}</strong>
+      <small>Số máy khác nhau có ghi nhận</small>
+    </article>
+    <article class='mro-fleet-kpi is-repeat'>
+      <span>Thiết bị tái diễn</span> <strong>{{ counts.repeatMachinesDisplay }}</strong>
+      <small>Có từ 2 sự cố trong tháng</small>
+    </article>
+    <article class='mro-fleet-kpi is-downtime'>
+      <span>Thời gian dừng ghi nhận</span> <strong>{{ counts.downtimeDisplay }}</strong>
+      <small>Cộng từ lịch sử bảo trì</small>
+    </article>
+  </section>
+
+  <div class='mro-fleet-main-grid'>
+    <section class='mro-fleet-panel'>
+      <div class='mro-fleet-panel-heading'>
+        <div>
+          <h2>Sự cố theo nhà máy</h2>
+          <p>Sự cố và linh kiện ghi trong sửa chữa · {{ monthLabel }}</p>
+        </div>
+      </div>
+      <div class='mro-fleet-table-wrap'>
+        <table class='mro-fleet-site-table mro-table-align' data-sortable-table data-sort-default-key='incidents'>
+          <thead>
+            <tr>
+              <th scope='col' aria-sort='none'>
+                <button
+                  class='mro-fleet-table-sort-button'
+                  type='button'
+                  data-sort-key='site'
+                  data-sort-column='0'
+                  data-sort-type='text'
+                  aria-label='Sắp xếp theo nhà máy'
+                > Nhà máy <span data-sort-indicator aria-hidden='true'>↕</span> </button>
+              </th>
+              <th scope='col' aria-sort='none'>
+                <button
+                  class='mro-fleet-table-sort-button'
+                  type='button'
+                  data-sort-key='area'
+                  data-sort-column='1'
+                  data-sort-type='text'
+                  aria-label='Sắp xếp theo khu vực'
+                > Khu vực <span data-sort-indicator aria-hidden='true'>↕</span> </button>
+              </th>
+              <th class='mro-cell-number' scope='col' aria-sort='descending'>
+                <button
+                  class='mro-fleet-table-sort-button'
+                  type='button'
+                  data-sort-key='incidents'
+                  data-sort-column='2'
+                  data-sort-type='number'
+                  data-sort-default-direction='desc'
+                  aria-label='Sắp xếp theo số sự cố'
+                > Sự cố <span data-sort-indicator aria-hidden='true'>▼</span> </button>
+              </th>
+              <th class='mro-cell-number' scope='col' aria-sort='none'>
+                <button
+                  class='mro-fleet-table-sort-button'
+                  type='button'
+                  data-sort-key='machines'
+                  data-sort-column='3'
+                  data-sort-type='number'
+                  aria-label='Sắp xếp theo số thiết bị ảnh hưởng'
+                > Thiết bị ảnh hưởng <span data-sort-indicator aria-hidden='true'>↕</span> </button>
+              </th>
+              <th class='mro-cell-number' scope='col' aria-sort='none'>
+                <button
+                  class='mro-fleet-table-sort-button'
+                  type='button'
+                  data-sort-key='share'
+                  data-sort-column='4'
+                  data-sort-type='number'
+                  aria-label='Sắp xếp theo tỷ trọng sự cố'
+                > Tỷ trọng <span data-sort-indicator aria-hidden='true'>↕</span> </button>
+              </th>
+              <th class='mro-cell-number' scope='col' aria-sort='none'>
+                <button
+                  class='mro-fleet-table-sort-button'
+                  type='button'
+                  data-sort-key='downtime'
+                  data-sort-column='5'
+                  data-sort-type='number'
+                  aria-label='Sắp xếp theo thời gian dừng'
+                > Thời gian dừng <span data-sort-indicator aria-hidden='true'>↕</span> </button>
+              </th>
+              <th
+                class='mro-cell-number'
+                scope='col'
+                aria-sort='none'
+                title='Số lượt linh kiện được ghi trong lịch sử sửa chữa, chưa phải số lượng xuất kho'
+              >
+                <button
+                  class='mro-fleet-table-sort-button'
+                  type='button'
+                  data-sort-key='parts'
+                  data-sort-column='6'
+                  data-sort-type='number'
+                  aria-label='Sắp xếp theo số lượt vật tư dùng'
+                > Vật tư dùng <span data-sort-indicator aria-hidden='true'>↕</span> </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each siteRows}}
+              <tr>
+                <th scope='row' data-sort-value='{{ siteCode }}'>
+                  <button
+                    class='mro-fleet-filter-trigger'
+                    type='button'
+                    data-fleet-site='{{ siteCode }}'
+                    data-fleet-area='all'
+                    aria-pressed='{{ isSiteSelected }}'
+                    title='Lọc tổng quan theo {{ siteCode }}'
+                  >{{ siteCode }}</button>
+                </th>
+                <td data-sort-value='{{ areaName }}'>
+                  {{#if canFilterArea}}
+                    <button
+                      class='mro-fleet-filter-trigger'
+                      type='button'
+                      data-fleet-site='{{ siteCode }}'
+                      data-fleet-area='{{ areaFilterId }}'
+                      aria-pressed='{{ isAreaSelected }}'
+                      title='Lọc tổng quan theo {{ siteCode }} · {{ areaName }}'
+                    >{{ areaName }}</button>
+                  {{else}}
+                    {{ areaName }}
+                  {{/if}}
+                </td>
+                <td class='mro-cell-number is-incident-text' data-sort-value='{{ incidentCountSortValue }}'>
+                  {{ incidentCountDisplay }}
+                </td>
+                <td class='mro-cell-number' data-sort-value='{{ affectedMachineCountSortValue }}'>
+                  {{ affectedMachineCountDisplay }}
+                </td>
+                <td class='mro-cell-number' data-sort-value='{{ incidentShareSortValue }}'>
+                  {{ incidentShareDisplay }}
+                </td>
+                <td class='mro-cell-number' data-sort-value='{{ downtimeMinutesSortValue }}'>{{ downtimeDisplay }}</td>
+                <td class='mro-fleet-parts-count mro-cell-number' data-sort-value='{{ recordedPartsSortValue }}'>
+                  <strong>{{ recordedPartsDisplay }}</strong><small>{{ distinctPartsDisplay }} loại</small>
+                </td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id='monthly-trend' class='mro-fleet-panel mro-fleet-trend-panel' data-trend-mode='{{ trendMode }}'>
+      <div class='mro-fleet-panel-heading'>
+        <div>
+          <h2>Xu hướng bảo trì theo tháng</h2>
+          {{#if selectedMachineFilter}}
+            <p>
+              {{ selectedMachineFilter.code }} · {{ selectedMachineFilter.name }} · 12 tháng trong năm {{ year }}
+              · dữ liệu từ lịch sử sửa chữa
+            </p>
+          {{else}}
+            <p>12 tháng trong năm {{ year }} · Sự cố, vật tư dùng và thời gian dừng ghi nhận</p>
+          {{/if}}
+        </div>
+        <div class='mro-fleet-trend-controls' role='group' aria-label='Chỉ số biểu đồ'>
+          <button
+            type='button'
+            data-fleet-trend-mode='incidents-materials'
+            aria-pressed='{{#if isDowntimeTrend}}false{{else}}true{{/if}}'
+          >
+            <span class='mro-fleet-trend-control-mark is-combined' aria-hidden='true'><i class='is-incident'></i><i
+                class='is-material'
+              ></i></span>
+            Sự cố &amp; vật tư </button>
+          <button
+            type='button'
+            data-fleet-trend-mode='incidents-downtime'
+            aria-pressed='{{#if isDowntimeTrend}}true{{else}}false{{/if}}'
+            title='Cột: số sự cố · Đường: giờ dừng trên trục bên phải'
+          >
+            <span class='mro-fleet-trend-control-mark is-combo-downtime' aria-hidden='true'><i class='is-incident'
+              ></i><i class='is-downtime-line'></i></span>
+            Sự cố &amp; giờ dừng </button>
+        </div>
+      </div>
+      <div
+        class='mro-fleet-trend-chart'
+        role='group'
+        aria-label='Chọn tháng từ biểu đồ sự cố và vật tư dùng năm {{ year }}'
+      >
+        {{#each trend}}
+          <button
+            class='
+              mro-fleet-chart-column
+              {{#if isSelected}}
+                is-selected
+              {{/if}}
+            '
+            type='button'
+            data-fleet-month='{{ month }}'
+            aria-pressed='{{ isSelected }}'
+            aria-label='{{ label }}: {{ countDisplay }} sự cố, {{ materialCountDisplay }} dòng vật tư dùng, thời gian dừng {{ downtimeDisplay }}'
+            title='{{ label }} · {{ countDisplay }} sự cố · {{ materialCountDisplay }} dòng vật tư · {{ downtimeDisplay }} dừng máy'
+          >
+            <div class='mro-fleet-chart-values' aria-hidden='true'>
+              <b class='is-incident'>{{ countDisplay }}</b> <b class='is-material'>{{ materialCountDisplay }}</b>
+            </div>
+            <div class='mro-fleet-chart-bar-wrap' aria-hidden='true'>
+              <i class='is-incident is-shared-scale' style='height: {{ height }}'></i>
+              <i class='is-incident is-incident-scale' style='height: {{ incidentOnlyHeight }}'></i>
+              <i class='is-material' style='height: {{ materialHeight }}'></i>
+            </div>
+            <span>{{ label }}</span>
+          </button>
+        {{/each}}
+        <svg
+          class='mro-fleet-combo-overlay'
+          viewBox='0 0 1200 200'
+          preserveAspectRatio='none'
+          aria-hidden='true'
+          focusable='false'
+        >
+          <polyline class='mro-fleet-combo-line' points='{{ downtimeTrendLinePoints }}'></polyline>
+          {{#each trend}}
+            <circle
+              class='
+                mro-fleet-combo-point
+                {{#if isSelected}}
+                  is-selected
+                {{/if}}
+              '
+              cx='{{ downtimeChartX }}'
+              cy='{{ downtimeChartY }}'
+              r='4'
+            ></circle>
+            <text
+              class='
+                mro-fleet-combo-value
+                {{#if isSelected}}
+                  is-selected
+                {{/if}}
+              '
+              x='{{ downtimeLabelX }}'
+              y='{{ downtimeLabelY }}'
+              text-anchor='{{ downtimeLabelAnchor }}'
+            >
+              {{ downtimeHoursDisplay }}h
+            </text>
+          {{/each}}
+        </svg>
+      </div>
+    </section>
+  </div>
+
+  <div class='mro-fleet-lower-grid'>
+    <section id='top-machines' class='mro-fleet-panel mro-fleet-machine-panel'>
+      <div class='mro-fleet-panel-heading'>
+        <div>
+          <h2>Máy phát sinh nhiều sự cố</h2>
+          {{#if selectedMachineFilter}}
+            <p>
+              Đang lọc theo mã máy {{ selectedMachineFilter.code }} ·
+              <a class='mro-fleet-machine-filter-clear' href='{{ clearMachineFilterHref }}'>Bỏ lọc</a>
+            </p>
+          {{else if hasTopMachines}}
+            <p>
+              Máy đứng đầu chiếm {{ topMachineLeadShareDisplay }}
+              tổng sự cố · bấm mã máy để lọc card này, vật tư và xu hướng
+            </p>
+          {{else}}
+            <p>Thiết bị có nhiều bản ghi sự cố nhất</p>
+          {{/if}}
+        </div>
+      </div>
+      {{#if hasTopMachines}}
+        <div class='mro-fleet-machine-table-wrap'>
+          <table class='mro-fleet-machine-table mro-table-align' data-sortable-table data-sort-default-key='incidents'>
+            <thead>
+              <tr>
+                <th class='mro-cell-center' scope='col'>STT</th>
+                <th scope='col'>Mã máy</th>
+                <th class='mro-cell-number' scope='col' aria-sort='descending'>
+                  <button
+                    class='mro-fleet-table-sort-button'
+                    type='button'
+                    data-sort-key='incidents'
+                    data-sort-column='2'
+                    data-sort-type='number'
+                    data-sort-default-direction='desc'
+                    aria-label='Sắp xếp theo số sự cố'
+                  > Sự cố <span data-sort-indicator aria-hidden='true'>▼</span> </button>
+                </th>
+                <th class='mro-cell-number' scope='col' aria-sort='none'>
+                  <button
+                    class='mro-fleet-table-sort-button'
+                    type='button'
+                    data-sort-key='downtime'
+                    data-sort-column='3'
+                    data-sort-type='number'
+                    aria-label='Sắp xếp theo thời gian dừng máy'
+                  > Dừng máy <span data-sort-indicator aria-hidden='true'>↕</span> </button>
+                </th>
+                <th scope='col' aria-sort='none'>
+                  <button
+                    class='mro-fleet-table-sort-button'
+                    type='button'
+                    data-sort-key='date'
+                    data-sort-column='4'
+                    data-sort-type='date'
+                    data-sort-default-direction='desc'
+                    aria-label='Sắp xếp theo ngày sự cố gần nhất'
+                  > Gần nhất <span data-sort-indicator aria-hidden='true'>↕</span> </button>
+                </th>
+                <th scope='col'>Chi tiết sự cố</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each topMachines}}
+                <tr>
+                  <td class='mro-fleet-machine-rank mro-cell-center' data-sort-rank>{{ rank }}</td>
+                  <td>
+                    <a
+                      class='
+                        mro-fleet-machine-filter
+                        {{#if machineFilterSelected}}
+                          is-machine-filtered
+                        {{/if}}
+                      '
+                      href='{{ machineFilterHref }}'
+                      title='{{ machineFilterTitle }}'
+                    >{{ machineCode }}</a>
+                    <small>{{ siteCode }} · {{ areaName }}</small>
+                  </td>
+                  <td
+                    class='mro-fleet-machine-number mro-cell-number is-incident-text'
+                    data-sort-value='{{ incidentCount }}'
+                  >
+                    <strong>{{ incidentCountDisplay }}</strong> <small>{{ incidentShareDisplay }}</small>
+                  </td>
+                  <td
+                    class='mro-fleet-machine-downtime mro-cell-number'
+                    data-sort-value='{{ downtimeMinutesSortValue }}'
+                  >
+                    {{ downtimeDisplay }}
+                  </td>
+                  <td class='mro-fleet-machine-date' data-sort-value='{{ latestIncidentDateSortValue }}'>
+                    {{ latestIncidentDate }}
+                  </td>
+                  <td>
+                    <a
+                      class='mro-fleet-machine-detail'
+                      href='{{ detailHref }}'
+                      aria-label='Xem chi tiết sự cố máy {{ machineCode }}'
+                      title='Mở lịch sử sự cố của máy'
+                    >Xem chi tiết</a>
+                  </td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <p class='mro-fleet-empty'>Không có sự cố được ghi nhận trong tháng này.</p>
+      {{/if}}
+    </section>
+
+    <section id='material-usage' class='mro-fleet-panel'>
+      <div class='mro-fleet-panel-heading'>
+        <div>
+          <h2>Vật tư sử dụng nhiều nhất</h2>
+          {{#if selectedMachineFilter}}
+            <p>
+              Máy {{ selectedMachineFilter.code }} · {{ repairMaterialInsight.monthLabel }} ·
+              {{ repairMaterialInsight.recordCount }} lượt · {{ repairMaterialInsight.partTypeCount }} loại duy nhất ·
+              {{ repairMaterialInsight.stockComparisonHint }}
+            </p>
+          {{else}}
+            <p>
+              Tháng {{ repairMaterialInsight.monthLabel }} · {{ repairMaterialInsight.recordCount }} lượt ·
+              {{ repairMaterialInsight.partTypeCount }} loại duy nhất · {{ repairMaterialInsight.stockComparisonHint }}
+            </p>
+          {{/if}}
+        </div>
+        <a href='/maintenance/repair-history'>Lịch sử →</a>
+      </div>
+      {{#if repairMaterialInsight.stockComparisonEnabled}}
+        <div class='mro-material-signals' aria-label='Tổng hợp tín hiệu tồn kho'>
+          {{#each repairMaterialInsight.stockSignals}}
+            <span class='mro-material-signal {{ tone }}'><strong>{{ count }}</strong> {{ label }}</span>
+          {{/each}}
+        </div>
+      {{/if}}
+      {{#if repairMaterialInsight.hasRows}}
+        <div class='mro-material-table-wrap'>
+          <table class='mro-material-table mro-table-align'>
+            <thead>
+              <tr>
+                <th class='mro-material-rank'>STT</th>
+                <th>Vật tư</th>
+                <th class='mro-cell-number'>Lượt dùng</th>
+                <th class='mro-cell-number'>Tồn hiện tại</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each repairMaterialInsight.rows}}
+                <tr>
+                  <td class='mro-material-rank'>{{ rankDisplay }}</td>
+                  <td>
+                    <strong
+                      {{#if imageFilename}}
+                        class="mro-material-name-preview"
+                        tabindex="0"
+                        data-image-preview-src="/maintenance/parts/images/{{ imageFilename }}"
+                        data-image-preview-alt="{{ name }}"
+                        title="Rê chuột hoặc dùng phím Tab để xem ảnh"
+                      {{else}}
+                        title="Chưa có ảnh được liên kết cho vật tư này"
+                      {{/if}}
+                    >{{ name }}</strong>
+                    {{#if code}}
+                      <small>{{ code }} · {{ machineCountLabel }} máy</small>
+                    {{else}}
+                      <small>{{ machineCountLabel }} máy</small>
+                    {{/if}}
+                    {{#if machines.length}}
+                      <div class='mro-material-machines'>
+                        <span>Máy:</span> {{#each machines}}
+                          {{#unless @first}} · {{/unless}}<a
+                          href='/maintenance/machines/{{ id }}#repairs'
+                          title='{{ code }}'
+                        >{{ name }}</a>
+                        {{/each}}
+                      </div>
+                    {{/if}}
+                  </td>
+                  <td class='mro-material-usage mro-cell-number'>{{ repairCountLabel }}</td>
+                  <td class='mro-cell-number' title='{{ stockLabel }}'>
+                    <strong class='mro-material-stock-value {{ stockTone }}'>{{ stockValueLabel }}</strong>
+                  </td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <p class='mro-fleet-empty'>Không có vật tư được ghi trong lịch sử sửa chữa tháng này.</p>
+      {{/if}}
+    </section>
+  </div>
+
+</main>

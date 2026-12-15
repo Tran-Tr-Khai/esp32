@@ -1,0 +1,149 @@
+<main class='mro-shell mro-history-page'>
+  <header class='mro-history-heading'>
+    <div>
+      <h1 class='erpmro-page-title'>Lịch sử bảo trì</h1>
+      <p>
+        {{ total }} sự kiện · {{ matched }} đã gắn máy · {{ reviewCount }} cần đối soát · {{ withPhotos }}
+        sự kiện có ảnh
+      </p>
+    </div>
+    <button class='mro-action-import' type='button' data-open-google-import>Đồng bộ Google Sheet</button>
+  </header>
+  <form class='mro-history-filters' action='/maintenance/repair-history' method='get'>
+    <label>
+      Trạng thái
+      <select name='status'>
+        <option
+          value='all'
+          {{#if allSelected}}
+            selected
+          {{/if}}
+        >
+          Tất cả
+        </option>
+        <option
+          value='linked'
+          {{#if linkedSelected}}
+            selected
+          {{/if}}
+        >
+          Đã gắn máy
+        </option>
+        <option
+          value='review'
+          {{#if reviewSelected}}
+            selected
+          {{/if}}
+        >
+          Cần đối soát
+        </option>
+      </select>
+    </label>
+    <label class='mro-list-filter-date'>
+      Ngày
+      <input type='date' name='date' value='{{ selectedDate }}' />
+    </label>
+    <label class='mro-list-filter-search'> Tìm kiếm <span class='mro-filter-autocomplete' data-mro-autocomplete>
+        <input
+          type='search'
+          name='q'
+          value='{{ search }}'
+          placeholder='Mã máy, tên máy, sự cố hoặc nội dung'
+          autocomplete='off'
+          aria-autocomplete='list'
+          aria-expanded='false'
+          aria-controls='mro-repair-history-search-options'
+        />
+        <span
+          id='mro-repair-history-search-options'
+          class='mro-filter-suggestions'
+          role='listbox'
+          aria-label='Gợi ý tìm kiếm'
+          hidden
+        > {{#each searchSuggestions}}
+            <button
+              class='mro-filter-suggestion'
+              type='button'
+              role='option'
+              tabindex='-1'
+              aria-selected='false'
+              data-value='{{ this }}'
+            >{{ this }}</button>
+          {{/each}} </span>
+      </span> </label>
+    <button type='submit'>Lọc</button>
+    <input type='hidden' name='sort' value='{{ sort }}' />
+    <input type='hidden' name='dir' value='{{ sortDirection }}' />
+  </form>
+  <div class='mro-history-table-wrap mro-data-table-wrap'>
+    <table
+      class='mro-history-table mro-data-table mro-table-align'
+      data-resize-key='erpmro-history-table-widths-v5'
+      data-min-widths='76,105,90,170,210,170,220,125,170'
+      data-fill-weights='0,0,0,0,0.8,0.8,1,0,0.5'
+    >
+      <thead>
+        <tr>
+          {{#each sortHeaders}}
+            {{> mro-sort-th}}
+          {{/each}}
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+          <tr>
+            <td class='mro-cell-number'>{{ eventLabel }}</td>
+            <td>{{ dateLabel }}</td>
+            <td>{{ workshopLabel }}</td>
+            <td>
+              {{#if machineId}}<a
+                class='mro-machine-code mro-machine-code-link'
+                href='/maintenance/machines/{{ machineId }}#repairs'
+              >{{ machine_code }}</a>{{else}}<span class='mro-machine-code'>{{ machine_code }}</span>{{/if}}
+            </td>
+            <td>{{ machine_name }}</td>
+            <td>{{ incident_type }}</td>
+            <td>{{ symptom }}</td>
+            <td class='mro-history-photo mro-cell-center'>
+              {{#if photoCount}}
+                <img
+                  class='mro-table-photo'
+                  src='{{ photoUrl }}'
+                  data-full-src='{{ photoPreviewUrl }}'
+                  alt='Ảnh sự kiện bảo trì {{ eventLabel }}'
+                  loading='lazy'
+                />
+                <a href='/maintenance/repair-history/{{ source_row }}/photos'>{{ photoCount }}
+                  ảnh{{#if additionalPhotoCount}} · Xem tất cả{{/if}}</a>
+              {{/if}}
+            </td>
+            <td>
+              {{#if issueLabel}}<span class='mro-history-review'>{{ issueLabel }}</span>{{else}}<span
+                class='mro-history-linked'
+              >Đã gắn máy</span>{{/if}}
+            </td>
+          </tr>
+        {{else}}
+          <tr>
+            <td colspan='9'>Không có dòng phù hợp.</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{> mro-pagination
+    pagination
+  }}
+  <dialog id='mro-repair-import-dialog' class='mro-google-sync-dialog'>
+    <div class='mro-google-sync-head'>
+      <h2>Đồng bộ lịch sử bảo trì</h2>
+      <button type='button' data-close-repair-import aria-label='Đóng'>×</button>
+    </div>
+    <div id='mro-repair-import-preview' class='mro-google-sync-preview' role='status'></div>
+    <div class='mro-google-sync-actions'>
+      <button type='button' data-close-repair-import>Đóng</button>
+      <button class='mro-google-sync-submit' type='button' data-commit-repair-import disabled>Đồng bộ dữ liệu</button>
+    </div>
+  </dialog>
+</main>
+<script src='/js/erpmro/repair-import.js' defer></script>

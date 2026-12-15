@@ -11,7 +11,6 @@ public/MES PNS
 # Coveralls
 .nyc_output
 coverage
-/test/
 .vscode
 # Benchmarking
 benchmarks/graphs
@@ -34,3 +33,12 @@ web.config
 
 # Local and CI tests are not deployed.
 *.test.js
+
+# Local ERPMRO records created while reviewing the mock UI.
+var/erpmro/
+erpmro-data/
+.npm-cache/
+
+# Staging snapshots and disabled workflow fixtures stay out of the source release.
+/docs/mro/mockup-data.json
+/docs/mro/imported-parts-catalog.json

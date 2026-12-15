@@ -1,0 +1,52 @@
+﻿.mro-history-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.mro-history-heading p {
+  margin: 0;
+  color: var(--mro-color-muted);
+  font-size: var(--mro-font-size-body);
+}
+.mro-history-table {
+  min-width: 1200px;
+}
+.mro-history-table td {
+  vertical-align: top;
+}
+.mro-history-table.is-resizable td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mro-history-table.is-resizable .mro-machine-code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mro-history-table small {
+  display: block;
+  color: var(--mro-color-subtle);
+}
+.mro-history-table a {
+  color: var(--mro-color-text);
+  text-underline-offset: 2px;
+}
+.mro-history-review {
+  color: #a85a19;
+}
+.mro-history-linked {
+  color: #34814a;
+}
+.mro-history-table td.mro-history-photo {
+  min-width: 120px;
+}
+.mro-history-photo span {
+  color: #8c9197;
+  font-size: var(--mro-font-size-caption);
+}
+.mro-history-photo a {
+  display: block;
+  font-size: var(--mro-font-size-caption);
+  white-space: nowrap;
+}

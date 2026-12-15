@@ -1,6 +1,11 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { formatChartBadge, formatEnergyTooltip } from '../../charts/chart-formatters.js';
-import { CHART_COLORS, createCartesianChartOptions, chartLegendMarginPlugin, withAlpha } from '../../charts/chart-theme.js';
+import {
+    CHART_COLORS,
+    createCartesianChartOptions,
+    chartLegendMarginPlugin,
+    withAlpha
+} from '../../charts/chart-theme.js';
 
 const POWER_SERIES_COLORS = Object.freeze({
     total: '#94a3b8',
@@ -188,10 +193,11 @@ function buildSolarPowerChartConfig({
     options.plugins.legend.labels.font = { size: isLargePresentation ? 13 : 12, weight: '600' };
     options.plugins.tooltip.backgroundColor = CHART_COLORS.tooltip;
     options.plugins.tooltip.callbacks = {
-        label: (context) => ` ${t(context.dataset.label)}: ${Number(context.parsed.y || 0).toLocaleString('vi-VN', {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 1
-        })} kW`
+        label: (context) =>
+            ` ${t(context.dataset.label)}: ${Number(context.parsed.y || 0).toLocaleString('vi-VN', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 1
+            })} kW`
     };
     options.scales.x.ticks.autoSkip = false;
     options.scales.x.ticks.maxRotation = 0;
@@ -200,10 +206,11 @@ function buildSolarPowerChartConfig({
         const label = labels[index] || '';
         return String(label).endsWith(':00') ? label : '';
     };
-    options.scales.y.ticks.callback = (value) => Number(value).toLocaleString('vi-VN', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 1
-    });
+    options.scales.y.ticks.callback = (value) =>
+        Number(value).toLocaleString('vi-VN', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 1
+        });
 
     function toLineSeries(label, values, color) {
         return {

@@ -21,8 +21,7 @@ export function createElectricityApiClient(clientOrOptions) {
 
     return {
         consumption: {
-            month: (yearMonth) =>
-                client.get(withQuery('/consumption/month', { yearMonth })),
+            month: (yearMonth) => client.get(withQuery('/consumption/month', { yearMonth })),
             today: (date) => client.get(withQuery('/consumption/today', { date }))
         },
         kpis: {
@@ -38,8 +37,7 @@ export function createElectricityApiClient(clientOrOptions) {
         meters: {
             list: (location) => client.get(withQuery('/meters', { location })),
             locations: () => client.get('/meters/locations'),
-            parameters: (location) =>
-                client.get(withQuery('/meters/parameters', { location })),
+            parameters: (location) => client.get(withQuery('/meters/parameters', { location })),
             history: (params = {}) => client.get(withQuery('/meters/history', params))
         },
         reports: {

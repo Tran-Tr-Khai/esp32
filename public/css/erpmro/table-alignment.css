@@ -1,0 +1,73 @@
+/* Shared ERPMRO table alignment: text left, numeric values right. */
+.mro-table-align {
+  --mro-table-font-body: var(--mro-font-size-body);
+  --mro-table-font-heading: var(--mro-font-size-table-heading);
+  --mro-table-font-secondary: var(--mro-font-size-secondary);
+}
+
+table.mro-table-align th,
+table.mro-table-align td {
+  text-align: left;
+  font-size: var(--mro-table-font-body);
+  line-height: 1.45;
+}
+
+table.mro-table-align.mro-data-table th,
+table.mro-table-align.mro-data-table td {
+  font-size: var(--mro-table-font-body);
+}
+
+table.mro-table-align thead th {
+  font-size: var(--mro-table-font-heading);
+  line-height: 1.35;
+}
+
+table.mro-table-align.mro-data-table thead th {
+  font-size: var(--mro-table-font-heading);
+}
+
+table.mro-table-align td small,
+table.mro-table-align tbody th small,
+table.mro-table-align td button {
+  font-size: var(--mro-table-font-secondary);
+}
+
+table.mro-table-align td:first-child small,
+table.mro-table-align td .mro-material-machines {
+  font-size: var(--mro-table-font-secondary);
+}
+
+table.mro-table-align td strong,
+table.mro-table-align td .mro-fleet-machine-detail {
+  font-size: var(--mro-table-font-body);
+}
+
+table.mro-table-align td:first-child strong {
+  font-size: var(--mro-table-font-body);
+}
+
+table.mro-table-align td .mro-parts-name {
+  font-size: var(--mro-table-font-body);
+}
+
+table.mro-table-align td .mro-frequency,
+table.mro-table-align td .pm-status,
+table.mro-table-align td .mro-repair-status {
+  font-size: var(--mro-table-font-secondary);
+}
+
+table.mro-table-align td.mro-history-photo a,
+table.mro-table-align td.mro-repair-photo a {
+  font-size: var(--mro-table-font-secondary);
+}
+
+table.mro-table-align th.mro-cell-number,
+table.mro-table-align td.mro-cell-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+table.mro-table-align th.mro-cell-center,
+table.mro-table-align td.mro-cell-center {
+  text-align: center;
+}

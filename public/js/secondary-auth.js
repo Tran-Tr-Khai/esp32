@@ -18,8 +18,8 @@ class SecondaryAuthManager {
         // Set up event listeners
         this.setupEventListeners();
         
-        // Intercept Management links
-        this.interceptManagementLinks();
+        // Intercept links to features that require secondary authentication.
+        this.interceptProtectedLinks();
     }
 
     createModal() {
@@ -99,10 +99,12 @@ class SecondaryAuthManager {
         });
     }
 
-    interceptManagementLinks() {
-        // Find all Management links and add click handler
+    interceptProtectedLinks() {
+        // Find links to features requiring secondary authentication.
         document.addEventListener('click', (e) => {
-            const link = e.target.closest('a[href*="/management"]');
+            const link = e.target.closest(
+                'a[href*="/management"]'
+            );
             
             if (link) {
                 e.preventDefault();

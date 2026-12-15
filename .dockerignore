@@ -2,10 +2,15 @@
 .git
 .vscode
 node_modules
+.npm-cache/
 test
 coverage
 *.log
 service-account.json
+var/erpmro/
+erpmro-data/
+/docs/
+/scripts/
 
 # Tests are not part of the production image.
 **/*.test.js
