@@ -77,7 +77,7 @@ export async function createPart(input, existingItems) {
     try {
         return await insertPartItem(part);
     } catch (error) {
-        if (error.code === '23505') throw createDomainError('MÃ£ váº­t tÆ° Ä‘Ã£ tá»“n táº¡i.', 409);
+        if (error.code === '23505') throw createDomainError('Mã vật tư đã tồn tại.', 409);
         throw error;
     }
 }

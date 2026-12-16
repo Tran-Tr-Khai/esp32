@@ -1,7 +1,7 @@
 <main class='mro-shell'>
   <header class='mro-list-page-heading'>
     <div>
-      <h1 class='erpmro-page-title'>Thư viện tài liệu</h1>
+      <h1 class='erpmro-page-title'>Tài liệu</h1>
     </div>
     <button class='mro-action-add' type='button' data-open-document-create>+ Thêm tài liệu</button>
   </header>
@@ -124,7 +124,8 @@
                       <div class='mro-document-file-info'>
                         <strong>{{ title }}</strong>
                         <small> {{ fileName }} · {{ documentTypeLabel }} · {{ typeLabel }} · {{ fileSizeLabel }}
-                          {{#if linkedMachines.length}} · {{ linkedMachines.length }} thiết bị liên kết{{/if}} </small>
+                          {{#if linkedMachines.length}} · <span>{{ linkedMachines.length }} thiết bị liên kết</span>{{/if}}
+                          </small>
                       </div>
                       <div class='mro-document-file-actions'>
                         {{#if available}}

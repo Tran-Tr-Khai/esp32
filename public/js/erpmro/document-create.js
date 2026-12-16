@@ -84,6 +84,12 @@
     workshopSelect.addEventListener('change', filterMachinesForWorkshop);
     machineSelect.addEventListener('change', () => {
         updateCustomMachineField();
+        if (machineSelect.value === customMachineValue) {
+            window.requestAnimationFrame(() => {
+                customMachineInput.focus({ preventScroll: true });
+                customMachineInput.scrollIntoView({ block: 'nearest' });
+            });
+        }
         const workshopName = machineSelect.selectedOptions[0]?.dataset.workshop;
         if (workshopName && machineSelect.value !== customMachineValue) {
             workshopSelect.value = ensureOption(workshopSelect, workshopName, workshopName);

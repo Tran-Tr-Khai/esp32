@@ -464,13 +464,22 @@ router.get('/machines/:id', async (req, res, next) => {
                 ...document,
                 previewUrl: `/maintenance/documents/files/${document.id}`
             }));
+        const machineDetail = buildMachineDetail(data, machine);
+        const { rows: pageRepairs, pagination } = paginate(machineDetail.repairs, {
+            page: req.query.page,
+            path: `/maintenance/machines/${machine.id}`,
+            label: 'sự kiện'
+        });
         return res.render('erpmro/machine', {
             title: `${machine.code} · Bảo trì`,
             layout: 'erpmro',
             erpmroPage: true,
             erpmroMachinesNav: true,
             erpmroMachinePage: true,
-            ...buildMachineDetail(data, machine),
+            ...machineDetail,
+            repairs: pageRepairs,
+            repairCount: machineDetail.repairs.length,
+            pagination,
             documents: machineDocuments,
             partOptions: data.parts_items,
             machineOptions: data.assets_machines.filter(isMaintenanceEligible).map((item) => {

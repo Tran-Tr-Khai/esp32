@@ -316,10 +316,7 @@
               <a class='mro-fleet-machine-filter-clear' href='{{ clearMachineFilterHref }}'>Bỏ lọc</a>
             </p>
           {{else if hasTopMachines}}
-            <p>
-              Máy đứng đầu chiếm {{ topMachineLeadShareDisplay }}
-              tổng sự cố · bấm mã máy để lọc card này, vật tư và xu hướng
-            </p>
+            <p>Máy đứng đầu chiếm {{ topMachineLeadShareDisplay }} tổng sự cố</p>
           {{else}}
             <p>Thiết bị có nhiều bản ghi sự cố nhất</p>
           {{/if}}
@@ -434,7 +431,6 @@
             </p>
           {{/if}}
         </div>
-        <a href='/maintenance/repair-history'>Lịch sử →</a>
       </div>
       {{#if repairMaterialInsight.stockComparisonEnabled}}
         <div class='mro-material-signals' aria-label='Tổng hợp tín hiệu tồn kho'>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang='vi'>
+<html lang='vi' data-i18n-scope='erpmro'>
   <head>
     <meta charset='utf-8' />
     <meta name='viewport' content='width=device-width, initial-scale=1' />
@@ -153,6 +153,10 @@
           <span>Kế hoạch PM</span>
         </span>
       </nav>
+      <div class='erpmro-language-switch' role='group' aria-label='Language selection'>
+        <button type='button' data-language-switch='vi' aria-pressed='false'>VI</button>
+        <button type='button' data-language-switch='en' aria-pressed='false'>EN</button>
+      </div>
       <a class='erpmro-app-home' href='/' title='Trang chủ website'>
         <svg viewBox='0 0 24 24' aria-hidden='true'>
           <path d='m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7' />
@@ -165,6 +169,7 @@
     <script src='/js/erpmro/api-client.js'></script>
     {{#if erpmroMachinePage}}
       <script src='/js/erpmro/repair-create.js'></script>
+      <script src='/js/erpmro/machine-tabs.js'></script>
     {{/if}}
     {{#if erpmroMachineListPage}}
       <script src='/js/erpmro/machine-list.js'></script>
@@ -178,5 +183,7 @@
     <script src='/js/erpmro/image-preview.js'></script>
     <script src='/js/erpmro/table-sort.js'></script>
     <script src='/js/erpmro/filter-autocomplete.js'></script>
+    <script src='/js/erpmro/translations.js'></script>
+    <script src='/js/localize.js'></script>
   </body>
 </html>

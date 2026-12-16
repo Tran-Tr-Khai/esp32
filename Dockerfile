@@ -11,6 +11,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY . ./
 
+RUN mkdir -p /erpmro-data && chown node:node /erpmro-data
+
 ENV NODE_ENV=production
 ENV PORT=3001
 EXPOSE 3001

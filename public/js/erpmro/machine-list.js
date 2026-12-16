@@ -118,14 +118,14 @@
         const pending = result.create + result.update;
         const noChangeText =
             result.total === 0
-                ? 'Google Sheet không có dòng máy để đồng bộ.'
+                ? 'Google Sheet không có dòng thiết bị nào.'
                 : result.review
-                  ? `Không có máy mới hoặc thay đổi hợp lệ để đồng bộ. ${result.unchanged} mã đã khớp; ${result.review} dòng đang bị bỏ qua vì dữ liệu chưa hợp lệ. Sửa các dòng trong Google Sheet theo bảng dưới rồi xem trước lại.`
-                  : 'Danh mục máy đã khớp với Google Sheet. Không có thay đổi cần đồng bộ.';
+                  ? `Không có thay đổi hợp lệ cần đồng bộ. ${result.unchanged} thiết bị đã khớp; ${result.review} dòng bị bỏ qua do dữ liệu chưa hợp lệ. Sửa các dòng trong bảng bên dưới trên Google Sheet rồi xem trước lại.`
+                  : 'Tất cả thiết bị trong Google Sheet đã khớp. Không có thay đổi cần đồng bộ.';
         const tables = [];
         if (pending && result.rows.length) {
             tables.push({
-                title: 'Máy sẽ được đồng bộ',
+                title: 'Thiết bị sẽ được thêm hoặc cập nhật',
                 columns: [
                     'Workshop',
                     'Dòng Sheet',
@@ -134,7 +134,7 @@
                     'Nhóm máy',
                     'Chức năng',
                     'Kích thước',
-                    'Kết quả'
+                    'Thao tác đồng bộ'
                 ],
                 rows: result.rows.map((item) => ({
                     values: [
@@ -154,24 +154,24 @@
         }
         if (result.reviewRows?.length) {
             tables.push({
-                title: 'Dòng chưa được nhập — cần sửa trong Google Sheet',
-                columns: ['Workshop', 'Dòng Sheet', 'Mã máy', 'Tên máy', 'Cần làm'],
+                title: 'Dòng bị bỏ qua — cần sửa trong Google Sheet',
+                columns: ['Workshop', 'Dòng Sheet', 'Mã máy', 'Tên máy', 'Lỗi cần sửa'],
                 rows: result.reviewRows.map((item) => ({
                     values: [item.workshop, item.sourceRow, item.code, item.name, item.issue],
                     tone: 'review'
                 })),
                 more: result.reviewMore,
-                moreLabel: `Còn ${result.reviewMore} dòng chưa hợp lệ trong Google Sheet.`
+                moreLabel: `Còn ${result.reviewMore} dòng lỗi khác chưa hiển thị.`
             });
         }
         return {
-            summary: pending ? `${pending} máy mới hoặc thay đổi hợp lệ cần đồng bộ.` : null,
+            summary: pending ? `${pending} thiết bị sẽ được thêm hoặc cập nhật.` : null,
             stats: result.total
                 ? [
-                      { value: result.create, label: 'Thêm mới', tone: 'create' },
-                      { value: result.update, label: 'Cập nhật', tone: 'update' },
-                      { value: result.unchanged, label: 'Đã khớp', tone: 'neutral' },
-                      { value: result.review, label: 'Cần sửa trên Sheet', tone: 'review' }
+                      { value: result.create, label: 'Sẽ thêm', tone: 'create' },
+                      { value: result.update, label: 'Sẽ cập nhật', tone: 'update' },
+                      { value: result.unchanged, label: 'Đã khớp dữ liệu', tone: 'neutral' },
+                      { value: result.review, label: 'Bị bỏ qua, cần sửa', tone: 'review' }
                   ]
                 : [],
             scopes: pending
@@ -179,7 +179,7 @@
                       .filter((item) => item.create + item.update > 0)
                       .map(
                           (item) =>
-                              `${item.workshop}: ${item.create} thêm · ${item.update} cập nhật`
+                              `${item.workshop}: ${item.create + item.update} thiết bị cần đồng bộ`
                       )
                 : [],
             status: pending
@@ -188,14 +188,15 @@
                       text: noChangeText,
                       tone: result.review ? 'warning' : result.total === 0 ? 'info' : 'success'
                   },
-            notices: result.review
-                ? [
-                      {
-                          text: `${result.review} dòng chưa được nhập. Xem lý do trong bảng, sửa đúng các dòng đó trên Google Sheet rồi mở đồng bộ và kiểm tra lại.`,
-                          tone: 'warning'
-                      }
-                  ]
-                : [],
+            notices:
+                pending && result.review
+                    ? [
+                          {
+                              text: 'Các dòng có lỗi được liệt kê bên dưới sẽ bị bỏ qua. Sửa chúng trong Google Sheet rồi xem trước lại; thiết bị hợp lệ vẫn có thể được đồng bộ.',
+                              tone: 'warning'
+                          }
+                      ]
+                    : [],
             tables
         };
     }
@@ -208,16 +209,16 @@
         closeSelector: '[data-close-asset-import]',
         previewUrl: '/maintenance/api/machines/google-preview',
         syncUrl: '/maintenance/api/machines/google-sync',
-        previewLoadingText: 'Đang đọc 4 tab workshop từ Google Sheet...',
+        previewLoadingText: 'Đang đọc danh sách thiết bị từ 4 workshop trên Google Sheet...',
         syncingButtonText: 'Đang đồng bộ...',
         buttonText: 'Đồng bộ máy',
         previewButtonText: (result) => {
             const pending = result.create + result.update;
-            return pending ? `Đồng bộ ${pending} máy` : 'Không có máy hợp lệ cần đồng bộ';
+            return pending ? `Đồng bộ ${pending} thiết bị` : 'Không có thiết bị cần đồng bộ';
         },
         canSync: (result) => result.create + result.update > 0,
         previewModel: machinePreviewModel,
-        syncingText: 'Đang đồng bộ các mã máy mới hoặc đã thay đổi...',
+        syncingText: 'Đang thêm thiết bị mới và cập nhật thông tin thay đổi...',
         afterSync: (result) => window.location.assign(result.url)
     });
 })();

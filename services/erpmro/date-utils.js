@@ -35,23 +35,33 @@ const mroDateKeyFormatter = new Intl.DateTimeFormat('en-CA', {
     day: '2-digit'
 });
 
+function parseMroDate(value) {
+    if (value instanceof Date) return value;
+    const text = String(value);
+    // Repair timestamps are stored as UTC in PostgreSQL columns without a zone.
+    const normalized = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(text)
+        ? `${text.replace(' ', 'T')}Z`
+        : text;
+    return new Date(normalized);
+}
+
 export function formatMroDate(value) {
     if (!value) return '—';
-    const date = new Date(value);
+    const date = parseMroDate(value);
     if (Number.isNaN(date.getTime())) return '—';
     return mroDateFormatter.format(date);
 }
 
 export function formatMroTime(value) {
     if (!value) return '—';
-    const date = new Date(value);
+    const date = parseMroDate(value);
     if (Number.isNaN(date.getTime())) return '—';
     return mroTimeFormatter.format(date);
 }
 
 export function formatMroDateKey(value) {
     if (!value) return null;
-    const date = value instanceof Date ? value : new Date(value);
+    const date = parseMroDate(value);
     if (Number.isNaN(date.getTime())) return null;
     const parts = Object.fromEntries(
         mroDateKeyFormatter

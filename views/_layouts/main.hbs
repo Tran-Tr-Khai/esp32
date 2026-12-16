@@ -152,13 +152,6 @@
 
               {{#ifRole "ADMIN, USER1, SYSADMIN"}}
                 <li class="sidebar-item">
-                  <a class="sidebar-link" href="/maintenance"> <i class="align-middle" data-feather="tool"></i>
-                    <span class="align-middle">Bảo trì thiết bị</span> </a>
-                </li>
-              {{/ifRole}}
-
-              {{#ifRole "ADMIN, USER1, SYSADMIN"}}
-                <li class="sidebar-item">
                   <a
                     class="sidebar-link has-submenu collapsed"
                     href="javascript:void(0);"
@@ -174,13 +167,6 @@
                   </ul>
                 </li>
               {{/ifRole}}
-
-              <li class="sidebar-item">
-                <a class="sidebar-link" href="/maintenance/documents">
-                  <i class="align-middle" data-feather="book-open"></i>
-                  <span class="align-middle">Tài liệu</span>
-                </a>
-              </li>
 
               <li class="sidebar-item">
                 <a
@@ -262,6 +248,13 @@
                 <a class="sidebar-link" href="/notes"> <i class="align-middle" data-feather="file-text"></i>
                   <span class="align-middle">Notes</span> </a>
               </li>
+
+              {{#ifRole "ADMIN, USER1, SYSADMIN"}}
+                <li class="sidebar-item">
+                  <a class="sidebar-link" href="/maintenance"> <i class="align-middle" data-feather="tool"></i>
+                    <span class="align-middle">Equipment Maintenance</span> </a>
+                </li>
+              {{/ifRole}}
 
             </ul>
             <div class="sidebar-account-area sidebar-account-area-authenticated">

@@ -219,6 +219,37 @@
   font-size: var(--mro-font-size-secondary);
   font-weight: 600;
 }
+html[lang='en'] .mro-fleet-site-table {
+  min-width: 800px;
+}
+html[lang='en'] .mro-fleet-site-table tr > :nth-child(1) {
+  width: 10%;
+}
+html[lang='en'] .mro-fleet-site-table tr > :nth-child(2) {
+  width: 12%;
+}
+html[lang='en'] .mro-fleet-site-table tr > :nth-child(3) {
+  width: 13%;
+}
+html[lang='en'] .mro-fleet-site-table tr > :nth-child(4) {
+  width: 19%;
+}
+html[lang='en'] .mro-fleet-site-table tr > :nth-child(5) {
+  width: 10%;
+}
+html[lang='en'] .mro-fleet-site-table tr > :nth-child(6) {
+  width: 16%;
+}
+html[lang='en'] .mro-fleet-site-table tr > :nth-child(7) {
+  width: 20%;
+}
+html[lang='en'] .mro-fleet-site-table thead th {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+html[lang='en'] .mro-fleet-site-table thead .mro-fleet-table-sort-button {
+  white-space: nowrap;
+}
 .mro-fleet-site-table tbody th {
   font-weight: 500;
 }
@@ -288,6 +319,9 @@
   table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--mro-font-size-body);
+}
+html[lang='en'] .mro-fleet-machine-table {
+  min-width: 800px;
 }
 .mro-fleet-machine-table th,
 .mro-fleet-machine-table td {

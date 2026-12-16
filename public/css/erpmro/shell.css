@@ -127,7 +127,7 @@ body.erpmro-app {
     align-items: center;
     gap: 10px;
     min-height: 42px;
-    margin-top: auto;
+    margin-top: 8px;
     padding: 9px 12px;
     border-top: 1px solid var(--mro-color-muted);
     color: var(--mro-color-text);
@@ -135,6 +135,34 @@ body.erpmro-app {
     font-size: var(--mro-font-size-body);
     font-weight: 700;
     box-sizing: border-box;
+}
+.erpmro-language-switch {
+    display: flex;
+    gap: 5px;
+    margin-top: auto;
+    padding: 10px 12px 4px;
+}
+.erpmro-language-switch button {
+    flex: 1;
+    min-height: 34px;
+    border: 1px solid var(--mro-color-muted);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--mro-color-text);
+    font: inherit;
+    font-size: var(--mro-font-size-caption);
+    font-weight: 800;
+    cursor: pointer;
+}
+.erpmro-language-switch button[aria-pressed='true'] {
+    border-color: var(--mro-color-accent);
+    background: var(--mro-color-accent);
+    color: var(--mro-color-surface);
+}
+.erpmro-language-switch button:hover,
+.erpmro-language-switch button:focus-visible {
+    border-color: var(--mro-color-accent);
+    outline: none;
 }
 .erpmro-app-home:hover,
 .erpmro-app-home:focus-visible {
@@ -262,6 +290,16 @@ body.erpmro-app {
         padding-left: 0;
         padding-right: 0;
     }
+    html.erpmro-sidebar-collapsed .erpmro-language-switch {
+        gap: 3px;
+        padding-right: 0;
+        padding-left: 0;
+    }
+    html.erpmro-sidebar-collapsed .erpmro-language-switch button {
+        min-height: 29px;
+        padding: 2px;
+        font-size: 10px;
+    }
     html.erpmro-sidebar-collapsed .erpmro-app-nav a span,
     html.erpmro-sidebar-collapsed .erpmro-app-nav .erpmro-nav-disabled span,
     html.erpmro-sidebar-collapsed .erpmro-app-home span {
@@ -318,6 +356,15 @@ body.erpmro-app .mro-assets-page {
         padding: 4px 7px;
         border: 0;
         font-size: var(--mro-font-size-caption);
+    }
+    .erpmro-language-switch {
+        justify-content: flex-end;
+        margin-top: 0;
+        padding: 0;
+    }
+    .erpmro-language-switch button {
+        flex: 0 0 44px;
+        min-height: 30px;
     }
     .erpmro-app-content {
         min-height: calc(100vh - 92px);

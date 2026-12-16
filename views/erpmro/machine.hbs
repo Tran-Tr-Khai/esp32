@@ -39,7 +39,7 @@
       aria-controls='mro-panel-orders'
       aria-selected='true'
       data-machine-tab='orders'
-    >Lịch sử bảo trì <span>{{ repairs.length }}</span></button>
+    >Lịch sử bảo trì <span>{{ repairCount }}</span></button>
     <button
       id='mro-tab-plans'
       type='button'
@@ -153,6 +153,9 @@
           </tbody>
         </table>
       </div>
+      {{> mro-pagination
+        pagination
+      }}
     {{else}}
       <p class='mro-muted'>Chưa có lịch sử sửa chữa cho máy này.</p>
     {{/if}}

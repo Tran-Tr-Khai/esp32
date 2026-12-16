@@ -38,6 +38,7 @@
         'Solar Dashboard': 'Báo cáo năng lượng mặt trời',
         'Electric System': 'Hệ thống điện',
         'Water System': 'Hệ thống nước',
+        'Equipment Maintenance': 'Bảo trì thiết bị',
         'Water Supply Diagram': 'Sơ đồ cấp nước',
         'Alarm 2100': 'Cảnh báo 2100',
         'Alarm 2700': 'Cảnh báo 2700',
@@ -1163,6 +1164,21 @@
         'Cảm biến độ ẩm khí thải': 'Exhaust humidity sensor'
     };
 
+    // ERPMRO templates are authored in Vietnamese. Keep their reverse translations
+    // scoped to the standalone ERPMRO layout so the shared pages remain unchanged.
+const erpmroEnglishSourceTranslations = Object.assign(
+        {},
+        ...Object.values(window.ErpmroTranslations || {})
+    );
+
+    const reverseVietnameseTranslations = Object.entries(translations.vi).reduce(
+        (reverse, [english, vietnamese]) => {
+            if (vietnamese && !reverse[vietnamese]) reverse[vietnamese] = english;
+            return reverse;
+        },
+        {}
+    );
+
     // MES was the only page with an older, isolated localisation implementation.
     // Its authored Vietnamese labels remain the Vietnamese source; this table supplies
     // their English counterparts without maintaining a second language control.
@@ -1357,12 +1373,108 @@
         return '';
     }
 
+    function translateErpmroPattern(source) {
+        let match = source.match(/^Tháng\s+(\d{2}\/\d{4})$/);
+        if (match) return `Month ${match[1]}`;
+        match = source.match(/^Tháng\s+(\d{1,2})(?:\s+(\d{4}))?$/);
+        if (match) return match[2] ? `Month ${match[1]}, ${match[2]}` : `Month ${match[1]}`;
+        match = source.match(/^(\d+)\s+thiết bị đã chọn$/);
+        if (match) return `${match[1]} equipment selected`;
+        match = source.match(/^(\d+)\s+máy$/);
+        if (match) return `${match[1]} ${Number(match[1]) === 1 ? 'machine' : 'machines'}`;
+        match = source.match(/^(\d+(?:[.,]\d+)?)\s+cái$/);
+        if (match) return `${match[1]} ${Number(match[1].replace(',', '.')) === 1 ? 'pc' : 'pcs'}`;
+        match = source.match(/^(\d+)\s+lượt bảo trì$/);
+        if (match) return `${match[1]} maintenance visits`;
+        match = source.match(/^(\d+)\s+lượt$/);
+        if (match) return `${match[1]} occurrences`;
+        match = source.match(/^(\d+)\s+ảnh$/);
+        if (match) return `${match[1]} photos`;
+        match = source.match(/^\+(\d+)\s+trạng thái$/);
+        if (match) return `+${match[1]} statuses`;
+        match = source.match(/^Trang\s+(\d+)\s*\/\s*(\d+)$/);
+        if (match) return `Page ${match[1]} of ${match[2]}`;
+        match = source.match(/^T(\d+)$/);
+        if (match) return `Month ${match[1]}`;
+        match = source.match(/^12 tháng trong năm\s+(\d{4})\s+·\s+Sự cố, vật tư dùng và thời gian dừng ghi nhận$/);
+        if (match) return `12 months in ${match[1]} · Recorded incidents, parts used, and downtime`;
+        match = source.match(/^Tháng\s+(\d{2}\/\d{4})\s+·\s+(\d+)\s+lượt\s+·\s+(\d+)\s+loại duy nhất\s+·\s+Tồn hiện tại so với lượt ghi nhận$/);
+        if (match) return `Month ${match[1]} · ${match[2]} uses · ${match[3]} unique types · Current stock vs recorded uses`;
+        match = source.match(/^Máy đứng đầu chiếm\s+(\d+)%\s+tổng sự cố$/);
+        if (match) return `Top machine accounts for ${match[1]}% of incidents`;
+        match = source.match(/^(.+?)\s+·\s+(\d+)\s+máy$/);
+        if (match) return `${match[1]} · ${match[2]} ${Number(match[2]) === 1 ? 'machine' : 'machines'}`;
+        match = source.match(/^(\d+(?:[.,]\d+)?)\s+giờ$/);
+        if (match) return `${match[1].replace(',', '.')} hr`;
+        match = source.match(/^(\d+)\s+lượt · (\d+)\s+loại duy nhất · Tồn hiện tại so với lượt ghi nhận$/);
+        if (match) return `${match[1]} uses · ${match[2]} unique types · Current stock vs recorded uses`;
+        match = source.match(/^Sự cố và linh kiện ghi trong sửa chữa\s+·\s*(.+)$/);
+        if (match) return `Incidents and parts recorded in repairs · ${match[1]}`;
+        match = source.match(/^Quá hạn và hạn gần nhất mỗi quy tắc\s+·\s*(\d+)\s+lần theo lịch trong khoảng lọc$/);
+        if (match) return `Overdue and next due date for each rule · ${match[1]} scheduled occurrences in the selected range`;
+        match = source.match(/^Lọc tổng quan theo\s+(.+)$/);
+        if (match) return `Filter overview by ${match[1]}`;
+        match = source.match(/^Trong tháng\s+(\d{2}\/\d{4})$/);
+        if (match) return `This month · ${match[1]}`;
+        match = source.match(/^(\d+)\s+loại duy nhất$/);
+        if (match) return `${match[1]} unique types`;
+        match = source.match(/^(.+?)\s+·\s+(\d+)\s+sự cố\s+·\s+(\d+)\s+dòng vật tư\s+·\s+(.+?)\s+dừng máy$/);
+        if (match)
+            return `${translate(match[1], 'en')} · ${match[2]} incidents · ${match[3]} part rows · ${match[4]} downtime`;
+        match = source.match(/^(.+?):\s*(\d+)\s+lượt$/);
+        if (match) return `${translate(match[1], 'en')}: ${match[2]} occurrences`;
+        match = source.match(/^(\d+)\s+sự kiện\s+·\s+(\d+)\s+đã gắn máy\s+·\s+(\d+)\s+cần đối soát\s+·\s+(\d+)\s+sự kiện có ảnh$/);
+        if (match) return `${match[1]} events · ${match[2]} linked to machines · ${match[3]} need review · ${match[4]} with photos`;
+        match = source.match(/^(\d+)\s+sự kiện\s+·\s+Trang\s+(\d+)\/(\d+)$/);
+        if (match) return `${match[1]} events · Page ${match[2]} of ${match[3]}`;
+        match = source.match(/^(\d+)\s+thiết bị\s+·\s+Trang\s+(\d+)\/(\d+)$/);
+        if (match) return `${match[1]} equipment items · Page ${match[2]} of ${match[3]}`;
+        match = source.match(/^(\d+)\s+vật tư\s+·\s+Trang\s+(\d+)\/(\d+)$/);
+        if (match) return `${match[1]} parts · Page ${match[2]} of ${match[3]}`;
+        match = source.match(/^(\d+)\s+nhóm tài liệu\s+·\s+Trang\s+(\d+)\/(\d+)$/);
+        if (match) return `${match[1]} document groups · Page ${match[2]} of ${match[3]}`;
+        match = source.match(/^(\d+)\s+thiết bị liên kết$/);
+        if (match) return `${match[1]} linked machines`;
+        match = source.match(/^Xem chi tiết\s+\((\d+)\s+lần đã dùng\)$/);
+        if (match) return `View details (${match[1]} uses)`;
+        match = source.match(/^Chốt tồn:\s*(.+)$/);
+        if (match) return `Stock confirmed: ${match[1]}`;
+        match = source.match(/^Từ lịch sử\s+·\s*(.+)$/);
+        if (match) return `From history · ${match[1]}`;
+        match = source.match(/^(\d+)\s+lượt sử dụng\s+·\s+(\d+)\s+đợt thay thế$/);
+        if (match) return `${match[1]} uses · ${match[2]} replacement events`;
+        match = source.match(/^Phân trang sự kiện$/);
+        if (match) return 'Event pagination';
+        match = source.match(/^Trang\s+(\d+)$/);
+        if (match) return `Page ${match[1]}`;
+        match = source.match(/^(\d+)\s+ảnh\s+·\s+Xem tất cả$/);
+        if (match) return `${match[1]} photos · View all`;
+        match = source.match(/^Ảnh sự kiện bảo trì\s+(.+)$/);
+        if (match) return `Maintenance event photo ${match[1]}`;
+        match = source.match(/^(\d+)\s+thiết bị sẽ được thêm hoặc cập nhật\.$/);
+        if (match) return `${match[1]} equipment items will be added or updated.`;
+        match = source.match(/^Không có thay đổi hợp lệ cần đồng bộ\.\s+(\d+)\s+thiết bị đã khớp;\s+(\d+)\s+dòng bị bỏ qua do dữ liệu chưa hợp lệ\. Sửa các dòng trong bảng bên dưới trên Google Sheet rồi xem trước lại\.$/);
+        if (match) return `No valid changes to sync. ${match[1]} equipment items are already up to date; ${match[2]} rows were skipped because their data is invalid. Fix the rows listed below in Google Sheets, then preview again.`;
+        match = source.match(/^Còn\s+(\d+)\s+dòng lỗi khác chưa hiển thị\.$/);
+        if (match) return `${match[1]} more rows with issues are not shown.`;
+        match = source.match(/^Đồng bộ\s+(\d+)\s+thiết bị$/);
+        if (match) return `Sync ${match[1]} equipment items`;
+        match = source.match(/^(WS\d):\s+(\d+)\s+thiết bị cần đồng bộ$/);
+        if (match) return `${match[1]}: ${match[2]} equipment items to sync`;
+        return '';
+    }
+
     function translate(source, language = currentLanguage) {
         if (typeof source !== 'string') return source;
-        const normalizedSource = source.trim();
+        const normalizedSource = source.trim().replace(/\s+/g, ' ');
         const translated =
             language === 'en'
-                ? englishSourceTranslations[normalizedSource]
+                ? englishSourceTranslations[normalizedSource] ||
+                  (document.documentElement.dataset.i18nScope === 'erpmro'
+                      ? erpmroEnglishSourceTranslations[normalizedSource] ||
+                        reverseVietnameseTranslations[normalizedSource] ||
+                        translateErpmroPattern(normalizedSource)
+                      : '')
                 : translations[language]?.[normalizedSource] || translatePlanningPattern(normalizedSource, language);
         return translated ? preserveWhitespace(source, translated) : source;
     }
@@ -1586,6 +1698,11 @@
         document.querySelectorAll('[data-language-switch]').forEach((button) => {
             button.addEventListener('click', () => setLanguage(button.dataset.languageSwitch));
         });
+    }
+
+    if (document.documentElement.dataset.i18nScope === 'erpmro') {
+        const nativeAlert = window.alert.bind(window);
+        window.alert = (message) => nativeAlert(translate(String(message)));
     }
 
     window.AppI18n = {

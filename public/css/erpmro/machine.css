@@ -105,7 +105,7 @@
   display: flex;
   gap: 24px;
   margin-bottom: 14px;
-  border-bottom: 1px solid var(--mro-color-border);
+  border-bottom: 1px solid var(--mro-color-border-soft);
   overflow-x: auto;
 }
 .mro-machine-tabs button {
@@ -408,7 +408,7 @@
 }
 .mro-repair-table .mro-repair-groups th {
   top: 0;
-  z-index: 5;
+  z-index: 3;
   height: var(--mro-repair-group-header-height);
   padding: 8px 12px;
   background: var(--mro-color-surface-muted);
@@ -419,11 +419,11 @@
 }
 .mro-repair-table .mro-repair-groups .mro-repair-group-empty {
   background: var(--mro-color-surface-muted);
-  border-right: 2px solid var(--mro-color-border);
+  border-right: 1px solid var(--mro-color-border-soft);
 }
 .mro-repair-table .mro-repair-groups th:last-child {
-  background: #f3eee9;
-  border-left: 2px solid var(--mro-color-border);
+  background: var(--mro-color-surface-muted);
+  border-left: 1px solid var(--mro-color-border-soft);
 }
 .mro-repair-table thead tr:last-child th:nth-child(1),
 .mro-repair-table tbody td:nth-child(1) {
@@ -455,28 +455,31 @@
 .mro-repair-table tbody td:nth-child(2)::after {
   position: absolute;
   top: 0;
-  right: -2px;
+  right: -1px;
   bottom: 0;
-  width: 3px;
-  background: var(--mro-color-border);
+  width: 1px;
+  background: var(--mro-color-border-soft);
   content: "";
   pointer-events: none;
 }
 .mro-repair-table thead tr:last-child th {
   top: var(--mro-repair-group-header-height);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
 }
 .mro-repair-table thead .mro-repair-groups .mro-repair-group-empty {
   position: sticky;
   left: 0;
-  z-index: 5;
-  box-shadow: 2px 0 0 var(--mro-color-border);
+  z-index: 6;
+  box-shadow: 1px 0 0 var(--mro-color-border-soft);
 }
 .mro-repair-table tbody tr:hover td:nth-child(-n + 2) {
   background: #f7f9fb;
 }
 .mro-repair-table thead th:nth-child(10),
 .mro-repair-table tbody td:nth-child(10) {
-  border-left: 2px solid var(--mro-color-border);
+  border-left: 1px solid var(--mro-color-border-soft);
 }
 .mro-repair-duration strong {
   white-space: nowrap;
