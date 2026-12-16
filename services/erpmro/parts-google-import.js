@@ -30,7 +30,6 @@ export function parsePartsTab(csv, tab) {
         const stockMatch = stockSource.match(/^(\d+(?:[.,]\d+)?)(?:\s*(Mét|Cuộn))?$/iu);
         result.push({
             ...validatePart({
-                code: `${tab.scope}-${String(sourceRow).padStart(3, '0')}`,
                 name,
                 scope: 'MRO',
                 model: clean(cells[4 + shift]),

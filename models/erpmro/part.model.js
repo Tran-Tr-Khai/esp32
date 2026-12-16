@@ -16,7 +16,7 @@ function normalizePart(row) {
 export async function getPartItems({ includeInactive = false } = {}) {
     const { rows } = await query(
         'SELECT * FROM erpmro.parts_items ' +
-            `${includeInactive ? '' : 'WHERE is_active=TRUE '}ORDER BY code`
+            `${includeInactive ? '' : 'WHERE is_active=TRUE '}ORDER BY name, model, id`
     );
     return rows.map(normalizePart);
 }
@@ -34,15 +34,23 @@ export async function getPartOperations() {
     };
 }
 
-export async function insertPartItem(item) {
-    const { rows } = await query(
+// Serialize catalog edits so two simultaneous syncs cannot create the same part.
+export function withPartCatalog(work) {
+    return withTransaction(async (client) => {
+        await client.query('LOCK TABLE erpmro.parts_items IN SHARE ROW EXCLUSIVE MODE');
+        const { rows } = await client.query('SELECT * FROM erpmro.parts_items');
+        return work(client, rows.map(normalizePart));
+    });
+}
+
+export async function insertPartItem(item, client) {
+    const { rows } = await client.query(
         'INSERT INTO erpmro.parts_items ' +
-            '(code,name,unit,model,supplier,purchase_place,purchase_price,purchase_date,' +
+            '(name,unit,model,supplier,purchase_place,purchase_price,purchase_date,' +
             'stock_quantity,storage_location,note,scope,source,is_active,stock_confirmed_at,updated_at) ' +
-            "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'manual',TRUE," +
-            'CASE WHEN $9::numeric IS NULL THEN NULL ELSE now() END,now()) RETURNING *',
+            "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'manual',TRUE," +
+            'CASE WHEN $8::numeric IS NULL THEN NULL ELSE now() END,now()) RETURNING *',
         [
-            item.code,
             item.name,
             item.unit,
             item.model || null,
@@ -59,15 +67,15 @@ export async function insertPartItem(item) {
     return normalizePart(rows[0]);
 }
 
-export async function updatePartItem(code, item) {
-    const { rows } = await query(
+export async function updatePartItem(id, item, client) {
+    const { rows } = await client.query(
         'UPDATE erpmro.parts_items SET name=$2,scope=$3,model=$4,supplier=$5,' +
             'purchase_place=$6,purchase_price=$7,purchase_date=$8,unit=$9,' +
             'stock_quantity=$10,storage_location=$11,note=$12,source=$13,' +
             'stock_confirmed_at=$14,updated_at=$15,is_active=TRUE ' +
-            'WHERE upper(code)=upper($1) RETURNING *',
+            'WHERE id=$1 RETURNING *',
         [
-            code,
+            id,
             item.name,
             item.scope,
             item.model || null,
@@ -87,80 +95,41 @@ export async function updatePartItem(code, item) {
     return normalizePart(rows[0]);
 }
 
-export async function syncGooglePartItems(rowsToSync, existingItems) {
-    const existingByCode = new Map(
-        existingItems.map((item) => [String(item.code).toUpperCase(), item])
-    );
-    return withTransaction(async (client) => {
-        for (const row of rowsToSync) {
-            if (row.issue || !['create', 'update'].includes(row.action)) continue;
-            const code = String(row.code).toUpperCase();
-            const existing = existingByCode.get(code);
-            const now = new Date().toISOString();
-            const item = {
-                ...row,
-                purchase_place: row.purchase_place || existing?.purchase_place || null,
-                purchase_price: row.purchase_price ?? existing?.purchase_price ?? null,
-                purchase_date: row.purchase_date || existing?.purchase_date || null,
-                source: 'google_sheet',
-                is_active: true,
-                updated_at: row.dataChanged === false ? existing?.updated_at || now : now,
-                stock_confirmed_at:
-                    row.stock_quantity != null &&
-                    (existing?.stock_quantity == null ||
-                        Number(existing.stock_quantity) !== Number(row.stock_quantity))
-                        ? now
-                        : existing?.stock_confirmed_at || null
-            };
+export async function syncGooglePartItems(client, rows) {
+    for (const item of rows) {
+        if (item.issue || !['create', 'update'].includes(item.action)) continue;
+        const values = [
+            item.name,
+            item.unit,
+            item.model || null,
+            item.supplier || null,
+            item.stock_quantity,
+            item.stock_source || null,
+            item.storage_location || null,
+            item.note || null,
+            item.machine_hint || null,
+            item.scope,
+            item.source_scope,
+            item.usage_source || null,
+            item.source_sheet,
+            item.source_gid,
+            item.source_row,
+            item.source_url
+        ];
+        if (item.action === 'create') {
             await client.query(
-                'INSERT INTO erpmro.parts_items ' +
-                    '(code,name,unit,model,supplier,purchase_place,purchase_price,purchase_date,' +
-                    'stock_quantity,stock_source,storage_location,note,machine_hint,' +
-                    'scope,source_scope,usage_source,source,source_sheet,source_gid,source_row,source_url,' +
-                    'image_filename,image_count,is_active,stock_confirmed_at,updated_at) ' +
-                    "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'google_sheet'," +
-                    '$17,$18,$19,$20,$21,$22,TRUE,$23,$24) ' +
-                    'ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name,unit=EXCLUDED.unit,' +
-                    'model=EXCLUDED.model,supplier=EXCLUDED.supplier,scope=EXCLUDED.scope,' +
-                    'source_scope=EXCLUDED.source_scope,usage_source=EXCLUDED.usage_source,' +
-                    'stock_quantity=EXCLUDED.stock_quantity,stock_source=EXCLUDED.stock_source,' +
-                    'storage_location=EXCLUDED.storage_location,note=EXCLUDED.note,machine_hint=EXCLUDED.machine_hint,' +
-                    "source='google_sheet',source_sheet=EXCLUDED.source_sheet,source_gid=EXCLUDED.source_gid," +
-                    'source_row=EXCLUDED.source_row,source_url=EXCLUDED.source_url,' +
-                    "purchase_place=COALESCE(NULLIF(EXCLUDED.purchase_place,''),erpmro.parts_items.purchase_place)," +
-                    'purchase_price=COALESCE(EXCLUDED.purchase_price,erpmro.parts_items.purchase_price),' +
-                    'purchase_date=COALESCE(EXCLUDED.purchase_date,erpmro.parts_items.purchase_date),' +
-                    'image_filename=COALESCE(erpmro.parts_items.image_filename,EXCLUDED.image_filename),' +
-                    'image_count=GREATEST(erpmro.parts_items.image_count,EXCLUDED.image_count),' +
-                    'stock_confirmed_at=COALESCE(EXCLUDED.stock_confirmed_at,erpmro.parts_items.stock_confirmed_at),' +
-                    'updated_at=EXCLUDED.updated_at,is_active=TRUE',
-                [
-                    item.code,
-                    item.name,
-                    item.unit || 'cái',
-                    item.model || null,
-                    item.supplier || null,
-                    item.purchase_place || null,
-                    item.purchase_price,
-                    item.purchase_date || null,
-                    item.stock_quantity,
-                    item.stock_source || null,
-                    item.storage_location || null,
-                    item.note || null,
-                    item.machine_hint || null,
-                    item.scope,
-                    item.source_scope || null,
-                    item.usage_source || null,
-                    item.source_sheet || null,
-                    item.source_gid || null,
-                    item.source_row || null,
-                    item.source_url || null,
-                    item.image_filename || null,
-                    item.image_count || 0,
-                    item.stock_confirmed_at,
-                    item.updated_at
-                ]
+                'INSERT INTO erpmro.parts_items (name,unit,model,supplier,stock_quantity,stock_source,storage_location,note,machine_hint,scope,source_scope,usage_source,source_sheet,source_gid,source_row,source_url,source,stock_confirmed_at) ' +
+                    "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'google_sheet',CASE WHEN $5::numeric IS NOT NULL THEN now() END)",
+                values
+            );
+        } else {
+            await client.query(
+                'UPDATE erpmro.parts_items SET name=$1,unit=$2,model=$3,supplier=$4,stock_quantity=$5,stock_source=$6,' +
+                    'storage_location=$7,note=$8,machine_hint=$9,scope=$10,source_scope=$11,usage_source=$12,' +
+                    "source_sheet=$13,source_gid=$14,source_row=$15,source_url=$16,source='google_sheet',updated_at=now()," +
+                    'stock_confirmed_at=CASE WHEN $5::numeric IS NOT NULL AND stock_quantity IS DISTINCT FROM $5 THEN now() ELSE stock_confirmed_at END WHERE id=$17',
+                [...values, item.id]
             );
         }
-    });
+    }
 }

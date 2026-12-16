@@ -1,7 +1,8 @@
 import express from 'express';
+import { getPartItems } from '../../models/erpmro/part.model.js';
 import { getDatabaseMaintenanceData } from '../../services/erpmro/database-data-source.js';
 import { buildPartsCatalog } from '../../services/erpmro/parts-view.js';
-import { buildPartUsageHistory, buildPartsUsage } from '../../services/erpmro/parts-usage.js';
+import { buildPartUsageHistory } from '../../services/erpmro/parts-usage.js';
 import { readPartImage } from '../../services/erpmro/part-image.js';
 import {
     createPart,
@@ -15,48 +16,31 @@ import { sendImageVariant } from './image-response.js';
 
 const router = express.Router();
 
-function buildEditableParts(data) {
-    const usage = buildPartsUsage(data);
-    const catalogItems = data.parts_items.map((item) => {
-        const codeKey = String(item.code || '')
-            .replace(/[^A-Z0-9]/gi, '')
-            .toUpperCase();
-        return item.source == null && usage.usageByCode.has(codeKey)
-            ? { ...item, source: 'repair_history' }
-            : item;
-    });
-    return [...catalogItems, ...usage.repairOnlyItems];
-}
-
 router.post('/api/parts', async (req, res, next) => {
     try {
-        const data = await getDatabaseMaintenanceData();
-        const existingItems = buildEditableParts(data);
-        const item = await createPart(req.body || {}, existingItems);
-        return res.status(201).json({ id: item.id, code: item.code });
+        const item = await createPart(req.body || {});
+        return res.status(201).json({ id: item.id });
     } catch (error) {
         return sendKnownApiError(res, error) || next(error);
     }
 });
 
-router.put('/api/parts/:code', async (req, res, next) => {
+router.put('/api/parts/:id', async (req, res, next) => {
     try {
-        const data = await getDatabaseMaintenanceData();
-        const existingItems = buildEditableParts(data);
-        const item = await updatePart(req.params.code, req.body || {}, existingItems);
-        return res.json({ id: item.id, code: item.code });
+        const item = await updatePart(req.params.id, req.body || {});
+        return res.json({ id: item.id });
     } catch (error) {
         return sendKnownApiError(res, error) || next(error);
     }
 });
 
-router.get('/api/parts/:code/usage-history', async (req, res, next) => {
+router.get('/api/parts/:id/usage-history', async (req, res, next) => {
     try {
         const data = await getDatabaseMaintenanceData();
-        const history = buildPartUsageHistory(data, req.params.code, req.query.month);
+        const history = buildPartUsageHistory(data, req.params.id, req.query.month);
         if (!history.item) return res.status(404).json({ error: 'Không tìm thấy vật tư.' });
         return res.json({
-            code: history.item.code,
+            id: history.item.id,
             name: history.item.name,
             month: history.month,
             months: history.months,
@@ -70,12 +54,12 @@ router.get('/api/parts/:code/usage-history', async (req, res, next) => {
 
 router.get('/api/parts/google-preview', async (req, res) => {
     try {
-        const [source, data] = await Promise.all([
+        const [source, items] = await Promise.all([
             loadPartsGoogleSheet(),
-            getDatabaseMaintenanceData()
+            getPartItems({ includeInactive: true })
         ]);
-        const preview = previewGooglePartSync(source.rows, data.parts_items);
-        const pendingRows = preview.rows.filter((row) => ['create', 'update'].includes(row.action));
+        const preview = previewGooglePartSync(source.rows, items);
+        const pendingRows = preview.rows.filter((row) => row.action !== 'unchanged');
         return res.json({
             fingerprint: source.fingerprint,
             total: preview.total,
@@ -84,13 +68,15 @@ router.get('/api/parts/google-preview', async (req, res) => {
             review: preview.review,
             unchanged: preview.unchanged,
             byScope: preview.byScope,
-            sample: pendingRows.slice(0, 12).map(({ code, name, scope, action }) => ({
-                code,
+            sample: pendingRows.map(({ model, name, source_scope, source_row, action, issue }) => ({
+                model,
                 name,
-                scope,
+                scope: source_scope,
+                sourceRow: source_row,
+                issue,
                 action
             })),
-            more: Math.max(0, pendingRows.length - 12)
+            more: 0
         });
     } catch (error) {
         return sendGoogleSheetApiError(
@@ -111,8 +97,7 @@ router.post('/api/parts/google-sync', async (req, res) => {
             return res.status(409).json({
                 error: 'Google Sheet đã thay đổi. Hãy xem trước lại trước khi đồng bộ.'
             });
-        const data = await getDatabaseMaintenanceData();
-        const report = await syncGoogleParts(source.rows, data.parts_items);
+        const report = await syncGoogleParts(source.rows);
         return res.json(report);
     } catch (error) {
         return sendGoogleSheetApiError(

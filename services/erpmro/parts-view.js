@@ -5,7 +5,7 @@ import { formatMroDate, formatMroDateKey } from './date-utils.js';
 
 const partSortColumns = [
     { key: 'updatedAt', label: 'Ngày cập nhật' },
-    { key: 'codeName', label: 'Mã / Tên vật tư' },
+    { key: 'name', label: 'Tên vật tư' },
     { key: 'model', label: 'Model' },
     { key: 'supplier', label: 'Nhà cung cấp' },
     { key: 'purchasePrice', label: 'Giá mua', className: 'mro-cell-number' },
@@ -19,8 +19,8 @@ function partSortValue(item, key) {
     switch (key) {
         case 'updatedAt':
             return item.updatedAtValue;
-        case 'codeName':
-            return `${item.code || ''} ${item.name || ''}`.trim();
+        case 'name':
+            return item.name;
         case 'model':
             return item.modelLabel === '—' ? null : item.modelLabel;
         case 'supplier':
@@ -45,14 +45,15 @@ const number = (value) =>
 const currency = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 
 function partSearchValues(item) {
-    return [
-        item.code,
-        item.name,
-        item.modelLabel,
-        item.supplierLabel,
-        item.purchasePlaceLabel,
-        item.legacy_code
-    ].filter(Boolean);
+    return [item.name, item.modelLabel, item.supplierLabel, item.purchasePlaceLabel].filter(
+        Boolean
+    );
+}
+
+function partSourceValues(item) {
+    return [item.source_scope, ...(item.isRepairHistoryOnly ? ['repair_history'] : [])].filter(
+        (value, index, values) => value && values.indexOf(value) === index
+    );
 }
 
 function buildPartSearchSuggestions(items) {
@@ -73,16 +74,12 @@ export function buildPartsCatalog(data, query = {}) {
     const site = sites.find((item) => item.code === query.site);
     const search = String(query.search || '').trim();
     const needle = search.toLocaleLowerCase('vi');
+    const requestedSource = String(query.source || '').trim();
     const partsUsage = buildPartsUsage(data);
     const catalogItems = [...data.parts_items, ...partsUsage.repairOnlyItems];
     const rows = catalogItems
         .map((item) => {
-            const usageRows =
-                partsUsage.usageByCode.get(
-                    String(item.code || '')
-                        .replace(/[^A-Z0-9]/gi, '')
-                        .toUpperCase()
-                ) || [];
+            const usageRows = partsUsage.usageById.get(String(item.id)) || [];
             const usageSiteIds = [
                 ...new Set(usageRows.map((row) => row.siteId).filter((id) => id != null))
             ];
@@ -117,6 +114,7 @@ export function buildPartsCatalog(data, query = {}) {
             return {
                 ...item,
                 source: item.source || (usageRows.length ? 'repair_history' : null),
+                isCatalogItem: Number.isInteger(item.id),
                 modelLabel: item.model || item.manufacturer_part_no || '—',
                 supplierLabel: item.supplier || '—',
                 purchasePlaceLabel: item.purchase_place || '—',
@@ -150,20 +148,31 @@ export function buildPartsCatalog(data, query = {}) {
         })
         .filter((item) => item.is_active !== false && item.source != null);
     const scopedRows = rows.filter((item) => !site || item.scopeSiteIds.includes(site.id));
+    const sourceOptions = [...new Set(rows.flatMap(partSourceValues))]
+        .sort((left, right) => left.localeCompare(right, 'vi', { numeric: true }))
+        .map((value) => ({
+            value,
+            label: value === 'repair_history' ? 'Lịch sử' : value,
+            selected: requestedSource === value
+        }));
+    const sourceFilter = sourceOptions.some((option) => option.value === requestedSource)
+        ? requestedSource
+        : '';
     const filtered = scopedRows.filter(
         (item) =>
             (query.stock !== 'review' || item.needsStockReview) &&
+            (!sourceFilter || partSourceValues(item).includes(sourceFilter)) &&
             (!needle || partSearchValues(item).join(' ').toLocaleLowerCase('vi').includes(needle))
     );
     const validSortKeys = new Set(partSortColumns.map(({ key }) => key));
-    const sort = validSortKeys.has(query.sort) ? query.sort : 'codeName';
+    const sort = validSortKeys.has(query.sort) ? query.sort : 'name';
     const sortDirection = query.dir === 'desc' ? 'desc' : 'asc';
     const sorted = sortRecords(filtered, {
         key: sort,
         direction: sortDirection,
         valueFor: partSortValue,
         compareTieBreak: (left, right) =>
-            String(left.code || '').localeCompare(String(right.code || ''), 'vi', {
+            String(left.id).localeCompare(String(right.id), 'vi', {
                 numeric: true,
                 sensitivity: 'base'
             })
@@ -173,13 +182,23 @@ export function buildPartsCatalog(data, query = {}) {
         search,
         sort,
         dir: sortDirection,
+        ...(sourceFilter ? { source: sourceFilter } : {}),
         ...(query.stock === 'review' ? { stock: 'review' } : {})
     };
+    const stockReviewParams = new URLSearchParams({
+        site: site?.code || 'all',
+        search,
+        sort,
+        dir: sortDirection,
+        ...(sourceFilter ? { source: sourceFilter } : {}),
+        ...(query.stock === 'review' ? {} : { stock: 'review' })
+    });
     const { rows: pageRows, pagination } = paginate(sorted, {
         page: query.page,
         path: '/maintenance/parts',
         query: sortQuery,
-        label: 'vật tư'
+        label: 'vật tư',
+        pageSize: 40
     });
     return {
         rows: pageRows,
@@ -204,9 +223,10 @@ export function buildPartsCatalog(data, query = {}) {
         lowStockCount: rows.filter((item) => item.isLowStock).length,
         stockReviewCount: rows.filter((item) => item.needsStockReview).length,
         stockFilter: query.stock === 'review' ? 'review' : '',
-        stockReviewUrl:
-            query.stock === 'review' ? '/maintenance/parts' : '/maintenance/parts?stock=review',
+        stockReviewUrl: `/maintenance/parts?${stockReviewParams}`,
         siteCode: site?.code || 'all',
+        sourceFilter,
+        sourceOptions,
         search,
         searchSuggestions: buildPartSearchSuggestions(scopedRows),
         sites: sites.map((item) => ({ ...item, selected: item.id === site?.id }))

@@ -28,12 +28,13 @@ export function selectInventoryItem(items, preferredScopes) {
 
     const matchesScope =
         preferredScopes instanceof Set
-            ? (item) => preferredScopes.has(item.scope)
-            : (item) => preferredScopes != null && item.scope === preferredScopes;
+            ? (item) => preferredScopes.has(item.source_scope || item.scope)
+            : (item) =>
+                  preferredScopes != null && (item.source_scope || item.scope) === preferredScopes;
     const scopedItems = items.filter(matchesScope);
     if (scopedItems.length === 1) return scopedItems[0];
 
-    const centralItems = items.filter((item) => item.scope === 'MRO');
+    const centralItems = items.filter((item) => (item.source_scope || item.scope) === 'MRO');
     return centralItems.length === 1 ? centralItems[0] : null;
 }
 

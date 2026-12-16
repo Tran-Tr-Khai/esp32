@@ -1,8 +1,8 @@
 const PAGE_SIZE = 20;
 
-export function paginate(items, { page, path, query = {}, label }) {
+export function paginate(items, { page, path, query = {}, label, pageSize = PAGE_SIZE }) {
     const total = items.length;
-    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const pages = Math.max(1, Math.ceil(total / pageSize));
     const requestedPage = Number.parseInt(page, 10);
     const current = Number.isFinite(requestedPage)
         ? Math.min(pages, Math.max(1, requestedPage))
@@ -30,7 +30,7 @@ export function paginate(items, { page, path, query = {}, label }) {
     }
 
     return {
-        rows: items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
+        rows: items.slice((current - 1) * pageSize, current * pageSize),
         pagination: {
             show: pages > 1,
             label,

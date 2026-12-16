@@ -72,7 +72,7 @@ export function validateRepairDraft(input, data, machineId) {
                   {
                       item_id: item.id,
                       part_name: item.name,
-                      part_code: item.code,
+                      part_code: item.model || item.manufacturer_part_no || null,
                       quantity
                   }
               ]

@@ -189,8 +189,8 @@
         <ul class='mro-list'>
           {{#each bom}}
             <li>
-              <strong>{{ item.code }}</strong><span>{{ item.name }} · vị trí {{ position_code }} · SL
-                {{ quantity_required }}</span>
+              <strong>{{ item.name }}</strong><span>{{#if item.model}}{{ item.model }}{{/if}} · vị trí
+                {{ position_code }} · SL {{ quantity_required }}</span>
             </li>
           {{/each}}
         </ul>
@@ -293,7 +293,10 @@
           <select name='partId'>
             <option value=''>Không có</option>
             {{#each partOptions}}
-              <option value='{{ id }}'>{{ code }} · {{ name }}</option>
+              <option value='{{ id }}'>
+                {{ name }}{{#if model}} · {{ model }}{{/if}} ·
+                {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}
+              </option>
             {{/each}}
           </select>
         </label>
@@ -363,7 +366,10 @@
           <select name='partId'>
             <option value=''>Không có</option>
             {{#each partOptions}}
-              <option value='{{ id }}'>{{ code }} · {{ name }}</option>
+              <option value='{{ id }}'>
+                {{ name }}{{#if model}} · {{ model }}{{/if}} ·
+                {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}
+              </option>
             {{/each}}
           </select>
         </label><label>

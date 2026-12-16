@@ -143,8 +143,17 @@ async function replaceRepairParts(client, repairId, parts) {
     }
 }
 
-export async function saveRepairImportState({ reviewRows, repairs }) {
+export async function saveRepairImportState({ reviewRows = [], repairs = [], photoUpdates = [] }) {
+    if (!reviewRows.length && !repairs.length && !photoUpdates.length) return;
     return withTransaction(async (client) => {
+        for (const row of photoUpdates) {
+            await client.query(
+                'UPDATE erpmro.maintenance_repair_records SET photo_files=$2::jsonb, photo_source=$3, ' +
+                    "photo_url=CASE WHEN is_canonical THEN '/maintenance/repairs/' || id || '/photos' ELSE photo_url END, " +
+                    'updated_at=now() WHERE source_reference=$1 AND (photo_files IS DISTINCT FROM $2::jsonb OR photo_source IS DISTINCT FROM $3)',
+                [row.source_reference, JSON.stringify(row.photo_files), row.photo_source]
+            );
+        }
         const idByReference = new Map();
         for (const row of reviewRows) {
             const [sourceGid, sourceRow] = String(row.source_reference || '').split(':');
@@ -245,7 +254,7 @@ export async function saveRepairImportState({ reviewRows, repairs }) {
                 );
                 id = Number(result.rows[0].id);
             }
-            await replaceRepairParts(client, id, record.parts);
+            if (record.partsChanged) await replaceRepairParts(client, id, record.parts);
             idByReference.set(record.source_reference, id);
         }
 

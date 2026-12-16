@@ -7,23 +7,21 @@
     const historyMonth = document.querySelector('#mro-part-history-month');
     const historySummary = document.querySelector('#mro-part-history-summary');
     const historyRows = document.querySelector('#mro-part-history-rows');
-    let editingCode = null;
+    let editingId = null;
     if (!createDialog || !syncDialog) return;
 
     document.querySelector('[data-open-part-create]')?.addEventListener('click', () => {
-        editingCode = null;
+        editingId = null;
         form.reset();
-        form.elements.code.readOnly = false;
         document.querySelector('#mro-part-form-title').textContent = 'Thêm vật tư';
         form.querySelector('[type="submit"]').textContent = 'Lưu vật tư';
         createDialog.showModal();
     });
     document.querySelectorAll('[data-edit-part]').forEach((button) =>
         button.addEventListener('click', () => {
-            editingCode = button.dataset.code;
+            editingId = button.dataset.id;
             form.elements.confirm_stock.checked = false;
             window.erpmroApi.setFormValues(form, {
-                code: button.dataset.code,
                 name: button.dataset.name,
                 model: button.dataset.model,
                 supplier: button.dataset.supplier,
@@ -36,7 +34,6 @@
                 unit: button.dataset.unit,
                 storage_location: button.dataset.storage
             });
-            form.elements.code.readOnly = true;
             document.querySelector('#mro-part-form-title').textContent = 'Sửa vật tư';
             form.querySelector('[type="submit"]').textContent = 'Lưu thay đổi';
             createDialog.showModal();
@@ -55,7 +52,7 @@
         return result;
     }
 
-    let activeHistoryCode = '';
+    let activeHistoryId = '';
     let historyRequestId = 0;
     const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
     const historyEmptyRow = (text) => {
@@ -69,14 +66,14 @@
     };
 
     async function loadPartHistory() {
-        if (!activeHistoryCode || !historyRows || !historyMonth) return;
+        if (!activeHistoryId || !historyRows || !historyMonth) return;
         const requestId = ++historyRequestId;
         const month = historyMonth.value || 'all';
         historySummary.textContent = 'Đang tải lịch sử sử dụng…';
         historyRows.replaceChildren(historyEmptyRow('Đang tải dữ liệu…'));
         try {
             const result = await request(
-                `/maintenance/api/parts/${encodeURIComponent(activeHistoryCode)}/usage-history?month=${encodeURIComponent(month)}`
+                `/maintenance/api/parts/${encodeURIComponent(activeHistoryId)}/usage-history?month=${encodeURIComponent(month)}`
             );
             if (requestId !== historyRequestId) return;
             const selectedMonth = month;
@@ -131,9 +128,13 @@
 
     document.querySelectorAll('[data-part-history]').forEach((button) => {
         button.addEventListener('click', () => {
-            activeHistoryCode = button.dataset.code || '';
-            document.querySelector('#mro-part-history-title').textContent =
-                `${button.dataset.name || 'Linh kiện'} · ${activeHistoryCode}`;
+            activeHistoryId = button.dataset.id || '';
+            document.querySelector('#mro-part-history-title').textContent = [
+                button.dataset.name,
+                button.dataset.model
+            ]
+                .filter(Boolean)
+                .join(' · ');
             historyMonth.value = 'all';
             historyDialog.showModal();
             loadPartHistory();
@@ -148,15 +149,15 @@
         form,
         errorElement: message,
         fallbackMessage: 'Không thể lưu vật tư.',
-        getButtonText: () => (editingCode ? 'Lưu thay đổi' : 'Lưu vật tư'),
+        getButtonText: () => (editingId ? 'Lưu thay đổi' : 'Lưu vật tư'),
         getLoadingText: () => 'Đang lưu…',
         request: () =>
             window.erpmroApi.request(
-                editingCode
-                    ? `/maintenance/api/parts/${encodeURIComponent(editingCode)}`
+                editingId
+                    ? `/maintenance/api/parts/${encodeURIComponent(editingId)}`
                     : '/maintenance/api/parts',
                 {
-                    method: editingCode ? 'PUT' : 'POST',
+                    method: editingId ? 'PUT' : 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(Object.fromEntries(new FormData(form)))
                 },
@@ -201,18 +202,19 @@
                           }
                       ]
                     : [],
-            table: pending
+            table: result.sample.length
                 ? {
-                      title: 'Dòng sẽ được đồng bộ',
-                      columns: ['Mã', 'Tên vật tư', 'Phạm vi', 'Kết quả'],
+                      title: 'Chi tiết đối soát vật tư',
+                      columns: ['Tên vật tư', 'Model', 'Tab', 'Dòng Sheet', 'Kết quả'],
                       rows: result.sample.map((item) => ({
                           values: [
-                              item.code,
                               item.name,
+                              item.model || '—',
                               item.scope,
-                              item.action === 'update' ? 'Cập nhật' : 'Tạo mới'
+                              item.sourceRow,
+                              item.issue || (item.action === 'update' ? 'Cập nhật' : 'Tạo mới')
                           ],
-                          tone: item.action === 'update' ? 'update' : 'create'
+                          tone: item.action
                       })),
                       more: result.more
                   }

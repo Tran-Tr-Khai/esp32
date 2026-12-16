@@ -26,6 +26,22 @@
   </div>
   <form class='mro-parts-filters' action='/maintenance/parts' method='get' role='search'>
     <label>
+      Nguồn
+      <select name='source'>
+        <option value=''>Tất cả nguồn</option>
+        {{#each sourceOptions}}
+          <option
+            value='{{ value }}'
+            {{#if selected}}
+              selected
+            {{/if}}
+          >
+            {{ label }}
+          </option>
+        {{/each}}
+      </select>
+    </label>
+    <label>
       Nhà máy
       <select name='site'>
         <option value='all'>Tất cả nhà máy</option>
@@ -46,7 +62,7 @@
           name='search'
           type='search'
           value='{{ search }}'
-          placeholder='Mã, tên, model hoặc nơi mua'
+          placeholder='Tên, model hoặc nơi mua'
           autocomplete='off'
           aria-autocomplete='list'
           aria-expanded='false'
@@ -80,9 +96,9 @@
     <div class='mro-parts-table-wrap mro-data-table-wrap'>
       <table
         class='mro-parts-table mro-catalog-table mro-data-table mro-table-align'
-        data-resize-key='erpmro-parts-table-widths-v8'
-        data-min-widths='150,76,220,130,150,120,135,115,120,130'
-        data-fill-weights='0.5,0,1.2,0.5,0.5,0,0.3,0.3,0,0.8'
+        data-resize-key='erpmro-parts-table-widths-v9'
+        data-min-widths='150,76,220,130,150,120,135,115,120,130,100'
+        data-fill-weights='0.5,0,1.2,0.5,0.5,0,0.3,0.3,0,0.8,0.2'
       >
         <thead>
           <tr>
@@ -93,6 +109,7 @@
             {{#each sortHeaders}}
               {{> mro-sort-th}}
             {{/each}}
+            <th scope='col'>Nguồn</th>
           </tr>
         </thead>
         <tbody>
@@ -110,11 +127,12 @@
                 {{else}}—{{/if}}
               </td>
               <td>
+                {{#if isCatalogItem}}
                 <button
                   class='mro-parts-name'
                   type='button'
                   data-edit-part
-                  data-code='{{ code }}'
+                  data-id='{{ id }}'
                   data-name='{{ name }}'
                   data-model='{{ model }}'
                   data-supplier='{{ supplier }}'
@@ -126,8 +144,8 @@
                   data-stock='{{ stock_quantity }}'
                   data-unit='{{ unit }}'
                   data-storage='{{ storage_location }}'
-                >{{ name }}</button><small>{{#if isRepairHistoryOnly}}Từ lịch sử · {{/if}}{{ code }}</small>{{#if legacy_code}}<small>Mã lịch sử:
-                  {{ legacy_code }}</small>{{/if}}
+                >{{ name }}</button>
+                {{else}}<strong>{{ name }}</strong>{{/if}}
               </td>
               <td>{{ modelLabel }}</td>
               <td>{{ supplierLabel }}</td>
@@ -151,14 +169,19 @@
                   class='mro-parts-history-trigger'
                   type='button'
                   data-part-history
-                  data-code='{{ code }}'
+                  data-model='{{ model }}'
+                  data-id='{{ id }}'
                   data-name='{{ name }}'
                 >Xem chi tiết ({{ usageCount }} lần đã dùng)</button>
+              </td>
+              <td>
+                {{#if source_scope}}<small>{{ source_scope }}</small>{{/if}}
+                {{#if isRepairHistoryOnly}}<small>Lịch sử</small>{{/if}}
               </td>
             </tr>
           {{else}}
             <tr>
-              <td class='mro-parts-empty mro-cell-center' colspan='10'>Không có vật tư trong phạm vi lọc.</td>
+              <td class='mro-parts-empty mro-cell-center' colspan='11'>Không có vật tư trong phạm vi lọc.</td>
             </tr>
           {{/each}}
         </tbody>
@@ -175,10 +198,6 @@
         <button type='button' data-close-part-dialog aria-label='Đóng'>×</button>
       </div>
       <div class='mro-parts-form-grid'>
-        <label>
-          Mã vật tư
-          <input name='code' required maxlength='80' placeholder='Ví dụ: BRG-6205-ZZ' />
-        </label>
         <label>
           Tên vật tư
           <input name='name' required maxlength='200' />

@@ -184,6 +184,7 @@ async function saveGoogleSheetPhotos(photos, targetRow, existingPhotos, existing
         const photoIndex = files.findIndex((item) => Number(item.source_column) === photo.column);
         if (
             photoIndex >= 0 &&
+            existingFiles.has(files[photoIndex].filename) &&
             (!files[photoIndex].source_fingerprint ||
                 files[photoIndex].source_fingerprint === sourceFingerprint)
         )
@@ -209,7 +210,11 @@ async function saveGoogleSheetPhotos(photos, targetRow, existingPhotos, existing
         if (!extension)
             throw createDomainError(`Định dạng ảnh ở dòng ${targetRow} không được hỗ trợ.`);
         const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
-        const filename = `history-${targetRow}-${index}-${hash}.${extension}`;
+        const previousFile = files[photoIndex]?.filename;
+        const filename =
+            previousFile?.endsWith(`-${hash}.${extension}`) && existingFiles.has(previousFile)
+                ? previousFile
+                : `history-${targetRow}-${index}-${hash}.${extension}`;
         if (!existingFiles.has(filename)) {
             await writeFile(new URL(filename, imageDir), bytes);
             await prepareRepairImage(filename);
@@ -227,19 +232,18 @@ async function saveGoogleSheetPhotos(photos, targetRow, existingPhotos, existing
     return { files, added };
 }
 
-async function applyGoogleSheetPhotos(rows, reviewRecords, repairRecords) {
+async function applyGoogleSheetPhotos(rows, reviewRecords) {
     const photoSource = await loadGoogleSheetPhotos(rows);
     const reviewByRef = new Map(reviewRecords.map((record) => [record.source_reference, record]));
-    const repairByRef = new Map(repairRecords.map((record) => [record.source_reference, record]));
+    const photoUpdates = [];
     await mkdir(imageDir, { recursive: true });
     const existingFiles = new Set(await readdir(imageDir).catch(() => []));
     let added = 0;
     let rowsWithNewPhotos = 0;
-    for (const row of rows) {
+    async function processRow(row) {
         const reviewRecord = reviewByRef.get(row.sourceRef);
-        if (!reviewRecord) continue;
-        const repairRecord = repairByRef.get(row.sourceRef);
-        const storedPhotos = reviewRecord.photo_files || repairRecord?.photo_files || [];
+        if (!reviewRecord) return;
+        const storedPhotos = reviewRecord.photo_files || [];
         const existingPhotos =
             reviewRecord.photo_source === 'xlsx'
                 ? storedPhotos.map((photo) => ({
@@ -253,22 +257,21 @@ async function applyGoogleSheetPhotos(rows, reviewRecords, repairRecords) {
             existingPhotos,
             existingFiles
         );
+        if (!result.added) return;
         reviewRecord.photo_files = result.files;
-        if (result.added) {
-            reviewRecord.photo_source = 'sheet_html';
-            rowsWithNewPhotos += 1;
-        }
-        if (repairRecord) {
-            repairRecord.photo_files = result.files;
-            if (result.added) {
-                repairRecord.photo_source = 'sheet_html';
-                repairRecord.photo_url = `/maintenance/repairs/${repairRecord.id}/photos`;
-            }
-        }
+        reviewRecord.photo_source = 'sheet_html';
+        photoUpdates.push(reviewRecord);
+        rowsWithNewPhotos += 1;
         added += result.added;
+    }
+    // Limit simultaneous downloads and WebP conversions on the UI server.
+    const pending = rows.filter((row) => photoSource.photosBySheetRow.get(row.sheetRow)?.length);
+    for (let i = 0; i < pending.length; i += 3) {
+        await Promise.all(pending.slice(i, i + 3).map(processRow));
     }
     const sourceRowsVisible = rows.filter((row) => row.sheetRow <= photoSource.visibleRows).length;
     return {
+        photoUpdates,
         scannedRows: photoSource.scannedRows,
         visibleThroughSourceRow: photoSource.visibleRows,
         sourceRowsVisible,
@@ -614,7 +617,11 @@ export async function previewRepairGoogleSheet(rows) {
                 ));
         const hasChangedRepair = Boolean(
             repair &&
-            !sameSnapshot(repair.source_snapshot || storedRepairSnapshot(repair), sourceSnapshot)
+            (priorSource?.issues?.length ||
+                !sameSnapshot(
+                    repair.source_snapshot || storedRepairSnapshot(repair),
+                    sourceSnapshot
+                ))
         );
         const action = issues.length
             ? hasPendingReview
@@ -718,6 +725,7 @@ export async function importRepairGoogleSheet(rows) {
     const existing = await readCreatedRepairs();
     const existingByRef = new Map(existing.map((record) => [record.source_reference, record]));
     const review = [];
+    const repairs = [];
     const splitPhotos = new Map();
     for (const row of preview.rows) {
         const prior = existingByRef.get(row.sourceRef);
@@ -738,6 +746,7 @@ export async function importRepairGoogleSheet(rows) {
             splitPhotos.set(row.splitGroupKey, existingPhotos);
             splitPhotos.set(`${row.splitGroupKey}:source`, photoSource);
         }
+        if (row.action === 'unchanged') continue;
         review.push({
             ...priorSource,
             source_reference: row.sourceRef,
@@ -811,27 +820,25 @@ export async function importRepairGoogleSheet(rows) {
             source_machine_code: row.machineCode,
             source_snapshot: row.sourceSnapshot,
             created_at: prior?.created_at || now,
-            updated_at:
-                prior &&
-                (JSON.stringify(prior.parts || []) !== JSON.stringify(parts) ||
-                    String(prior.replaced_parts_text || '') !== String(row.replaced || ''))
-                    ? now
-                    : prior?.updated_at
+            updated_at: now
         };
-        if (prior)
-            existing[existing.findIndex((item) => item.source_reference === row.sourceRef)] =
-                record;
-        else existing.push(record);
+        const previous = prior?.source_snapshot || (prior && storedRepairSnapshot(prior));
+        record.partsChanged =
+            !previous ||
+            ['part_name', 'part_code', 'replaced_parts_text'].some(
+                (key) => clean(previous[key]) !== clean(row.sourceSnapshot[key])
+            );
+        repairs.push(record);
     }
-    const updatedRefs = new Set(review.map((record) => record.source_reference));
-    const combinedReview = [
-        ...review,
-        ...priorReview.records.filter((record) => !updatedRefs.has(record.source_reference))
-    ].sort((a, b) => Number(b.source_row) - Number(a.source_row));
-    const images = await applyGoogleSheetPhotos(preview.rows, combinedReview, existing);
+    for (const record of review) priorByRef.set(record.source_reference, record);
+    const { photoUpdates, ...images } = await applyGoogleSheetPhotos(preview.rows, [
+        ...priorByRef.values()
+    ]);
+    const changedRefs = new Set(review.map((record) => record.source_reference));
     await saveRepairImportState({
-        reviewRows: combinedReview,
-        repairs: existing
+        reviewRows: review,
+        repairs,
+        photoUpdates: photoUpdates.filter((record) => !changedRefs.has(record.source_reference))
     });
     return {
         total: preview.total,
@@ -852,8 +859,7 @@ export async function syncRepairGoogleSheetPhotos(rows) {
             `Có ${preview.conflicts} sự kiện trùng số nhưng không đối chiếu chắc chắn được. Cần kiểm tra Google Sheet trước khi đồng bộ.`
         );
     const review = { records: await getRepairImportRows() };
-    const repairs = await readCreatedRepairs();
-    const images = await applyGoogleSheetPhotos(preview.rows, review.records, repairs);
-    await saveRepairImportState({ reviewRows: review.records, repairs });
+    const { photoUpdates, ...images } = await applyGoogleSheetPhotos(preview.rows, review.records);
+    await saveRepairImportState({ photoUpdates });
     return images;
 }

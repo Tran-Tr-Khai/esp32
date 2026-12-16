@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
-import { expandRepairPart, normalizeMaterialValue as normalize } from './repair-part-utils.js';
+import { expandRepairPart } from './repair-part-utils.js';
 import {
-    addInventoryItemToIndexes,
     buildInventoryIndexes,
     findInventoryItemById,
     findInventoryItemByIdentifier,
@@ -37,7 +36,6 @@ function findInventoryPart(part, indexes, machineScope) {
     if (directItem) return directItem;
     return (
         findInventoryItemByIdentifier(part.part_code, indexes, machineScope) ||
-        findInventoryItemByIdentifier(repairOnlyPart(part).code, indexes, machineScope) ||
         findInventoryItemByName(part.part_name, indexes, machineScope)
     );
 }
@@ -45,18 +43,13 @@ function findInventoryPart(part, indexes, machineScope) {
 function repairOnlyPart(part) {
     const name = String(part.part_name || part.part_code || 'Linh kiện chưa rõ tên').trim();
     const sourceCode = String(part.part_code || '').trim();
-    const fingerprint = normalize(sourceCode || name) || (sourceCode || name).toUpperCase();
+    const fingerprint = repairPartKey(part);
     const hash = createHash('sha256').update(fingerprint).digest('hex').slice(0, 12).toUpperCase();
-    const code = /^[A-Z0-9][A-Z0-9-]{1,79}$/i.test(sourceCode)
-        ? sourceCode.toUpperCase()
-        : `RH-${hash}`;
     return {
         id: `repair-history-${hash}`,
-        code,
         name,
-        model: '',
+        model: sourceCode,
         manufacturer_part_no: '',
-        legacy_code: sourceCode && sourceCode.toUpperCase() !== code ? sourceCode : '',
         supplier: '',
         purchase_place: '',
         purchase_price: null,
@@ -71,8 +64,14 @@ function repairOnlyPart(part) {
 }
 
 function repairPartKey(part) {
-    const value = String(part.part_code || part.part_name || '').trim();
-    return normalize(value) || value.toUpperCase();
+    return JSON.stringify(
+        [part.part_name, part.part_code].map((value) =>
+            String(value || '')
+                .normalize()
+                .trim()
+                .toUpperCase()
+        )
+    );
 }
 
 export function buildPartsUsage(data) {
@@ -115,7 +114,7 @@ export function buildPartsUsage(data) {
         ])
     );
     const repairOnlyByKey = new Map();
-    const usageByCode = new Map();
+    const usageById = new Map();
 
     for (const record of data.maintenance_repair_records || []) {
         const recordedParts = Array.isArray(record.parts) ? record.parts : [];
@@ -136,13 +135,12 @@ export function buildPartsUsage(data) {
                     if (!item) {
                         item = repairOnlyPart(part);
                         repairOnlyByKey.set(sourceKey, item);
-                        addInventoryItemToIndexes(indexes, item);
                     }
                 }
 
-                const codeKey = normalize(item.code);
-                if (!codeKey) continue;
-                const rows = usageByCode.get(codeKey) || new Map();
+                const itemKey = String(item.id);
+                if (!itemKey) continue;
+                const rows = usageById.get(itemKey) || new Map();
                 const recordKey = `${record.source || ''}:${record.id}`;
                 const date = String(record.incident_date || '').slice(0, 10);
                 const quantity = Number(part.quantity);
@@ -157,16 +155,16 @@ export function buildPartsUsage(data) {
                     siteId: getSiteId(machine),
                     useCount: (existing?.useCount || 0) + usedQuantity
                 });
-                usageByCode.set(codeKey, rows);
+                usageById.set(itemKey, rows);
             }
         }
     }
 
     return {
         repairOnlyItems: [...repairOnlyByKey.values()],
-        usageByCode: new Map(
-            [...usageByCode].map(([code, rows]) => [
-                code,
+        usageById: new Map(
+            [...usageById].map(([id, rows]) => [
+                id,
                 [...rows.values()].sort(
                     (left, right) =>
                         right.date.localeCompare(left.date) ||
@@ -177,13 +175,13 @@ export function buildPartsUsage(data) {
     };
 }
 
-export function buildPartUsageHistory(data, code, requestedMonth) {
+export function buildPartUsageHistory(data, id, requestedMonth) {
     const usage = buildPartsUsage(data);
-    const codeKey = normalize(code);
+    const itemKey = String(id);
     const item = [...(data.parts_items || []), ...usage.repairOnlyItems].find(
-        (part) => normalize(part.code) === codeKey
+        (part) => String(part.id) === itemKey
     );
-    const rows = usage.usageByCode.get(codeKey) || [];
+    const rows = usage.usageById.get(itemKey) || [];
     const months = [...new Set(rows.map((row) => row.date.slice(0, 7)).filter(Boolean))].sort(
         (left, right) => right.localeCompare(left)
     );

@@ -19,6 +19,7 @@ export function splitCompositeIdentifiers(value) {
 }
 
 export function expandRepairPart(part) {
+    if (part.item_id != null) return [part];
     const names = splitCompositeIdentifiers(part.part_name);
     const codes = splitCompositeIdentifiers(part.part_code);
     const componentCount = Math.max(names.length, codes.length);

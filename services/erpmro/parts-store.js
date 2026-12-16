@@ -1,6 +1,7 @@
 import { createDomainError } from './domain-error.js';
 import { isValidIsoDate } from './date-utils.js';
 import {
+    withPartCatalog,
     insertPartItem,
     syncGooglePartItems,
     updatePartItem
@@ -35,7 +36,6 @@ function samePartValue(field, left, right) {
 }
 
 export function validatePart(input) {
-    const code = clean(input.code).toUpperCase();
     const name = clean(input.name);
     const scope = clean(input.scope).toUpperCase();
     const stockText = clean(input.stock_quantity);
@@ -44,8 +44,6 @@ export function validatePart(input) {
     const purchasePrice =
         purchasePriceText === '' ? null : Number(purchasePriceText.replace(',', '.'));
     const purchaseDate = clean(input.purchase_date);
-    if (!/^[A-Z0-9][A-Z0-9-]{1,79}$/.test(code))
-        throw createDomainError('Mã vật tư cần 2–80 ký tự gồm chữ, số hoặc dấu gạch ngang.');
     if (!name || name.length > 200) throw createDomainError('Tên vật tư cần từ 1 đến 200 ký tự.');
     if (!scopes.has(scope)) throw createDomainError('Chọn phạm vi MRO hoặc workshop hợp lệ.');
     if (stockQuantity !== null && (!Number.isFinite(stockQuantity) || stockQuantity < 0))
@@ -55,7 +53,6 @@ export function validatePart(input) {
     if (purchaseDate && !isValidIsoDate(purchaseDate))
         throw createDomainError('Ngày mua không hợp lệ.');
     return {
-        code,
         name,
         scope,
         model: clean(input.model),
@@ -70,65 +67,70 @@ export function validatePart(input) {
     };
 }
 
-export async function createPart(input, existingItems) {
+export async function createPart(input) {
     const part = validatePart(input);
-    if (existingItems.some((item) => item.code.toUpperCase() === part.code))
-        throw createDomainError('Mã vật tư đã tồn tại.', 409);
-    try {
-        return await insertPartItem(part);
-    } catch (error) {
-        if (error.code === '23505') throw createDomainError('Mã vật tư đã tồn tại.', 409);
-        throw error;
-    }
+    return withPartCatalog(async (client, items) => {
+        assertUniquePart(part, items);
+        return insertPartItem(part, client);
+    });
 }
 
-export async function updatePart(code, input, existingItems) {
-    const existing = existingItems.find(
-        (item) => item.code.toUpperCase() === String(code).toUpperCase()
-    );
-    if (!existing || existing.source == null)
-        throw createDomainError('Không tìm thấy vật tư.', 404);
-    const draft = validatePart({ ...input, code: existing.code });
-    const stockChanged = !samePartValue(
-        'stock_quantity',
-        existing.stock_quantity,
-        draft.stock_quantity
-    );
-    const stockConfirmed =
-        draft.stock_quantity != null && (stockChanged || String(input.confirm_stock || '') === '1');
-    const changed =
-        trackedPartFields.some((field) => !samePartValue(field, existing[field], draft[field])) ||
-        stockConfirmed;
-    const now = new Date().toISOString();
-    const googleFieldsUnchanged = [
-        'name',
-        'scope',
-        'model',
-        'supplier',
-        'stock_quantity',
-        'unit',
-        'storage_location',
-        'note'
-    ].every((field) => {
-        if (field === 'stock_quantity') {
-            const oldValue = existing[field] == null ? null : Number(existing[field]);
-            const newValue = draft[field] == null ? null : Number(draft[field]);
-            return oldValue === newValue;
-        }
-        return clean(existing[field]) === clean(draft[field]);
+function assertUniquePart(part, items) {
+    const key = partIdentity(part);
+    if (items.some((item) => item.id !== part.id && partIdentity(item) === key))
+        throw createDomainError('Vật tư cùng tên và model đã tồn tại trong phạm vi này.', 409);
+}
+
+export async function updatePart(id, input) {
+    const draft = validatePart(input);
+    return withPartCatalog(async (client, items) => {
+        const existing = items.find((item) => String(item.id) === String(id) && item.is_active);
+        if (!existing) throw createDomainError('Không tìm thấy vật tư.', 404);
+        const next = { ...existing, ...draft };
+        if (partIdentity(next) !== partIdentity(existing)) assertUniquePart(next, items);
+        const stockChanged = !samePartValue(
+            'stock_quantity',
+            existing.stock_quantity,
+            draft.stock_quantity
+        );
+        const stockConfirmed =
+            draft.stock_quantity != null &&
+            (stockChanged || String(input.confirm_stock || '') === '1');
+        const changed =
+            trackedPartFields.some(
+                (field) => !samePartValue(field, existing[field], draft[field])
+            ) || stockConfirmed;
+        const now = new Date().toISOString();
+        const googleFieldsUnchanged = [
+            'name',
+            'scope',
+            'model',
+            'supplier',
+            'stock_quantity',
+            'unit',
+            'storage_location',
+            'note'
+        ].every((field) => {
+            if (field === 'stock_quantity') {
+                const oldValue = existing[field] == null ? null : Number(existing[field]);
+                const newValue = draft[field] == null ? null : Number(draft[field]);
+                return oldValue === newValue;
+            }
+            return clean(existing[field]) === clean(draft[field]);
+        });
+        const item = {
+            ...existing,
+            ...draft,
+            id: existing.id,
+            updated_at: changed ? now : existing.updated_at,
+            stock_confirmed_at: stockConfirmed ? now : existing.stock_confirmed_at || null,
+            source:
+                googleSheetSources.has(existing.source) && googleFieldsUnchanged
+                    ? existing.source
+                    : 'manual_override'
+        };
+        return updatePartItem(item.id, item, client);
     });
-    const item = {
-        ...existing,
-        ...draft,
-        id: existing.id,
-        updated_at: changed ? now : existing.updated_at,
-        stock_confirmed_at: stockConfirmed ? now : existing.stock_confirmed_at || null,
-        source:
-            googleSheetSources.has(existing.source) && googleFieldsUnchanged
-                ? existing.source
-                : 'manual_override'
-    };
-    return updatePartItem(item.code, item);
 }
 
 const googleSheetSources = new Set(['sheet_import', 'google_sheet', 'excel_import']);
@@ -160,23 +162,50 @@ function sameGooglePartSource(existing, row) {
     });
 }
 
+function modelIdentity(item) {
+    const scope = item.source_scope || item.scope || 'MRO';
+    return JSON.stringify([scope, clean(item.model).normalize().toLowerCase()]);
+}
+
+function partIdentity(item) {
+    return JSON.stringify([modelIdentity(item), clean(item.name).normalize().toLowerCase()]);
+}
+
+function indexByIdentity(items) {
+    const index = new Map();
+    for (const item of items) {
+        const key = partIdentity(item);
+        if (!index.has(key)) index.set(key, []);
+        index.get(key).push(item);
+    }
+    return index;
+}
+
 export function previewGooglePartSync(rows, existingItems = []) {
-    const known = new Map(existingItems.map((item) => [String(item.code).toUpperCase(), item]));
-    const seen = new Set();
+    const catalog = indexByIdentity(existingItems);
+    const incoming = indexByIdentity(rows);
+    // A missing name with the same model may be a rename, not a new part.
+    const missingModels = new Set(
+        existingItems
+            .filter((item) => clean(item.model) && !incoming.has(partIdentity(item)))
+            .map(modelIdentity)
+    );
     const previewRows = rows.map((row) => {
-        const code = String(row.code).toUpperCase();
-        const duplicate = seen.has(code);
-        seen.add(code);
-        const existing = known.get(code);
+        const key = partIdentity(row);
+        const matches = catalog.get(key) || [];
+        const ambiguous = matches.length > 1 || incoming.get(key).length > 1;
+        const existing = matches[0];
         const sameSource =
             existing &&
+            existing.is_active !== false &&
             googleSheetSources.has(existing.source) &&
             (!existing.source_gid || Number(existing.source_gid) === Number(row.source_gid));
-        const issue = duplicate
-            ? 'Mã vật tư bị trùng trong Google Sheet'
-            : existing && !sameSource
-              ? 'Mã vật tư đã có trong hệ thống từ nguồn khác'
-              : null;
+        let issue = null;
+        if (ambiguous) issue = 'Vật tư trùng tên/model, cần đối soát';
+        else if (!existing && missingModels.has(modelIdentity(row)))
+            issue = 'Có thể vật tư đã đổi tên, cần đối soát';
+        else if (existing && !sameSource)
+            issue = 'Vật tư đã chỉnh thủ công, ngừng dùng hoặc khác nguồn';
         const action = issue
             ? 'review'
             : !existing
@@ -186,6 +215,7 @@ export function previewGooglePartSync(rows, existingItems = []) {
                 : 'update';
         return {
             ...row,
+            id: existing?.id,
             issue,
             action
         };
@@ -210,20 +240,11 @@ export function previewGooglePartSync(rows, existingItems = []) {
     };
 }
 
-export async function syncGoogleParts(rows, existingItems = []) {
-    const preview = previewGooglePartSync(rows, existingItems);
-    if (!preview.create && !preview.update)
-        return {
-            create: preview.create,
-            update: preview.update,
-            review: preview.review,
-            unchanged: preview.unchanged
-        };
-    await syncGooglePartItems(preview.rows, existingItems);
-    return {
-        create: preview.create,
-        update: preview.update,
-        review: preview.review,
-        unchanged: preview.unchanged
-    };
+export async function syncGoogleParts(rows) {
+    return withPartCatalog(async (client, items) => {
+        const preview = previewGooglePartSync(rows, items);
+        await syncGooglePartItems(client, preview.rows);
+        const { create, update, review, unchanged } = preview;
+        return { create, update, review, unchanged };
+    });
 }
