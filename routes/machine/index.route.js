@@ -33,6 +33,7 @@ router.get('/weaving', authenticate, async (req, res) => {
         res.render('machine/index.hbs', {
             machines,
             timeServer: new Date().toISOString(),
+            dashboardModals: true,
             machineWeavingPage: true
         });
     } catch (error) {

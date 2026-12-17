@@ -38,6 +38,7 @@ router.get('/env', async (req, res) => {
 
         res.locals.pageTitle = 'Factory Environment';
         res.render('environment/popup', {
+            dashboardModals: true,
             environmentPopupPage: true,
             factoryLastData,
             environmentFactories,

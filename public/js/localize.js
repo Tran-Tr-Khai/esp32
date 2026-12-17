@@ -84,6 +84,7 @@
     };
 
     const viSolarTranslations = {
+        'Unable to load solar data': 'Không thể tải dữ liệu điện mặt trời',
         'Solar Energy Dashboard': 'Báo cáo năng lượng mặt trời',
         'Open ERIS Portal': 'Mở cổng ERIS',
         'ERIS Portal': 'Cổng ERIS',
@@ -350,6 +351,10 @@
         'All Names': 'Tất cả tên',
         'Apply Filter': 'Áp dụng bộ lọc',
         'Export Excel': 'Xuất Excel',
+        'No data available for this month': 'Không có dữ liệu trong tháng này',
+        'Unable to load chart data': 'Không thể tải dữ liệu biểu đồ',
+        'Chart is unavailable': 'Không thể hiển thị biểu đồ',
+        'Loading chart data...': 'Đang tải biểu đồ...',
         'Loading data...': 'Đang tải dữ liệu...',
         'No data to export': 'Không có dữ liệu để xuất',
         'No EVN data to export': 'Không có dữ liệu EVN để xuất',

@@ -29,7 +29,31 @@ router.use(authenticate, authorize(['ADMIN', 'SYSADMIN']));
 
 router.get('/', (req, res) => {
     res.locals.pageTitle = 'Solar Dashboard';
-    res.render('solar/index');
+    res.render('solar/index', { solarPage: true });
+});
+
+function validDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + 'T00:00:00Z');
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+const validators = {
+    date: validDate,
+    year: value => /^\d{4}$/.test(value) && +value >= 2000 && +value <= 2100,
+    month: value => /^(0?[1-9]|1[0-2])$/.test(value),
+    yearMonth: value => validators.year(value.slice(0, 4)) && validDate(value + '-01'),
+    mode: value => ['daily', 'monthly'].includes(value)
+};
+
+router.use('/api', (req, res, next) => {
+    for (const [key, validate] of Object.entries(validators)) {
+        const value = req.query[key];
+        if (value !== undefined && (typeof value !== 'string' || !validate(value))) {
+            return res.status(400).json({ success: false, message: 'Invalid ' + key });
+        }
+    }
+    next();
 });
 
 router.get('/api/kpis/daily', async (req, res) => {
@@ -37,7 +61,7 @@ router.get('/api/kpis/daily', async (req, res) => {
         const date = req.query.date || todayInVietnam();
         const data = await getDailyMetrics(date);
 
-        if (!data) {
+        if (data?.meter_production_kwh == null || data.evn_export_kwh == null) {
             return res.json({
                 success: false,
                 message: 'No data for this date',
@@ -62,7 +86,7 @@ router.get('/api/kpis/monthly', async (req, res) => {
         const month = Number.parseInt(req.query.month, 10) || currentMonth;
         const data = await getMonthlySummary(year, month);
 
-        if (!data) {
+        if (data?.total_meter_kwh == null || data.total_evn_export == null) {
             return res.json({
                 success: false,
                 message: 'No data for this month',
@@ -86,7 +110,7 @@ router.get('/api/kpis/yearly', async (req, res) => {
         const year = Number.parseInt(req.query.year, 10) || currentYear;
         const data = await getYearlySummary(year);
 
-        if (!data) {
+        if (data?.total_meter_kwh == null || data.total_evn_export == null) {
             return res.json({
                 success: false,
                 message: 'No data for this year',
@@ -153,7 +177,7 @@ router.get('/api/charts/production', async (req, res) => {
         return res.json(
             buildSolarBarChartResponse({
                 mode,
-                labels: rows.map((row) => new Date(row.record_date).getDate().toString()),
+                labels: rows.map((row) => String(row.record_date instanceof Date ? row.record_date.getUTCDate() : Number(row.record_date.slice(8, 10)))),
                 rows
             })
         );

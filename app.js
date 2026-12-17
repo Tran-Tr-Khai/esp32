@@ -33,6 +33,7 @@ import managementRoute from './routes/management/index.route.js';
 import notesRoute from './routes/notes/index.route.js';
 import erpmroRoute from './routes/erpmro/index.route.js';
 import { closePostgres } from './utils/postgres.js';
+import mesRouter from './routes/mes/index.route.js';
 import { sessionConfig } from './middlewares/middleware.js';
 import { getPopupRotationMs, popupPages } from './public/js/features/popup/popup-config.js';
 
@@ -52,7 +53,19 @@ const rtspRelay = createRtspRelay();
 logStartupStep('RTSP relay initialized');
 const resourceMonitor = startResourceMonitor(rtspRelay);
 
-app.use('/', express.static(path.join(process.cwd(), 'public')));
+// The deployment keeps MES documents under public. Serve them only via the authenticated router.
+const servePublic = express.static(path.join(process.cwd(), 'public'));
+app.use((req, res, next) => {
+    let pathname;
+    try {
+        pathname = decodeURIComponent(req.path);
+    } catch {
+        return res.sendStatus(400);
+    }
+    const normalized = path.posix.resolve('/', pathname.replaceAll('\\', '/'));
+    if (/^\/MES PNS[. ]*(\/|$)/i.test(normalized)) return res.sendStatus(404);
+    return servePublic(req, res, next);
+});
 app.use(express.json({ limit: '1mb' }));
 const requestTiming = requestTimingMiddleware(startupDiagnostics);
 if (requestTiming) app.use(requestTiming);
@@ -112,9 +125,7 @@ app.ws('/ws/power-status', bridgePowerMeterWebSocket);
 app.ws('/water/ws/flow', bridgeFlowMeterWebSocket);
 app.ws('/water/ws/alarm', bridgeWaterAlarmWebSocket);
 
-app.get('/mes', (req, res) => {
-    res.render('mes');
-});
+app.use('/mes', mesRouter);
 logStartupStep('routes mounted');
 
 server.listen(PORT, () => {

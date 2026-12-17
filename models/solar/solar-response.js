@@ -22,7 +22,8 @@ function sumValues(values) {
 }
 
 function wattsToKilowatts(value) {
-    return roundPower((Number(value) || 0) / 1000);
+    if (value == null || String(value).trim() === '' || !Number.isFinite(Number(value))) return null;
+    return roundPower(Number(value) / 1000);
 }
 
 function formatTimeLabel(value) {
@@ -167,7 +168,7 @@ export function buildLatestPowerResponse(row) {
         data: {
             total,
             solar,
-            evn: roundPower(total - solar),
+            evn: total == null || solar == null ? null : roundPower(total - solar),
             time_label: row.time_label || formatTimeLabel(row.record_datetime)
         }
     };
@@ -226,15 +227,14 @@ function buildSummaryResponse(data, fieldPrefix) {
 }
 
 export function buildSolarBarChartResponse({ mode, labels, rows }) {
-    const solarUsed = (rows || []).map((row) =>
-        Math.max(
-            0,
-            roundEnergy((Number(row.meter_production_kwh) || 0) - (Number(row.evn_export_kwh) || 0))
-        )
+    const solarUsed = rows.map(row =>
+        row.meter_production_kwh == null || row.evn_export_kwh == null
+            ? null
+            : Math.max(0, roundEnergy(row.meter_production_kwh - row.evn_export_kwh))
     );
-    const surplus = (rows || []).map((row) => roundEnergy(row.evn_export_kwh || 0));
-    const solarTotal = (rows || []).map((_, index) =>
-        roundEnergy((solarUsed[index] || 0) + (surplus[index] || 0))
+    const surplus = rows.map(row => row.evn_export_kwh == null ? null : roundEnergy(row.evn_export_kwh));
+    const solarTotal = solarUsed.map((used, index) =>
+        used == null ? null : roundEnergy(used + surplus[index])
     );
 
     return { success: true, mode, labels, solarUsed, surplus, solarTotal };
@@ -246,7 +246,8 @@ export function buildFiveMinuteChartResponse(rows) {
     );
     const solar = (rows || []).map((row) => wattsToKilowatts(row.solar_power_w));
     const total = (rows || []).map((row) => wattsToKilowatts(row.total_power_w));
-    const evn = total.map((value, index) => roundPower(value - solar[index]));
+    const evn = total.map((value, index) =>
+        value == null || solar[index] == null ? null : roundPower(value - solar[index]));
 
     return { success: true, labels, total, solar, evn };
 }

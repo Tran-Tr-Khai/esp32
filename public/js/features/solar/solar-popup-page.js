@@ -1,3 +1,4 @@
+import { buildFiveMinuteChartData } from './solar-series.js';
 import { createPoller } from '../../core/poller.js';
 import { createCameraWebSocketUrl } from '../../core/camera-websocket.js';
 import { formatDate, toLocalDateKey, toLocalMonthKey } from '../../core/date-formatters.js';
@@ -72,7 +73,8 @@ export function createSolarPopupPage({
             isLargePresentation: isLargePresentation()
         });
 
-        setText('popup-sol-power-label', formatEnergy(getLatestPowerValue(data.total || [])));
+        const latest = getLatestPowerValue(data.total || []);
+        setText('popup-sol-power-label', latest == null ? '--' : formatEnergy(latest));
     }
 
     async function loadMonthGeneration(period) {
@@ -157,13 +159,14 @@ export function createSolarPopupPage({
 
 function getLatestPowerValue(values = []) {
     for (let index = values.length - 1; index >= 0; index -= 1) {
+        if (values[index] == null) continue;
         const value = Number(values[index]);
         if (Number.isFinite(value)) {
             return value;
         }
     }
 
-    return 0;
+    return null;
 }
 
 function getSolarPopupData() {
@@ -405,61 +408,6 @@ function bindSolarCameraCard() {
             openLiveCamera(camera);
         }
     });
-}
-
-function buildFiveMinuteChartData(json) {
-    const labels = buildFiveMinuteLabels();
-    const indexByLabel = new Map(labels.map((label, index) => [label, index]));
-    const total = Array.from({ length: labels.length }, () => null);
-    const solar = Array.from({ length: labels.length }, () => null);
-    const evn = Array.from({ length: labels.length }, () => null);
-
-    (json.labels || []).forEach((label, index) => {
-        const normalizedLabel = normalizeTimeLabel(label);
-        const targetIndex = indexByLabel.get(normalizedLabel);
-
-        if (targetIndex === undefined) {
-            return;
-        }
-
-        const totalValue = Number(json.total?.[index]);
-        const solarValue = Number(json.solar?.[index]);
-        const evnValue = Number(json.evn?.[index]);
-
-        total[targetIndex] = Number.isFinite(totalValue) ? totalValue : null;
-        solar[targetIndex] = Number.isFinite(solarValue) ? solarValue : null;
-        evn[targetIndex] = Number.isFinite(evnValue) ? evnValue : null;
-    });
-
-    return { labels, total, solar, evn };
-}
-
-function buildFiveMinuteLabels() {
-    const labels = [];
-
-    for (let hour = 0; hour < 24; hour += 1) {
-        for (let minute = 0; minute < 60; minute += 5) {
-            labels.push(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
-        }
-    }
-
-    return labels;
-}
-
-function normalizeTimeLabel(label) {
-    const text = String(label || '').trim();
-    const match = text.match(/^(\d{2}):(\d{2})/);
-
-    if (match) {
-        return `${match[1]}:${match[2]}`;
-    }
-
-    const date = new Date(text);
-    if (!Number.isNaN(date.getTime())) {
-        return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-    }
-
-    return text;
 }
 
 onReady(() => {

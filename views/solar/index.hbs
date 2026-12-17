@@ -1,6 +1,3 @@
-<link rel="stylesheet" href="/css/solar.css" />
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
-
 <div class="solar-dashboard">
 
   <!-- Header -->
@@ -22,13 +19,13 @@
       > <i class="fas fa-external-link-alt"></i> ERIS Portal </a>
       <div class="solar-date-picker">
         <label class="solar-date-label" for="solar-date">Report Date</label>
-        <input id="solar-date" class="form-control solar-date-input" type="date" />
+        <input id="solar-date" class="app-filter-control solar-date-input" type="date" />
       </div>
       <button id="solar-refresh-btn" class="btn solar-btn-refresh" title="Refresh"> <i class="fas fa-sync-alt"></i> </button>
     </div>
   </div>
 
-  <!-- ========== KPI: 4 Cards ========== -->
+  <!-- ========== KPI ========== -->
   <section class="solar-zone solar-zone-kpi">
     <div class="solar-zone-title">
       <i class="fas fa-tachometer-alt"></i>
@@ -40,6 +37,7 @@
         <button id="kpi-btn-year" class="kpi-period-btn">Year</button>
       </div>
     </div>
+    <div role="status" id="kpi-status" hidden></div>
     <div class="solar-kpi-grid">
 
       <!-- Card 1: Solar Used (kWh) -->
@@ -56,7 +54,7 @@
         <div class="solar-kpi-icon"><i class="fas fa-file-invoice-dollar"></i></div>
         <div class="solar-kpi-body">
           <span class="solar-kpi-label">Payment</span> <span id="kpi-esco-cost" class="solar-kpi-value">--</span>
-          <span class="solar-kpi-unit">VND</span> <span class="solar-kpi-sub">@ 1,657.5 VND/kWh</span>
+          <span class="solar-kpi-unit">VND</span> <span class="solar-kpi-sub">@ <span id="solar-price"></span> VND/kWh</span>
         </div>
       </div>
 
@@ -97,11 +95,10 @@
   <section class="solar-zone solar-zone-bar">
     <div class="solar-bar-card">
 
-      <!-- Toolbar Overlay (top-right) -->
       <div class="solar-bar-toolbar-overlay">
         <div id="bar-filter-daily-wrap" class="solar-bar-filter-group">
-          <label>Month</label>
-          <select id="bar-month" class="form-control" style="width:120px;">
+          <label for="bar-month">Month</label>
+          <select id="bar-month" class="app-filter-control app-filter-select">
             <option value="1">January</option>
             <option value="2">February</option>
             <option value="3">March</option>
@@ -117,12 +114,8 @@
           </select>
         </div>
         <div class="solar-bar-filter-group">
-          <label>Year</label>
-          <select id="bar-year" class="form-control" style="width:90px;"></select>
-        </div>
-        <div id="bar-filter-monthly-wrap" class="solar-bar-filter-group" style="display:none;">
-          <label>Year</label>
-          <select id="bar-year-monthly" class="form-control" style="width:90px;"></select>
+          <label for="bar-year">Year</label>
+          <select id="bar-year" class="app-filter-control app-filter-select"></select>
         </div>
         <div class="solar-bar-btn-group">
           <button id="bar-btn-daily" class="btn solar-bar-btn active"> <i class="fas fa-calendar-day"></i> Daily </button>
@@ -133,17 +126,13 @@
       <div class="solar-bar-header">
         <h3><i class="fas fa-chart-bar"></i> Solar Production</h3>
       </div>
-      <div class="solar-chart-container" style="height:360px;">
+      <div class="solar-chart-container">
+        <div role="status" id="solar-bar-chart-status" hidden></div>
         <canvas id="solar-bar-chart"></canvas>
       </div>
     </div>
 
-    <div class="solar-chart-legend" style="margin-top:12px;">
-      <span class="solar-legend-item"> <span class="solar-legend-color" style="background:rgba(255,193,7,0.45);"></span>
-        Transformer 4 (kWh) </span>
-      <span class="solar-legend-item">
-        <span class="solar-legend-color" style="background:rgba(148,163,184,0.35);"></span> Transformer 123 (kWh) </span>
-    </div>
+
   </section>
 
   <!-- ========== Hourly Power Line Chart ========== -->
@@ -153,18 +142,12 @@
         <h3><i class="fas fa-chart-line"></i> Power <span>00:00 - 23:59</span></h3>
       </div>
       <div class="solar-chart-container solar-power-chart-container">
+        <div role="status" id="solar-power-5min-chart-status" hidden></div>
         <canvas id="solar-power-5min-chart"></canvas>
       </div>
     </div>
 
-    <div class="solar-chart-legend" style="margin-top:12px;">
-      <span class="solar-legend-item">
-        <span class="solar-legend-color" style="background:rgba(148,163,184,0.35);"></span> total </span>
-      <span class="solar-legend-item"> <span class="solar-legend-color" style="background:rgba(255,193,7,0.45);"></span>
-        solar </span>
-      <span class="solar-legend-item">
-        <span class="solar-legend-color" style="background:rgba(96,165,250,0.35);"></span> evn </span>
-    </div>
+
   </section>
 
 </div>

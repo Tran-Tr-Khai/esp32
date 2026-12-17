@@ -17,6 +17,14 @@ function t(value) {
     return globalThis.AppI18n?.t?.(value) || value;
 }
 
+function shouldShowCategoryTick(scale, index, itemCount, pixelsPerLabel = 18) {
+    const chartWidth = scale.chart?.chartArea?.width || scale.chart?.width || 360;
+    const maxVisibleTicks = Math.max(6, Math.floor(chartWidth / pixelsPerLabel));
+    const interval = Math.max(1, Math.ceil(itemCount / maxVisibleTicks));
+
+    return index === 0 || index === itemCount - 1 || index % interval === 0;
+}
+
 export const solarBarValueLabelsPlugin = {
     id: 'solarBarValueLabels',
     afterDatasetsDraw(chart, _, options) {
@@ -118,6 +126,12 @@ function buildSolarProductionChartConfig({
 
     options.scales.x.stacked = true;
     options.scales.y.stacked = true;
+    options.scales.x.ticks.autoSkip = false;
+    options.scales.x.ticks.maxRotation = 0;
+    options.scales.x.ticks.minRotation = 0;
+    options.scales.x.ticks.callback = function categoryTick(_value, index) {
+        return shouldShowCategoryTick(this, index, labels.length) ? labels[index] || '' : '';
+    };
     options.plugins.legend.labels.usePointStyle = true;
     options.plugins.legend.labels.font = { size: isLargePresentation ? 13 : 12, weight: '600' };
     options.plugins.tooltip.backgroundColor = CHART_COLORS.tooltip;
@@ -202,9 +216,18 @@ function buildSolarPowerChartConfig({
     options.scales.x.ticks.autoSkip = false;
     options.scales.x.ticks.maxRotation = 0;
     options.scales.x.ticks.minRotation = 0;
-    options.scales.x.ticks.callback = (_, index) => {
+    options.scales.x.ticks.callback = function powerTimeTick(_value, index) {
         const label = labels[index] || '';
-        return String(label).endsWith(':00') ? label : '';
+        if (!String(label).endsWith(':00')) {
+            return '';
+        }
+
+        const chartWidth = this.chart?.chartArea?.width || this.chart?.width || 360;
+        const maxHourTicks = Math.max(4, Math.floor(chartWidth / 54));
+        const hourInterval = Math.max(1, Math.ceil(24 / maxHourTicks));
+        const hour = Number.parseInt(label.slice(0, 2), 10);
+
+        return hour % hourInterval === 0 ? label : '';
     };
     options.scales.y.ticks.callback = (value) =>
         Number(value).toLocaleString('vi-VN', {

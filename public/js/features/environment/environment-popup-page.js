@@ -114,13 +114,16 @@ import {
 
         if (canvas) canvas.hidden = Boolean(message);
         if (state) {
-            state.textContent = message;
+            state.dataset.message = message;
+            state.textContent = window.AppI18n?.t?.(message) || message;
             state.hidden = !message;
         }
     }
 
     function getSelectedDate() {
-        return $('#popup-env-date').val() || new Date().toLocaleDateString('en-GB');
+        return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Ho_Chi_Minh'
+        }).format(new Date());
     }
 
     function updateClock() {
@@ -585,16 +588,6 @@ import {
         $(document).ready(function () {
             renderFactoryStatus(popupData.factoryLastData || []);
 
-            $('#popup-env-date')
-                .datepicker({
-                    format: 'dd/mm/yyyy',
-                    autoclose: true,
-                    todayHighlight: true
-                })
-                .datepicker('setDate', new Date());
-
-            $('#popup-env-refresh').on('click', refreshPopupData);
-
             clockPoller.start();
             dataPoller.start();
             clockPoller.bindToPageLifecycle();
@@ -631,6 +624,11 @@ import {
         });
         window.addEventListener('pageshow', (event) => {
             if (event.persisted) realtime?.start();
+        });
+        window.addEventListener('app-language-change', () => {
+            document.querySelectorAll('[data-chart-state][data-message]').forEach(state => {
+                state.textContent = window.AppI18n.t(state.dataset.message);
+            });
         });
         window.addEventListener('resize', refreshChartDisplaySettings);
     }

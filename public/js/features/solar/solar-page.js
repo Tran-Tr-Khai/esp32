@@ -1,9 +1,10 @@
+import { buildFiveMinuteChartData } from './solar-series.js';
 import { onReady, setText } from '../../core/dom-utils.js';
-import { toLocalDateKey } from '../../core/date-formatters.js';
 import { formatEnergy, formatNumber } from '../../core/number-formatters.js';
 import { createSolarApiClient } from './solar-api-client.js';
 import { createSolarCharts } from './solar-charts.js';
 
+const vietnamDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 const t = (source) => window.AppI18n?.t?.(source) || source;
 
 const ESCO_PRICE_VND_PER_KWH = 1657.5;
@@ -14,24 +15,26 @@ let charts;
 
 const state = {
     kpiMode: 'day',
-    barMode: 'daily',
-    month: new Date().getMonth() + 1,
-    year: new Date().getFullYear()
+    barMode: 'daily'
 };
 
 function init() {
+    setText('solar-price', ESCO_PRICE_VND_PER_KWH.toLocaleString('en-US'));
     const dateInput = document.getElementById('solar-date');
     const refreshButton = document.getElementById('solar-refresh-btn');
 
     if (dateInput) {
-        dateInput.value = toLocalDateKey();
-        dateInput.addEventListener('change', () => loadAll());
+        dateInput.value = vietnamDate.format();
+        dateInput.addEventListener('change', () => {
+            if (!dateInput.value) dateInput.value = vietnamDate.format();
+            loadAll();
+        });
     }
 
     if (refreshButton) {
         refreshButton.addEventListener('click', () => {
             refreshButton.classList.add('spinning');
-            loadAll().finally(() => {
+            Promise.all([loadAll(), loadProductionChart()]).finally(() => {
                 setTimeout(() => refreshButton.classList.remove('spinning'), 600);
             });
         });
@@ -54,7 +57,7 @@ async function loadAll() {
 
 function getSelectedDate() {
     const dateInput = document.getElementById('solar-date');
-    return dateInput?.value || toLocalDateKey();
+    return dateInput?.value || vietnamDate.format();
 }
 
 function initKPIPeriodButtons() {
@@ -105,7 +108,7 @@ function updateKPIPeriodLabel(date) {
     ];
 
     if (state.kpiMode === 'day') {
-        el.textContent = date;
+        el.textContent = date.split('-').reverse().join('/');
         return;
     }
 
@@ -117,66 +120,47 @@ function updateKPIPeriodLabel(date) {
     el.textContent = `${year}`;
 }
 
-async function loadKPI(date) {
+// Each panel has independent filters. Only its latest request may update the DOM.
+const versions = new Map();
+
+async function loadPanel(id, request, render) {
+    const version = (versions.get(id) || 0) + 1;
+    versions.set(id, version);
+    const status = document.getElementById(id + '-status');
+    const canvas = document.querySelector('canvas#' + id);
+    function show(message) {
+        status.hidden = !message;
+        status.textContent = message ? t(message) : '';
+        if (canvas) canvas.hidden = Boolean(message);
+    }
+
+    show('Loading data...');
+    try {
+        const result = await request();
+        if (versions.get(id) !== version) return;
+        show('');
+        if (!result.success || !render(result)) show('No data available');
+    } catch (error) {
+        if (versions.get(id) !== version) return;
+        show('Unable to load solar data');
+        console.error('[Solar]', id, error);
+    }
+}
+
+function loadKPI(date) {
     const [year, month] = date.split('-').map(Number);
     updateKPIPeriodLabel(date);
-
-    if (state.kpiMode === 'month') {
-        await loadMonthlyKPI(year, month);
-        return;
-    }
-
-    if (state.kpiMode === 'year') {
-        await loadYearlyKPI(year);
-        return;
-    }
-
-    await loadDailyKPI(date);
-}
-
-async function loadDailyKPI(date) {
-    try {
-        const json = await api.getDailyKpi(date);
-        if (!json.success || !json.data) {
-            setKPIEmpty();
-            return;
-        }
-
-        renderKPICards(json.data);
-    } catch (error) {
-        console.error('[Solar] loadDailyKPI error', error);
-        setKPIEmpty();
-    }
-}
-
-async function loadMonthlyKPI(year, month) {
-    try {
-        const json = await api.getMonthlyKpi(year, month);
-        if (!json.success || !json.data) {
-            setKPIEmpty();
-            return;
-        }
-
-        renderKPICards(json.data);
-    } catch (error) {
-        console.error('[Solar] loadMonthlyKPI error', error);
-        setKPIEmpty();
-    }
-}
-
-async function loadYearlyKPI(year) {
-    try {
-        const json = await api.getYearlyKpi(year);
-        if (!json.success || !json.data) {
-            setKPIEmpty();
-            return;
-        }
-
-        renderKPICards(json.data);
-    } catch (error) {
-        console.error('[Solar] loadYearlyKPI error', error);
-        setKPIEmpty();
-    }
+    setKPIEmpty();
+    const requests = {
+        day: () => api.getDailyKpi(date),
+        month: () => api.getMonthlyKpi(year, month),
+        year: () => api.getYearlyKpi(year)
+    };
+    return loadPanel('kpi', requests[state.kpiMode], ({ data }) => {
+        if (!data) return false;
+        renderKPICards(data);
+        return true;
+    });
 }
 
 function renderKPICards(data) {
@@ -205,6 +189,7 @@ function renderKPICards(data) {
 }
 
 function setKPIEmpty() {
+    document.querySelector('.solar-kpi-wasted')?.classList.remove('kpi-wasted-alert');
     setText('kpi-consumed-kwh', '--');
     setText('kpi-esco-cost', '--');
     setText('kpi-saving', '--');
@@ -215,9 +200,7 @@ function setKPIEmpty() {
 }
 
 function initBarControls() {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth() + 1;
+    const [currentYear, currentMonth] = vietnamDate.format().split('-').map(Number);
 
     const yearOptions = [];
     for (let year = currentYear + 1; year >= currentYear - 4; year -= 1) {
@@ -226,18 +209,13 @@ function initBarControls() {
         );
     }
 
-    const dailyYearSelect = document.getElementById('bar-year');
-    const monthlyYearSelect = document.getElementById('bar-year-monthly');
+    const yearSelect = document.getElementById('bar-year');
     const monthSelect = document.getElementById('bar-month');
     const dailyButton = document.getElementById('bar-btn-daily');
     const monthlyButton = document.getElementById('bar-btn-monthly');
 
-    if (dailyYearSelect) {
-        dailyYearSelect.innerHTML = yearOptions.join('');
-    }
-
-    if (monthlyYearSelect) {
-        monthlyYearSelect.innerHTML = yearOptions.join('');
+    if (yearSelect) {
+        yearSelect.innerHTML = yearOptions.join('');
     }
 
     if (monthSelect) {
@@ -255,13 +233,8 @@ function initBarControls() {
         loadProductionChart();
     });
 
-    dailyYearSelect?.addEventListener('change', () => {
-        state.year = Number(dailyYearSelect.value);
-        loadProductionChart();
-    });
-
-    monthlyYearSelect?.addEventListener('change', () => {
-        state.year = Number(monthlyYearSelect.value);
+    yearSelect?.addEventListener('change', () => {
+        state.year = Number(yearSelect.value);
         loadProductionChart();
     });
 
@@ -269,131 +242,30 @@ function initBarControls() {
 }
 
 function setBarMode(mode) {
+    if (state.barMode === mode) return;
     state.barMode = mode;
-
-    const monthSelect = document.getElementById('bar-month');
-    const dailyYearSelect = document.getElementById('bar-year');
-    const monthlyYearSelect = document.getElementById('bar-year-monthly');
-    const dailyWrap = document.getElementById('bar-filter-daily-wrap');
-    const monthlyWrap = document.getElementById('bar-filter-monthly-wrap');
-
-    if (mode === 'monthly') {
-        state.year = Number(monthlyYearSelect?.value || state.year);
-    } else {
-        state.month = Number(monthSelect?.value || state.month);
-        state.year = Number(dailyYearSelect?.value || state.year);
-    }
-
-    document.getElementById('bar-btn-daily')?.classList.toggle('active', mode === 'daily');
-    document.getElementById('bar-btn-monthly')?.classList.toggle('active', mode === 'monthly');
-
-    if (dailyWrap) {
-        dailyWrap.style.display = mode === 'daily' ? '' : 'none';
-    }
-
-    if (monthlyWrap) {
-        monthlyWrap.style.display = mode === 'monthly' ? '' : 'none';
-    }
-
+    document.getElementById('bar-btn-daily').classList.toggle('active', mode === 'daily');
+    document.getElementById('bar-btn-monthly').classList.toggle('active', mode === 'monthly');
+    document.getElementById('bar-filter-daily-wrap').hidden = mode === 'monthly';
     loadProductionChart();
 }
 
-async function loadProductionChart() {
-    try {
-        const json = await api.getProductionChart({
-            mode: state.barMode,
-            year: state.year,
-            month: state.month
-        });
-
-        if (!json.success) {
-            return;
-        }
-
-        getCharts().renderProduction(json);
-    } catch (error) {
-        console.error('[Solar] loadProductionChart error', error);
-    }
-}
-
-async function loadPower5MinChart(date) {
-    try {
-        const json = await api.getPowerChart(date);
-
-        if (!json.success) {
-            getCharts().renderPower5Min(buildEmptyFiveMinuteChartData());
-            return;
-        }
-
-        getCharts().renderPower5Min(buildFiveMinuteChartData(json));
-    } catch (error) {
-        console.error('[Solar] loadPower5MinChart error', error);
-        getCharts().renderPower5Min(buildEmptyFiveMinuteChartData());
-    }
-}
-
-function buildEmptyFiveMinuteChartData() {
-    return {
-        labels: buildFiveMinuteLabels(),
-        total: Array.from({ length: 288 }, () => null),
-        solar: Array.from({ length: 288 }, () => null),
-        evn: Array.from({ length: 288 }, () => null)
-    };
-}
-
-function buildFiveMinuteChartData(json) {
-    const labels = buildFiveMinuteLabels();
-    const indexByLabel = new Map(labels.map((label, index) => [label, index]));
-    const total = Array.from({ length: labels.length }, () => null);
-    const solar = Array.from({ length: labels.length }, () => null);
-    const evn = Array.from({ length: labels.length }, () => null);
-
-    (json.labels || []).forEach((label, index) => {
-        const normalizedLabel = normalizeTimeLabel(label);
-        const targetIndex = indexByLabel.get(normalizedLabel);
-
-        if (targetIndex === undefined) {
-            return;
-        }
-
-        const totalValue = Number(json.total?.[index]);
-        const solarValue = Number(json.solar?.[index]);
-        const evnValue = Number(json.evn?.[index]);
-
-        total[targetIndex] = Number.isFinite(totalValue) ? totalValue : null;
-        solar[targetIndex] = Number.isFinite(solarValue) ? solarValue : null;
-        evn[targetIndex] = Number.isFinite(evnValue) ? evnValue : null;
+function loadProductionChart() {
+    const { barMode: mode, year, month } = state;
+    return loadPanel('solar-bar-chart', () => api.getProductionChart({ mode, year, month }), data => {
+        if (![...data.solarUsed, ...data.surplus].some(Number.isFinite)) return false;
+        getCharts().renderProduction(data);
+        return true;
     });
-
-    return { labels, total, solar, evn };
 }
 
-function buildFiveMinuteLabels() {
-    const labels = [];
-
-    for (let hour = 0; hour < 24; hour += 1) {
-        for (let minute = 0; minute < 60; minute += 5) {
-            labels.push(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
-        }
-    }
-
-    return labels;
-}
-
-function normalizeTimeLabel(label) {
-    const text = String(label || '').trim();
-    const match = text.match(/^(\d{2}):(\d{2})/);
-
-    if (match) {
-        return `${match[1]}:${match[2]}`;
-    }
-
-    const date = new Date(text);
-    if (!Number.isNaN(date.getTime())) {
-        return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-    }
-
-    return text;
+function loadPower5MinChart(date) {
+    return loadPanel('solar-power-5min-chart', () => api.getPowerChart(date), data => {
+        const series = buildFiveMinuteChartData(data);
+        if (![...series.total, ...series.solar, ...series.evn].some(Number.isFinite)) return false;
+        getCharts().renderPower5Min(series);
+        return true;
+    });
 }
 
 function getCharts() {
@@ -406,7 +278,6 @@ function getCharts() {
 
 window.addEventListener('app-language-change', () => {
     const date = getSelectedDate();
-    updateKPIPeriodLabel(date);
     loadKPI(date);
 });
 

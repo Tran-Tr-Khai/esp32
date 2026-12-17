@@ -78,181 +78,141 @@ function getDateRange(date) {
 }
 
 export async function getDailyMetrics(date = todayInVietnam()) {
-    try {
-        const dateKey = parseDateKey(date);
-        const result = await query(
-            `SELECT ${DAILY_METRIC_COLUMNS}
-             FROM solar.daily_metrics
-             WHERE record_date = $1::date`,
-            [dateKey]
-        );
-        return result.rows[0] || null;
-    } catch (error) {
-        console.error('getDailyMetrics error', error);
-        return null;
-    }
+    const dateKey = parseDateKey(date);
+    const result = await query(
+        `SELECT ${DAILY_METRIC_COLUMNS}
+         FROM solar.daily_metrics
+         WHERE record_date = $1::date`,
+        [dateKey]
+    );
+    return result.rows[0] || null;
 }
 
 export async function get5MinData(date = todayInVietnam()) {
-    try {
-        const { dateKey, nextDateKey } = getDateRange(date);
-        const result = await query(
-            `
-                SELECT recorded_at AS record_datetime,
-                       TO_CHAR(recorded_at, 'HH24:MI') AS time_label,
-                       solar_power_w,
-                       load_power_w AS total_power_w
-                FROM solar.power_5min
-                WHERE recorded_at >= $1::timestamp
-                  AND recorded_at < $2::timestamp
-                ORDER BY recorded_at ASC
-            `,
-            [dateKey, nextDateKey]
-        );
-        return result.rows;
-    } catch (error) {
-        console.error('get5MinData error', error);
-        return [];
-    }
-}
-
-export async function getHourlyGeneration(date = todayInVietnam()) {
-    try {
-        const { dateKey, nextDateKey } = getDateRange(date);
-        const result = await query(
-            `
-                SELECT EXTRACT(HOUR FROM recorded_at)::int AS hour,
-                       SUM(COALESCE(solar_power_w, 0)) / 1000.0 / 12.0 AS generation_kwh
-                FROM solar.power_5min
-                WHERE recorded_at >= $1::timestamp
-                  AND recorded_at < $2::timestamp
-                GROUP BY 1
-                ORDER BY 1
-            `,
-            [dateKey, nextDateKey]
-        );
-        return result.rows;
-    } catch (error) {
-        console.error('getHourlyGeneration error', error);
-        return [];
-    }
-}
-
-export async function getLatest5MinPower() {
-    try {
-        const result = await query(`
+    const { dateKey, nextDateKey } = getDateRange(date);
+    const result = await query(
+        `
             SELECT recorded_at AS record_datetime,
                    TO_CHAR(recorded_at, 'HH24:MI') AS time_label,
                    solar_power_w,
                    load_power_w AS total_power_w
             FROM solar.power_5min
-            ORDER BY recorded_at DESC
-            LIMIT 1
-        `);
-        return result.rows[0] || null;
-    } catch (error) {
-        console.error('getLatest5MinPower error', error);
-        return null;
-    }
+            WHERE recorded_at >= $1::timestamp
+              AND recorded_at < $2::timestamp
+            ORDER BY recorded_at ASC
+        `,
+        [dateKey, nextDateKey]
+    );
+    return result.rows;
+}
+
+export async function getHourlyGeneration(date = todayInVietnam()) {
+    const { dateKey, nextDateKey } = getDateRange(date);
+    const result = await query(
+        `
+            SELECT EXTRACT(HOUR FROM recorded_at)::int AS hour,
+                   SUM(COALESCE(solar_power_w, 0)) / 1000.0 / 12.0 AS generation_kwh
+            FROM solar.power_5min
+            WHERE recorded_at >= $1::timestamp
+              AND recorded_at < $2::timestamp
+            GROUP BY 1
+            ORDER BY 1
+        `,
+        [dateKey, nextDateKey]
+    );
+    return result.rows;
+}
+
+export async function getLatest5MinPower() {
+    const result = await query(`
+        SELECT recorded_at AS record_datetime,
+               TO_CHAR(recorded_at, 'HH24:MI') AS time_label,
+               solar_power_w,
+               load_power_w AS total_power_w
+        FROM solar.power_5min
+        ORDER BY recorded_at DESC
+        LIMIT 1
+    `);
+    return result.rows[0] || null;
 }
 
 export async function getDailyMetricsForMonth(year, month) {
-    try {
-        const { monthStart, nextMonthStart } = getMonthRange(year, month);
-        const result = await query(
-            `
-                SELECT record_date,
-                       inverter_production_kwh,
-                       meter_production_kwh,
-                       evn_export_kwh
-                FROM solar.daily_metrics
-                WHERE record_date >= $1::date
-                  AND record_date < $2::date
-                ORDER BY record_date ASC
-            `,
-            [monthStart, nextMonthStart]
-        );
-        return result.rows;
-    } catch (error) {
-        console.error('getDailyMetricsForMonth error', error);
-        return [];
-    }
+    const { monthStart, nextMonthStart } = getMonthRange(year, month);
+    const result = await query(
+        `
+            SELECT record_date,
+                   inverter_production_kwh,
+                   meter_production_kwh,
+                   evn_export_kwh
+            FROM solar.daily_metrics
+            WHERE record_date >= $1::date
+              AND record_date < $2::date
+            ORDER BY record_date ASC
+        `,
+        [monthStart, nextMonthStart]
+    );
+    return result.rows;
 }
 
 export async function getMonthlyMetricsForYear(year) {
-    try {
-        const { yearStart, nextYearStart } = getYearRange(year);
-        const result = await query(
-            `
-                SELECT EXTRACT(MONTH FROM record_date)::int AS month,
-                       SUM(meter_production_kwh) AS meter_production_kwh,
-                       SUM(evn_export_kwh) AS evn_export_kwh
-                FROM solar.daily_metrics
-                WHERE record_date >= $1::date
-                  AND record_date < $2::date
-                GROUP BY 1
-                ORDER BY 1
-            `,
-            [yearStart, nextYearStart]
-        );
-        return result.rows;
-    } catch (error) {
-        console.error('getMonthlyMetricsForYear error', error);
-        return [];
-    }
+    const { yearStart, nextYearStart } = getYearRange(year);
+    const result = await query(
+        `
+            SELECT EXTRACT(MONTH FROM record_date)::int AS month,
+                   SUM(meter_production_kwh) AS meter_production_kwh,
+                   SUM(evn_export_kwh) AS evn_export_kwh
+            FROM solar.daily_metrics
+            WHERE record_date >= $1::date
+              AND record_date < $2::date
+            GROUP BY 1
+            ORDER BY 1
+        `,
+        [yearStart, nextYearStart]
+    );
+    return result.rows;
 }
 
 export async function getMonthlySummary(year, month) {
-    try {
-        const { monthStart, nextMonthStart } = getMonthRange(year, month);
-        const result = await query(
-            `
-                SELECT COUNT(*)::int AS total_days,
-                       SUM(meter_production_kwh) AS total_meter_kwh,
-                       SUM(inverter_production_kwh) AS total_inverter_kwh,
-                       SUM(evn_import_kwh) AS total_evn_import,
-                       SUM(evn_export_kwh) AS total_evn_export,
-                       SUM(saving_cost_vnd) AS total_saving_vnd,
-                       SUM(co2_reduction_tons) AS total_co2,
-                       AVG(pr_guaranteed_pct) AS avg_pr,
-                       SUM(today_t1_kwh) AS total_t1,
-                       SUM(today_t2_kwh) AS total_t2,
-                       SUM(today_t3_kwh) AS total_t3
-                FROM solar.daily_metrics
-                WHERE record_date >= $1::date
-                  AND record_date < $2::date
-            `,
-            [monthStart, nextMonthStart]
-        );
-        return result.rows[0] || null;
-    } catch (error) {
-        console.error('getMonthlySummary error', error);
-        return null;
-    }
+    const { monthStart, nextMonthStart } = getMonthRange(year, month);
+    const result = await query(
+        `
+            SELECT COUNT(*)::int AS total_days,
+                   SUM(meter_production_kwh) AS total_meter_kwh,
+                   SUM(inverter_production_kwh) AS total_inverter_kwh,
+                   SUM(evn_import_kwh) AS total_evn_import,
+                   SUM(evn_export_kwh) AS total_evn_export,
+                   SUM(saving_cost_vnd) AS total_saving_vnd,
+                   SUM(co2_reduction_tons) AS total_co2,
+                   AVG(pr_guaranteed_pct) AS avg_pr,
+                   SUM(today_t1_kwh) AS total_t1,
+                   SUM(today_t2_kwh) AS total_t2,
+                   SUM(today_t3_kwh) AS total_t3
+            FROM solar.daily_metrics
+            WHERE record_date >= $1::date
+              AND record_date < $2::date
+        `,
+        [monthStart, nextMonthStart]
+    );
+    return result.rows[0] || null;
 }
 
 export async function getYearlySummary(year) {
-    try {
-        const { yearStart, nextYearStart } = getYearRange(year);
-        const result = await query(
-            `
-                SELECT COUNT(*)::int AS total_days,
-                       SUM(meter_production_kwh) AS total_meter_kwh,
-                       SUM(inverter_production_kwh) AS total_inverter_kwh,
-                       SUM(evn_import_kwh) AS total_evn_import,
-                       SUM(evn_export_kwh) AS total_evn_export,
-                       SUM(saving_cost_vnd) AS total_saving_vnd,
-                       SUM(co2_reduction_tons) AS total_co2,
-                       AVG(pr_guaranteed_pct) AS avg_pr
-                FROM solar.daily_metrics
-                WHERE record_date >= $1::date
-                  AND record_date < $2::date
-            `,
-            [yearStart, nextYearStart]
-        );
-        return result.rows[0] || null;
-    } catch (error) {
-        console.error('getYearlySummary error', error);
-        return null;
-    }
+    const { yearStart, nextYearStart } = getYearRange(year);
+    const result = await query(
+        `
+            SELECT COUNT(*)::int AS total_days,
+                   SUM(meter_production_kwh) AS total_meter_kwh,
+                   SUM(inverter_production_kwh) AS total_inverter_kwh,
+                   SUM(evn_import_kwh) AS total_evn_import,
+                   SUM(evn_export_kwh) AS total_evn_export,
+                   SUM(saving_cost_vnd) AS total_saving_vnd,
+                   SUM(co2_reduction_tons) AS total_co2,
+                   AVG(pr_guaranteed_pct) AS avg_pr
+            FROM solar.daily_metrics
+            WHERE record_date >= $1::date
+              AND record_date < $2::date
+        `,
+        [yearStart, nextYearStart]
+    );
+    return result.rows[0] || null;
 }

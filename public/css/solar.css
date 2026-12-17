@@ -5,8 +5,12 @@
 /* ---------- Global Layout ---------- */
 .solar-dashboard {
     padding: 16px 24px 32px;
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
-    font-family: 'Inter', sans-serif;
+    box-sizing: border-box;
+    container-type: inline-size;
+    font-family: var(--app-font-family);
 }
 
 /* ---------- Header ---------- */
@@ -39,7 +43,7 @@
 }
 
 .solar-title {
-    font-size: 1.5rem;
+    font-size: var(--app-font-size-page-title);
     font-weight: 700;
     color: #1e293b;
     margin: 0;
@@ -47,8 +51,8 @@
 }
 
 .solar-subtitle {
-    font-size: 0.82rem;
-    color: #94a3b8;
+    font-size: var(--app-font-size-control);
+    color: var(--app-color-muted);
     margin: 2px 0 0;
 }
 
@@ -65,9 +69,9 @@
 }
 
 .solar-date-label {
-    font-size: 0.72rem;
+    font-size: var(--app-font-size-secondary);
     font-weight: 600;
-    color: #94a3b8;
+    color: var(--app-color-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -138,8 +142,13 @@
     border: 1px solid #f1f5f9;
 }
 
+.solar-zone-kpi {
+    container-name: solar-kpi;
+    container-type: inline-size;
+}
+
 .solar-zone-title {
-    font-size: 1rem;
+    font-size: var(--app-font-size-section-title);
     font-weight: 700;
     color: #334155;
     margin-bottom: 16px;
@@ -154,15 +163,15 @@
 }
 
 .solar-zone-hint {
-    font-size: 0.75rem;
+    font-size: var(--app-font-size-secondary);
     font-weight: 400;
-    color: #94a3b8;
+    color: var(--app-color-muted);
     margin-left: auto;
 }
 
 /* --- KPI Period Buttons (Day / Month / Year) --- */
 .kpi-period-label {
-    font-size: 0.78rem;
+    font-size: var(--app-font-size-secondary);
     font-weight: 600;
     color: #64748b;
     background: #f1f5f9;
@@ -177,7 +186,7 @@
 }
 
 .kpi-period-btn {
-    font-size: 0.75rem;
+    font-size: var(--app-font-size-secondary);
     font-weight: 600;
     padding: 3px 12px;
     border: 1px solid #e2e8f0;
@@ -203,13 +212,14 @@
 /* ---------- Zone 1: KPI Grid ---------- */
 .solar-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 14px;
 }
 
 .solar-kpi-card {
     display: flex;
     align-items: center;
+    min-width: 0;
     gap: 14px;
     padding: 16px 18px;
     border-radius: 12px;
@@ -243,11 +253,11 @@
 .solar-kpi-saving::before { background: #10b981; }
 .solar-kpi-saving .solar-kpi-icon { color: #10b981; background: #ecfdf5; }
 
-.solar-kpi-ssr::before { background: #6366f1; }
-.solar-kpi-ssr .solar-kpi-icon { color: #6366f1; background: #eef2ff; }
+.solar-kpi-ws4::before { background: #6366f1; }
+.solar-kpi-ws4 .solar-kpi-icon { color: #6366f1; background: #eef2ff; }
 
-.solar-kpi-wasted::before { background: #94a3b8; }
-.solar-kpi-wasted .solar-kpi-icon { color: #94a3b8; background: #f8fafc; }
+.solar-kpi-wasted::before { background: var(--app-color-muted); }
+.solar-kpi-wasted .solar-kpi-icon { color: var(--app-color-muted); background: #f8fafc; }
 
 /* Alert when surplus is large */
 .solar-kpi-wasted.kpi-wasted-alert::before { background: #ef4444; }
@@ -267,13 +277,14 @@
 .solar-kpi-body {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
     min-width: 0;
 }
 
 .solar-kpi-label {
-    font-size: 0.72rem;
+    font-size: var(--app-font-size-secondary);
     font-weight: 600;
-    color: #94a3b8;
+    color: var(--app-color-muted);
     text-transform: uppercase;
     letter-spacing: 0.4px;
     white-space: nowrap;
@@ -287,14 +298,14 @@
 }
 
 .solar-kpi-unit {
-    font-size: 0.72rem;
+    font-size: var(--app-font-size-secondary);
     color: #64748b;
     font-weight: 500;
 }
 
 .solar-kpi-sub {
-    font-size: 0.71rem;
-    color: #94a3b8;
+    font-size: var(--app-font-size-secondary);
+    color: var(--app-color-muted);
     font-weight: 400;
     margin-top: 2px;
     white-space: nowrap;
@@ -305,7 +316,7 @@
 .solar-kpi-sub-vnd {
     color: #ef4444;
     font-weight: 600;
-    font-size: 0.72rem;
+    font-size: var(--app-font-size-secondary);
     margin-top: 1px;
 }
 
@@ -321,35 +332,11 @@
     height: 100% !important;
 }
 
-.solar-chart-legend {
-    display: flex;
-    justify-content: center;
-    gap: 24px;
-    margin-top: 10px;
-    flex-wrap: wrap;
-}
-
-.solar-legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.78rem;
-    color: #475569;
-    font-weight: 500;
-}
-
-.solar-legend-color {
-    display: inline-block;
-    width: 16px;
-    height: 12px;
-    border-radius: 3px;
-}
-
 /* ---------- No Data State ---------- */
 .solar-no-data {
     text-align: center;
     padding: 40px 20px;
-    color: #94a3b8;
+    color: var(--app-color-muted);
 }
 
 .solar-no-data i {
@@ -380,13 +367,13 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1400px) {
     .solar-kpi-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 1200px) {
     .solar-kpi-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
@@ -425,15 +412,8 @@
 }
 
 .solar-bar-toolbar-overlay {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 10;
-    background: rgba(255,255,255,0.95);
-    backdrop-filter: blur(8px);
-    padding: 8px 12px;
-    border-radius: 8px;
     display: flex;
+    justify-content: flex-end;
     gap: 10px;
     align-items: flex-end;
     flex-wrap: wrap;
@@ -445,7 +425,7 @@
 }
 
 .solar-bar-header h3 {
-    font-size: 1rem;
+    font-size: var(--app-font-size-section-title);
     font-weight: 700;
     color: #334155;
     margin: 0;
@@ -459,9 +439,9 @@
 }
 
 .solar-bar-header h3 span {
-    font-size: 0.76rem;
+    font-size: var(--app-font-size-secondary);
     font-weight: 500;
-    color: #94a3b8;
+    color: var(--app-color-muted);
     margin-left: 2px;
 }
 
@@ -487,15 +467,15 @@
     line-height: 1;
 }
 
-.solar-bar-btn i { font-size: 0.75rem; }
+.solar-bar-btn i { font-size: var(--app-font-size-secondary); }
 
 .solar-bar-btn.active,
 .solar-bar-btn:hover {
-    background: linear-gradient(135deg, #f59e0b, #d97706); 
+    background: linear-gradient(135deg, #f59e0b, #d97706);
     color: #ffffff;
     border-color: transparent;
-    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25); 
-    transform: translateY(-1px); 
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    transform: translateY(-1px);
 }
 
 .solar-bar-filter-group {
@@ -505,7 +485,7 @@
 }
 
 .solar-bar-filter-group label {
-    font-size: 0.68rem;
+    font-size: var(--app-font-size-secondary);
     font-weight: 600;
     color: #64748b;
     text-transform: uppercase;
@@ -513,11 +493,179 @@
     margin-bottom: 0;
 }
 
-.solar-bar-filter-group select {
-    font-size: 0.82rem;
-    padding: 5px 8px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    color: #334155;
-    background: #fff;
+.solar-bar-filter-group select { min-width: 92px; }
+.solar-dashboard [hidden] { display: none !important; }
+.solar-dashboard [role="status"] { color: var(--app-color-muted); text-align: center; }
+.solar-chart-container [role="status"]:not([hidden]) {
+    display: grid;
+    place-items: center;
+    height: 100%;
+}
+
+/* Adapt to the space left after the application navigation rail. */
+@container (max-width: 560px) {
+    .solar-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 14px 12px;
+        margin-bottom: 14px;
+    }
+
+    .solar-header-left {
+        min-width: 0;
+        gap: 10px;
+    }
+
+    .solar-header-icon {
+        flex: 0 0 auto;
+        padding: 10px;
+        font-size: 1.5rem;
+    }
+
+    .solar-title {
+        font-size: clamp(1.1rem, 5cqi, 1.4rem);
+        overflow-wrap: anywhere;
+    }
+
+    .solar-header-right {
+        width: 100%;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 8px;
+    }
+
+    .solar-btn-eris {
+        padding: 7px 9px;
+        font-size: var(--app-font-size-secondary);
+    }
+
+    .solar-date-picker {
+        flex: 1 1 130px;
+        min-width: 0;
+    }
+
+    .solar-date-input {
+        width: 100%;
+        min-width: 0;
+        padding: 6px 8px;
+        font-size: var(--app-font-size-secondary);
+    }
+
+    .solar-zone {
+        min-width: 0;
+        padding: 14px 12px;
+        margin-bottom: 14px;
+    }
+
+    .solar-zone-title {
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+        font-size: 0.92rem;
+    }
+
+    .kpi-period-label {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 2px 6px;
+        font-size: var(--app-font-size-secondary);
+    }
+
+    .kpi-period-btns {
+        gap: 3px;
+    }
+
+    .kpi-period-btn {
+        padding: 3px 8px;
+        font-size: 0.7rem;
+    }
+
+    .solar-bar-toolbar-overlay {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+        margin-bottom: 12px;
+        padding: 8px;
+        background: #f8fafc;
+        box-shadow: none;
+    }
+
+    .solar-bar-filter-group {
+        min-width: 0;
+    }
+
+    .solar-bar-filter-group select {
+        width: 100% !important;
+        min-width: 0;
+    }
+
+    .solar-bar-btn-group {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .solar-bar-btn {
+        justify-content: center;
+        padding: 7px 8px;
+        font-size: 0.74rem;
+    }
+
+    .solar-bar-header {
+        margin-bottom: 10px;
+    }
+
+    .solar-zone-bar .solar-chart-container,
+    .solar-zone-power .solar-chart-container {
+        height: 280px !important;
+    }
+
+}
+
+@container solar-kpi (max-width: 900px) {
+    .solar-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .solar-kpi-label,
+    .solar-kpi-sub {
+        white-space: normal;
+    }
+
+    .solar-kpi-sub {
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.25;
+    }
+}
+
+@container solar-kpi (max-width: 560px) {
+    .solar-kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .solar-kpi-card {
+        gap: 12px;
+        padding: 12px 14px;
+    }
+
+    .solar-kpi-label,
+    .solar-kpi-sub {
+        white-space: normal;
+    }
+
+    .solar-kpi-sub {
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.25;
+    }
+
+    .solar-kpi-value {
+        font-size: 1.3rem;
+        overflow-wrap: anywhere;
+    }
 }

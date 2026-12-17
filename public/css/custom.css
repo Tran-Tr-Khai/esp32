@@ -114,15 +114,15 @@
 }
 
 /* Make modal larger */
-.modal-dialog {
+#cameraModal .modal-dialog {
     max-width: 95vw;
     width: 95vw;
     margin: 1vh auto;
 }
-.modal-content {
+#cameraModal .modal-content {
     width: 100%;
 }
-.modal-body {
+#cameraModal .modal-body {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -192,7 +192,7 @@
 
 /* Responsive Modal (Tràn viền trên Mobile) */
 @media (max-width: 768px) {
-    .modal-dialog {
+    #cameraModal .modal-dialog {
         max-width: 100vw;
         width: 100vw;
         height: 100vh; /* Ép cao bằng 100% màn hình */
@@ -200,14 +200,14 @@
         padding: 0;
     }
 
-    .modal-content {
+    #cameraModal .modal-content {
         width: 100%;
         height: 100%; /* Phủ kín khung dialog */
         border-radius: 0;
         border: none;
     }
 
-    .modal-body {
+    #cameraModal .modal-body {
         padding: 0;
         overflow: hidden;
         display: flex;
@@ -224,10 +224,21 @@
         display: block;
     }
 }
-/* Responsive Factory Layout */
-#factory-container {
-    overflow-x: auto; /* Allow horizontal scrolling if needed */
+/* Keep the map image and camera markers on the same responsive coordinate plane. */
+#factory-viewport {
+    flex: 0 0 100%;
+    display: flex;
+    justify-content: flex-start;
+    min-width: 0;
+    overflow-x: auto;
     border-radius: 5px;
+}
+
+#factory-container {
+    position: relative;
+    flex: 0 0 auto;
+    width: max-content;
+    max-width: 100%;
 }
 
 /* Responsive Factory Layout */
@@ -240,9 +251,26 @@
 }
 
 #factory-layout {
-    min-width: 600px; /* Adjust this value as needed */
+    width: auto;
+    max-width: 100%;
     height: auto;
     display: block;
+}
+
+@media (max-width: 600px) {
+    #factory-viewport {
+        justify-content: flex-start;
+    }
+
+    #factory-container {
+        width: max(100%, 600px);
+        max-width: none;
+    }
+
+    #factory-layout {
+        width: 100%;
+        max-width: 100%;
+    }
 }
 
 /* Responsive Camera Indicators */
@@ -498,6 +526,7 @@ a.sidebar-link.has-submenu .chevron-icon {
 
 /* Persistent sidebar shell: brand/toggle above, account actions below. */
 .sidebar-content .simplebar-content {
+    height: auto;
     min-height: 100%;
 }
 
@@ -913,6 +942,7 @@ a.sidebar-link.has-submenu .chevron-icon {
     .wrapper {
         display: flex;
         padding-left: var(--app-sidebar-collapsed-width, 72px);
+        background: #fff;
     }
 
     .sidebar {
@@ -929,6 +959,22 @@ a.sidebar-link.has-submenu .chevron-icon {
 
     .sidebar .sidebar-content {
         width: var(--app-sidebar-collapsed-width, 72px);
+        height: 100%;
+        position: relative;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .sidebar-content .simplebar-content-wrapper {
+        max-height: 100%;
+        overscroll-behavior-y: contain;
+    }
+
+    .sidebar-content[data-simplebar] {
+        overflow: hidden;
+    }
+
+    .sidebar .sidebar-nav {
+        flex-shrink: 0;
     }
 
     .sidebar .sidebar-topbar {

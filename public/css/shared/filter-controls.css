@@ -85,6 +85,26 @@
 }
 
 /* Neutral active page state, matching the restrained ERPMRO filter palette. */
+.app-pagination {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding-inline: 0;
+}
+
+@media (max-width: 575.98px) {
+    .app-pagination .page-link {
+        min-width: 32px;
+        padding-inline: 6px;
+        text-align: center;
+    }
+
+    .app-pagination .page-item.pagination-jump {
+        flex-basis: 100%;
+        justify-content: center;
+        margin-left: 0;
+    }
+}
+
 .app-pagination .page-link {
     color: var(--app-color-text, #374151);
     border-color: var(--app-color-border, #d6d7da);
