@@ -22,7 +22,7 @@ router.get('/', (req, res) => {
     if (Object.prototype.hasOwnProperty.call(req.query, 'mock')) {
         return res.redirect('/tenter-realtime');
     }
-    res.render('tenter/index');
+    res.render('tenter/index', { tenterPage: true });
 });
 
 export default router;

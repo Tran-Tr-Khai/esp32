@@ -64,7 +64,7 @@
       </div>
       <div class="machine-sidebar-col">
         <div class="machine-sidebar-stack">
-          <div class="machine-side-card machine-history-card mb-4 p-3">
+          <div class="machine-side-card machine-history-card">
             <div class="col-12 mb-3">
               <label class="form-label" for="history-from-date"><strong>From Date</strong></label>
               <input id="history-from-date" class="form-control" type="text" placeholder="Start Date" />
@@ -152,41 +152,39 @@
     aria-hidden="true"
     data-id=""
   >
-    <div class="modal-dialog modal-xl">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
           <h5 id="machineDashboardModalLabel" class="modal-title">Weaving Machine Dashboard</h5>
           <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <div id="modalMachineDashoardContent" class="p-3">
-          <div class="row mb-4 mt-4">
-            <div class="col-md-3">
-              <label class="form-label" for="machine-id"><strong>Machine Number</strong></label>
+        <div id="modalMachineDashoardContent" class="modal-body p-3">
+          <div class="machine-dashboard-filters">
+            <div class="app-filter-group">
+              <label for="machine-id">Machine Number</label>
               <input
                 id="machine-id"
-                class="form-control"
+                class="app-filter-control"
                 type="text"
                 name="machine-id"
                 value=""
                 placeholder="Machine No"
+                readonly
               />
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="from"><strong>From Date</strong></label>
-              <input id="from-date" class="form-control" type="text" name="from" placeholder="Date" />
+            <div class="app-filter-group">
+              <label for="from-date">From Date</label>
+              <input id="from-date" class="app-filter-control" type="text" name="from" placeholder="Date" />
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="to"><strong>To Date</strong></label>
-              <div class="input-group date">
-                <input id="to-date" class="form-control" type="text" name="to" placeholder="Date" />
-                <button id="search-btn" class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Search</button>
-              </div>
+            <div class="app-filter-group">
+              <label for="to-date">To Date</label>
+              <input id="to-date" class="app-filter-control" type="text" name="to" placeholder="Date" />
             </div>
           </div>
           <div class="row text-center">
             <!-- Percent Running -->
             <div class="col-md-6 mb-2">
-              <div class="card border-primary">
+              <div class="card machine-dashboard-stat-card">
                 <div class="card-body">
                   <h5 class="card-title text-primary">Total Percent</h5>
                   <p id="max-percent" class="card-text display-4">0.00%</p>
@@ -194,7 +192,7 @@
               </div>
             </div>
             <div class="col-md-6 mb-2">
-              <div class="card border-success">
+              <div class="card machine-dashboard-stat-card">
                 <div class="card-body">
                   <h5 class="card-title text-success">Percent Running</h5>
 
@@ -208,10 +206,10 @@
               </div>
             </div>
           </div>
-          <div class="row text-center mb-4">
+          <div class="row text-center machine-dashboard-duration-row">
             <!-- Hours Running -->
-            <div class="col-md-4 mb-4">
-              <div class="card border-success">
+            <div class="col-md-4 mb-2">
+              <div class="card machine-dashboard-stat-card">
                 <div class="card-body">
                   <h5 class="card-title text-success">Hours Running</h5>
                   <p id="time-running" class="card-text display-4">0:00</p>
@@ -220,8 +218,8 @@
             </div>
 
             <!-- Hours Stopped -->
-            <div class="col-md-4 mb-4">
-              <div class="card border-danger">
+            <div class="col-md-4 mb-2">
+              <div class="card machine-dashboard-stat-card">
                 <div class="card-body">
                   <h5 class="card-title text-danger">Hours Stopped</h5>
                   <p id="time-stopped" class="card-text display-4">0:00</p>
@@ -230,8 +228,8 @@
             </div>
 
             <!-- Hours Change Over -->
-            <div class="col-md-4 mb-4">
-              <div class="card border-warning">
+            <div class="col-md-4 mb-2">
+              <div class="card machine-dashboard-stat-card">
                 <div class="card-body">
                   <h5 class="card-title text-warning">Change Over</h5>
                   <p id="time-changeover" class="card-text display-4">0:00</p>
@@ -240,7 +238,7 @@
             </div>
           </div>
 
-          <div class="card flex-fill p-4">
+          <div class="card machine-dashboard-panel flex-fill p-4">
             <h5>Working Timeline</h5>
             <div class="mb-2 d-flex gap-1 align-items-center">
               <div><strong>Status Legend:</strong></div>
@@ -256,15 +254,11 @@
             <div id="multi-day-timelines"></div>
           </div>
 
-          <div class="card flex-fill p-4">
+          <div class="card machine-dashboard-panel flex-fill p-4">
             <h3>Working in month</h3>
             <div class="row mb-4">
               <div class="col-md-3">
-                <div class="input-group date">
-                  <input id="monthpicker" class="form-control w-25" type="text" placeholder="Select Month" />
-                  <button id="btn-search-month" class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i>
-                    Search</button>
-                </div>
+                <input id="monthpicker" class="app-filter-control machine-dashboard-month-filter" type="text" placeholder="Select Month" />
               </div>
             </div>
 
@@ -344,806 +338,5 @@
 </div>
 <!-- Tooltip element -->
 <div id="custom-tooltip" style="z-index: 9999;"></div>
-<script src="/js/machine-utils.js"></script>
-<script src="/js/timeline.js"></script>
-<script src="/js/workshop-layout.js"></script>
-<script type="module">
-    import { createWebSocketClient } from '/js/core/websocket-client.js';
-
-    const t = (source) => window.AppI18n?.t?.(source) || source;
-
-    function generateMachines() {
-        const statuses = ['running', 'stopped', 'changeover'];
-
-        const machines = [];
-
-        WORKSHOP_LAYOUT.map((row, index) => {
-            let line = index + 1;
-            for (let id of row) {
-                machines.push({
-                    id,
-                    sensor_id: "####",
-                    machine_id: id,
-                    line,
-                    status: "disconnected"
-                });
-            }
-        });
-
-        return machines;
-    }
-
-    const initialMachines = {{{json machines}}};
-    let machines = initialMachines.length ? initialMachines : generateMachines();
-    let time_server = {{{json timeServer}}};
-    let last_low_performing_machines = new Set();
-    let last_overview_data = [];
-
-    function parseUtcTimestamp(value) {
-        if (!value) return null;
-
-        const text = String(value).trim().replace(' ', 'T');
-        const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(text);
-        const parsed = new Date(hasTimezone ? text : `${text}Z`);
-        return Number.isNaN(parsed.getTime()) ? null : parsed;
-    }
-
-    function getStatusDisplay(status, update_time) {
-        if (!time_server || !update_time) return 'status-disconnected';
-
-        const now = parseUtcTimestamp(time_server);
-        const updated = parseUtcTimestamp(update_time);
-        if (!now || !updated) return 'status-disconnected';
-
-        const diffSeconds = (now - updated) / 1000;
-        const disconnectedThreshold = 300;
-
-        if (diffSeconds > disconnectedThreshold) {
-            return 'status-disconnected';
-        }
-        return `status-${status}`;
-    }
-
-    function showOverviewInfo(running_count, stopped_count, changeover_count) {
-        let runningElement = document.getElementById("running-count");
-        let stoppedElement = document.getElementById("stopped-count");
-        let changeoverElement = document.getElementById("changeover-count");
-        let disconnectedElement = document.getElementById("disconnected-count");
-
-        if(runningElement) {
-            runningElement.innerHTML = running_count.toString();
-        }
-        if(stoppedElement) {
-            stoppedElement.innerHTML = stopped_count.toString();
-        }
-        if(changeoverElement) {
-            changeoverElement.innerHTML = changeover_count.toString();
-        }
-        if(disconnectedElement) {
-            let disconnected_count = machines.length - (running_count + stopped_count + changeover_count);
-            disconnectedElement.innerHTML = disconnected_count.toString();
-        }
-
-        // Cập nhật % máy đang chạy và dừng trong Running Performance panel
-        const total_machines = 252; // Số máy đã setup IoT và có tiêu chuẩn
-        const running_percent = ((running_count / total_machines) * 100).toFixed(1);
-        const stopped_percent = ((stopped_count / total_machines) * 100).toFixed(1);
-        const changeover_percent = ((changeover_count / total_machines) * 100).toFixed(1);
-
-        let runningPercentElement = document.getElementById('machines-running-percent');
-        let stoppedPercentElement = document.getElementById('machines-stopped-percent');
-        let changeoverPercentElement = document.getElementById('machines-changeover-percent');
-
-        if(runningPercentElement) {
-            runningPercentElement.innerHTML = `${running_percent}%<br>(${running_count}/252)`;
-        }
-        if(stoppedPercentElement) {
-            stoppedPercentElement.innerHTML = `${stopped_percent}% (${stopped_count}/252)`;
-        }
-        if(changeoverPercentElement) {
-            changeoverPercentElement.innerHTML = `${changeover_percent}% (${changeover_count}/252)`;
-        }
-    }
-
-    function updateRealtimeOverview() {
-        let running_count = 0;
-        let stopped_count = 0;
-        let changeover_count = 0;
-
-        machines.forEach(machine => {
-            if (Number(machine.machine_id) > 252) return;
-
-            switch (getStatusDisplay(machine.status, machine.update_time)) {
-                case 'status-running':
-                    running_count++;
-                    break;
-                case 'status-stopped':
-                    stopped_count++;
-                    break;
-                case 'status-changeover':
-                    changeover_count++;
-                    break;
-            }
-        });
-
-        showOverviewInfo(running_count, stopped_count, changeover_count);
-    }
-
-    const grid = document.getElementById('machineGrid');
-    let current_filter = 'all';
-
-    function renderMachines(filter = 'all') {
-        grid.innerHTML = '';
-
-        const filtered = machines.filter(machine => {
-            if (filter === 'all') return true;
-            const displayStatus = getStatusDisplay(machine.status, machine.update_time);
-            if (filter === 'disconnected') return displayStatus === 'status-disconnected';
-            return machine.status === filter && displayStatus !== 'status-disconnected';
-        });
-
-        function getLineGroup(line) {
-            const label = String(line ?? '').trim();
-            const match = label.match(/(\d+)$/);
-            const lineNumber = match ? Number(match[1]) : null;
-
-            return {
-                key: Number.isFinite(lineNumber)
-                    ? `line-${lineNumber}`
-                    : label.toLowerCase() || 'unassigned',
-                title: Number.isFinite(lineNumber)
-                    ? `${t('Line')} ${lineNumber}`
-                    : `${t('Line')} ${label || t('Unassigned')}`,
-                order: Number.isFinite(lineNumber) ? lineNumber : Number.MAX_SAFE_INTEGER
-            };
-        }
-
-        // Keep each physical line in its own row.
-        const linesMap = new Map();
-        filtered.forEach(machine => {
-            const group = getLineGroup(machine.line);
-            if (!linesMap.has(group.key)) {
-                linesMap.set(group.key, { title: group.title, order: group.order, machines: [] });
-            }
-            linesMap.get(group.key).machines.push(machine);
-        });
-
-        [...linesMap.values()]
-            .sort((left, right) => left.order - right.order)
-            .forEach(({ title, machines: lineMachines }) => {
-                const lineHeader = document.createElement('div');
-                lineHeader.className = 'fw-bold mt-3 mb-2 machine-line-title';
-                lineHeader.textContent = title;
-                grid.appendChild(lineHeader);
-
-                lineMachines.sort((left, right) => {
-                    const leftId = Number(left.machine_id);
-                    const rightId = Number(right.machine_id);
-                    return (Number.isFinite(leftId) ? leftId : 0) - (Number.isFinite(rightId) ? rightId : 0);
-                });
-
-                const lineRow = document.createElement('div');
-                lineRow.className = 'd-flex flex-wrap gap-2';
-
-                lineMachines.forEach(machine => {
-                    const statusClass = getStatusDisplay(machine.status, machine.update_time);
-                    const statusName = String(machine.status || '')
-                        .replace(/^./, (character) => character.toUpperCase());
-
-                    const col = document.createElement('div');
-                    col.className = 'machine-grid-cell';
-
-                    col.innerHTML = `
-                        <div class="machine-card machine-card-compact d-flex flex-column align-items-center justify-content-center border rounded"
-                             title="${t('Machine ID')} #${machine.machine_id} - ${t(statusName)}"
-                             data-id="${machine.machine_id}">
-                            <div class="fw-bold small">#${machine.machine_id}</div>
-                            <div class="status-indicator ${statusClass}"></div>
-                        </div>
-                    `;
-
-                    col.querySelector('.machine-card').addEventListener('click', () => {
-                        const modalElement = document.getElementById('machineDashboardModal');
-                        modalElement.setAttribute('data-id', machine.machine_id);
-                        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
-                        modal.show();
-                    });
-
-                    lineRow.appendChild(col);
-                });
-
-                grid.appendChild(lineRow);
-            });
-    }
-
-    function refreshMachineTooltips() {
-        if (!window.bootstrap?.Tooltip) return;
-
-        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => {
-            const tooltip = bootstrap.Tooltip.getInstance(element);
-            tooltip?.dispose();
-            new bootstrap.Tooltip(element);
-        });
-    }
-
-    window.addEventListener('app-language-change', () => {
-        renderMachines(current_filter);
-        refreshMachineTooltips();
-
-        const dashboardModal = document.getElementById('machineDashboardModal');
-        if (dashboardModal?.classList.contains('show')) {
-            const machineId = getMachineId();
-            if (machineId) handleLoadRunningPercentInMonth(machineId);
-        }
-    });
-
-    function handleRealtimeMessage(data) {
-        const payload = data?.payload ?? data;
-        const rawStates = payload?.machine_states;
-        if (!rawStates) return;
-        const machine_states = Array.isArray(rawStates)
-            ? rawStates
-            : Object.entries(rawStates).map(([sensor_id, state]) => ({
-                ...state,
-                sensor_id: state?.sensor_id ?? sensor_id
-            }));
-        time_server = payload.time_server || payload.current_time || time_server;
-        let shouldRender = false;
-        for (const state of machine_states) {
-            if (!state) continue;
-            const index = machines.findIndex((item) =>
-                String(item.machine_id) === String(state.machine_id) ||
-                String(item.sensor_id) === String(state.sensor_id)
-            );
-            if (index !== -1) {
-                const previous = machines[index];
-                const previousDisplayStatus = getStatusDisplay(previous.status, previous.update_time);
-                machines[index] = { ...previous, ...state };
-                const next = machines[index];
-                if (previousDisplayStatus !== getStatusDisplay(next.status, next.update_time)) {
-                    shouldRender = true;
-                }
-            }
-        }
-        if (shouldRender) renderMachines(current_filter);
-        updateRealtimeOverview();
-    }
-
-    const realtime = createWebSocketClient({
-        path: '/ws/machine-status',
-        onMessage: handleRealtimeMessage,
-        onMessageError: (error) => console.error('Invalid machine status message', error),
-        onError: (error) => console.error('Machine WebSocket error', error)
-    });
-    realtime.start();
-
-    /**
-    * Tải dữ liệu tổng quan dựa trên khoảng ngày và ngày loại trừ.
-    * @param {string} fromDate - Ngày bắt đầu (định dạng YYYY-MM-DD)
-    * @param {string} toDate - Ngày kết thúc (định dạng YYYY-MM-DD)
-    * @param {string} excludeDate - Ngày cần loại trừ (định dạng YYYY-MM-DD) // <-- THAM SỐ MỚI
-    */
-    function loadOverView(fromDate, toDate, excludeDateString) { // <-- THÊM THAM SỐ MỚI
-        let requestData = {};
-
-        // Thêm ngày bắt đầu và kết thúc nếu có
-        if (fromDate && toDate) {
-            requestData.from_date = fromDate;
-            requestData.to_date = toDate;
-        }
-
-        // Thêm ngày loại trừ nếu có
-        if (excludeDateString) {
-            requestData.exclude_date = excludeDateString.split(','); // <-- DÒNG MỚI ĐƯỢC THÊM
-        }
-
-        // Nếu không có ngày nào được chọn, requestData sẽ là object rỗng.
-        // API của bạn sẽ tự động lấy ngày hôm nay làm mặc định.
-
-        $.ajax({
-            url: `/machine/api/weaving/workshop-2/performance`,
-            method: "GET",
-            data: requestData, // requestData giờ đã chứa exclude_date nếu có
-            dataType: "json",
-            success: function (response) {
-                console.log("loadOverView data:", response.data);
-                last_overview_data = response.data || [];
-                let percent_running = 0, running_hours = 0;
-
-                last_low_performing_machines.clear();
-
-                if (response.data && response.data.length > 0) {
-                    running_hours = response.data.reduce((total, day) => total + day.running_hours, 0);
-
-                    const total_percent = response.data.reduce((total, day) => total + day.percent_running, 0);
-                    percent_running = total_percent / response.data.length;
-
-                    // Tính số máy trung bình được tính trong khoảng thời gian
-                    const totalMachines = response.data.reduce((total, day) => total + (day.machine_count || 0), 0);
-                    const avgMachines = Math.round(totalMachines / response.data.length);
-
-                    response.data.forEach(day => {
-                        if (day.low_performing_list_80 && day.low_performing_list_80.length > 0) {
-                            const machines = day.low_performing_list_80.split(', ');
-                            machines.forEach(id => {
-                                last_low_performing_machines.add(id);
-                            });
-                        }
-                    });
-
-                    // Cập nhật thông tin số máy
-                    let machine_count_info = document.getElementById('machine-count-info');
-                    if (machine_count_info) {
-                        machine_count_info.innerHTML = `(${avgMachines} / 252 ${t('machines')})`;
-                    }
-                }
-
-                let total_running = document.getElementById('total-running');
-                let total_percent = document.getElementById('total-percent');
-
-                if (total_running) {
-                    total_running.textContent = `${Math.floor(running_hours)} ${t('hours')}`;
-                }
-                if (total_percent) {
-                    total_percent.textContent = `${Math.round(percent_running)}%`;
-                }
-
-            },
-            error: function () {
-                alert(t('Failed to load running data.'));
-            }
-        });
-    }
-
-
-    loadOverView();
-    setInterval(loadOverView, 900000); // 15 minutes
-
-    // Initial render
-    renderMachines();
-    updateRealtimeOverview();
-
-    // Add event listener to filter
-    document.querySelectorAll('input[name="statusFilter"]').forEach(radio => {
-        radio.addEventListener('change', (e) => {
-            current_filter = e.target.value;
-            renderMachines(current_filter);
-        });
-    });
-
-
-    $('#machineDashboardModal').on('show.bs.modal', function (e) {
-        if (e.target != this) return;
-        $('#from-date').datepicker({
-            format: 'dd/mm/yyyy', // Format to match your filter
-            autoclose: true,
-            todayHighlight: true
-        }).datepicker('setDate', new Date());
-        $('#to-date').datepicker({
-            format: 'dd/mm/yyyy', // Format to match your filter
-            autoclose: true,
-            todayHighlight: true
-        }).datepicker('setDate', new Date());
-
-        $('#monthpicker').datepicker({
-            format: "mm/yyyy",       // show month/year only
-            startView: "months",     // start view at months
-            minViewMode: "months",   // limit selection to months only
-            autoclose: true
-        }).datepicker('setDate', new Date());
-
-        const machine_id = $('#machineDashboardModal').attr("data-id");
-        $("#machine-id").val(formatMachineId(machine_id));
-        let from_date = $("#from-date").val();
-        let to_date = $("#to-date").val();
-        console.log("Modal Show: ", machine_id, from_date, to_date);
-
-        loadMachineOverview(machine_id, from_date, to_date);
-        loadLast5Timelines(machine_id, to_date);
-        handleLoadRunningPercentInMonth(machine_id);
-    });
-
-    function formatMachineId(id) {
-        return '#' + String(id).padStart(3, '0');
-    }
-
-    function getMachineId() {
-        let machineIdStr = $("#machine-id").val();
-        machineIdStr = machineIdStr.replace('#', '');
-        if (isNaN(Number(machineIdStr))) {
-            alert(t('Machine ID invalid!'));
-            return '';
-        }
-        return Number(machineIdStr);
-    }
-
-    $('#search-btn').click(function (e) {
-        e.preventDefault();
-        let from_date = $("#from-date").val();
-        let to_date = $("#to-date").val();
-        let machine_id = getMachineId();
-        if (machine_id == '') return;
-
-
-        loadMachineOverview(machine_id, from_date, to_date);
-        loadLast5Timelines(machine_id, to_date);
-        handleLoadRunningPercentInMonth(machine_id);
-    });
-
-    function loadMachineOverview(machine_id, from_date, to_date) {
-        $.ajax({
-            url: `/machine/api/weaving/machines/${machine_id}/performance`,
-            method: "GET",
-            data: { from_date, to_date },
-            dataType: "json",
-            success: function (response) {
-                console.log(response.workingTime);
-                if (response.workingTime) {
-                    const {
-                        percentRunning,
-                        timeRunning,
-                        timeStopped,
-                        timeDisconnected,
-                        timeChangeOver
-                    } = response.workingTime;
-
-                    $('#machine-id').val(formatMachineId(machine_id));
-
-                    const percent = getMaxPercentPassedToday(from_date, to_date);
-                    $("#max-percent").text(percent + "%").fadeIn(200);
-                    $("#sub-percent").text("(" + -(percent - percentRunning).toFixed(2) + "%)").fadeIn(200);
-
-                    const e1 = $('#percent-running');
-                    e1.fadeOut(200, function () {
-                        $(this).text(percentRunning + '%').fadeIn(200);
-                    });
-
-                    const e2 = $('#time-running');
-                    e2.fadeOut(200, function () {
-                        $(this).text(convertDecimalHoursToTime(timeRunning)).fadeIn(200);
-                    });
-
-                    const e3 = $('#time-stopped');
-                    e3.fadeOut(200, function () {
-                        $(this).text(convertDecimalHoursToTime(timeStopped)).fadeIn(200);
-                    });
-
-                    const e4 = $('#time-changeover');
-                    e4.fadeOut(200, function () {
-                        $(this).text(convertDecimalHoursToTime(timeChangeOver)).fadeIn(200);
-                    });
-                }
-            }
-        });
-    }
-
-    $('#btn-search-month').on('click', function () {
-        let machine_id = getMachineId();
-        handleLoadRunningPercentInMonth(machine_id);
-    });
-
-    function handleLoadRunningPercentInMonth(machineId) {
-        const val = $('#monthpicker').val(); // Format: mm/yyyy
-        if (!val) return;
-
-        const parts = val.split('/');
-        const month = parseInt(parts[0], 10) - 1;
-        const year = parseInt(parts[1], 10);
-
-        // generateCalendar(month, year);
-        loadPercentRunningMonth(machineId, month, year);
-    }
-
-    function loadPercentRunningMonth(machine_id, month, year) {
-        const date = '01/' + (month + 1) + '/' + year;
-        $.ajax({
-            url: `/machine/api/weaving/machines/${machine_id}/monthly-performance`,
-            method: "GET",
-            data: { date },
-            dataType: "json",
-            success: function (response) {
-                const data = response.data || [];
-                const percentRunning = {};
-                const percentStopped = {};
-                const percentChangeover = {};
-                for (const entry of data) {
-                    const day = new Date(entry.date).getDate();
-                    percentRunning[day] = parseFloat(entry.percent_running || 0).toFixed(0);
-                    percentStopped[day] = parseFloat(entry.percent_stopped || 0).toFixed(0);
-                    percentChangeover[day] = parseFloat(entry.percent_changeover || 0).toFixed(0);
-                }
-                generateCalendar(month, year, percentRunning, percentStopped, percentChangeover);
-            },
-            error: function () {
-                alert(t('Failed to load running data.'));
-            }
-        });
-    }
-
-    function createDayCell(day, month, year, running, stopped, changeover) {
-        const cell = document.createElement('div');
-        cell.classList.add('day-cell');
-
-        const today = new Date();
-        const cellDate = new Date(year, month, day);
-
-        const isToday =
-            day === today.getDate() &&
-            month === today.getMonth() &&
-            year === today.getFullYear();
-
-        const isFuture = cellDate > today;
-
-        if (isToday) {
-            cell.classList.add('today');
-        }
-
-        if (Number(running) + Number(stopped) + Number(changeover) > 100) {
-            stopped = 100 - running - changeover; // ensure 100%
-        }
-
-        cell.title = `${day}/${month + 1}/${year}
-${t('Running')}: ${running}%
-${t('Stopped')}: ${stopped}%
-${t('Changeover')}: ${changeover}%`;
-
-        cell.addEventListener('click', () => {
-            //const dateStr = `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`;
-            //onDayCellClick(dateStr); // Call your handler
-        });
-
-        const dayNum = document.createElement('div');
-        dayNum.classList.add('day-number');
-        dayNum.textContent = day;
-        cell.appendChild(dayNum);
-
-        if (!isFuture) {
-            const badgesContainer = document.createElement('div');
-            badgesContainer.classList.add('percent-badges');
-
-            const runningBadge = document.createElement('div');
-            runningBadge.classList.add('percent-badge', 'running-badge', running > 0 ? 'high-value' : 'low-value');
-            runningBadge.textContent = `${running}%`;
-            badgesContainer.appendChild(runningBadge);
-
-            const stoppedBadge = document.createElement('div');
-            stoppedBadge.classList.add('percent-badge', 'stopped-badge', stopped > 0 ? 'high-value' : 'low-value');
-            stoppedBadge.textContent = `${stopped}%`;
-            badgesContainer.appendChild(stoppedBadge);
-
-            const changeoverBadge = document.createElement('div');
-            changeoverBadge.classList.add('percent-badge', 'changeover-badge', changeover > 0 ? 'high-value' : 'low-value');
-            changeoverBadge.textContent = `${changeover}%`;
-            badgesContainer.appendChild(changeoverBadge);
-
-            cell.appendChild(badgesContainer);
-        }
-
-        return cell;
-    }
-
-
-    function generatePercentData(daysInMonth) {
-        const data = {};
-        for (let d = 1; d <= daysInMonth; d++) {
-            data[d] = Math.floor(Math.random() * 70) + 30;
-        }
-        return data;
-    }
-
-    function generateCalendar(month, year, percentRunning, percentStopped, percentChangeover) {
-        const calendar = document.getElementById('calendar');
-        calendar.innerHTML = ''; // Clear existing content
-
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
-        const firstDay = new Date(year, month, 1).getDay(); // 0 = Sunday
-
-        // Add blank cells before the 1st day
-        for (let i = 0; i < firstDay; i++) {
-            const emptyCell = document.createElement('div');
-            calendar.appendChild(emptyCell);
-        }
-
-        // Add days
-        for (let day = 1; day <= daysInMonth; day++) {
-            calendar.appendChild(createDayCell(day, month, year, percentRunning[day] || 0, percentStopped[day] || 0, percentChangeover[day] || 0));
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', function() {
-
-        // Khởi tạo tooltips cho Running Performance
-        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        tooltipTriggerList.map(function (tooltipTriggerEl) {
-            return new bootstrap.Tooltip(tooltipTriggerEl);
-        });
-
-        // 1. Khởi tạo Date Picker cho FROM và TO
-        const datepickerOptions = {
-            format: 'dd/mm/yyyy',
-            autoclose: true,
-            todayHighlight: true,
-            endDate: new Date()
-        };
-
-        $('#history-from-date').datepicker(datepickerOptions).datepicker('setDate', new Date());
-        $('#history-to-date').datepicker(datepickerOptions).datepicker('setDate', new Date());
-
-        const initialStartDate = $('#history-from-date').datepicker('getDate');
-        const initialEndDate = $('#history-to-date').datepicker('getDate');
-
-        const excludePickerOptions = {
-            format: 'dd/mm/yyyy',
-            autoclose: false,
-            todayHighlight: true,
-            multidate: true,
-            multidateSeparator: ",",
-            startDate: initialStartDate,
-            endDate: initialEndDate
-        };
-
-        $('#history-exclude-date').datepicker(excludePickerOptions);
-
-
-        $('#history-from-date').on('changeDate', function(e) {
-            $('#history-exclude-date').datepicker('setStartDate', e.date);
-            const currentExcludeDates = $('#history-exclude-date').datepicker('getDates');
-            const validDates = currentExcludeDates.filter(date => date >= e.date);
-            $('#history-exclude-date').datepicker('setDates', validDates);
-        });
-
-        // Khi thay đổi 'to-date', cập nhật 'endDate' của 'exclude-date'
-        $('#history-to-date').on('changeDate', function(e) {
-            $('#history-exclude-date').datepicker('setEndDate', e.date);
-
-            const currentExcludeDates = $('#history-exclude-date').datepicker('getDates');
-            const validDates = currentExcludeDates.filter(date => date <= e.date);
-            $('#history-exclude-date').datepicker('setDates', validDates);
-        });
-
-
-        $('#history-search-btn').on('click', function() {
-            const fromDate = $('#history-from-date').val();
-            const toDate = $('#history-to-date').val();
-            const excludeDate = $('#history-exclude-date').val();
-
-            if (fromDate && toDate) {
-                console.log(`Tìm kiếm từ ${fromDate} đến ${toDate}, loại trừ ngày ${excludeDate}`);
-                loadOverView(fromDate, toDate, excludeDate);
-            } else {
-                alert(t('Please select both the start date and the end date.'));
-            }
-        });
-
-        $('#reset-to-today-btn').on('click', function() {
-            const today = new Date();
-
-            // Đặt lại ngày về hôm nay
-            $('#history-from-date').datepicker('setDate', today);
-            $('#history-to-date').datepicker('setDate', today);
-            $('#history-exclude-date').datepicker('setDate', []); // Xóa ngày đã chọn
-
-            // Cập nhật lại giới hạn cho ô exclude
-            $('#history-exclude-date').datepicker('setStartDate', today);
-            $('#history-exclude-date').datepicker('setEndDate', today);
-
-            // Tải lại dữ liệu cho ngày hôm nay
-            loadOverView();
-        });
-    });
-
-
-    const performanceModal = document.getElementById('performanceDetailModal');
-    if (performanceModal) {
-        performanceModal.addEventListener('show.bs.modal', function() {
-
-            // 1. Lấy ngày hôm nay
-            function getTodayFormatted() {
-                const today = new Date();
-                const dd = String(today.getDate()).padStart(2, '0');
-                const mm = String(today.getMonth() + 1).padStart(2, '0');
-                const yyyy = today.getFullYear();
-                return dd + '/' + mm + '/' + yyyy;
-            }
-            const todayStr = getTodayFormatted(); // Đã thêm const
-
-            // 2. Cập nhật Header Modal
-            const fromDate = $('#history-from-date').val() || todayStr;
-            const toDate = $('#history-to-date').val() || todayStr;
-            const excludeDate = $('#history-exclude-date').val() || "None";
-
-            $('#perf-modal-from-date').text(fromDate);
-            $('#perf-modal-to-date').text(toDate);
-            $('#perf-modal-exclude-date').text(excludeDate);
-
-            // 3. Xử lý bảng dữ liệu
-            const tableBody = document.getElementById('performance-details-table-body');
-            tableBody.innerHTML = ''; // Xóa nội dung cũ
-
-            if (last_overview_data && last_overview_data.length > 0) {
-
-                // [QUAN TRỌNG] Phải khai báo biến này trước khi dùng trong vòng lặp
-                let htmlContent = '';
-
-                last_overview_data.forEach((day, index) => {
-                    // Xử lý ngày tháng
-                    const dateObj = new Date(day.date);
-                    const formattedDate = `${String(dateObj.getDate()).padStart(2, '0')}/${String(dateObj.getMonth() + 1).padStart(2, '0')}/${dateObj.getFullYear()}`;
-
-                    // Xử lý màu sắc %
-                    const percentClass = day.percent_running < 80 ? 'text-danger fw-bold' : 'text-success';
-                    const percentBadge = `<span class="badge ${day.percent_running < 80 ? 'bg-danger' : 'bg-success'}">${parseFloat(day.percent_running).toFixed(2)}%</span>`;
-
-                    // Xử lý nút mở rộng (Collapse Button)
-                    const collapseId = `machine-list-${index}`;
-                    let machineButton = `<span class="text-muted">None</span>`;
-
-                    if (day.low_performance_count_80 > 0) {
-                        machineButton = `
-                            <button class="btn btn-sm btn-outline-danger"
-                                    type="button"
-                                    data-bs-toggle="collapse"
-                                    data-bs-target="#${collapseId}"
-                                    aria-expanded="false"
-                                    aria-controls="${collapseId}">
-                                <span>${day.low_performance_count_80}</span> <span>Machines</span>
-                            </button>
-                        `;
-                    }
-
-                    // Cộng chuỗi dòng chính
-                    htmlContent += `
-                        <tr>
-                            <td class="text-center align-middle">${formattedDate}</td>
-                            <td class="text-center align-middle">${day.machine_count || 252}</td>
-                            <td class="text-center align-middle ${percentClass}">${percentBadge}</td>
-                            <td class="text-center align-middle">${parseFloat(day.running_hours).toFixed(2)}</td>
-                            <td class="text-center align-middle">${parseFloat(day.stopped_hours).toFixed(2)}</td>
-                            <td class="text-center align-middle">${parseFloat(day.changeover_hours).toFixed(2)}</td>
-
-                            <td class="text-center align-middle fw-bold ${day.low_performance_count_80 > 0 ? 'text-danger' : ''}">${day.low_performance_count_80}</td>
-
-                            <td class="text-center align-middle">${machineButton}</td>
-                        </tr>
-                    `;
-
-                    // Cộng chuỗi dòng chi tiết (Collapse Row)
-                    if (day.low_performance_count_80 > 0) {
-                        const machines = (day.low_performing_list_80 || "").split(',').map(m => m.trim()).filter(m => m);
-                        const badgesHTML = machines.map(m =>
-                            `<a href="#" class="badge bg-danger text-decoration-none me-1 mb-1" onclick="openMachineModal('${m}'); return false;">#${m}</a>`
-                        ).join(' ');
-
-                        htmlContent += `
-                            <tr id="${collapseId}" class="collapse collapse-row bg-light">
-                                <td colspan="8" class="p-3 text-start border-bottom-0">
-                                    <div class="alert alert-light border-danger m-0">
-                                        <strong class="text-danger small text-uppercase"><i class="bi bi-exclamation-triangle-fill me-1"></i>Low Performing Machines (< 80%):</strong>
-                                        <div class="mt-2 d-flex flex-wrap">${badgesHTML}</div>
-                                    </div>
-                                </td>
-                            </tr>
-                        `;
-                    }
-                });
-
-                // Gán HTML vào bảng sau khi vòng lặp kết thúc
-                tableBody.innerHTML = htmlContent;
-
-                // Khởi tạo Tooltip (Chỉ làm khi có dữ liệu)
-                const tooltipTriggerList = [].slice.call(performanceModal.querySelectorAll('[data-bs-toggle="tooltip"]'));
-                tooltipTriggerList.forEach(function (tooltipTriggerEl) {
-                    const existingTooltip = bootstrap.Tooltip.getInstance(tooltipTriggerEl);
-                    if (existingTooltip) {
-                        existingTooltip.dispose();
-                    }
-                    new bootstrap.Tooltip(tooltipTriggerEl);
-                });
-
-            } else {
-                // Xử lý khi không có dữ liệu (UX tốt hơn)
-                tableBody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No data available for the selected range.</td></tr>';
-            }
-        });
-    }
-</script>
+<div id="machine-weaving-data" data-machines="{{json machines}}" data-time-server="{{timeServer}}" hidden></div>
+<script type="module" src="/js/features/machine/weaving/weaving-page.js"></script>

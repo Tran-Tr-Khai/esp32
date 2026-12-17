@@ -1,4 +1,6 @@
 const tooltip = document.getElementById('custom-tooltip');
+import { weavingApi } from './weaving-api.js';
+
 const DISPLAY_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 const timelineTimeFormatter = new Intl.DateTimeFormat('en-US', {
     timeZone: DISPLAY_TIME_ZONE,
@@ -116,8 +118,16 @@ function getLast5Dates(date = new Date()) {
     return dates;
 }
 
-function loadLast5Timelines(machine_id, date) {
+let last5TimelineRequestVersion = 0;
+
+export function invalidateLast5Timelines() {
+    last5TimelineRequestVersion += 1;
+}
+
+export function loadLast5Timelines(machine_id, date) {
+    const requestVersion = ++last5TimelineRequestVersion;
     const container = document.getElementById("multi-day-timelines");
+    if (!container) return;
     container.innerHTML = '';
     const dates = getLast5Dates(createDateObject(date));
     dates.forEach(({ display, param }) => {
@@ -125,15 +135,11 @@ function loadLast5Timelines(machine_id, date) {
         container.innerHTML += createTimelineHTML(display);
 
         // 2. Gọi API và render timeline
-        $.ajax({
-            url: `/machine/api/weaving/machines/${machine_id}/timeline`,
-            method: "GET",
-            data: { date: param },
-            dataType: "json",
-            success: function (response) {
+        weavingApi.getMachineTimeline(machine_id, param)
+            .done(function (response) {
+                if (requestVersion !== last5TimelineRequestVersion) return;
                 renderTimeline(`#timeline-${display.replaceAll('/', '')}`, response.data);
-            }
-        });
+            });
     });
 }
 

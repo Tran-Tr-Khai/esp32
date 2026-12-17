@@ -10,7 +10,7 @@ import {
     getDataChartByDate,
     getLastDataSensorsInDate,
     getSensorsByFactory
-} from '../../models/environment.model.js';
+} from '../../models/environment/model.js';
 import {
     EnvironmentCollectorError,
     getEnvironmentRealtimeUrl,
@@ -221,6 +221,7 @@ async function renderEnvironmentDashboard(_req, res) {
         const factoryLastData = buildFactoryStatusFromRealtime(snapshot);
         res.locals.pageTitle = 'Environment';
         res.render('environment/index', {
+            environmentPage: true,
             factoryLastData: factoryLastData.map((data) =>
                 data?.status === 'connected' ? data : null
             ),

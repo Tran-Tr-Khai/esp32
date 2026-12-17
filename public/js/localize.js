@@ -27,6 +27,7 @@
         'Expand navigation': 'Mở rộng điều hướng',
         'Open navigation': 'Mở điều hướng',
         'Close navigation': 'Đóng điều hướng',
+        'Go to page': 'Đến trang',
     };
 
     const viNavigationTranslations = {
@@ -277,7 +278,11 @@
         'Machine ID invalid!': 'Mã máy không hợp lệ!',
         'Please select both the start date and the end date.':
             'Vui lòng chọn cả ngày bắt đầu và ngày kết thúc.',
+        'Select a valid date range to view the timeline.':
+            'Vui lòng chọn khoảng ngày hợp lệ để xem dòng thời gian.',
         'No data available for the selected range.': 'Không có dữ liệu cho khoảng thời gian đã chọn.',
+        'Failed to load monthly performance.': 'Không thể tải hiệu suất theo tháng.',
+        'Data unavailable': 'Không có dữ liệu.',
         'Loading...': 'Đang tải...',
         'Shows the operating rate and the current statuses of 252 monitored machines.':
             'Hiển thị tỷ lệ vận hành và trạng thái hiện tại của 252 máy đang được theo dõi.',
@@ -456,7 +461,6 @@
         Connected: 'Đã kết nối',
         Warning: 'Cảnh báo',
         Fault: 'Lỗi',
-        'No Tenter data available.': 'Không có dữ liệu máy định hình.',
         Set: 'Đặt',
         'Width profile': 'Biên dạng khổ vải',
         'Collecting readings…': 'Đang thu thập dữ liệu…',

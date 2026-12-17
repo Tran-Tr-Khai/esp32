@@ -20,10 +20,27 @@
     <title>PNS CHUN</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
     <link href="/css/app.css" rel="stylesheet" />
+    <link href="/css/design-tokens.css" rel="stylesheet" />
+    <link href="/css/shared/filter-controls.css" rel="stylesheet" />
     <link href="/css/custom.css" rel="stylesheet" />
     <link href="/css/secondary-auth.css" rel="stylesheet" />
-    <link href="/css/machine.css" rel="stylesheet" />
-    <link href="/css/machine-dashboard.css" rel="stylesheet" />
+    {{#if environmentPage}}
+      <link href="/css/features/environment/environment.css" rel="stylesheet" />
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    {{/if}}
+    {{#if environmentPopupPage}}
+      <link href="/css/features/environment/environment.css" rel="stylesheet" />
+      <link href="/css/features/environment/popup.css" rel="stylesheet" />
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    {{/if}}
+    {{#if machineWeavingPage}}
+      <link href="/css/features/machine/weaving.css" rel="stylesheet" />
+      <link href="/css/features/machine/weaving-dashboard.css" rel="stylesheet" />
+    {{/if}}
+    {{#if tenterPage}}
+      <link href="/css/system-monitor.css" rel="stylesheet" />
+      <link href="/css/features/machine/tenter.css" rel="stylesheet" />
+    {{/if}}
     {{#if notesPage}}
       <link href="/css/notes.css" rel="stylesheet" />
     {{/if}}
@@ -31,7 +48,7 @@
       <link href="/css/popup-rotation.css" rel="stylesheet" />
     {{/if}}
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     {{#if notesPage}}
       <link
         href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&display=swap"
@@ -46,9 +63,8 @@
     />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/js/bootstrap-datepicker.min.js"
     ></script>
-    <!-- Bootstrap CSS -->
+    <!-- Bootstrap JavaScript components -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
 
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   </head>
@@ -57,6 +73,9 @@
     class="
       {{#if isPopupPage}}
         popup-pre-page
+      {{/if}}
+      {{#if machineWeavingPage}}
+        machine-weaving-page
       {{/if}}
     "
   >
@@ -73,6 +92,7 @@
                 class="sidebar-rail-toggle"
                 type="button"
                 data-sidebar-rail-toggle
+                aria-controls="sidebar"
                 title="Collapse navigation"
                 aria-label="Collapse navigation"
               > <i class="sidebar-collapse-icon" data-feather="chevrons-left"></i>
@@ -302,7 +322,14 @@
         </div>
       </nav>
 
-      <div class="main">
+      <button
+        class="sidebar-backdrop"
+        type="button"
+        data-sidebar-backdrop
+        aria-label="Close navigation"
+      ></button>
+
+      <div class="main {{#if environmentPopupPage}}popup-environment-main{{/if}} {{#if machineWeavingPage}}machine-weaving-main{{/if}}">
         {{#if isPopupPage}}
           <div id="popup-pre-controls" class="popup-pre-controls">
             <button
@@ -347,84 +374,7 @@
       </div>
     </div>
 
-    <script>
-      // Keep desktop navigation state and provide a drawer toggle on mobile.
-      (function () {
-        const sidebar = document.getElementById("sidebar");
-        const storageKey = "sidebarNavigationCollapsed";
-        const desktopQuery = window.matchMedia("(min-width: 992px)");
-
-        if (!sidebar) return;
-
-        const restoreState = function () {
-          if (!desktopQuery.matches) {
-            sidebar.classList.remove("collapsed");
-            return;
-          }
-          try {
-            sidebar.classList.toggle("collapsed", localStorage.getItem(storageKey) === "true");
-          } catch (error) {
-            sidebar.classList.remove("collapsed");
-          }
-        };
-
-        restoreState();
-
-        document.addEventListener("DOMContentLoaded", function () {
-          const railToggles = document.querySelectorAll("[data-sidebar-rail-toggle]");
-          const syncToggleLabels = function () {
-            const desktopCollapsed = desktopQuery.matches && sidebar.classList.contains("collapsed");
-            const mobileOpen = !desktopQuery.matches && sidebar.classList.contains("collapsed");
-            railToggles.forEach(function (toggle) {
-              const label = desktopQuery.matches
-                ? desktopCollapsed
-                  ? "Expand navigation"
-                  : "Collapse navigation"
-                : mobileOpen
-                  ? "Close navigation"
-                  : "Open navigation";
-              toggle.title = label;
-              toggle.setAttribute("aria-label", label);
-              toggle.setAttribute("aria-expanded", String(desktopQuery.matches ? !desktopCollapsed : mobileOpen));
-            });
-          };
-
-          railToggles.forEach(function (toggle) {
-            toggle.addEventListener("click", function () {
-              sidebar.classList.toggle("collapsed");
-              if (desktopQuery.matches) {
-                try {
-                  localStorage.setItem(storageKey, String(sidebar.classList.contains("collapsed")));
-                } catch (error) {
-                  // The sidebar remains usable when storage is unavailable.
-                }
-              }
-              syncToggleLabels();
-            });
-          });
-
-          document.querySelectorAll(".js-sidebar-toggle").forEach(function (toggle) {
-            toggle.addEventListener("click", function () {
-              window.setTimeout(function () {
-                if (!desktopQuery.matches) return;
-                try {
-                  localStorage.setItem(storageKey, String(sidebar.classList.contains("collapsed")));
-                } catch (error) {
-                  // Popup navigation remains functional without persisted state.
-                }
-                syncToggleLabels();
-              }, 0);
-            });
-          });
-
-          desktopQuery.addEventListener?.("change", function () {
-            restoreState();
-            syncToggleLabels();
-          });
-          syncToggleLabels();
-        });
-      })();
-    </script>
+    <script src="/js/core/sidebar-navigation.js"></script>
     <script src="/js/app.js"></script>
     <script src="/js/localize.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>

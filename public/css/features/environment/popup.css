@@ -1,5 +1,9 @@
 .popup-env {
-    min-height: calc(100vh - 56px);
+    min-height: 0;
+}
+
+.popup-pre-page .popup-environment-main {
+    min-height: 0;
 }
 
 .popup-env .popup-dashboard__brand {
@@ -137,7 +141,7 @@
 .popup-env-workshop-controls {
     display: flex;
     justify-content: flex-end;
-    margin: 12px 0 18px;
+    margin: 0 0 12px;
 }
 
 .popup-env-card {
@@ -204,6 +208,21 @@
 .popup-env-chart-frame canvas {
     width: 100% !important;
     height: 100% !important;
+}
+
+.popup-env-chart-empty {
+    position: absolute;
+    inset: 10px 10px 12px;
+    display: grid;
+    place-items: center;
+    color: #94a3b8;
+    font-size: 0.82rem;
+    text-align: center;
+    pointer-events: none;
+}
+
+.popup-env-chart-empty[hidden] {
+    display: none !important;
 }
 
 .popup-env-camera-frame {

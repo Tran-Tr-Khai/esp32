@@ -34,7 +34,7 @@ export function getCollectorWebSocketUrl(pathname) {
 export function bridgeCollectorWebSocket(
     client,
     req,
-    { pathname, messageType, transformPayload, label }
+    { pathname, messageType, transformPayload, label, onUpstreamError }
 ) {
     if (!req.session?.user) {
         client.close(1008, 'Authentication required');
@@ -66,6 +66,10 @@ export function bridgeCollectorWebSocket(
     });
 
     upstream.on('error', (error) => {
+        if (typeof onUpstreamError === 'function') {
+            onUpstreamError({ error, client, label });
+            return;
+        }
         console.error(`[${label}] Realtime collector connection failed`, error.message);
         if (client.readyState === WebSocket.OPEN) {
             client.close(1011, 'Collector unavailable');

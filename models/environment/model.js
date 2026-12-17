@@ -1,4 +1,4 @@
-import { query } from '../utils/postgres.js';
+import { query } from '../../utils/postgres.js';
 
 const LOCAL_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 const LOCAL_DAY_START = "(($1::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC')";

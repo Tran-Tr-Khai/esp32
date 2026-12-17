@@ -48,11 +48,20 @@ function createPageNumber(pageId, currentPage, totalPages) {
        </li>`);
     }
 
-    // Add "Go to Page" Input
-    pagination.append(`
-        <li class="page-item">
-            <input type="number" id="gotoPage" min="1" max="${totalPages}" class="form-control" 
-                   placeholder="Page" style="width: 80px; margin-left: 20px; display: inline-block; text-align: center;">
-        </li>
-    `);
+    if (totalPages > 1) {
+        pagination.append(`
+            <li class="page-item pagination-jump">
+                <input
+                    type="number"
+                    id="gotoPage"
+                    min="1"
+                    max="${totalPages}"
+                    class="form-control pagination-jump-input"
+                    placeholder="Go to page"
+                    aria-label="Go to page"
+                    inputmode="numeric"
+                >
+            </li>
+        `);
+    }
 }

@@ -6,8 +6,6 @@ const CLOCK_TIME_OPTIONS = {
     minute: '2-digit',
     second: '2-digit'
 };
-const REALTIME_FACTORY_KEYS = Object.freeze(['FACTORY1', 'FACTORY2', 'FACTORY3', 'FACTORY4']);
-const ENVIRONMENT_METRICS = Object.freeze(['temperature', 'humidity', 'sound', 'light']);
 
 function parseEnvironmentDate(value) {
     const input = String(value || '').trim();
@@ -86,32 +84,32 @@ export function renderFactoryCardMarkup(data, index) {
         return `
             <div class="env-factory-card env-factory-offline">
                 <div class="env-factory-header">
-                    <div class="env-factory-name"><i class="fas fa-industry"></i> Factory ${factoryNum}</div>
-                    <span class="env-status-badge env-status-offline"><i class="fas fa-circle"></i> Offline</span>
+                    <div class="env-factory-name">Factory ${factoryNum}</div>
+                    <span class="env-status-badge env-status-offline">Offline</span>
                 </div>
                 <div class="env-metrics-grid">
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">--</span><span class="env-metric-u">&deg;C</span></div><div class="env-metric-lbl">Temperature</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">--</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">--</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
-                    <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">--</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
+                    <div class="env-metric env-metric-temperature"><div class="env-metric-row"><span class="env-metric-val">--</span><span class="env-metric-u">&deg;C</span></div><div class="env-metric-lbl">Temperature</div></div>
+                    <div class="env-metric env-metric-humidity"><div class="env-metric-row"><span class="env-metric-val">--</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
+                    <div class="env-metric env-metric-sound"><div class="env-metric-row"><span class="env-metric-val">--</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
+                    <div class="env-metric env-metric-light"><div class="env-metric-row"><span class="env-metric-val">--</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
                 </div>
-                <div class="env-factory-foot"><i class="fas fa-clock"></i> No data available</div>
+                <div class="env-factory-foot">No data available</div>
             </div>`;
     }
 
     return `
         <div class="env-factory-card">
             <div class="env-factory-header">
-                <div class="env-factory-name"><i class="fas fa-industry"></i> Factory ${factoryNum}</div>
-                <span class="env-status-badge env-status-online"><i class="fas fa-circle"></i> Online</span>
+                <div class="env-factory-name">Factory ${factoryNum}</div>
+                <span class="env-status-badge env-status-online">Online</span>
             </div>
             <div class="env-metrics-grid">
-                <div class="env-metric"><div class="env-metric-row"><i class="fas fa-thermometer-half env-m-temp"></i><span class="env-metric-val">${metricValue(data.avg_temperature)}</span><span class="env-metric-u">&deg;C</span></div><div class="env-metric-lbl">Temperature</div></div>
-                <div class="env-metric"><div class="env-metric-row"><i class="fas fa-tint env-m-humidity"></i><span class="env-metric-val">${metricValue(data.avg_humidity)}</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
-                <div class="env-metric"><div class="env-metric-row"><i class="fas fa-volume-up env-m-sound"></i><span class="env-metric-val">${metricValue(data.avg_sound)}</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
-                <div class="env-metric"><div class="env-metric-row"><i class="fas fa-sun env-m-light"></i><span class="env-metric-val">${metricValue(data.avg_light)}</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
+                <div class="env-metric env-metric-temperature"><div class="env-metric-row"><span class="env-metric-val">${metricValue(data.avg_temperature)}</span><span class="env-metric-u">&deg;C</span></div><div class="env-metric-lbl">Temperature</div></div>
+                <div class="env-metric env-metric-humidity"><div class="env-metric-row"><span class="env-metric-val">${metricValue(data.avg_humidity)}</span><span class="env-metric-u">%</span></div><div class="env-metric-lbl">Humidity</div></div>
+                <div class="env-metric env-metric-sound"><div class="env-metric-row"><span class="env-metric-val">${metricValue(data.avg_sound)}</span><span class="env-metric-u">dB</span></div><div class="env-metric-lbl">Sound</div></div>
+                <div class="env-metric env-metric-light"><div class="env-metric-row"><span class="env-metric-val">${metricValue(data.avg_light)}</span><span class="env-metric-u">Lux</span></div><div class="env-metric-lbl">Light</div></div>
             </div>
-            <div class="env-factory-foot"><i class="fas fa-clock"></i> ${escapeHtml(data.max_timestamp || 'No data available')}</div>
+            <div class="env-factory-foot">${escapeHtml(data.max_timestamp || 'No data available')}</div>
         </div>`;
 }
 
@@ -129,45 +127,6 @@ export function renderFactoryStatusGrid(target, factoryLastData = [], { factoryC
     return grid;
 }
 
-export function buildFactoryStatusFromRealtime(snapshot) {
-    const groupedStates = new Map(REALTIME_FACTORY_KEYS.map((factory) => [factory, []]));
-    const states = snapshot?.environment_states;
-
-    if (!states || typeof states !== 'object') {
-        return REALTIME_FACTORY_KEYS.map((factory) => createDisconnectedFactory(factory));
-    }
-
-    for (const [sensorId, rawState] of Object.entries(states)) {
-        if (!rawState || typeof rawState !== 'object') continue;
-
-        const factory = normalizeRealtimeFactory(rawState.factory);
-        if (!groupedStates.has(factory)) continue;
-
-        groupedStates.get(factory).push({
-            ...rawState,
-            sensor_id: rawState.sensor_id || sensorId
-        });
-    }
-
-    return REALTIME_FACTORY_KEYS.map((factory) => {
-        const connectedStates = groupedStates
-            .get(factory)
-            .filter((state) => state.status === 'connected');
-
-        return {
-            factory,
-            status: connectedStates.length ? 'connected' : 'disconnected',
-            ...Object.fromEntries(
-                ENVIRONMENT_METRICS.map((metric) => [
-                    `avg_${metric}`,
-                    averageMetric(connectedStates, metric)
-                ])
-            ),
-            max_timestamp: formatRealtimeTimestamp(findLatestUpdateTime(connectedStates))
-        };
-    });
-}
-
 export function renderWeatherWidgetMarkup({ iconUrl, temp, main, humidity, windSpeed }) {
     return `
         <div class="env-weather-widget">
@@ -182,70 +141,4 @@ export function renderWeatherWidgetMarkup({ iconUrl, temp, main, humidity, windS
             </div>
         </div>
     `;
-}
-
-function createDisconnectedFactory(factory) {
-    return {
-        factory,
-        status: 'disconnected',
-        avg_temperature: null,
-        avg_humidity: null,
-        avg_sound: null,
-        avg_light: null,
-        max_timestamp: null
-    };
-}
-
-function normalizeRealtimeFactory(value) {
-    const match = String(value ?? '')
-        .trim()
-        .toUpperCase()
-        .match(/^(?:F|FACTORY)([1-4])$/);
-
-    return match ? `FACTORY${match[1]}` : '';
-}
-
-function averageMetric(states, metric) {
-    const values = states
-        .map((state) => state[metric])
-        .filter((value) => value !== null && value !== undefined && value !== '')
-        .map(Number)
-        .filter((value) => Number.isFinite(value));
-
-    if (!values.length) return null;
-    return Number((values.reduce((total, value) => total + value, 0) / values.length).toFixed(2));
-}
-
-function findLatestUpdateTime(states) {
-    return states.reduce((latest, state) => {
-        const value = String(state.update_time ?? '').trim();
-        const timestamp = Date.parse(value);
-
-        if (!Number.isFinite(timestamp)) return latest;
-        return !latest || timestamp > latest.timestamp ? { timestamp, value } : latest;
-    }, null)?.value;
-}
-
-function formatRealtimeTimestamp(value) {
-    if (!value) return null;
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-
-    const parts = Object.fromEntries(
-        new Intl.DateTimeFormat('en-GB', {
-            timeZone: 'Asia/Ho_Chi_Minh',
-            hourCycle: 'h23',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-        })
-            .formatToParts(date)
-            .map(({ type, value: part }) => [type, part])
-    );
-
-    return `${parts.hour}:${parts.minute}:${parts.second} ${parts.day}/${parts.month}/${parts.year}`;
 }

@@ -20,6 +20,7 @@ import {
         : environmentFactories;
     const cameras = Array.isArray(popupData.cameras) ? popupData.cameras : environmentCameras;
     const charts = new Map();
+    const chartRequestVersions = new Map();
     const snapshotPlayers = new Set();
     let livePlayer = null;
     let liveCamera = null;
@@ -101,6 +102,23 @@ import {
         }, 120);
     }
 
+    function setChartState(chartId, message = '') {
+        const canvas = document.getElementById(chartId);
+        const state = document.querySelector(`[data-chart-state="${chartId}"]`);
+        const existingChart = charts.get(chartId);
+
+        if (message && existingChart) {
+            existingChart.destroy();
+            charts.delete(chartId);
+        }
+
+        if (canvas) canvas.hidden = Boolean(message);
+        if (state) {
+            state.textContent = message;
+            state.hidden = !message;
+        }
+    }
+
     function getSelectedDate() {
         return $('#popup-env-date').val() || new Date().toLocaleDateString('en-GB');
     }
@@ -125,26 +143,10 @@ import {
         });
     }
 
-    function handleRealtimeSnapshot(snapshot) {
-        renderFactoryStatus(buildFactoryStatusFromRealtime(snapshot));
-    }
-
-    function startRealtime() {
-        if (typeof window.WebSocket !== 'function') return;
+    function startRealtimeStatus() {
+        if (realtime) return realtime;
 
         realtime = createWebSocketClient({
-            path: '/ws/environment',
-            pauseWhenHidden: true,
-            stopOnPageHide: true,
-            onMessage: handleRealtimeSnapshot,
-            onMessageError: (error) => console.error('Invalid environment status message', error),
-            onError: (error) => console.error('Environment WebSocket error', error)
-        });
-        realtime.start();
-    }
-
-    function startRealtimeStatus() {
-        const realtime = createWebSocketClient({
             path: '/environment/realtime',
             pauseWhenHidden: true,
             stopOnPageHide: true,
@@ -152,6 +154,7 @@ import {
             onError: (error) => console.error('Environment realtime connection failed.', error)
         });
         realtime.start();
+        return realtime;
     }
 
     async function loadWeather() {
@@ -170,8 +173,19 @@ import {
     function createSensorTrendChart(chartId, response) {
         const canvas = document.getElementById(chartId);
         if (!canvas || typeof window.Chart === 'undefined') {
+            setChartState(chartId, 'Chart is unavailable');
             return null;
         }
+
+        const temperatures = response.temperatures || [];
+        const hasTemperatureData = temperatures.some(
+            (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
+        );
+        if (!hasTemperatureData) {
+            setChartState(chartId, 'No data available for this month');
+            return null;
+        }
+        setChartState(chartId);
 
         const displaySettings = getChartDisplaySettings();
         const oldChart = charts.get(chartId);
@@ -197,7 +211,7 @@ import {
                     {
                         ...commonDatasetOptions,
                         label: 'Temperature',
-                        data: response.temperatures || [],
+                        data: temperatures,
                         borderColor: '#ef4444',
                         backgroundColor: 'rgba(239, 68, 68, 0.08)'
                     }
@@ -295,14 +309,30 @@ import {
     }
 
     async function loadFactoryChart(factory, date) {
-        const response = await api.getDailyAverageChartData({
-            factory: factory.factory,
-            time: date
-        });
-        createSensorTrendChart(
-            factory.chartId,
-            buildMonthlyDailyAverageSeries(response.rows || [], date)
-        );
+        const requestVersion = (chartRequestVersions.get(factory.chartId) || 0) + 1;
+        chartRequestVersions.set(factory.chartId, requestVersion);
+        if (!charts.has(factory.chartId)) {
+            setChartState(factory.chartId, 'Loading chart data...');
+        }
+
+        try {
+            const response = await api.getDailyAverageChartData({
+                factory: factory.factory,
+                time: date
+            });
+
+            if (requestVersion !== chartRequestVersions.get(factory.chartId)) return;
+
+            createSensorTrendChart(
+                factory.chartId,
+                buildMonthlyDailyAverageSeries(response.rows || [], date)
+            );
+        } catch (error) {
+            if (requestVersion !== chartRequestVersions.get(factory.chartId)) return;
+
+            setChartState(factory.chartId, 'Unable to load chart data');
+            console.error(`Failed to load daily average data for ${factory.factory}`, error);
+        }
     }
 
     function loadAllCharts() {
@@ -598,6 +628,9 @@ import {
         window.addEventListener('pagehide', () => {
             realtime?.stop();
             destroyPopupCameras();
+        });
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) realtime?.start();
         });
         window.addEventListener('resize', refreshChartDisplaySettings);
     }

@@ -26,11 +26,19 @@
 
 .machine-workshop-page {
     padding: 16px 20px 24px;
-    background: #f5f7fa;
+    background: var(--app-color-surface-muted, #f0f2f5);
+    color: var(--app-color-text, #374151);
+    font-family: var(--app-font-family, Inter, sans-serif);
+    font-size: var(--app-font-size-body, 14px);
+    line-height: var(--app-line-height-body, 1.5);
+}
+
+.main.machine-weaving-main {
+    background: #fff;
 }
 
 .machine-page-top .machine-page-title {
-    color: #1e293b;
+    color: var(--app-color-heading, #1e293b);
     font-weight: 700;
     letter-spacing: -0.02em;
     font-size: clamp(1.3rem, 1.6vw, 1.55rem);
@@ -52,48 +60,10 @@
     gap: 14px;
 }
 
-.machine-page-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 52px;
-    height: 52px;
-    flex: 0 0 52px;
-    border-radius: 12px;
-    color: #ea580c;
-    background: #fff1e8;
-    font-size: 1.55rem;
-}
-
-.machine-page-title-block {
-    position: relative;
-    padding-left: 18px;
-}
-
-.machine-page-title-block::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 4px;
-    border-radius: 0;       /* Sharp accent bar — consistent with flat design */
-    background: #ea580c;
-}
-
-.machine-page-kicker {
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #ea580c;
-    margin-bottom: 4px;
-}
-
 .machine-page-subtitle {
     margin: 3px 0 0;
     color: #94a3b8;
-    font-size: 0.82rem;
+    font-size: var(--app-font-size-nav-secondary, 13px);
 }
 
 .machine-page-layout {
@@ -212,7 +182,6 @@
     margin-left: 0;
     margin-right: 0;
     padding: 18px !important;
-    margin-bottom: 0 !important;
 }
 
 .machine-sidebar-stack {
@@ -220,7 +189,7 @@
     top: 1rem;
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 1rem;
 }
 .machine-history-card .form-label {
     color: #475569;
@@ -270,25 +239,24 @@
 }
 
 .machine-performance-card {
-    padding: 24px;
+    padding: 18px;
     border-color: #fed7aa;
     /* XÓA: min-height: 420px; */
     display: flex;
     flex-direction: column;
-    margin-bottom: 0 !important;
 }
 
 .machine-performance-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 22px;
+    margin-bottom: 16px;
 }
 
 .machine-performance-title {
     margin: 0;
     font-weight: 700;
-    font-size: 1.35rem;
+    font-size: 1rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: #334155;
@@ -300,19 +268,19 @@
 
 .machine-performance-help {
     cursor: help;
-    font-size: 1.1rem;
+    font-size: 0.9rem;
     color: #64748b;
 }
 
 .machine-performance-hero {
     text-align: center;
-    padding: 28px 0 24px;
+    padding: 18px 0 16px;
     border-bottom: 1px solid #e2e8f0;
-    margin-bottom: 22px;
+    margin-bottom: 16px;
 }
 
 .machine-performance-number {
-    font-size: clamp(1.8rem, 3.5vw, 3.1rem);  /* Scale with viewport, not break */
+    font-size: clamp(1.75rem, 2.6vw, 2.25rem);
     font-weight: 700;
     color: #1e293b;
     line-height: 1.05;
@@ -323,7 +291,7 @@
     background: #fff7ed;
     border: 1px solid #fed7aa;
     border-radius: 0;
-    padding: 16px 18px;
+    padding: 12px 14px;
 }
 
 .machine-performance-metric-row {
@@ -331,7 +299,7 @@
     justify-content: space-between;
     align-items: baseline;          /* Align text baselines, stable under zoom */
     gap: 0.75rem;
-    padding: 10px 0;
+    padding: 8px 0;
     border-bottom: 1px solid rgba(148, 163, 184, 0.2);
     min-width: 0;                   /* Overflow anchor for flex children */
 }
@@ -341,7 +309,7 @@
 }
 
 .machine-performance-label {
-    font-size: 0.9rem;
+    font-size: 0.78rem;
     flex: 1 1 0%;                   /* Fill remaining space */
     min-width: 0;
     overflow: hidden;
@@ -350,7 +318,7 @@
 }
 
 .machine-performance-value {
-    font-size: 1rem;
+    font-size: 0.85rem;
     font-weight: 700;
     flex: 0 1 auto;                 /* Natural size, but CAN shrink when sidebar is narrow */
     min-width: 0;
@@ -379,18 +347,175 @@
 }
 
 .machine-performance-link {
-    border-radius: 0;
-    padding: 10px 14px;
-    background: #475569;
-    color: #fff;
-    border: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 10px !important;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    color: #334155;
+    font-size: 0.82rem;
     font-weight: 600;
-    margin-top: auto !important;
+    text-decoration: none;
 }
 
 .machine-performance-link:hover {
-    background: #334155;
-    color: #fff;
+    background: #fff7ed;
+    border-color: #fed7aa;
+    color: #334155;
+}
+
+.machine-performance-link:focus-visible {
+    outline: 2px solid #fb923c;
+    outline-offset: 2px;
+}
+
+.machine-dashboard-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 4px 0 16px;
+}
+
+body.machine-weaving-page .machine-dashboard-filters .app-filter-control {
+    width: 100%;
+    min-width: 0;
+}
+
+.machine-dashboard-month-filter {
+    width: min(100%, 260px);
+}
+
+.machine-dashboard-stat-card,
+.machine-dashboard-panel {
+    border: 1px solid #d9dde3;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: none;
+}
+
+.machine-dashboard-stat-card {
+    height: 100%;
+}
+
+.machine-dashboard-stat-card .card-body {
+    padding: 14px;
+}
+
+.machine-dashboard-stat-card .card-title {
+    font-size: 0.9rem;
+}
+
+.machine-dashboard-stat-card .display-4 {
+    margin-bottom: 0;
+    font-size: clamp(1.75rem, 4vw, 2.6rem);
+}
+
+.machine-dashboard-duration-row {
+    margin-bottom: 12px;
+}
+
+.machine-dashboard-panel {
+    margin-bottom: 14px;
+}
+
+.machine-dashboard-panel:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+    .machine-dashboard-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* The shared app stylesheet does not include Bootstrap's modal component styles. */
+body.machine-weaving-page .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1055;
+    display: none;
+    width: 100%;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    outline: 0;
+}
+
+body.machine-weaving-page .modal.show {
+    display: block;
+}
+
+body.machine-weaving-page .modal-dialog {
+    position: relative;
+    width: min(95vw, 1100px);
+    max-width: 1100px;
+    margin: 1rem auto;
+    pointer-events: none;
+}
+
+body.machine-weaving-page .modal-dialog-centered {
+    display: flex;
+    align-items: center;
+    min-height: calc(100% - 2rem);
+}
+
+body.machine-weaving-page .modal-dialog-scrollable {
+    height: calc(100% - 2rem);
+}
+
+body.machine-weaving-page .modal-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    pointer-events: auto;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+}
+
+body.machine-weaving-page .modal-header,
+body.machine-weaving-page .modal-footer {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 1rem;
+}
+
+body.machine-weaving-page .modal-header {
+    justify-content: space-between;
+    border-bottom: 1px solid #dee2e6;
+}
+
+body.machine-weaving-page .modal-footer {
+    justify-content: flex-end;
+    border-top: 1px solid #dee2e6;
+}
+
+body.machine-weaving-page .modal-body {
+    position: relative;
+    display: block;
+    flex: 1 1 auto;
+    padding: 1rem;
+    overflow-y: auto;
+}
+
+body.machine-weaving-page .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: #000;
+}
+
+body.machine-weaving-page .modal-backdrop.show {
+    opacity: 0.5;
 }
 
 .machine-line-title {
@@ -546,7 +671,8 @@
     margin: 5px;
     color: #ffffff;
     padding: 8px 12px;
-    border-top: 3px solid rgba(255,255,255,0.35); /* Sharp accent line */
+    border: 0;
+    box-shadow: none;
     overflow: hidden;
 }
 
@@ -556,30 +682,82 @@
 .legend-box-filter.disconnected { background-color: #94a3b8; }
 
 .rp-running {
-    border-color: #15803d;
     background-color: #16a34a;
 }
 
 .rp-stopped {
-    border-color: #b91c1c;
     background-color: #dc2626;
 }
 
 .rp-changeover {
-    border-color: #c2410c;
     background-color: #ea580c;
 }
 
 .rp-disconnected {
-    border-color: #6b7280;
     background-color: #94a3b8;
 }
 
-/* Small viewports: filter pills go full-width, scrollable grid shrinks */
+/* Small viewports: keep status filters in one compact, swipeable row. */
+@media (max-width: 767.98px) {
+    .content.machine-workshop-page {
+        flex: 1 1 0;
+        width: auto;
+        max-width: none;
+        min-width: 0;
+    }
+
+    .machine-workshop-page > .container-fluid {
+        min-width: 0;
+    }
+}
+
 @media (max-width: 36rem) {
+    .machine-filter-bar {
+        flex-wrap: nowrap;
+        gap: 5px;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 2px 1px 6px;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+
     .machine-filter-bar .form-check-inline {
-        width: 100%;
-        justify-content: flex-start;
+        flex: 0 0 auto;
+        width: auto;
+        min-height: 34px;
+        justify-content: center;
+        gap: 4px;
+        padding: 6px 5px !important;
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    .machine-filter-bar .form-check-inline:has(.form-check-input:focus-visible) {
+        outline: 2px solid #f97316;
+        outline-offset: 1px;
+    }
+
+    .machine-filter-bar .form-check-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .machine-filter-bar span {
+        white-space: nowrap;
+    }
+
+    .machine-filter-bar .legend-box-filter {
+        width: 10px;
+        height: 10px;
+        flex: 0 0 10px;
+        margin-left: 0;
     }
 
     .machine-grid-scroll {

@@ -1,7 +1,4 @@
-<link rel="stylesheet" href="/css/environment.css" />
 <link rel="stylesheet" href="/css/popup-dashboard.css" />
-<link rel="stylesheet" href="/css/popup-environment.css" />
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
 
 <main class="content popup-dashboard popup-env">
   <header class="popup-dashboard__header">
@@ -18,6 +15,16 @@
       <span class="env-weather-loading"> <i class="fas fa-spinner fa-spin"></i> Loading weather... </span>
     </div>
   </header>
+
+  <div class="popup-env-workshop-controls">
+    <div class="popup-env-tools">
+      <div class="input-group input-group-sm date">
+        <input id="popup-env-date" class="form-control" type="text" placeholder="Date" />
+        <button id="popup-env-refresh" class="btn btn-primary btn-sm" type="button"> <i class="fas fa-rotate"></i>
+          Refresh </button>
+      </div>
+    </div>
+  </div>
 
   <section class="popup-env-workshop-grid">
     {{#each popupWorkshopColumns}}
@@ -48,21 +55,12 @@
           </header>
           <div class="popup-env-chart-frame">
             <canvas id="{{ chartId }}"></canvas>
+            <div class="popup-env-chart-empty" data-chart-state="{{ chartId }}">Loading chart data...</div>
           </div>
         </article>
       </article>
     {{/each}}
   </section>
-
-  <div class="popup-env-workshop-controls">
-    <div class="popup-env-tools">
-      <div class="input-group input-group-sm date">
-        <input id="popup-env-date" class="form-control" type="text" placeholder="Date" />
-        <button id="popup-env-refresh" class="btn btn-primary btn-sm" type="button"> <i class="fas fa-rotate"></i>
-          Refresh </button>
-      </div>
-    </div>
-  </div>
 </main>
 
 <script>

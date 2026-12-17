@@ -1,0 +1,54 @@
+:root {
+    --app-font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+    --app-font-size-page-title: 26px;
+    --app-font-size-section-title: 16px;
+    --app-font-size-body: 14px;
+    --app-font-size-control: 14px;
+    --app-font-size-nav-secondary: 13px;
+    --app-font-size-table-heading: 13px;
+    --app-font-size-secondary: 12px;
+    --app-font-size-caption: 11px;
+    --app-font-size-micro: 10px;
+
+    --app-font-weight-regular: 400;
+    --app-font-weight-medium: 500;
+    --app-font-weight-semibold: 600;
+    --app-font-weight-bold: 700;
+
+    --app-line-height-body: 1.5;
+    --app-line-height-heading: 1.25;
+    --app-line-height-compact: 1.2;
+
+    --app-space-1: 4px;
+    --app-space-2: 8px;
+    --app-space-3: 12px;
+    --app-space-4: 16px;
+    --app-space-5: 20px;
+    --app-space-6: 24px;
+    --app-space-form: 10px;
+
+    --app-radius-control: 5px;
+    --app-radius-card: 12px;
+    --app-radius-panel: 18px;
+
+    --app-color-accent: #ea580c;
+    --app-color-accent-hover: #c2410c;
+    --app-color-text: #374151;
+    --app-color-muted: #64748b;
+    --app-color-subtle: #94a3b8;
+    --app-color-heading: #1e293b;
+    --app-color-border: #d6d7da;
+    --app-color-border-soft: #e8e8e8;
+    --app-color-border-subtle: #dbe2ea;
+    --app-color-surface: #ffffff;
+    --app-color-surface-muted: #f0f2f5;
+    --app-color-focus: rgb(234 88 12 / 32%);
+    --app-color-series-temperature: #f97316;
+    --app-color-series-humidity: #3b82f6;
+    --app-color-series-sound: #64748b;
+    --app-color-series-light: #eab308;
+
+    --app-sidebar-expanded-width: 260px;
+    --app-sidebar-collapsed-width: 72px;
+    --app-sidebar-transition: 250ms ease;
+}

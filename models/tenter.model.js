@@ -1,9 +1,19 @@
 import { query } from '../utils/postgres.js';
 
+function emptyTenterSnapshot() {
+    return {
+        current_time: new Date().toISOString(),
+        tenter_states: {},
+        history: {}
+    };
+}
+
 // Seek each machine through the existing (machine_id, timestamp) index rather
 // than scanning the complete readings table to discover machine IDs.
 export async function getTenterSnapshot() {
-    const { rows } = await query(`
+    let rows;
+    try {
+        ({ rows } = await query(`
         WITH RECURSIVE machines(machine_id) AS (
             (SELECT machine_id FROM tenter.readings ORDER BY machine_id LIMIT 1)
             UNION ALL
@@ -29,7 +39,14 @@ export async function getTenterSnapshot() {
                 ORDER BY timestamp DESC LIMIT 120
             ) sample
         ) history
-    `);
+        `));
+    } catch (error) {
+        // Tenter history is optional during initial setup. Keep the dashboard usable
+        // until the collector's readings table has been created.
+        if (error?.code === '42P01') return emptyTenterSnapshot();
+        throw error;
+    }
+
     return {
         current_time: new Date().toISOString(),
         tenter_states: Object.fromEntries(

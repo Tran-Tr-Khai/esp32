@@ -1,0 +1,147 @@
+/* Shared filter design used by dashboard and ERPMRO filters. */
+.app-filter-group {
+    display: grid;
+    gap: 6px;
+    color: var(--mro-color-text-strong, var(--app-color-text, #374151));
+    font-size: var(--mro-font-size-body, var(--app-font-size-body, 14px));
+    font-weight: 600;
+}
+
+.app-filter-control {
+    box-sizing: border-box;
+    min-width: 145px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--mro-color-border, var(--app-color-border, #d6d7da));
+    border-radius: 6px;
+    color: var(--mro-color-text, var(--app-color-text, #374151));
+    background-color: #fff;
+    font-family: inherit;
+    font-size: var(--mro-font-size-control, var(--app-font-size-control, 14px));
+    font-weight: 400;
+    line-height: 1.4;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.app-filter-control:hover { border-color: #b8bbc0; }
+
+.app-filter-control:focus-visible {
+    border-color: var(--mro-color-accent, var(--app-color-accent, #ea580c));
+    outline: 2px solid var(--mro-color-focus, var(--app-color-focus, rgb(234 88 12 / 32%)));
+    outline-offset: 1px;
+}
+
+.app-filter-select { color-scheme: light; }
+
+.app-filter-select option {
+    color: var(--mro-color-text, var(--app-color-text, #374151));
+    background-color: #fff;
+}
+
+/* Chrome's customizable picker uses the neutral gray palette shared with ERPMRO. */
+@supports (appearance: base-select) {
+    .app-filter-select {
+        display: flex;
+        align-items: center;
+        padding-right: 12px;
+        appearance: base-select;
+        background-image: none;
+        cursor: pointer;
+    }
+
+    .app-filter-select::picker-icon {
+        flex: none;
+        margin-left: auto;
+        color: var(--mro-color-muted, #6b7280);
+        transition: transform 150ms ease;
+    }
+
+    .app-filter-select:open::picker-icon { transform: rotate(180deg); }
+
+    .app-filter-select::picker(select) {
+        appearance: base-select;
+        padding: 4px;
+        border: 1px solid var(--mro-color-border, var(--app-color-border, #d6d7da));
+        border-radius: 6px;
+        color: var(--mro-color-text, var(--app-color-text, #374151));
+        background: #fff;
+        box-shadow: 0 5px 14px rgb(55 58 64 / 14%);
+    }
+
+    .app-filter-select option {
+        display: flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 7px 10px;
+        border-radius: 4px;
+    }
+
+    .app-filter-select option:hover,
+    .app-filter-select option:focus,
+    .app-filter-select option:checked {
+        color: var(--mro-color-selected-text, #374151);
+        background: var(--mro-color-selected-bg, #e5e7eb);
+    }
+}
+
+/* Neutral active page state, matching the restrained ERPMRO filter palette. */
+.app-pagination .page-link {
+    color: var(--app-color-text, #374151);
+    border-color: var(--app-color-border, #d6d7da);
+}
+
+.app-pagination .page-link:hover {
+    color: var(--app-color-text, #374151);
+    background-color: #f3f4f6;
+    border-color: var(--app-color-border, #d6d7da);
+}
+
+.app-pagination .page-item.active .page-link {
+    z-index: 3;
+    color: var(--app-color-text, #374151);
+    background-color: #e5e7eb;
+    border-color: var(--app-color-border, #d6d7da);
+}
+
+.app-pagination .page-link:focus {
+    box-shadow: 0 0 0 0.2rem var(--app-color-focus, rgb(234 88 12 / 18%));
+}
+
+.app-pagination .pagination-jump {
+    display: flex;
+    align-items: center;
+    margin-left: 8px;
+}
+
+.app-pagination .pagination-jump-input {
+    width: 104px;
+    height: 36px;
+    padding: 4px 8px;
+    border-color: var(--app-color-border, #d6d7da);
+    font-size: var(--app-font-size-secondary, 12px);
+    text-align: center;
+}
+
+/* Bootstrap Datepicker's default selected day is vivid blue. Keep it in the
+   neutral gray palette used by the shared filter controls. */
+.datepicker-dropdown table tr td.active,
+.datepicker-dropdown table tr td.active:hover,
+.datepicker-dropdown table tr td.active.disabled,
+.datepicker-dropdown table tr td.active.disabled:hover,
+.datepicker-dropdown table tr span.active,
+.datepicker-dropdown table tr span.active:hover,
+.datepicker-dropdown table tr span.active.disabled,
+.datepicker-dropdown table tr span.active.disabled:hover {
+    color: #374151 !important;
+    background: #d9dddf !important;
+    background-image: none !important;
+    border-color: #c8cdd1 !important;
+    text-shadow: none !important;
+}
+
+.datepicker-dropdown table tr td.day:hover,
+.datepicker-dropdown table tr span:hover {
+    color: #374151 !important;
+    background: #eef0f2 !important;
+    background-image: none !important;
+}

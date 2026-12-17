@@ -12,6 +12,17 @@ const api = createEnvironmentApiClient();
 const $ = typeof window !== 'undefined' ? window.jQuery || window.$ : null;
 let detailsPageReady = false;
 let charts;
+let detailsFilterTimer;
+let realtime = null;
+let chartRequestVersion = 0;
+let sensorSelectionRequestVersion = 0;
+let detailsRequestVersion = 0;
+
+function scheduleDetailsFilter() {
+    detailsRequestVersion += 1;
+    window.clearTimeout(detailsFilterTimer);
+    detailsFilterTimer = window.setTimeout(() => loadDetailsPage(1), 100);
+}
 
 function getCharts() {
     if (!charts) {
@@ -35,8 +46,10 @@ function loadWeather() {
 }
 
 function getDataChart(factory, time) {
+    const requestVersion = ++chartRequestVersion;
     api.getChartData({ factory, time })
         .then((response) => {
+            if (requestVersion !== chartRequestVersion) return;
             const { labels, temperatures, humidities, sounds, lights } = response;
             getCharts().renderTrend({
                 chartId: 'chartjs-dashboard-line',
@@ -48,32 +61,16 @@ function getDataChart(factory, time) {
             });
         })
         .catch((error) => {
+            if (requestVersion !== chartRequestVersion) return;
+            getCharts().renderTrend({ chartId: 'chartjs-dashboard-line' });
             console.error('Error loading dashboard chart data.', error);
         });
 }
 
-function handleRealtimeSnapshot(snapshot) {
-    renderFactoryStatusGrid('factory-grid', buildFactoryStatusFromRealtime(snapshot));
-}
-
-function startRealtime() {
-    if (typeof window.WebSocket !== 'function') return null;
-
-    const realtime = createWebSocketClient({
-        path: '/ws/environment',
-        pauseWhenHidden: true,
-        stopOnPageHide: true,
-        onMessage: handleRealtimeSnapshot,
-        onMessageError: (error) => console.error('Invalid environment status message', error),
-        onError: (error) => console.error('Environment WebSocket error', error)
-    });
-
-    realtime.start();
-    return realtime;
-}
-
 function startRealtimeStatus() {
-    const realtime = createWebSocketClient({
+    if (realtime) return realtime;
+
+    realtime = createWebSocketClient({
         path: '/environment/realtime',
         pauseWhenHidden: true,
         stopOnPageHide: true,
@@ -83,15 +80,24 @@ function startRealtimeStatus() {
         onError: (error) => console.error('Environment realtime connection failed.', error)
     });
     realtime.start();
+    return realtime;
 }
 
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) realtime?.start();
+});
+
 function loadSensorSelection(factory) {
+    const requestVersion = ++sensorSelectionRequestVersion;
     $('#location').html('<option value="">All</option>');
     $('#sensor-select').html('<option value="">All</option>');
 
     return api
         .getSearch(factory)
         .then((response) => {
+            if (requestVersion !== sensorSelectionRequestVersion || $('#factory').val() !== factory) {
+                return false;
+            }
             if (response.sensors) {
                 const locations = new Set();
                 $.each(response.sensors, function (index, sensor) {
@@ -109,20 +115,36 @@ function loadSensorSelection(factory) {
                         );
                     });
             }
+            return true;
         })
         .catch((error) => {
+            if (requestVersion !== sensorSelectionRequestVersion) return false;
             console.error('Error fetching sensor list.', error);
+            return false;
         });
 }
 
 function loadDetailsPage(page) {
+    const requestVersion = ++detailsRequestVersion;
     const factory = $('#factory').val();
     const location = $('#location').val();
     const sensor_id = $('#sensor-select').val();
     const time = $('#time').val();
+    $('#tableBody').html(
+        '<tr><td colspan="9" class="text-center text-muted">Loading...</td></tr>'
+    );
+    $('#pagination').empty();
     return api
         .getFilter({ factory, location, sensor_id, time, page })
         .then((response) => {
+            if (
+                requestVersion !== detailsRequestVersion ||
+                factory !== $('#factory').val() ||
+                location !== $('#location').val() ||
+                sensor_id !== $('#sensor-select').val() ||
+                time !== $('#time').val()
+            ) return;
+
             const tableBody = $('#tableBody');
             const pagination = $('#pagination');
 
@@ -148,6 +170,11 @@ function loadDetailsPage(page) {
             window.createPageNumber('pagination', response.currentPage, response.totalPages);
         })
         .catch((error) => {
+            if (requestVersion !== detailsRequestVersion) return;
+            $('#tableBody').empty().append(
+                '<tr><td colspan="9" class="text-center text-muted">Data unavailable</td></tr>'
+            );
+            $('#pagination').empty();
             console.error('Error loading dashboard table data.', error);
         });
 }
@@ -156,8 +183,25 @@ function bindDetailsEvents() {
     $('#factory')
         .off('change.environment')
         .on('change.environment', function () {
-            loadSensorSelection($(this).val()).then(() => loadDetailsPage(1));
+            window.clearTimeout(detailsFilterTimer);
+            detailsRequestVersion += 1;
+            const factory = $(this).val();
+            $('#tableBody').html(
+                '<tr><td colspan="9" class="text-center text-muted">Loading...</td></tr>'
+            );
+            $('#pagination').empty();
+            loadSensorSelection(factory).then(() => {
+                if ($('#factory').val() === factory) loadDetailsPage(1);
+            });
         });
+
+    $('#location, #sensor-select')
+        .off('change.environment')
+        .on('change.environment', scheduleDetailsFilter);
+
+    $('#time')
+        .off('changeDate.environment change.environment')
+        .on('changeDate.environment change.environment', scheduleDetailsFilter);
 
     $('#filterForm')
         .off('submit.environment')
@@ -173,19 +217,20 @@ function bindDetailsEvents() {
             loadDetailsPage($(this).data('page'));
         });
 
-    $('#gotoPage')
-        .off('keypress.environment')
-        .on('keypress.environment', function (event) {
-            if (event.which === 13) {
-                const page = parseInt($(this).val(), 10);
-                const minPage = parseInt($(this).attr('min'), 10);
-                const maxPage = parseInt($(this).attr('max'), 10);
+    $(document)
+        .off('keydown.environment', '#gotoPage')
+        .on('keydown.environment', '#gotoPage', function (event) {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
 
-                if (page >= minPage && page <= maxPage) {
-                    loadDetailsPage(page);
-                } else {
-                    alert('Invalid page number!');
-                }
+            const page = parseInt($(this).val(), 10);
+            const minPage = parseInt($(this).attr('min'), 10);
+            const maxPage = parseInt($(this).attr('max'), 10);
+
+            if (page >= minPage && page <= maxPage) {
+                loadDetailsPage(page);
+            } else {
+                alert('Invalid page number!');
             }
         });
 
@@ -203,31 +248,35 @@ function bindDetailsEvents() {
 
 if ($) {
     $(document).ready(() => {
-        $('#chart-time')
-            .datepicker({
-                format: 'dd/mm/yyyy',
-                autoclose: true,
-                todayHighlight: true
-            })
-            .datepicker('setDate', new Date());
+        const chartDate = $('#chart-time').datepicker({
+            format: 'dd/mm/yyyy',
+            autoclose: true,
+            todayHighlight: true
+        });
+        chartDate.datepicker('setDate', new Date());
 
-        $('#btnViewChart').click((event) => {
-            event.preventDefault();
+        const loadSelectedChart = () => {
             const selectedFactory = document.querySelector(
                 'input[name="options-outlined"]:checked'
-            ).id;
-            const factory = selectedFactory.replace('factory', 'F').replace('-chart', '');
+            );
+            if (!selectedFactory) return;
+
+            const factory = selectedFactory.id.replace('factory', 'FACTORY').replace('-chart', '');
             const time = $('#chart-time').val() || new Date().toLocaleDateString('en-GB');
             getDataChart(factory, time);
+        };
+
+        let chartFilterTimer;
+        chartDate.on('changeDate.environment change.environment', () => {
+            window.clearTimeout(chartFilterTimer);
+            chartFilterTimer = window.setTimeout(loadSelectedChart, 100);
         });
 
         loadWeather();
 
         document.querySelectorAll('input[name="options-outlined"]').forEach((radio) => {
             radio.addEventListener('change', function () {
-                const factory = this.id.replace('factory', 'FACTORY').replace('-chart', '');
-                const time = $('#chart-time').val();
-                getDataChart(factory, time);
+                loadSelectedChart();
             });
         });
 
@@ -246,9 +295,12 @@ if ($) {
                 })
                 .datepicker('setDate', new Date());
 
-            loadSensorSelection($('#factory').val() || '')
-                .then(() => loadDetailsPage(1))
-                .finally(() => bindDetailsEvents());
+            bindDetailsEvents();
+            const initialFactory = $('#factory').val() || '';
+            loadSensorSelection(initialFactory)
+                .then(() => {
+                    if ($('#factory').val() === initialFactory) loadDetailsPage(1);
+                });
         }
     });
 }

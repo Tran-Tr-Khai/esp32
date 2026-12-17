@@ -32,7 +32,8 @@ router.get('/weaving', authenticate, async (req, res) => {
         const machines = await getListMachines();
         res.render('machine/index.hbs', {
             machines,
-            timeServer: new Date().toISOString()
+            timeServer: new Date().toISOString(),
+            machineWeavingPage: true
         });
     } catch (error) {
         sendMachineError(res, error, 'Failed to load configuration');

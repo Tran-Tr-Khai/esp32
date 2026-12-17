@@ -37,7 +37,8 @@ router.get('/env', async (req, res) => {
         const factoryLastData = buildFactoryStatusFromRealtime(await getEnvironmentSnapshot());
 
         res.locals.pageTitle = 'Factory Environment';
-        res.render('popup/popup-environment', {
+        res.render('environment/popup', {
+            environmentPopupPage: true,
             factoryLastData,
             environmentFactories,
             environmentCameras,

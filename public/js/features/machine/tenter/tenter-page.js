@@ -1,10 +1,17 @@
 import { appendSample, mergeHistory, multiTrendGeometry, trendGeometry } from './tenter-trends.js';
+import { createWebSocketClient } from '../../../core/websocket-client.js';
 
 const t = (source) => window.AppI18n?.t?.(source) || source;
 
 // Add machine-specific image URLs here as approved photos become available.
 const MACHINE_IMAGES = Object.freeze({});
 const MACHINE_LAYOUT_IMAGE = '/img/photos/tenter_layout.svg';
+const EMPTY_TENTER_ID = 'Tenter';
+const EMPTY_TENTER_STATE = Object.freeze({
+    status: 'disconnected',
+    timestamp: null,
+    reading_values: Object.freeze({})
+});
 
 const PROCESS_METRICS = Object.freeze([
     {
@@ -98,15 +105,17 @@ const processHmi = document.getElementById('tenter-process-hmi');
 
 const state = {
     machines: {},
-    selectedMachineId: null,
+    selectedMachineId: EMPTY_TENTER_ID,
     history: new Map()
 };
 
-let reconnectTimer;
-let reconnectDelay = 1000;
+let reconnectDelayMs = 1000;
 let transportConnected = false;
 let snapshotVersion = 0;
 let serverOffset = 0;
+let snapshotPromise = null;
+let lastSnapshotRequestedAt = 0;
+const SNAPSHOT_DEDUPE_WINDOW_MS = 5000;
 
 function readingNow() {
     return Date.now() + serverOffset;
@@ -130,44 +139,56 @@ function metricValues(readings) {
     );
 }
 
-async function loadSnapshot() {
-    const version = ++snapshotVersion;
-    try {
-        const response = await fetch('/tenter-realtime/api/snapshot', {
-            cache: 'no-store',
-            signal: AbortSignal.timeout(10000)
-        });
-        if (!response.ok) throw new Error(`Snapshot failed: ${response.status}`);
-        const payload = await response.json();
-        if (version !== snapshotVersion) return;
-        serverOffset = Date.parse(payload.current_time) - Date.now();
-        Object.entries(payload.history || {}).forEach(([id, samples]) => {
-            state.history.set(
-                id,
-                mergeHistory(
-                    state.history.get(id) || [],
-                    samples.map((sample) => ({
-                        time: Date.parse(sample.timestamp),
-                        values: metricValues(sample.reading_values)
-                    })),
-                    readingNow()
-                )
-            );
-        });
-        const machines = { ...state.machines };
-        Object.entries(payload.tenter_states || {}).forEach(([id, machine]) => {
-            if (
-                !machines[id] ||
-                Date.parse(machine.timestamp) > Date.parse(machines[id].timestamp)
-            ) {
-                machines[id] = machine;
-            }
-        });
-        renderMachines(machines);
-    } catch (error) {
-        if (version !== snapshotVersion) return;
-        console.error('[Tenter] History unavailable', error);
+function loadSnapshot() {
+    if (snapshotPromise) return snapshotPromise;
+    if (Date.now() - lastSnapshotRequestedAt < SNAPSHOT_DEDUPE_WINDOW_MS) {
+        return Promise.resolve();
     }
+
+    lastSnapshotRequestedAt = Date.now();
+    const version = ++snapshotVersion;
+    snapshotPromise = (async () => {
+        try {
+            const response = await fetch('/tenter-realtime/api/snapshot', {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(10000)
+            });
+            if (!response.ok) throw new Error(`Snapshot failed: ${response.status}`);
+            const payload = await response.json();
+            if (version !== snapshotVersion) return;
+            serverOffset = Date.parse(payload.current_time) - Date.now();
+            Object.entries(payload.history || {}).forEach(([id, samples]) => {
+                state.history.set(
+                    id,
+                    mergeHistory(
+                        state.history.get(id) || [],
+                        samples.map((sample) => ({
+                            time: Date.parse(sample.timestamp),
+                            values: metricValues(sample.reading_values)
+                        })),
+                        readingNow()
+                    )
+                );
+            });
+            const machines = { ...state.machines };
+            Object.entries(payload.tenter_states || {}).forEach(([id, machine]) => {
+                if (
+                    !machines[id] ||
+                    Date.parse(machine.timestamp) > Date.parse(machines[id].timestamp)
+                ) {
+                    machines[id] = machine;
+                }
+            });
+            renderMachines(machines);
+        } catch (error) {
+            if (version !== snapshotVersion) return;
+            lastSnapshotRequestedAt = 0;
+            console.error('[Tenter] History unavailable', error);
+        } finally {
+            if (version === snapshotVersion) snapshotPromise = null;
+        }
+    })();
+    return snapshotPromise;
 }
 
 function createElement(tagName, className, textContent = '') {
@@ -181,11 +202,6 @@ function createSvgElement(tagName, attributes = {}) {
     const element = document.createElementNS('http://www.w3.org/2000/svg', tagName);
     Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
     return element;
-}
-
-function getWebSocketUrl() {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${window.location.host}/ws/tenter-status`;
 }
 
 function getStatusClass(machine) {
@@ -268,6 +284,16 @@ function sortedMachineIds() {
     );
 }
 
+function visibleMachineIds() {
+    const machineIds = sortedMachineIds();
+    return machineIds.length ? machineIds : [EMPTY_TENTER_ID];
+}
+
+function getMachineState(machineId) {
+    return state.machines[machineId] ||
+        (machineId === EMPTY_TENTER_ID ? EMPTY_TENTER_STATE : undefined);
+}
+
 function getChamberObjects(readings) {
     return {
         actual: getNestedObject(readings, [['chamber_temp_PV'], ['chamber_tempe_PV']]) || {},
@@ -332,12 +358,13 @@ function renderRealtimeUpdate() {
 
 function formatMachineLabel(machineId) {
     const normalized = String(machineId || '').trim();
+    if (normalized === EMPTY_TENTER_ID) return t('Tenter');
     const match = normalized.match(/^tenter[-_\s]*(\d+)$/i);
     return match ? `Tenter ${match[1]}` : normalized;
 }
 
 function createMachineButton(machineId) {
-    const machine = state.machines[machineId];
+    const machine = getMachineState(machineId);
     const label = formatMachineLabel(machineId);
     const button = createElement(
         'button',
@@ -359,15 +386,8 @@ function renderMachineSelector() {
     const focusedMachine = selector.contains(document.activeElement)
         ? document.activeElement.textContent
         : null;
-    const machineIds = sortedMachineIds();
+    const machineIds = visibleMachineIds();
     selector.replaceChildren();
-
-    if (!machineIds.length) {
-        selector.append(
-            createElement('div', 'tenter-state-message', t('No Tenter data available.'))
-        );
-        return;
-    }
 
     machineIds.forEach((machineId) => selector.append(createMachineButton(machineId)));
     if (focusedMachine) {
@@ -535,8 +555,8 @@ function createMachineVisual(machineId) {
     view3dButton.setAttribute('aria-haspopup', 'dialog');
     view3dButton.innerHTML = `<span aria-hidden="true">◈</span> ${t('View 3D')}`;
     const showPlaceholder = () => {
-        image.src = '/img/tenter-placeholder.svg';
-        image.alt = t('Illustrative tenter machine');
+        image.hidden = true;
+        figure.classList.add('tenter-machine-figure-image-unavailable');
         caption.textContent = t('Tenter layout · Schematic reference');
     };
     if (imageUrl) {
@@ -614,7 +634,7 @@ function createChamberPanel(readings) {
 }
 
 function renderSelectedMachine() {
-    const machine = state.machines[state.selectedMachineId];
+    const machine = getMachineState(state.selectedMachineId);
 
     if (!machine) {
         processHmi.replaceChildren(
@@ -625,9 +645,11 @@ function renderSelectedMachine() {
 
     const overview = createElement('div', 'tenter-process-overview');
     const metrics = createElement('div', 'tenter-metrics');
+    const isEmptyFallback = state.selectedMachineId === EMPTY_TENTER_ID;
 
     PROCESS_METRICS.forEach((metric) => {
         if (
+            isEmptyFallback ||
             getNestedValue(machine.reading_values, metric.paths) !== null ||
             getNestedValue(machine.reading_values, metric.setpointPaths) !== null
         ) {
@@ -635,6 +657,7 @@ function renderSelectedMachine() {
         }
     });
     if (
+        isEmptyFallback ||
         WIDTH_PROFILE_METRICS.some(
             (metric) => getMetricValue(machine.reading_values, metric) !== null
         )
@@ -738,63 +761,66 @@ function renderMachines(machines = {}) {
         );
     });
 
-    const machineIds = sortedMachineIds();
+    const machineIds = visibleMachineIds();
     if (!machineIds.includes(state.selectedMachineId)) {
-        state.selectedMachineId = machineIds[0] || null;
+        state.selectedMachineId = machineIds[0];
     }
 
     renderRealtimeUpdate();
-}
-
-function scheduleReconnect() {
-    if (reconnectTimer) return;
-
-    reconnectTimer = window.setTimeout(() => {
-        reconnectTimer = undefined;
-        connect();
-    }, reconnectDelay);
-
-    reconnectDelay = Math.min(reconnectDelay * 2, 10000);
-}
-
-function connect() {
-    const socket = new WebSocket(getWebSocketUrl());
-
-    socket.addEventListener('open', () => {
-        reconnectDelay = 1000;
-        transportConnected = true;
-        loadSnapshot();
-    });
-
-    socket.addEventListener('message', (event) => {
-        try {
-            const message = JSON.parse(event.data);
-            // The Express bridge wraps collector messages. Accept the raw backend
-            // snapshot too so the page remains compatible with a direct WS route.
-            const payload = message.type === 'tenter_update' ? message.payload || {} : message;
-            if (!payload || typeof payload !== 'object' || !payload.tenter_states) return;
-            if (Number.isFinite(Date.parse(payload.current_time))) {
-                serverOffset = Date.parse(payload.current_time) - Date.now();
-            }
-            renderMachines(payload.tenter_states);
-        } catch (error) {
-            console.error('[Tenter] Invalid realtime message', error);
-        }
-    });
-
-    socket.addEventListener('close', () => {
-        transportConnected = false;
-        renderMachineSelector();
-        scheduleReconnect();
-    });
 }
 
 window.addEventListener('app-language-change', () => {
     renderRealtimeUpdate();
 });
 
+function parseTenterRealtimeMessage(rawMessage) {
+    const message = JSON.parse(rawMessage);
+    const payload = message?.type === 'tenter_update' ? message.payload || {} : message;
+    return payload && typeof payload === 'object' && payload.tenter_states ? payload : null;
+}
+
+const realtime = createWebSocketClient({
+    path: '/ws/tenter-status',
+    reconnectDelayMs: () => reconnectDelayMs,
+    pauseWhenHidden: true,
+    stopOnPageHide: true,
+    parseMessage: parseTenterRealtimeMessage,
+    onOpen: () => {
+        reconnectDelayMs = 1000;
+        transportConnected = true;
+        loadSnapshot();
+    },
+    onMessage: (payload) => {
+        if (!payload) return;
+        const currentTime = Date.parse(payload.current_time);
+        if (Number.isFinite(currentTime)) serverOffset = currentTime - Date.now();
+        renderMachines(payload.tenter_states);
+    },
+    onMessageError: (error) => console.error('[Tenter] Invalid realtime message', error),
+    onError: (error) => console.error('[Tenter] Realtime connection error', error),
+    onClose: () => {
+        transportConnected = false;
+        reconnectDelayMs = Math.min(reconnectDelayMs * 2, 10000);
+        renderMachineSelector();
+    }
+});
+
+function markTenterTransportUnavailable() {
+    transportConnected = false;
+    renderMachineSelector();
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) markTenterTransportUnavailable();
+});
+window.addEventListener('pagehide', markTenterTransportUnavailable);
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) realtime.start();
+});
+
+renderMachines();
 loadSnapshot();
-connect();
+realtime.start();
 window.setInterval(() => {
     state.history.forEach((history, id) =>
         state.history.set(id, mergeHistory(history, [], readingNow()))

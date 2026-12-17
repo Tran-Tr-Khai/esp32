@@ -267,6 +267,8 @@
 .sidebar-content {
     padding: 12px 0 16px;
     height: 100vh;
+    height: 100dvh;
+    width: 100%;
     overflow-y: auto;
     overflow-x: hidden;
 }
@@ -281,6 +283,40 @@
     max-height: 100vh;
     overflow-y: auto !important;
     overflow-x: hidden !important;
+}
+
+.sidebar-backdrop {
+    display: none;
+}
+
+body:not(.erpmro-app) {
+    font-family: var(--app-font-family, Inter, Arial, sans-serif);
+    font-size: var(--app-font-size-body, 14px);
+    line-height: var(--app-line-height-body, 1.5);
+}
+
+.app-page-title {
+    margin: 0;
+    color: var(--app-color-heading, #1e293b);
+    font-family: var(--app-font-family, Inter, Arial, sans-serif);
+    font-size: var(--app-font-size-page-title, 26px);
+    font-weight: var(--app-font-weight-bold, 700);
+    line-height: var(--app-line-height-heading, 1.25);
+}
+
+.app-section-title {
+    color: var(--app-color-text, #374151);
+    font-family: var(--app-font-family, Inter, Arial, sans-serif);
+    font-size: var(--app-font-size-section-title, 16px);
+    font-weight: var(--app-font-weight-semibold, 600);
+    line-height: var(--app-line-height-heading, 1.25);
+}
+
+.app-secondary-text {
+    color: var(--app-color-muted, #64748b);
+    font-family: var(--app-font-family, Inter, Arial, sans-serif);
+    font-size: var(--app-font-size-secondary, 12px);
+    line-height: var(--app-line-height-body, 1.5);
 }
 
 .sidebar-brand {
@@ -316,7 +352,7 @@ a.sidebar-link {
     margin: 3px 10px;
     padding: 11px 14px;
     color: #49515f;
-    font-size: 0.95rem;
+    font-size: var(--app-font-size-body, 14px);
     font-weight: 500;
     line-height: 1.2;
     text-decoration: none;
@@ -373,6 +409,18 @@ a.sidebar-link:hover svg,
     box-shadow: inset 3px 0 0 #f97316;
 }
 
+/* Keep the selected item orange when the base AdminKit hover rules apply. */
+.sidebar-nav > .sidebar-item.active > .sidebar-link:hover {
+    color: #ea580c;
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.12), rgba(255, 237, 213, 0.72));
+    box-shadow: inset 3px 0 0 #f97316;
+}
+
+.sidebar-nav > .sidebar-item.active > .sidebar-link:hover i,
+.sidebar-nav > .sidebar-item.active > .sidebar-link:hover svg {
+    color: #f97316;
+}
+
 .sidebar-link.has-submenu,
 a.sidebar-link.has-submenu {
     cursor: pointer !important;
@@ -421,7 +469,7 @@ a.sidebar-link.has-submenu .chevron-icon {
     margin: 2px 10px 2px 22px;
     padding: 9px 14px 9px 2.75rem;
     color: #6b7280;
-    font-size: 0.87rem;
+    font-size: var(--app-font-size-nav-secondary, 13px);
     font-weight: 400;
     background: transparent;
     border-left: 0 !important;
@@ -438,6 +486,12 @@ a.sidebar-link.has-submenu .chevron-icon {
 
 .sidebar-submenu .sidebar-item.active .sidebar-link,
 .sidebar-submenu .sidebar-item.active .sidebar-link:hover {
+    background: rgba(249, 115, 22, 0.08);
+    box-shadow: inset 3px 0 0 #fdba74;
+}
+
+.sidebar-nav .sidebar-submenu .sidebar-item.active .sidebar-link:hover {
+    color: #f97316;
     background: rgba(249, 115, 22, 0.08);
     box-shadow: inset 3px 0 0 #fdba74;
 }
@@ -560,7 +614,7 @@ a.sidebar-link.has-submenu .chevron-icon {
 
 .sidebar-language-label {
     color: #64748b;
-    font-size: 0.72rem;
+    font-size: var(--app-font-size-micro, 10px);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -580,7 +634,7 @@ a.sidebar-link.has-submenu .chevron-icon {
     border: 0;
     border-radius: 6px;
     background: transparent;
-    font-size: 0.7rem;
+    font-size: var(--app-font-size-micro, 10px);
     font-weight: 750;
     line-height: 1.2;
     transition:
@@ -650,14 +704,14 @@ a.sidebar-link.has-submenu .chevron-icon {
 
 .sidebar-account-copy strong {
     color: #253047;
-    font-size: 0.84rem;
+    font-size: var(--app-font-size-nav-secondary, 13px);
     font-weight: 650;
 }
 
 .sidebar-account-copy small {
     margin-top: 2px;
     color: #8b9692;
-    font-size: 0.68rem;
+    font-size: var(--app-font-size-caption, 11px);
     text-transform: capitalize;
 }
 
@@ -694,7 +748,7 @@ a.sidebar-link.has-submenu .chevron-icon {
     padding: 9px 10px;
     color: #3f4b46;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--app-font-size-nav-secondary, 13px);
     text-align: left;
     text-decoration: none;
     background: transparent;
@@ -730,25 +784,47 @@ a.sidebar-link.has-submenu .chevron-icon {
 }
 
 @media (min-width: 992px) {
+    .wrapper {
+        display: grid;
+        grid-template-columns: var(--app-sidebar-expanded-width, 260px) minmax(0, 1fr);
+        align-items: stretch;
+        transition: grid-template-columns var(--app-sidebar-transition, 250ms ease);
+    }
+
+    .wrapper.sidebar-rail-collapsed {
+        grid-template-columns: var(--app-sidebar-collapsed-width, 72px) minmax(0, 1fr);
+    }
+
     .sidebar {
-        width: 260px;
-        transition:
-            width 0.25s ease,
-            min-width 0.25s ease,
-            max-width 0.25s ease;
+        grid-column: 1;
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        overflow-x: clip;
+        transition: none;
     }
 
     .sidebar.collapsed {
-        width: 72px;
-        min-width: 72px;
-        max-width: 72px;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
         margin-left: 0;
     }
 
-    .sidebar.collapsed .sidebar-content,
-    .sidebar.collapsed .simplebar-content,
-    .sidebar.collapsed .simplebar-content-wrapper {
-        width: 72px;
+    .main {
+        grid-column: 2;
+        width: auto;
+        min-width: 0;
+    }
+
+    .sidebar .sidebar-content {
+        width: var(--app-sidebar-expanded-width, 260px);
+    }
+
+    .sidebar.collapsed .sidebar-content {
+        width: var(--app-sidebar-collapsed-width, 72px);
     }
 
     .sidebar.collapsed .sidebar-topbar {
@@ -830,18 +906,29 @@ a.sidebar-link.has-submenu .chevron-icon {
 }
 
 @media (max-width: 991.98px) {
+    html:has(#sidebar) {
+        scrollbar-gutter: stable;
+    }
+
+    .wrapper {
+        display: flex;
+        padding-left: var(--app-sidebar-collapsed-width, 72px);
+    }
+
     .sidebar {
-        width: 72px;
-        min-width: 72px;
-        max-width: 72px;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--app-sidebar-collapsed-width, 72px);
+        min-width: 0;
+        max-width: none;
+        overflow-x: clip;
+        transition: width var(--app-sidebar-transition, 250ms ease);
         margin-left: 0;
         z-index: 1030;
     }
 
-    .sidebar .sidebar-content,
-    .sidebar .simplebar-content,
-    .sidebar .simplebar-content-wrapper {
-        width: 72px;
+    .sidebar .sidebar-content {
+        width: var(--app-sidebar-collapsed-width, 72px);
     }
 
     .sidebar .sidebar-topbar {
@@ -908,16 +995,13 @@ a.sidebar-link.has-submenu .chevron-icon {
     }
 
     .sidebar.collapsed {
-        width: 260px;
-        min-width: 260px;
-        max-width: 260px;
+        width: min(var(--app-sidebar-expanded-width, 260px), calc(100vw - 56px));
         margin-left: 0;
+        box-shadow: 12px 0 30px rgba(15, 23, 42, 0.16);
     }
 
-    .sidebar.collapsed .sidebar-content,
-    .sidebar.collapsed .simplebar-content,
-    .sidebar.collapsed .simplebar-content-wrapper {
-        width: 260px;
+    .sidebar.collapsed .sidebar-content {
+        width: min(var(--app-sidebar-expanded-width, 260px), calc(100vw - 56px));
     }
 
     .sidebar.collapsed .sidebar-topbar {
@@ -964,6 +1048,46 @@ a.sidebar-link.has-submenu .chevron-icon {
 
     .sidebar.collapsed .sidebar-submenu.show {
         display: block;
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        z-index: 1025;
+        inset: 0;
+        display: none;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        background: rgba(15, 23, 42, 0.38);
+        border: 0;
+        cursor: pointer;
+    }
+
+    html.sidebar-drawer-open,
+    body.sidebar-drawer-open {
+        overflow: hidden;
+    }
+
+    body.sidebar-drawer-open .sidebar-backdrop {
+        display: block;
+    }
+
+    .main {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    .content {
+        width: auto;
+        max-width: 100%;
+        min-width: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wrapper, .wrapper .sidebar, .sidebar .sidebar-link {
+        transition: none;
     }
 }
 

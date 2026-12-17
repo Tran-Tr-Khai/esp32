@@ -67,10 +67,17 @@ export function createWebSocketClient({
     function scheduleReconnect() {
         if (!started || paused || reconnectTimer !== null || !isVisible()) return;
 
+        const configuredDelay = typeof reconnectDelayMs === 'function'
+            ? reconnectDelayMs()
+            : reconnectDelayMs;
+        const delay = Number.isFinite(configuredDelay) && configuredDelay >= 0
+            ? configuredDelay
+            : DEFAULT_RECONNECT_DELAY_MS;
+
         reconnectTimer = windowRef.setTimeout(() => {
             reconnectTimer = null;
             connect();
-        }, reconnectDelayMs);
+        }, delay);
     }
 
     function closeSocket() {

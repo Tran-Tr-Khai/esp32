@@ -6,11 +6,16 @@ import {
     withAlpha
 } from '../../charts/chart-theme.js';
 
+function readDesignToken(name, fallback) {
+    if (typeof document === 'undefined') return fallback;
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
 const SERIES_COLORS = Object.freeze({
-    temperature: '#f97316',
-    humidity: '#3b82f6',
-    sound: '#64748b',
-    light: '#eab308'
+    temperature: readDesignToken('--app-color-series-temperature', '#f97316'),
+    humidity: readDesignToken('--app-color-series-humidity', '#3b82f6'),
+    sound: readDesignToken('--app-color-series-sound', '#64748b'),
+    light: readDesignToken('--app-color-series-light', '#eab308')
 });
 
 function toEnvironmentDataset({ label, values, colorKey }) {
