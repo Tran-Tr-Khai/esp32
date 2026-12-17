@@ -72,16 +72,6 @@ function handleCameraClick(cameraId) {
     }
 }
 
-function resizeCanvas() {
-    const canvas = document.getElementById('canvas-camera');
-    if (!canvas) return;
-
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.objectFit = 'contain';
-    canvas.style.display = 'block';
-}
-
 function adjustCameraPositions() {
     const cameraElements = document.querySelectorAll('.camera');
 
@@ -97,7 +87,6 @@ function adjustCameraPositions() {
 
 document.addEventListener('DOMContentLoaded', () => {
     loadCameras(cameras);
-    resizeCanvas();
 
     const factoryImage = document.getElementById('factory-layout');
     if (!factoryImage) return;
@@ -108,10 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
         factoryImage.onload = adjustCameraPositions;
     }
 
-    window.addEventListener('resize', () => {
-        resizeCanvas();
-        adjustCameraPositions();
-    });
+    window.addEventListener('resize', adjustCameraPositions);
     window.addEventListener('beforeunload', closeWebSocket);
 
     if (window.ResizeObserver) {
@@ -130,6 +116,8 @@ function getCameraModalInstance() {
     }
 
     if (!cameraModalInstance) {
+        // Keep the dialog in the same stacking context as Bootstrap's backdrop.
+        document.body.appendChild(modalElement);
         cameraModalInstance = bootstrap.Modal.getOrCreateInstance(modalElement);
         modalElement.addEventListener('hidden.bs.modal', closeWebSocket);
     }
@@ -161,7 +149,6 @@ function clearCanvas() {
         newCanvas.height = oldCanvas.height;
 
         oldCanvas.parentNode.replaceChild(newCanvas, oldCanvas);
-        resizeCanvas();
         const ctx = newCanvas.getContext('2d');
         ctx.fillStyle = 'grey';
         ctx.fillRect(0, 0, newCanvas.width, newCanvas.height);

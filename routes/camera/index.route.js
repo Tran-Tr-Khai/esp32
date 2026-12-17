@@ -38,6 +38,7 @@ export default function cameraRouter({ proxy }) {
             authorize(getCameraLayoutRoles(page.layoutId)),
             (req, res) => {
                 res.render('camera/index', {
+                    dashboardModals: true,
                     cameraPage: getCameraPage(page.layoutId, req.user.role)
                 });
             }
