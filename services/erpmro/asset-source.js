@@ -59,13 +59,7 @@ export function parseWorkshopSheet(csv, workshop, gid) {
 }
 
 function sameImportedMachine(machine, row) {
-    if (
-        machine.source !== 'sheet_import' ||
-        machine.source_reference !== `${row.gid}:${row.sourceRow}` ||
-        machine.source_workshop !== row.workshop ||
-        Number(machine.site_id) !== 1
-    )
-        return false;
+    if (Number(machine.site_id) !== 1) return false;
     const fields = {
         name: row.name,
         manufacturer: row.manufacturer || machine.manufacturer || null,
@@ -105,6 +99,13 @@ export function previewAssetImport(sourceRows, existingMachines = [], locations 
             (locationByWorkshop.has(row.workshop)
                 ? Number(prior.location_id) === Number(locationByWorkshop.get(row.workshop))
                 : true);
+        if (
+            !issue &&
+            prior &&
+            !unchanged &&
+            !['sheet_import', 'repair_history'].includes(prior.source)
+        )
+            issue = 'Máy đã chỉnh thủ công, cần đối soát';
         return {
             ...row,
             issue,

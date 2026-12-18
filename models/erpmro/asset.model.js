@@ -1,4 +1,5 @@
 import { query, withTransaction } from '../../utils/postgres.js';
+import { createDomainError } from '../../services/erpmro/domain-error.js';
 
 const integerFields = ['id', 'site_id', 'team_id', 'location_id', 'parent_id'];
 
@@ -89,7 +90,8 @@ export async function updateAssetMachine(id, machine) {
             'name=$5, group_code=$6, machine_type=$7, function_description=$8, ' +
             'dimensions=$9, model=$10, manufacturer=$11, ' +
             'team_override=CASE WHEN team_id IS DISTINCT FROM $3 THEN TRUE ELSE team_override END, ' +
-            "source=CASE WHEN source IS NULL THEN 'manual_override' ELSE source END, " +
+            'source=CASE WHEN ROW(site_id,location_id,name,group_code,machine_type,function_description,dimensions,model,manufacturer) ' +
+            "IS DISTINCT FROM ROW($2,$4,$5,$6,$7,$8,$9,$10,$11) THEN 'manual_override' ELSE source END, " +
             'updated_at=CASE WHEN ROW(site_id,team_id,location_id,name,group_code,machine_type,' +
             'function_description,dimensions,model,manufacturer) IS DISTINCT FROM ' +
             'ROW($2,$3,$4,$5,$6,$7,$8,$9,$10,$11) THEN now() ELSE updated_at END ' +
@@ -138,10 +140,15 @@ export async function upsertSheetMachines(rowsToImport, locations) {
             const locationId = locationByWorkshop.get(`1:${row.workshop}`);
             if (!locationId) throw new Error(`Missing workshop location ${row.workshop}`);
             const priorResult = await client.query(
-                'SELECT id, team_override, created_at, updated_at FROM erpmro.assets_machines WHERE code=$1 FOR UPDATE',
+                'SELECT id, source FROM erpmro.assets_machines WHERE code=$1 FOR UPDATE',
                 [row.code]
             );
             const prior = priorResult.rows[0];
+            if (
+                Boolean(prior) !== (row.action === 'update') ||
+                (prior && !['sheet_import', 'repair_history'].includes(prior.source))
+            )
+                throw createDomainError('Thiết bị vừa thay đổi. Hãy xem trước lại.', 409);
             const values = [
                 1,
                 locationId,
