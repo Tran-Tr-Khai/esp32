@@ -3,11 +3,11 @@ import { onReady, setText } from '../../core/dom-utils.js';
 import { formatEnergy, formatNumber } from '../../core/number-formatters.js';
 import { createSolarApiClient } from './solar-api-client.js';
 import { createSolarCharts } from './solar-charts.js';
+import { ESCO_PRICE_VND_PER_KWH } from '../../core/energy-pricing.js';
 
 const vietnamDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 const t = (source) => window.AppI18n?.t?.(source) || source;
 
-const ESCO_PRICE_VND_PER_KWH = 1657.5;
 const SAVING_PER_KWH = ESCO_PRICE_VND_PER_KWH / 3;
 
 const api = createSolarApiClient();
@@ -21,22 +21,12 @@ const state = {
 function init() {
     setText('solar-price', ESCO_PRICE_VND_PER_KWH.toLocaleString('en-US'));
     const dateInput = document.getElementById('solar-date');
-    const refreshButton = document.getElementById('solar-refresh-btn');
 
     if (dateInput) {
         dateInput.value = vietnamDate.format();
         dateInput.addEventListener('change', () => {
             if (!dateInput.value) dateInput.value = vietnamDate.format();
             loadAll();
-        });
-    }
-
-    if (refreshButton) {
-        refreshButton.addEventListener('click', () => {
-            refreshButton.classList.add('spinning');
-            Promise.all([loadAll(), loadProductionChart()]).finally(() => {
-                setTimeout(() => refreshButton.classList.remove('spinning'), 600);
-            });
         });
     }
 
@@ -123,26 +113,33 @@ function updateKPIPeriodLabel(date) {
 // Each panel has independent filters. Only its latest request may update the DOM.
 const versions = new Map();
 
-async function loadPanel(id, request, render) {
+async function loadPanel(id, request, render, { emptyMessage = 'No data available' } = {}) {
     const version = (versions.get(id) || 0) + 1;
     versions.set(id, version);
     const status = document.getElementById(id + '-status');
     const canvas = document.querySelector('canvas#' + id);
-    function show(message) {
+    const chartContainer = canvas?.parentElement;
+    function show(message, stateName = '') {
         status.hidden = !message;
         status.textContent = message ? t(message) : '';
         if (canvas) canvas.hidden = Boolean(message);
+        chartContainer?.classList.toggle('is-empty', stateName === 'empty');
+        chartContainer?.classList.toggle('is-loading', stateName === 'loading');
+        chartContainer?.classList.toggle('is-error', stateName === 'error');
     }
 
-    show('Loading data...');
+    show('Loading data...', 'loading');
     try {
         const result = await request();
         if (versions.get(id) !== version) return;
+        if (!result?.success || !render(result)) {
+            show(typeof emptyMessage === 'function' ? emptyMessage() : emptyMessage, 'empty');
+            return;
+        }
         show('');
-        if (!result.success || !render(result)) show('No data available');
     } catch (error) {
         if (versions.get(id) !== version) return;
-        show('Unable to load solar data');
+        show('Unable to load solar data', 'error');
         console.error('[Solar]', id, error);
     }
 }
@@ -181,15 +178,9 @@ function renderKPICards(data) {
         'kpi-wasted-cost-sub',
         `${t('Equivalent to')} ${formatNumber(Math.round(surplusKwh * SAVING_PER_KWH))} VND ${t('saved')}`
     );
-
-    const wastedCard = document.querySelector('.solar-kpi-wasted');
-    if (wastedCard) {
-        wastedCard.classList.toggle('kpi-wasted-alert', surplusKwh > 50);
-    }
 }
 
 function setKPIEmpty() {
-    document.querySelector('.solar-kpi-wasted')?.classList.remove('kpi-wasted-alert');
     setText('kpi-consumed-kwh', '--');
     setText('kpi-esco-cost', '--');
     setText('kpi-saving', '--');
@@ -252,20 +243,40 @@ function setBarMode(mode) {
 
 function loadProductionChart() {
     const { barMode: mode, year, month } = state;
-    return loadPanel('solar-bar-chart', () => api.getProductionChart({ mode, year, month }), data => {
-        if (![...data.solarUsed, ...data.surplus].some(Number.isFinite)) return false;
-        getCharts().renderProduction(data);
-        return true;
-    });
+    return loadPanel(
+        'solar-bar-chart',
+        () => api.getProductionChart({ mode, year, month }),
+        (data) => {
+            if (![...data.solarUsed, ...data.surplus].some(Number.isFinite)) return false;
+            getCharts().renderProduction(data);
+            return true;
+        },
+        {
+            emptyMessage: () => {
+                const monthName = new Intl.DateTimeFormat('en-US', {
+                    month: 'long',
+                    timeZone: 'UTC'
+                }).format(new Date(Date.UTC(year, month - 1, 1)));
+                return mode === 'monthly'
+                    ? `${t('No solar production data for')} ${year}`
+                    : `${t('No solar production data for')} ${monthName} ${year}`;
+            }
+        }
+    );
 }
 
 function loadPower5MinChart(date) {
-    return loadPanel('solar-power-5min-chart', () => api.getPowerChart(date), data => {
-        const series = buildFiveMinuteChartData(data);
-        if (![...series.total, ...series.solar, ...series.evn].some(Number.isFinite)) return false;
-        getCharts().renderPower5Min(series);
-        return true;
-    });
+    return loadPanel(
+        'solar-power-5min-chart',
+        () => api.getPowerChart(date),
+        (data) => {
+            const series = buildFiveMinuteChartData(data);
+            if (![...series.total, ...series.solar, ...series.evn].some(Number.isFinite)) return false;
+            getCharts().renderPower5Min(series);
+            return true;
+        },
+        { emptyMessage: `${t('No power data for')} ${date}` }
+    );
 }
 
 function getCharts() {

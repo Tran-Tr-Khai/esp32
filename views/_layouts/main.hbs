@@ -19,10 +19,16 @@
 
     <title>PNS CHUN</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
-    <link href="/css/app.css" rel="stylesheet" />
+    <link href="/css/vendor/app.css" rel="stylesheet" />
     <link href="/css/design-tokens.css" rel="stylesheet" />
+    <link href="/css/shared/typography.css" rel="stylesheet" />
     <link href="/css/shared/filter-controls.css" rel="stylesheet" />
+    <link href="/css/shared/empty-state.css" rel="stylesheet" />
+    <link href="/css/shared/dashboard-card.css" rel="stylesheet" />
     <link href="/css/custom.css{{#if cameraPage}}?v=4{{/if}}" rel="stylesheet" />
+    {{#if cameraPage}}
+      <link href="/css/features/camera/camera.css?v=1" rel="stylesheet" />
+    {{/if}}
     <link href="/css/secondary-auth.css" rel="stylesheet" />
     {{#if dashboardModals}}
       <link href="/css/shared/dashboard-modal.css" rel="stylesheet" />
@@ -31,11 +37,14 @@
       <link href="/css/features/mes/mes.css" rel="stylesheet" />
     {{/if}}
     {{#if solarPage}}
-      <link href="/css/solar.css" rel="stylesheet" />
+      <link href="/css/features/solar/solar.css" rel="stylesheet" />
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     {{/if}}
     {{#if environmentPage}}
       <link href="/css/features/environment/environment.css" rel="stylesheet" />
+      <link href="/css/erpmro/tokens.css" rel="stylesheet" />
+      <link href="/css/erpmro/data-table.css" rel="stylesheet" />
+      <link href="/css/erpmro/table-alignment.css" rel="stylesheet" />
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     {{/if}}
     {{#if environmentPopupPage}}
@@ -48,14 +57,14 @@
       <link href="/css/features/machine/weaving-dashboard.css" rel="stylesheet" />
     {{/if}}
     {{#if tenterPage}}
-      <link href="/css/system-monitor.css" rel="stylesheet" />
+      <link href="/css/shared/system-monitor.css" rel="stylesheet" />
       <link href="/css/features/machine/tenter.css" rel="stylesheet" />
     {{/if}}
     {{#if notesPage}}
       <link href="/css/notes.css" rel="stylesheet" />
     {{/if}}
     {{#if isPopupPage}}
-      <link href="/css/popup-rotation.css" rel="stylesheet" />
+      <link href="/css/shared/popup-rotation.css" rel="stylesheet" />
     {{/if}}
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -158,23 +167,20 @@
               {{/ifRole}}
 
               {{#ifRole "ADMIN, SYSADMIN"}}
-                <li class="sidebar-item">
+                <li class="sidebar-item{{#if waterSectionActive}} active{{/if}}">
                   <a
-                    class="sidebar-link has-submenu collapsed"
+                    class="sidebar-link has-submenu {{#unless waterSectionActive}}collapsed{{/unless}}"
                     href="javascript:void(0);"
                     data-target="water-submenu"
-                    aria-expanded="false"
+                    aria-expanded="{{#if waterSectionActive}}true{{else}}false{{/if}}"
                   > <i class="align-middle" data-feather="droplet"></i> <span class="align-middle">Water System</span>
                     <i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i> </a>
-                  <ul id="water-submenu" class="sidebar-submenu">
-                    <li class="sidebar-item">
+                  <ul id="water-submenu" class="sidebar-submenu{{#if waterSectionActive}} show{{/if}}">
+                    <li class="sidebar-item{{#if waterDiagramPage}} active{{/if}}">
                       <a class="sidebar-link" href="/water"> <span class="align-middle">Water Supply Diagram</span> </a>
                     </li>
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/water/alarm2100"> <span class="align-middle">Alarm 2100</span> </a>
-                    </li>
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/water/alarm2700"> <span class="align-middle">Alarm 2700</span> </a>
+                    <li class="sidebar-item{{#if waterAlarmPage}} active{{/if}}">
+                      <a class="sidebar-link" href="/water/alarm"> <span class="align-middle">Water Alarm</span> </a>
                     </li>
                   </ul>
                 </li>
@@ -339,7 +345,18 @@
         aria-label="Close navigation"
       ></button>
 
-      <div class="main {{#if environmentPopupPage}}popup-environment-main{{/if}} {{#if machineWeavingPage}}machine-weaving-main{{/if}}">
+      <div class="main {{#if machineWeavingPage}}machine-weaving-main{{/if}}">
+        {{#if user}}
+          <button
+            class="mobile-sidebar-toggle"
+            type="button"
+            data-mobile-sidebar-toggle
+            aria-controls="sidebar"
+            aria-expanded="false"
+            title="Open navigation"
+            aria-label="Open navigation"
+          ><i data-feather="menu" aria-hidden="true"></i></button>
+        {{/if}}
         {{#if isPopupPage}}
           <div id="popup-pre-controls" class="popup-pre-controls">
             <button
@@ -479,7 +496,9 @@
 				if (exactLink) exactLink.closest(".sidebar-item").classList.add("active");
 				else topLevelLinks.forEach(link => {
 					const href = link.getAttribute("href");
-					if (href === '/maintenance' && currentPath.startsWith('/maintenance/')) {
+					if (["/maintenance", "/electricity"].some(basePath =>
+						href === basePath && currentPath.startsWith(`${basePath}/`)
+					)) {
 						link.closest(".sidebar-item").classList.add("active");
 					}
 				});

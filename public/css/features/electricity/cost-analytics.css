@@ -1,35 +1,24 @@
 .electricity-cost-analytics-page {
-    font-family: 'Inter', sans-serif;
-    padding-bottom: 28px;
-    background: #f8fafc;
+    padding-bottom: 20px;
 }
 
-.cost-analytics-page-title-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.cost-analytics-subtitle-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 2px;
+.electricity-cost-analytics-workspace {
+    padding: 16px;
+    border: 1px solid var(--app-color-border-soft);
+    border-radius: var(--app-radius-card);
+    background: var(--app-color-surface);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 2px 12px rgba(0, 0, 0, 0.03);
 }
 
 .cost-analytics-toolbar {
     display: flex;
     align-items: flex-end;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 16px;
-    margin-bottom: 14px;
-    padding: 0 4px 8px;
+    margin-bottom: 16px;
+    padding: 0;
     border: 0;
-    border-radius: 0;
     background: transparent;
-    box-shadow: none;
 }
 
 .cost-analytics-toolbar__group {
@@ -39,89 +28,27 @@
     flex-wrap: wrap;
 }
 
-.cost-analytics-control {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.cost-analytics-control__label {
-    margin: 0;
-    color: #475569;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-}
-
-.cost-analytics-control__input {
-    min-width: 180px;
-    height: 38px;
-    border: 1px solid #dbe3ea;
-    border-radius: 10px;
-    background: #fff;
-    color: #0f172a;
-    font-size: 0.88rem;
-}
-
-.cost-analytics-control__input--compact {
-    min-width: 118px;
-}
-
-.cost-analytics-control--unit .cost-analytics-control__input {
-    min-width: 120px;
-}
-
-.cost-analytics-control__input:focus {
-    border-color: #ea580c;
-    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
-}
-
-.cost-analytics-refresh {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-width: 136px;
-    height: 38px;
-    padding: 0 18px;
-    border: none;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #ea580c, #f97316);
-    color: #fff;
-    font-size: 0.88rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.cost-analytics-refresh:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 20px rgba(234, 88, 12, 0.18);
-}
-
-.cost-analytics-refresh:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
-}
+.cost-analytics-toolbar #cost-analytics-month { min-width: 145px; }
+.cost-analytics-toolbar #cost-analytics-year { min-width: 100px; }
+.cost-analytics-toolbar #cost-analytics-unit { min-width: 120px; }
 
 .cost-analytics-grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
+    padding: 0;
 }
 
 .cost-analytics-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 12px 12px 14px;
-    border: 1px solid #e2e8f0;
-    border-radius: 18px;
-    background: #ffffff;
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius-control);
+    background: var(--app-color-surface);
+    box-shadow: none;
 }
 
 .cost-analytics-card--solar {
@@ -135,6 +62,8 @@
 
 .cost-analytics-card--month {
     grid-column: span 12;
+    margin-top: 0;
+    padding: 16px;
 }
 
 .cost-analytics-card--month .cost-analytics-chart-shell {
@@ -152,29 +81,27 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--app-color-border-soft);
 }
 
 .cost-analytics-card__title {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0;
-    color: #334155;
-    font-size: 0.94rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
 }
 
 .cost-analytics-card__title i {
-    color: #ea580c;
+    color: var(--app-color-accent);
     font-size: 0.95rem;
 }
 
 .cost-analytics-card__subtitle {
     margin: 5px 0 0;
-    color: #64748b;
-    font-size: 0.78rem;
-    line-height: 1.45;
+    color: var(--app-color-muted);
+    font-size: var(--app-font-size-secondary);
+    font-weight: var(--app-font-weight-regular);
+    line-height: var(--app-line-height-body);
 }
 
 .cost-analytics-card__badge {
@@ -184,10 +111,10 @@
     min-height: 30px;
     padding: 0 10px;
     border-radius: 999px;
-    background: #f8fafc;
-    color: #0f172a;
-    font-size: 0.74rem;
-    font-weight: 700;
+    background: var(--app-color-surface-muted);
+    color: var(--app-color-text);
+    font-size: var(--app-font-size-secondary);
+    font-weight: var(--app-font-weight-medium);
     white-space: nowrap;
 }
 
@@ -302,52 +229,33 @@
 }
 
 .cost-analytics-legend-item__label {
-    color: #0f172a;
-    font-size: 0.84rem;
-    font-weight: 700;
+    color: var(--app-color-text);
+    font-size: var(--app-font-size-body);
+    font-weight: var(--app-font-weight-medium);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .cost-analytics-legend-item__value {
-    color: #475569;
-    font-size: 0.84rem;
-    font-weight: 700;
+    color: var(--app-color-text);
+    font-size: var(--app-font-size-body);
+    font-weight: var(--app-font-weight-semibold);
     white-space: nowrap;
-}
-
-.cost-analytics-empty-state {
-    display: grid;
-    min-height: 160px;
-    place-items: center;
-    color: #94a3b8;
-    font-style: italic;
-}
-
-@media (max-width: 1280px) {
-    .cost-analytics-hero {
-        flex-direction: column;
-    }
-
-    .cost-analytics-split {
-        grid-template-columns: 1fr;
-        min-height: 0;
-    }
-
-    .cost-analytics-split__chart,
-    .cost-analytics-split__legend {
-        width: 100%;
-        max-width: 100%;
-        min-height: 0;
-        align-self: stretch;
-    }
 }
 
 @media (max-width: 992px) {
     .cost-analytics-card--solar,
     .cost-analytics-card--hourly {
         grid-column: span 12;
+    }
+
+    .cost-analytics-card--solar {
+        padding: 16px;
+    }
+
+    .cost-analytics-card--hourly {
+        padding: 16px;
     }
 }
 
@@ -362,11 +270,14 @@
         align-items: stretch;
     }
 
-    .cost-analytics-control__input,
-    .cost-analytics-refresh {
-        width: 100%;
-        min-width: 0;
+    .electricity-cost-analytics-workspace {
+        padding: 12px;
     }
+
+    .cost-analytics-toolbar .app-filter-group,
+    .cost-analytics-toolbar .app-filter-control { width: 100%; }
+
+    .cost-analytics-grid { padding: 0; }
 
     .cost-analytics-card__header {
         flex-direction: column;

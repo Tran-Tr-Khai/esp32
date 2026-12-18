@@ -161,12 +161,20 @@ router.get('/api/charts/production', async (req, res) => {
                 'Nov',
                 'Dec'
             ];
+            const rowsByMonth = new Map(rows.map((row) => [Number(row.month), row]));
+            const monthlyRows = monthNames.map((_, index) =>
+                rowsByMonth.get(index + 1) || {
+                    month: index + 1,
+                    meter_production_kwh: null,
+                    evn_export_kwh: null
+                }
+            );
 
             return res.json(
                 buildSolarBarChartResponse({
                     mode,
-                    labels: rows.map((row) => monthNames[(row.month || 1) - 1]),
-                    rows
+                    labels: monthNames,
+                    rows: monthlyRows
                 })
             );
         }

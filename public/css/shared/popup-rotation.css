@@ -7,6 +7,10 @@
     min-height: 100vh;
 }
 
+.popup-pre-page .main:has(.popup-dashboard) {
+    min-height: 0;
+}
+
 .popup-pre-page footer.footer {
     display: none;
 }

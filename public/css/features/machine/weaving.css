@@ -26,11 +26,11 @@
 
 .machine-workshop-page {
     padding: 16px 20px 24px;
-    background: var(--app-color-surface-muted, #f0f2f5);
-    color: var(--app-color-text, #374151);
-    font-family: var(--app-font-family, Inter, sans-serif);
-    font-size: var(--app-font-size-body, 14px);
-    line-height: var(--app-line-height-body, 1.5);
+    background: var(--app-color-surface-muted);
+    color: var(--app-color-text);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-body);
+    line-height: var(--app-line-height-body);
 }
 
 .main.machine-weaving-main {
@@ -38,11 +38,7 @@
 }
 
 .machine-page-top .machine-page-title {
-    color: var(--app-color-heading, #1e293b);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    font-size: clamp(1.3rem, 1.6vw, 1.55rem);
-    line-height: 1.25;
+    color: var(--app-color-heading);
 }
 
 .machine-page-top {
@@ -62,8 +58,6 @@
 
 .machine-page-subtitle {
     margin: 3px 0 0;
-    color: #94a3b8;
-    font-size: var(--app-font-size-nav-secondary, 13px);
 }
 
 .machine-page-layout {
@@ -431,91 +425,6 @@ body.machine-weaving-page .machine-dashboard-filters .app-filter-control {
     .machine-dashboard-filters {
         grid-template-columns: minmax(0, 1fr);
     }
-}
-
-/* The shared app stylesheet does not include Bootstrap's modal component styles. */
-body.machine-weaving-page .modal {
-    position: fixed;
-    inset: 0;
-    z-index: 1055;
-    display: none;
-    width: 100%;
-    height: 100%;
-    overflow-x: hidden;
-    overflow-y: auto;
-    outline: 0;
-}
-
-body.machine-weaving-page .modal.show {
-    display: block;
-}
-
-body.machine-weaving-page .modal-dialog {
-    position: relative;
-    width: min(95vw, 1100px);
-    max-width: 1100px;
-    margin: 1rem auto;
-    pointer-events: none;
-}
-
-body.machine-weaving-page .modal-dialog-centered {
-    display: flex;
-    align-items: center;
-    min-height: calc(100% - 2rem);
-}
-
-body.machine-weaving-page .modal-dialog-scrollable {
-    height: calc(100% - 2rem);
-}
-
-body.machine-weaving-page .modal-content {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-height: 100%;
-    overflow: hidden;
-    pointer-events: auto;
-    background: #fff;
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    border-radius: 8px;
-}
-
-body.machine-weaving-page .modal-header,
-body.machine-weaving-page .modal-footer {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    padding: 1rem;
-}
-
-body.machine-weaving-page .modal-header {
-    justify-content: space-between;
-    border-bottom: 1px solid #dee2e6;
-}
-
-body.machine-weaving-page .modal-footer {
-    justify-content: flex-end;
-    border-top: 1px solid #dee2e6;
-}
-
-body.machine-weaving-page .modal-body {
-    position: relative;
-    display: block;
-    flex: 1 1 auto;
-    padding: 1rem;
-    overflow-y: auto;
-}
-
-body.machine-weaving-page .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 1050;
-    background: #000;
-}
-
-body.machine-weaving-page .modal-backdrop.show {
-    opacity: 0.5;
 }
 
 .machine-line-title {

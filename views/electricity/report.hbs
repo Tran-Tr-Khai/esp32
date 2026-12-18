@@ -1,254 +1,247 @@
-<link rel="stylesheet" href="/css/system-monitor.css" />
-<link rel="stylesheet" href="/css/system-report.css" />
-<link rel="stylesheet" href="/css/system-electricity-cost-analytics.css" />
-<link rel="stylesheet" href="/css/popup-electric-report.css" />
+<link rel="stylesheet" href="/css/shared/system-monitor.css" />
+<link rel="stylesheet" href="/css/shared/system-report.css" />
+<link rel="stylesheet" href="/css/features/electricity/report-analytics.css" />
+<link rel="stylesheet" href="/css/erpmro/tokens.css" />
+<link rel="stylesheet" href="/css/erpmro/data-table.css" />
+<link rel="stylesheet" href="/css/erpmro/table-alignment.css" />
+<link rel="stylesheet" href="/css/features/electricity/popup-electric-report.css" />
+<link rel="stylesheet" href="/css/features/electricity/report-data-table.css" />
+<link rel="stylesheet" href="/css/features/electricity/page-shell.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 
-<div class="report-dashboard electricity-report-page">
-  <!-- Page Header -->
-  <div class="pm-header">
-    <div class="pm-header-left">
-      <i class="fas fa-bolt pm-header-icon"></i>
-      <div>
-        <h1 class="pm-title">Reports &amp; Data</h1>
-        <p class="pm-subtitle">
-          Compare total metered electricity use with the EVN and solar data shown on this website.
-        </p>
-      </div>
-    </div>
-    <nav class="pm-nav">
-      <a class="nav-tab" href="/electricity"> <i class="fas fa-chart-line"></i> Operational </a>
-      <a class="nav-tab active" href="/electricity/report"> <i class="fas fa-file-alt"></i> Report </a>
-      <a class="nav-tab" href="/electricity/kpi"> <i class="fas fa-chart-bar"></i> Cost Analytics </a>
-    </nav>
-  </div>
+<div class="report-dashboard electricity-page-shell electricity-report-page">
+  {{> system-monitor-page-header title="Báo cáo và dữ liệu" activeTab="report" system="electricity" iconClass="fa-bolt"}}
 
-  <!-- Overview Header: title + month picker + refresh -->
-  <div class="overview-header">
-    <h2 class="section-title overview-header-title"></h2>
-    <div class="overview-header-tools overview-header-tools--compact">
-      <div class="overview-header-tools__left">
-        <div class="electricity-report-tabs" role="tablist" aria-label="Electricity report sections">
-          <button
-            id="report-main-tab"
-            class="electricity-report-tabs__btn is-active"
-            type="button"
-            data-page-tab="report"
-          > <i class="fas fa-chart-pie"></i> Report </button>
-          <button id="data-main-tab" class="electricity-report-tabs__btn" type="button" data-page-tab="data">
-            <i class="fas fa-table"></i> Data </button>
-        </div>
+  <div class="electricity-report-content-panel">
+    <div class="electricity-report-tabs-row">
+      <div class="electricity-report-tabs" role="tablist" aria-label="Electricity report sections">
+        <button
+          id="report-main-tab"
+          class="electricity-report-tabs__btn is-active"
+          type="button"
+          data-page-tab="report"
+        > <i class="fas fa-chart-pie"></i> Report </button>
+        <button id="data-main-tab" class="electricity-report-tabs__btn" type="button" data-page-tab="data">
+          <i class="fas fa-table"></i> Data </button>
       </div>
-      <div class="overview-header-tools__right">
-        <div class="overview-month-picker overview-period-picker">
-          <div class="overview-period-control">
-            <label class="overview-period-label" for="cards-month-select">Month</label>
-            <select id="cards-month-select" class="form-control overview-period-select"></select>
+      <div class="electricity-report-source-tabs is-hidden" role="tablist" aria-label="Meter data source">
+        <button id="tab-iot" class="electricity-report-source-tabs__btn" type="button" role="tab" aria-selected="false">
+          <i class="fas fa-microchip" aria-hidden="true"></i> IoT Meters
+        </button>
+        <button id="tab-evn" class="electricity-report-source-tabs__btn is-active" type="button" role="tab" aria-selected="true">
+          <i class="fas fa-bolt" aria-hidden="true"></i> EVN Meter
+        </button>
+      </div>
+      <div id="electricity-report-period-filters" class="electricity-report-filter-row">
+        <div class="electricity-report-filter-controls">
+          <div class="app-filter-group">
+            <select
+              id="cards-month-select"
+              class="app-filter-control app-filter-select"
+              aria-label="Month"
+            ></select>
           </div>
-          <div class="overview-period-control">
-            <label class="overview-period-label" for="cards-year-select">Year</label>
-            <select id="cards-year-select" class="form-control overview-period-select overview-period-select--year"
+          <div class="app-filter-group">
+            <select
+              id="cards-year-select"
+              class="app-filter-control app-filter-select"
+              aria-label="Year"
             ></select>
           </div>
         </div>
-        <button id="refresh-all-cards" class="btn-refresh-all overview-refresh"> <i class="fas fa-sync-alt"></i> </button>
       </div>
     </div>
-  </div>
 
-  <div id="report-main-section" class="electricity-report-page__section">
-    <!-- Overview Section: Location Cards + Donut -->
-    <div class="overview-section">
-      <div class="overview-cards">
-        <div id="location-cards-grid" class="location-cards-grid">
-          <div class="loading-spinner">
-            <i class="fas fa-spinner fa-spin fa-2x"></i>
-            <p>Loading location data...</p>
+    <div id="report-main-section" class="electricity-report-page__section">
+      <!-- Overview Section: Location Cards + Donut -->
+      <div class="overview-section">
+        <div class="overview-cards">
+          <div id="location-cards-grid" class="location-cards-grid">
+            <div class="loading-spinner">
+              <i class="fas fa-spinner fa-spin fa-2x"></i>
+              <p>Loading location data...</p>
+            </div>
+          </div>
+        </div>
+        <div class="overview-chart">
+          <div class="report-donut-card">
+            <header class="report-donut-header">
+              <div>
+                <h3 class="app-section-title report-donut-title"><i class="fas fa-chart-pie"></i> Distribution</h3>
+                <div class="app-secondary-text report-donut-note">Share by location</div>
+              </div>
+            </header>
+            <div id="cost-distribution-chart" class="chart-container popup-electric-report__chart"></div>
           </div>
         </div>
       </div>
-      <div class="overview-chart">
-        <div class="report-donut-card">
-          <header class="report-donut-header">
+
+      <!-- Consumption Trend Section -->
+      <div class="report-trend-section">
+        <div class="report-trend-card">
+          <header class="report-trend-header">
             <div>
-              <h3 class="report-donut-title"><i class="fas fa-chart-pie"></i> Distribution</h3>
-              <div class="report-donut-note">Share by location</div>
+              <h3 class="app-section-title report-trend-title"><i class="fas fa-bolt"></i> Consumption</h3>
+              <div id="consumption-trend-period" class="app-secondary-text report-trend-note">Month: --</div>
+              <div class="app-secondary-text report-trend-quality-legend" aria-label="Consumption data quality">
+                <span><i class="report-trend-quality-swatch report-trend-quality-swatch--actual"></i>Actual</span>
+                <span title="Estimated from nearby meter readings"><i
+                    class="report-trend-quality-swatch report-trend-quality-swatch--estimated"
+                  ></i>Estimated</span>
+                <span id="consumption-trend-quality" class="report-trend-quality-status">Estimated: 0 intervals</span>
+              </div>
+            </div>
+            <div class="report-trend-toggle" role="tablist" aria-label="Consumption trend mode">
+              <button
+                id="consumption-trend-day-btn"
+                class="report-trend-toggle-btn is-active"
+                type="button"
+                data-trend-mode="day"
+              > Day </button>
+              <button
+                id="consumption-trend-month-btn"
+                class="report-trend-toggle-btn"
+                type="button"
+                data-trend-mode="month"
+              > Month </button>
             </div>
           </header>
-          <div id="cost-distribution-chart" class="chart-container popup-electric-report__chart"></div>
+          <div class="report-trend-chart-wrap">
+            <div id="consumption-trend-chart" class="chart-container popup-electric-report__chart"></div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Consumption Trend Section -->
-    <div class="report-trend-section">
-      <div class="report-trend-card">
-        <header class="report-trend-header">
-          <div>
-            <h3 class="report-trend-title"><i class="fas fa-bolt"></i> Consumption</h3>
-            <div id="consumption-trend-period" class="report-trend-note">Month: --</div>
-            <div class="report-trend-quality-legend" aria-label="Consumption data quality">
-              <span><i class="report-trend-quality-swatch report-trend-quality-swatch--actual"></i>Actual</span>
-              <span title="Estimated from nearby meter readings"><i
-                  class="report-trend-quality-swatch report-trend-quality-swatch--estimated"
-                ></i>Estimated</span>
-              <span id="consumption-trend-quality" class="report-trend-quality-status">Estimated: 0 intervals</span>
+    <div id="data-main-section" class="electricity-report-page__section is-hidden">
+      <!-- Data Table Section -->
+      <div class="table-section">
+        <div class="table-controls">
+          <!-- IoT Filters -->
+          <div id="filters-iot" class="table-filters" style="display:none;">
+            <div class="filter-group">
+              <label>Date From</label>
+              <input id="filter-date-from" class="form-control" type="date" />
+            </div>
+            <div class="filter-group">
+              <label>Date To</label>
+              <input id="filter-date-to" class="form-control" type="date" />
+            </div>
+            <div class="filter-group">
+              <label>Time From</label>
+              <input id="filter-time-from" class="form-control" type="time" value="00:00" />
+            </div>
+            <div class="filter-group">
+              <label>Time To</label>
+              <input id="filter-time-to" class="form-control" type="time" value="23:59" />
+            </div>
+            <div class="filter-group">
+              <label>Location</label>
+              <select id="filter-location" class="form-control">
+                <option value="">All Locations</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Name</label>
+              <select id="filter-name" class="form-control">
+                <option value="">All Names</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>&nbsp;</label>
+              <button
+                id="btn-apply-filter"
+                class="btn btn-primary electricity-filter-icon-button"
+                type="button"
+                title="Apply filters"
+                aria-label="Apply filters"
+              ><i class="fas fa-filter" aria-hidden="true"></i></button>
+            </div>
+            <div class="filter-group">
+              <label>&nbsp;</label>
+              <button id="btn-export-excel" class="btn btn-success"> <i class="fas fa-file-excel"></i> Export Excel </button>
             </div>
           </div>
-          <div class="report-trend-toggle" role="tablist" aria-label="Consumption trend mode">
-            <button
-              id="consumption-trend-day-btn"
-              class="report-trend-toggle-btn is-active"
-              type="button"
-              data-trend-mode="day"
-            > Day </button>
-            <button
-              id="consumption-trend-month-btn"
-              class="report-trend-toggle-btn"
-              type="button"
-              data-trend-mode="month"
-            > Month </button>
-          </div>
-        </header>
-        <div class="report-trend-chart-wrap">
-          <div id="consumption-trend-chart" class="chart-container popup-electric-report__chart"></div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div id="data-main-section" class="electricity-report-page__section is-hidden">
-    <!-- Data Table Section -->
-    <div class="table-section">
-      <div class="table-controls">
-        <div class="table-controls__top">
-          <h3 class="table-title" style="margin:0;">Data</h3>
-          <div class="table-tabs">
-            <button
-              id="tab-iot"
-              class="btn table-tab-btn"
-              style="font-size:13px; padding:5px 14px; background:#fff; border:1px solid #dee2e6; color:#6c757d;"
-            > <i class="fas fa-microchip"></i> IoT Meters </button>
-            <button
-              id="tab-evn"
-              class="btn table-tab-btn"
-              style="font-size:13px; padding:5px 14px; background:#fff3e0; border:1px solid #FFA726; color:#e65100; font-weight:600;"
-            > <i class="fas fa-bolt"></i> EVN Meter </button>
+          <!-- EVN Filters -->
+          <div id="filters-evn" class="table-filters">
+            <div class="filter-group">
+              <label>Date From</label>
+              <input id="evn-date-from" class="form-control" type="date" />
+            </div>
+            <div class="filter-group">
+              <label>Date To</label>
+              <input id="evn-date-to" class="form-control" type="date" />
+            </div>
+            <div class="filter-group">
+              <label>Time From</label>
+              <input id="evn-time-from" class="form-control" type="time" value="00:00" />
+            </div>
+            <div class="filter-group">
+              <label>Time To</label>
+              <input id="evn-time-to" class="form-control" type="time" value="23:59" />
+            </div>
+            <div class="filter-group">
+              <label>&nbsp;</label>
+              <button
+                id="btn-evn-apply"
+                class="btn btn-primary electricity-filter-icon-button"
+                type="button"
+                title="Apply filters"
+                aria-label="Apply filters"
+              ><i class="fas fa-filter" aria-hidden="true"></i></button>
+            </div>
+            <div class="filter-group">
+              <label>&nbsp;</label>
+              <button id="btn-evn-export" class="btn btn-success"> <i class="fas fa-file-excel"></i> Export Excel </button>
+            </div>
           </div>
         </div>
 
-        <!-- IoT Filters -->
-        <div id="filters-iot" class="table-filters" style="display:none;">
-          <div class="filter-group">
-            <label>Date From</label>
-            <input id="filter-date-from" class="form-control" type="date" />
+        <div id="table-loading" class="loading-spinner" style="display: none;">
+          <i class="fas fa-spinner fa-spin fa-2x"></i>
+          <p>Loading data...</p>
+        </div>
+
+        <!-- IoT Table -->
+        <div id="table-content" style="display: none;">
+          <div id="table-wrapper" class="mro-data-table-wrap electricity-report-data-table-wrap">
+            <table id="data-table" class="mro-data-table mro-table-align">
+              <thead>
+                <tr id="table-headers"></tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
           </div>
-          <div class="filter-group">
-            <label>Date To</label>
-            <input id="filter-date-to" class="form-control" type="date" />
-          </div>
-          <div class="filter-group">
-            <label>Time From</label>
-            <input id="filter-time-from" class="form-control" type="time" value="00:00" />
-          </div>
-          <div class="filter-group">
-            <label>Time To</label>
-            <input id="filter-time-to" class="form-control" type="time" value="23:59" />
-          </div>
-          <div class="filter-group">
-            <label>Location</label>
-            <select id="filter-location" class="form-control">
-              <option value="">All Locations</option>
-            </select>
-          </div>
-          <div class="filter-group">
-            <label>Name</label>
-            <select id="filter-name" class="form-control">
-              <option value="">All Names</option>
-            </select>
-          </div>
-          <div class="filter-group">
-            <label>&nbsp;</label>
-            <button id="btn-apply-filter" class="btn btn-primary"> <i class="fas fa-filter"></i> Apply Filter </button>
-          </div>
-          <div class="filter-group">
-            <label>&nbsp;</label>
-            <button id="btn-export-excel" class="btn btn-success"> <i class="fas fa-file-excel"></i> Export Excel </button>
+          <div id="table-pagination" class="pagination">
+            <button id="btn-first-page"><i class="fas fa-angle-double-left"></i></button>
+            <button id="btn-prev-page"><i class="fas fa-angle-left"></i> Prev</button>
+            <span class="pagination-info"> Page <span id="current-page">1</span> of <span id="total-pages">1</span>
+              (<span id="total-rows">0</span> rows) </span>
+            <button id="btn-next-page">Next <i class="fas fa-angle-right"></i></button>
+            <button id="btn-last-page"><i class="fas fa-angle-double-right"></i></button>
           </div>
         </div>
 
-        <!-- EVN Filters -->
-        <div id="filters-evn" class="table-filters">
-          <div class="filter-group">
-            <label>Date From</label>
-            <input id="evn-date-from" class="form-control" type="date" />
+        <!-- EVN Table -->
+        <div id="evn-table-content" style="display: none;">
+          <div class="mro-data-table-wrap electricity-report-data-table-wrap">
+            <table id="evn-data-table" class="mro-data-table mro-table-align">
+              <thead>
+                <tr id="evn-table-headers"></tr>
+              </thead>
+              <tbody id="evn-table-body"></tbody>
+            </table>
           </div>
-          <div class="filter-group">
-            <label>Date To</label>
-            <input id="evn-date-to" class="form-control" type="date" />
+          <div id="evn-table-pagination" class="pagination">
+            <button id="evn-btn-first"><i class="fas fa-angle-double-left"></i></button>
+            <button id="evn-btn-prev"><i class="fas fa-angle-left"></i> Prev</button>
+            <span class="pagination-info"> Page <span id="evn-current-page">1</span> of
+              <span id="evn-total-pages">1</span> (<span id="evn-total-rows">0</span> rows) </span>
+            <button id="evn-btn-next">Next <i class="fas fa-angle-right"></i></button>
+            <button id="evn-btn-last"><i class="fas fa-angle-double-right"></i></button>
           </div>
-          <div class="filter-group">
-            <label>Time From</label>
-            <input id="evn-time-from" class="form-control" type="time" value="00:00" />
-          </div>
-          <div class="filter-group">
-            <label>Time To</label>
-            <input id="evn-time-to" class="form-control" type="time" value="23:59" />
-          </div>
-          <div class="filter-group">
-            <label>&nbsp;</label>
-            <button id="btn-evn-apply" class="btn btn-primary"> <i class="fas fa-filter"></i> Apply Filter </button>
-          </div>
-          <div class="filter-group">
-            <label>&nbsp;</label>
-            <button id="btn-evn-export" class="btn btn-success"> <i class="fas fa-file-excel"></i> Export Excel </button>
-          </div>
-        </div>
-      </div>
-
-      <div id="table-loading" class="loading-spinner" style="display: none;">
-        <i class="fas fa-spinner fa-spin fa-2x"></i>
-        <p>Loading data...</p>
-      </div>
-
-      <!-- IoT Table -->
-      <div id="table-content" style="display: none;">
-        <div id="table-wrapper" class="table-wrapper">
-          <table id="data-table" class="data-table">
-            <thead>
-              <tr id="table-headers"></tr>
-            </thead>
-            <tbody id="table-body"></tbody>
-          </table>
-        </div>
-        <div id="table-pagination" class="pagination">
-          <button id="btn-first-page"><i class="fas fa-angle-double-left"></i></button>
-          <button id="btn-prev-page"><i class="fas fa-angle-left"></i> Prev</button>
-          <span class="pagination-info"> Page <span id="current-page">1</span> of <span id="total-pages">1</span>
-            (<span id="total-rows">0</span> rows) </span>
-          <button id="btn-next-page">Next <i class="fas fa-angle-right"></i></button>
-          <button id="btn-last-page"><i class="fas fa-angle-double-right"></i></button>
-        </div>
-      </div>
-
-      <!-- EVN Table -->
-      <div id="evn-table-content" style="display: none;">
-        <div class="table-wrapper">
-          <table id="evn-data-table" class="data-table">
-            <thead>
-              <tr id="evn-table-headers"></tr>
-            </thead>
-            <tbody id="evn-table-body"></tbody>
-          </table>
-        </div>
-        <div id="evn-table-pagination" class="pagination">
-          <button id="evn-btn-first"><i class="fas fa-angle-double-left"></i></button>
-          <button id="evn-btn-prev"><i class="fas fa-angle-left"></i> Prev</button>
-          <span class="pagination-info"> Page <span id="evn-current-page">1</span> of
-            <span id="evn-total-pages">1</span> (<span id="evn-total-rows">0</span> rows) </span>
-          <button id="evn-btn-next">Next <i class="fas fa-angle-right"></i></button>
-          <button id="evn-btn-last"><i class="fas fa-angle-double-right"></i></button>
         </div>
       </div>
     </div>

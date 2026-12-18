@@ -1,0 +1,62 @@
+body:not(.erpmro-app) {
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-body);
+    line-height: var(--app-line-height-body);
+}
+
+.app-page-title {
+    margin: 0;
+    color: var(--app-color-heading);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-page-title);
+    font-weight: var(--app-font-weight-page-title);
+    line-height: var(--app-line-height-heading);
+    letter-spacing: -0.02em;
+}
+
+.app-section-title {
+    margin: 0;
+    color: var(--app-color-text);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-section-title);
+    font-weight: var(--app-font-weight-section-title);
+    line-height: var(--app-line-height-heading);
+}
+
+.app-kpi-label {
+    color: var(--app-color-muted);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-control);
+    font-weight: var(--app-font-weight-kpi-label);
+    line-height: var(--app-line-height-heading);
+}
+
+.app-kpi-value {
+    color: var(--app-color-heading);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-kpi-value);
+    font-weight: var(--app-font-weight-kpi-value);
+    line-height: var(--app-line-height-compact);
+    font-variant-numeric: tabular-nums;
+}
+
+.app-kpi-value--compact {
+    font-size: var(--app-font-size-kpi-value-compact);
+}
+
+.app-secondary-text {
+    color: var(--app-color-muted);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-secondary);
+    line-height: var(--app-line-height-body);
+}
+
+@media (max-width: 575.98px) {
+    .app-page-title {
+        font-size: var(--app-font-size-page-title-mobile);
+    }
+
+    .app-kpi-value--compact {
+        font-size: var(--app-font-size-kpi-value-compact-mobile);
+    }
+}

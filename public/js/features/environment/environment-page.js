@@ -1,6 +1,7 @@
 import { createWebSocketClient } from '../../core/websocket-client.js';
 import { createEnvironmentCharts } from './environment-charts.js';
 import { createEnvironmentApiClient } from './environment-api-client.js';
+import { renderEmptyState } from '../../core/empty-state.js';
 import {
     buildWeatherWidgetData,
     escapeHtml,
@@ -17,6 +18,39 @@ let realtime = null;
 let chartRequestVersion = 0;
 let sensorSelectionRequestVersion = 0;
 let detailsRequestVersion = 0;
+
+function renderChartEmptyState(message) {
+    const wrapper = document.getElementById('environment-chart-wrap');
+    const status = document.getElementById('environment-chart-status');
+    if (!wrapper || !status) return;
+
+    getCharts().destroyAll();
+    wrapper.classList.add('is-empty');
+    renderEmptyState(status, message, { variant: 'fill' });
+    status.hidden = false;
+}
+
+function hasEnvironmentChartData({ temperatures, humidities, sounds, lights }) {
+    return [temperatures, humidities, sounds, lights].some((series) =>
+        Array.isArray(series) && series.some((value) =>
+            value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
+        )
+    );
+}
+
+function clearChartEmptyState() {
+    const wrapper = document.getElementById('environment-chart-wrap');
+    const status = document.getElementById('environment-chart-status');
+    wrapper?.classList.remove('is-empty');
+    if (status) status.hidden = true;
+}
+
+function renderTableEmptyState(tableBody, message) {
+    const cell = document.createElement('td');
+    cell.colSpan = 9;
+    renderEmptyState(cell, message, { variant: 'inline' });
+    tableBody.empty().append($('<tr>').append(cell));
+}
 
 function scheduleDetailsFilter() {
     detailsRequestVersion += 1;
@@ -51,6 +85,12 @@ function getDataChart(factory, time) {
         .then((response) => {
             if (requestVersion !== chartRequestVersion) return;
             const { labels, temperatures, humidities, sounds, lights } = response;
+            if (!hasEnvironmentChartData({ temperatures, humidities, sounds, lights })) {
+                renderChartEmptyState('No data available');
+                return;
+            }
+
+            clearChartEmptyState();
             getCharts().renderTrend({
                 chartId: 'chartjs-dashboard-line',
                 labels,
@@ -62,7 +102,7 @@ function getDataChart(factory, time) {
         })
         .catch((error) => {
             if (requestVersion !== chartRequestVersion) return;
-            getCharts().renderTrend({ chartId: 'chartjs-dashboard-line' });
+            renderChartEmptyState('Data unavailable');
             console.error('Error loading dashboard chart data.', error);
         });
 }
@@ -151,6 +191,11 @@ function loadDetailsPage(page) {
             tableBody.empty();
             pagination.empty();
 
+            if (!response.details?.length) {
+                renderTableEmptyState(tableBody, 'No data available');
+                return;
+            }
+
             response.details.forEach((item, index) => {
                 tableBody.append(`
                     <tr>
@@ -171,9 +216,7 @@ function loadDetailsPage(page) {
         })
         .catch((error) => {
             if (requestVersion !== detailsRequestVersion) return;
-            $('#tableBody').empty().append(
-                '<tr><td colspan="9" class="text-center text-muted">Data unavailable</td></tr>'
-            );
+            renderTableEmptyState($('#tableBody'), 'Data unavailable');
             $('#pagination').empty();
             console.error('Error loading dashboard table data.', error);
         });

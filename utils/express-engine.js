@@ -4,7 +4,7 @@ import { formatMachineSpecifications, formatTimestamp } from './helpers.js';
 export const expressEngine = engine({
     defaultLayout: 'main.hbs',
     layoutsDir: 'views/_layouts',
-    partialsDir: ['views/cms', 'views/erpmro/partials'],
+    partialsDir: ['views/cms', 'views/erpmro/partials', 'views/shared/partials'],
     extname: '.hbs',
     helpers: {
         sub: (a, b) => a - b, // Subtract helper

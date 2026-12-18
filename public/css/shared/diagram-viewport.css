@@ -1,0 +1,47 @@
+.main:has(.diagram-zoom-page) {
+    overflow: clip;
+}
+
+.diagram-scroll-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.diagram-scroll-wrapper::-webkit-scrollbar {
+    display: none;
+}
+
+.diagram-sticky-scrollbar[hidden] {
+    display: none !important;
+}
+
+.diagram-sticky-scrollbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-color: #64748b transparent;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.diagram-sticky-scrollbar::-webkit-scrollbar {
+    height: 14px;
+}
+
+.diagram-sticky-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.diagram-sticky-scrollbar::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 999px;
+}
+
+.diagram-sticky-scrollbar > div {
+    height: 1px;
+}

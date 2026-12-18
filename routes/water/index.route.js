@@ -9,22 +9,25 @@ const router = express.Router();
 const ALARM_PAGES = Object.freeze({
     WS2100: Object.freeze({
         systemId: 'WS2100',
-        title: 'Alarm 2100',
         image: '/img/photos/water-2100.svg',
         imageAlt: 'Water System Schematic 2100',
         extraStylesheet: null
     }),
     WS2700: Object.freeze({
         systemId: 'WS2700',
-        title: 'Alarm 2700',
         image: '/img/photos/water-2700.svg',
         imageAlt: 'Water System Schematic 2700',
-        extraStylesheet: '/css/water-alarm2700.css'
+        extraStylesheet: '/css/features/water/water-alarm2700.css'
     })
 });
 
 function renderAlarmPage(res, systemId) {
-    res.render('water/alarm.hbs', { waterAlarm: ALARM_PAGES[systemId] });
+    res.render('water/alarm.hbs', {
+        waterAlarm: ALARM_PAGES[systemId],
+        waterAlarmTab: systemId === 'WS2100' ? '2100' : '2700',
+        waterAlarmPage: true,
+        waterSectionActive: true
+    });
 }
 
 router.use((req, res, next) => {
@@ -37,11 +40,14 @@ router.use((req, res, next) => {
 });
 
 router.get('/', authenticate, (req, res) => {
-    res.render('water/index.hbs');
+    res.render('water/index.hbs', { waterSectionActive: true, waterDiagramPage: true });
 });
 
 router.get('/report', authenticate, (req, res) => {
-    res.render('water/water-report.hbs');
+    res.render('water/water-report.hbs', {
+        waterSectionActive: true,
+        waterDiagramPage: true
+    });
 });
 
 router.get('/alarm', authenticate, (req, res) => {

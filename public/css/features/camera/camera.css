@@ -1,0 +1,253 @@
+/* Camera page styles */
+.camera-page {
+    padding-top: 0.75rem;
+}
+
+.camera-page-title {
+    margin: 0 0 1.25rem;
+}
+
+.camera-page-title-accent {
+    color: #ea580c;
+}
+
+.sensor {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background-color: green;
+    border-radius: 50%;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    transition: all 0.3s ease-in-out;
+    animation: fadeInOut 0.75s infinite alternate;
+    box-shadow: 0px 0px 20px rgba(0, 255, 0, 0.8);
+    border: 2px solid black; /* Adds a black outline */
+}
+
+/* Tooltip for temperature and humidity */
+.sensor-tooltip {
+    position: absolute;
+    width: 220px;
+    height: auto;
+    background-color: rgba(0, 0, 0, 0.9);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    white-space: nowrap;
+    display: none;
+}
+
+/* Hover effect - Sensor glows */
+.sensor:hover {
+    box-shadow: 0px 0px 20px rgba(0, 255, 0, 0.8);
+}
+
+/* Click effect - Pulsing animation */
+.sensor:active {
+    animation: pulse 0.5s ease-out;
+    animation: none; /* Stop fading when selected */
+}
+
+/* High temperature (warning) */
+.sensor.warning {
+    background-color: orange !important;
+}
+
+/* Critical temperature (blinking red) */
+.sensor.critical {
+    background-color: red !important;
+    animation: blink 0.25s infinite alternate !important;
+}
+
+/* Tooltip Fade-in */
+.sensor-info {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 5px;
+    padding: 10px;
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+    font-size: 14px;
+    transition: opacity 0.3s ease-in-out;
+    opacity: 0;
+}
+
+/* Fade in and out animation */
+@keyframes fadeInOut {
+    0% {
+        opacity: 0.5;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes blink {
+    0% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.3;
+    }
+}
+
+#cameraModal .modal-dialog {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+}
+
+#cameraModal .modal-content {
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#canvas-camera {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 96vw;
+    max-height: 90vh;
+    max-height: 90dvh;
+}
+
+#cameraModal .btn-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 10px;
+    background-color: transparent;
+    border-radius: 0;
+    opacity: 0.9;
+}
+
+#cameraModal .btn-close:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+#cameraModal .btn-close:focus-visible {
+    outline: 2px solid var(--app-color-accent);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.camera {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background-color: green;
+    border-radius: 50%;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    transition: all 0.3s ease-in-out;
+    animation: none;
+    box-shadow: 0px 0px 20px rgba(0, 255, 0, 0.8);
+    border: 2px solid black; /* Adds a black outline */
+    opacity: 0.5;
+}
+
+.camera--floor2 {
+    background-color: blue !important;
+}
+
+.camera--restricted {
+    background-color: #6c757d !important;
+    box-shadow: 0 0 12px rgba(108, 117, 125, 0.8);
+    cursor: not-allowed;
+    opacity: 0.85;
+}
+
+.ip-offline {
+    background-color: red !important;
+    animation: none;
+    opacity: 1;
+}
+
+.ip-online {
+    background-color: green;
+    animation: fadeInOut 0.75s infinite alternate;
+    opacity: 1;
+}
+
+/* Style for the camera key text */
+.camera-text {
+    position: absolute;
+    bottom: 130%; /* Position text above the circle */
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: bold;
+    color: white;
+    background: black;
+    padding: 2px 5px;
+    border-radius: 5px;
+    white-space: nowrap;
+    opacity: 0.8;
+}
+
+/* Keep the map image and camera markers on the same responsive coordinate plane. */
+#factory-viewport {
+    flex: 0 0 100%;
+    display: flex;
+    justify-content: flex-start;
+    min-width: 0;
+    overflow-x: auto;
+    border-radius: 5px;
+}
+
+#factory-container {
+    position: relative;
+    flex: 0 0 auto;
+    width: max-content;
+    max-width: 100%;
+}
+
+/* Responsive Factory Layout */
+#factory-container-sensor {
+    overflow-x: auto; /* Allow horizontal scrolling if needed */
+    max-height: 500px;
+    border-color: #6c757d;
+    border-radius: 5px;
+    margin-bottom: 50px;
+}
+
+#factory-layout {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+@media (max-width: 600px) {
+    #factory-viewport {
+        justify-content: flex-start;
+    }
+
+    #factory-container {
+        width: max(100%, 600px);
+        max-width: none;
+    }
+
+    #factory-layout {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+/* Responsive Camera Indicators */
+@media (max-width: 480px) {
+    .camera {
+        width: 20px; /* Even smaller for extra small screens */
+        height: 20px;
+    }
+}

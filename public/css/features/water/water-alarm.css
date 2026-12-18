@@ -35,95 +35,8 @@
     padding: 20px;
     background: #f5f7fa;
     min-height: 100vh;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--app-font-family);
     color: #1e293b;
-}
-
-/* ============================================================
-   HEADER
-   ============================================================ */
-.wa-header {
-    background: #ffffff;
-    padding: 16px 24px;
-    border-radius: 14px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-    flex-wrap: wrap;
-}
-
-.wa-header-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.wa-header-icon {
-    font-size: 22px;
-    color: #f97316;
-    background: linear-gradient(135deg, #fff7ed, #fed7aa);
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.wa-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #1e293b;
-    margin: 0;
-}
-
-.wa-subtitle {
-    font-size: 13px;
-    color: #94a3b8;
-    margin: 2px 0 0;
-}
-
-.wa-header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.wa-connection-badge {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    color: #94a3b8;
-    transition: all 0.3s;
-}
-.wa-connection-badge .badge-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #cbd5e1;
-    transition: all 0.3s;
-}
-.wa-connection-badge.connected { color: #059669; border-color: #a7f3d0; background: #ecfdf5; }
-.wa-connection-badge.connected .badge-dot { background: #059669; box-shadow: 0 0 5px rgba(5,150,105,0.4); }
-.wa-connection-badge.error { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
-.wa-connection-badge.error .badge-dot { background: #dc2626; }
-
-.wa-last-updated {
-    font-size: 12px;
-    color: #94a3b8;
 }
 
 /* ============================================================
@@ -136,6 +49,30 @@
     overflow: hidden;
     margin-bottom: 20px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.wa-diagram-section {
+    overflow: visible;
+    padding: 20px 24px;
+    border-color: #f1f5f9;
+    border-radius: var(--app-radius-card);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.wa-diagram-section > .wa-section-title {
+    margin: 0 0 16px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--app-color-border-soft);
+    background: transparent;
+    color: var(--app-color-text);
+    font-size: var(--app-font-size-section-title);
+    font-weight: var(--app-font-weight-section-title);
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.wa-diagram-section > .wa-section-title i {
+    color: var(--app-color-accent);
 }
 
 .wa-section-title {
@@ -157,8 +94,8 @@
    SCHEMATIC CONTAINER
    ============================================================ */
 .schematic-wrapper {
-    padding: 16px;
-    background: #f8fafc;
+    padding: 0;
+    background: transparent;
 }
 
 .schematic-container {
@@ -170,6 +107,10 @@
     background: #ffffff;
     border: 1px solid #e2e8f0;
     user-select: none;
+}
+
+.alarm-diagram-scroll-wrapper {
+    border-radius: 8px;
 }
 
 .schematic-bg {
@@ -489,86 +430,32 @@
 .wa-empty-state i { font-size: 32px; color: #cbd5e1; }
 .wa-empty-state p { font-size: 14px; margin: 0; }
 
-/* ============================================================
-   FLOAT STATUS LOG
-   ============================================================ */
-.wa-status-log {
-    padding: 10px 16px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+/* The status log uses the shared dashboard panel and table styles. */
+.wa-status-table {
+    min-width: 720px;
+    table-layout: fixed;
 }
 
-.wa-log-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 12px;
-    padding: 7px 10px;
-    background: #f8fafc;
-    border-radius: 6px;
-    border-left: 3px solid #e2e8f0;
-    flex-wrap: wrap;
+.wa-status-table th:first-child,
+.wa-status-table td:first-child {
+    width: 190px;
 }
 
-.wa-log-ts {
-    font-size: 11px;
-    color: #94a3b8;
+.wa-status-table td {
+    overflow-wrap: anywhere;
+}
+
+.wa-status-table .wa-status-timestamp {
+    color: var(--app-color-muted);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    min-width: 130px;
 }
 
-.wa-log-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+.wa-status-table .wa-status-empty {
+    padding: 18px;
+    color: var(--app-color-muted);
+    text-align: center;
 }
-
-.wa-log-label {
-    font-weight: 600;
-    color: #1e293b;
-    white-space: nowrap;
-    font-size: 11px;
-}
-
-.wa-log-floats {
-    font-family: 'Courier New', monospace;
-    font-size: 11px;
-    color: #334155;
-    letter-spacing: 0.3px;
-}
-
-.wa-log-divider {
-    color: #cbd5e1;
-    font-size: 14px;
-    padding: 0 4px;
-}
-
-.wa-log-conn {
-    margin-top: 4px;
-    padding-left: 2px;
-}
-
-.wa-log-empty {
-    padding: 16px 10px;
-    font-size: 12px;
-    color: #94a3b8;
-    font-style: italic;
-}
-
-.wa-log-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 10px;
-    border-radius: 20px;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-}
-.wa-log-tag.online  { background: #dcfce7; color: #166534; }
-.wa-log-tag.offline { background: #fee2e2; color: #991b1b; }
 
 /* ============================================================
    SCREEN FLASH OVERLAY
@@ -600,9 +487,8 @@
    ============================================================ */
 @media (max-width: 768px) {
     .wa-dashboard   { padding: 10px; }
-    .wa-header      { flex-direction: column; align-items: flex-start; gap: 10px; }
     .wa-status-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-    .schematic-container { aspect-ratio: 4 / 3; }
+    .wa-diagram-section { padding: 16px; }
 }
 
 @media (max-width: 480px) {

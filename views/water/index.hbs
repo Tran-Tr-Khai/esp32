@@ -1,28 +1,18 @@
-<link rel="stylesheet" href="/css/system-monitor.css" />
+<link rel="stylesheet" href="/css/shared/system-monitor.css" />
+<link rel="stylesheet" href="/css/shared/diagram-viewport.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
 
-<div class="pm-dashboard">
-  <div class="pm-header">
-    <div class="pm-header-left">
-      <i class="fas fa-droplet pm-header-icon"></i>
-      <div>
-        <h1 class="pm-title">Water Distribution Monitoring</h1>
-        <p class="pm-subtitle">Factory water network status</p>
-      </div>
-    </div>
-    <nav class="pm-nav">
-      <a class="nav-tab active" href="/water"> <i class="fas fa-chart-line"></i> Operational </a>
-      <a class="nav-tab" href="/water/report"> <i class="fas fa-file-alt"></i> Report & Analytics </a>
-    </nav>
-  </div>
+<div class="pm-dashboard water-dashboard diagram-zoom-page">
+  {{> system-monitor-page-header title="Water Distribution Monitoring" activeTab="operational" system="water" iconClass="fa-droplet"}}
 
   <section id="diagram-container" class="pm-zone">
-    <div class="pm-zone-title"><i class="fas fa-project-diagram"></i> Water Distribution Diagram</div>
-    <div id="diagram-wrapper" class="diagram-wrapper">
+    <div class="pm-zone-title app-section-title"><i class="fas fa-project-diagram"></i> Water Distribution Diagram</div>
+    <div id="diagram-wrapper" class="diagram-wrapper diagram-scroll-wrapper">
       <svg
         id="power-diagram-svg"
+        class="diagram-zoom-content"
         viewBox="0 0 1280 720"
-        style="max-height: 85vh; width: auto; max-width: 100%; display: block; margin: 0 auto;"
+        style="height: auto; display: block; margin: 0 auto;"
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label="Water Distribution Diagram"
@@ -38,11 +28,20 @@
         <g id="sensor-layer"></g>
       </svg>
     </div>
+    <div
+      id="water-diagram-scrollbar"
+      class="diagram-sticky-scrollbar"
+      role="region"
+      aria-label="Scroll water distribution diagram horizontally"
+      aria-controls="diagram-wrapper"
+      tabindex="0"
+      hidden
+    ><div></div></div>
   </section>
 
   <section class="pm-zone">
-    <div class="pm-zone-title"><i class="fas fa-chart-area"></i> Water Parameters Trend</div>
-    <div id="pm-controls" class="pm-chart-controls">
+    <div class="pm-zone-title app-section-title"><i class="fas fa-chart-area"></i> Water Parameters Trend</div>
+    <div id="pm-controls" class="pm-chart-controls pm-chart-controls--five-fields">
       <div class="control-group">
         <label>Location</label>
         <select id="fm-loc" class="form-select">
@@ -51,7 +50,7 @@
       </div>
       <div class="control-group">
         <label>Param</label>
-        <div class="dropdown" style="min-width: 200px; position: relative;">
+        <div class="dropdown" style="position: relative;">
           <button
             id="btnParamsToggle"
             class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
@@ -77,13 +76,15 @@
         <label>Except Date</label>
         <input id="fm-except" class="form-control" type="date" placeholder="Except Date" readonly />
       </div>
-      <div class="control-group">
-        <label>&nbsp;</label> <button id="btn-update" class="btn btn-primary">View Chart</button>
+      <div class="control-group pm-chart-action">
+        <button id="btn-update" class="btn btn-primary" type="button" title="View Chart" aria-label="View Chart">
+          <i class="fas fa-search" aria-hidden="true"></i>
+          <span class="visually-hidden">View Chart</span>
+        </button>
       </div>
     </div>
     <div id="water-timeseries-chart-wrapper" class="mt-4"></div>
   </section>
 </div>
 
-<script src="/js/diagram-zoom.js"></script>
 <script type="module" src="/js/features/water/water-operational-page.js"></script>

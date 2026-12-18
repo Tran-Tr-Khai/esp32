@@ -1,0 +1,47 @@
+/* Electricity operational dashboard layout and diagram controls. */
+.electricity-dashboard .pm-zone-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.electricity-dashboard .pm-zone-title {
+    flex-wrap: wrap;
+}
+
+.electricity-dashboard > .pm-zone:last-of-type {
+    margin-bottom: 0;
+}
+
+.electricity-dashboard .electricity-diagram-wrapper {
+    border-radius: 8px;
+}
+
+.electricity-dashboard #power-diagram-svg {
+    margin-inline: auto;
+    touch-action: auto;
+}
+
+@media (max-width: 768px) {
+    .electricity-dashboard.pm-dashboard {
+        min-width: 0;
+        padding: 12px;
+    }
+
+    .electricity-dashboard .pm-zone {
+        min-width: 0;
+        padding: 14px 12px;
+        margin-bottom: 14px;
+    }
+
+    .electricity-dashboard .pm-zone-title {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+    }
+
+    .grafana-modal-content { width: 98%; height: 88%; }
+}

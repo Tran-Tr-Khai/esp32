@@ -6,7 +6,10 @@
   const backdrop = document.querySelector("[data-sidebar-backdrop]");
   const storageKey = "sidebarNavigationCollapsed";
   const desktopQuery = window.matchMedia("(min-width: 992px)");
-  const railToggles = document.querySelectorAll("[data-sidebar-rail-toggle]");
+  const sidebarToggles = document.querySelectorAll(
+    "[data-sidebar-rail-toggle], [data-mobile-sidebar-toggle]"
+  );
+  const mobileToggle = document.querySelector("[data-mobile-sidebar-toggle]");
 
   const syncNavigationLayout = function () {
     const collapsed = sidebar.classList.contains("collapsed");
@@ -20,7 +23,7 @@
     if (document.body.classList.contains("popup-pre-page")) {
       document.body.classList.toggle("popup-pre-sidebar-open", desktopQuery.matches ? !collapsed : mobileOpen);
     }
-    railToggles.forEach(function (toggle) {
+    sidebarToggles.forEach(function (toggle) {
       const label = desktopQuery.matches
         ? desktopCollapsed
           ? "Expand navigation"
@@ -60,14 +63,21 @@
   const closeMobileDrawer = function () {
     if (desktopQuery.matches || !sidebar.classList.contains("collapsed")) return;
     sidebar.classList.remove("collapsed");
-    railToggles[0]?.focus({ preventScroll: true });
+    mobileToggle?.focus({ preventScroll: true });
   };
 
   const initialize = function () {
-    railToggles.forEach(function (toggle) {
+    sidebarToggles.forEach(function (toggle) {
       toggle.addEventListener("click", function () {
         sidebar.classList.toggle("collapsed");
         persistDesktopState();
+        if (!desktopQuery.matches) {
+          if (sidebar.classList.contains("collapsed")) {
+            sidebarToggles[0]?.focus({ preventScroll: true });
+          } else {
+            mobileToggle?.focus({ preventScroll: true });
+          }
+        }
       });
     });
 

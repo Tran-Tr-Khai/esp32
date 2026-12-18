@@ -1,11 +1,11 @@
 .tenter-dashboard {
-    --tenter-accent: var(--app-color-accent, #ea580c);
-    --tenter-muted: var(--app-color-muted, #64748b);
-    --tenter-border: var(--app-color-border-subtle, #dbe2ea);
-    color: var(--app-color-heading, #1e293b);
-    font-family: var(--app-font-family, 'Inter', 'Segoe UI', sans-serif);
-    font-size: var(--app-font-size-body, 14px);
-    line-height: var(--app-line-height-body, 1.5);
+    --tenter-accent: var(--app-color-accent);
+    --tenter-muted: var(--app-color-muted);
+    --tenter-border: var(--app-color-border-subtle);
+    color: var(--app-color-heading);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-body);
+    line-height: var(--app-line-height-body);
     background: #eef1f4;
     min-height: 100%;
     padding: 20px;
@@ -63,7 +63,7 @@
     display: block;
     margin-bottom: 8px;
     color: var(--tenter-muted);
-    font-size: var(--app-font-size-body, 14px);
+    font-size: var(--app-font-size-body);
     font-weight: 600;
 }
 .tenter-machine-selector {

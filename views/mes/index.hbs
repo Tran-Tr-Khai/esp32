@@ -1,13 +1,13 @@
 <main class="mes-shell">
   <div class="mes-page">
-    <nav class="mes-sidebar" aria-label="MES PNS">
+    <nav class="mes-sidebar app-dashboard-panel" aria-label="MES PNS">
       <a class="mes-sidebar-brand" href="/mes"><span>MES PNS</span></a>
       <div class="mes-sidebar-divider"></div>
       {{#each groups}}
         <button type="button" class="sidebar-button" data-i18n="{{id}}" aria-controls="{{id}}">{{title}}</button>
       {{/each}}
     </nav>
-    <div class="mes-main">
+    <div class="mes-main app-dashboard-panel">
       <h1></h1>
       {{#each groups}}
         <section id="{{id}}" class="slide-group">
@@ -28,7 +28,7 @@
         </section>
       {{/each}}
     </div>
-    <aside class="mes-thumbnails" aria-label="Slides"></aside>
+    <aside class="mes-thumbnails app-dashboard-panel" aria-label="Slides"></aside>
   </div>
 </main>
 <script type="module" src="/js/features/mes/mes-page.js"></script>

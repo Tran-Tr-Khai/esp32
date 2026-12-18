@@ -419,7 +419,7 @@ body.erpmro-app .mro-assets-page {
     margin: 0;
     color: var(--mro-color-text);
     font-size: var(--mro-font-size-page-title);
-    font-weight: 600;
+    font-weight: var(--mro-font-weight-page-title);
     line-height: 1.25;
     letter-spacing: -0.02em;
 }

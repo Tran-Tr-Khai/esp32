@@ -2,10 +2,6 @@
     min-height: 0;
 }
 
-.popup-pre-page .popup-environment-main {
-    min-height: 0;
-}
-
 .popup-env .popup-dashboard__brand {
     flex: 1 1 auto;
     min-width: 0;
@@ -187,11 +183,8 @@
 .popup-env-chart-empty {
     position: absolute;
     inset: 10px 10px 12px;
-    display: grid;
-    place-items: center;
-    color: #94a3b8;
-    font-size: 0.82rem;
-    text-align: center;
+    height: auto;
+    min-height: 0;
     pointer-events: none;
 }
 

@@ -2,7 +2,6 @@ import { createChartJsFactory } from '../../charts/chart-factory.js';
 import {
     CHART_COLORS,
     createCartesianChartOptions,
-    chartLegendMarginPlugin,
     withAlpha
 } from '../../charts/chart-theme.js';
 
@@ -52,10 +51,10 @@ export function buildEnvironmentTrendChartConfig({
         yTitle: 'Environment Values'
     });
 
-    options.plugins.legend.align = 'end';
+    options.plugins.legend.align = 'center';
     options.plugins.legend.labels.usePointStyle = true;
     options.plugins.legend.labels.pointStyle = 'circle';
-    options.plugins.legend.labels.padding = 18;
+    options.plugins.legend.labels.padding = 8;
     options.plugins.legend.labels.font = { size: 12, weight: '600' };
     options.plugins.tooltip.backgroundColor = 'rgba(74, 66, 60, 0.92)';
     options.plugins.tooltip.cornerRadius = 10;
@@ -89,8 +88,7 @@ export function buildEnvironmentTrendChartConfig({
                 })
             ]
         },
-        options,
-        plugins: [chartLegendMarginPlugin]
+        options
     };
 }
 

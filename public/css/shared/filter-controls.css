@@ -2,9 +2,9 @@
 .app-filter-group {
     display: grid;
     gap: 6px;
-    color: var(--mro-color-text-strong, var(--app-color-text, #374151));
-    font-size: var(--mro-font-size-body, var(--app-font-size-body, 14px));
-    font-weight: 600;
+    color: var(--app-color-text);
+    font-size: var(--app-font-size-body);
+    font-weight: var(--app-font-weight-semibold);
 }
 
 .app-filter-control {
@@ -12,13 +12,13 @@
     min-width: 145px;
     height: 40px;
     padding: 0 12px;
-    border: 1px solid var(--mro-color-border, var(--app-color-border, #d6d7da));
+    border: 1px solid var(--app-color-border);
     border-radius: 6px;
-    color: var(--mro-color-text, var(--app-color-text, #374151));
+    color: var(--app-color-text);
     background-color: #fff;
     font-family: inherit;
-    font-size: var(--mro-font-size-control, var(--app-font-size-control, 14px));
-    font-weight: 400;
+    font-size: var(--app-font-size-control);
+    font-weight: var(--app-font-weight-regular);
     line-height: 1.4;
     transition: border-color 140ms ease, background-color 140ms ease;
 }
@@ -26,15 +26,15 @@
 .app-filter-control:hover { border-color: #b8bbc0; }
 
 .app-filter-control:focus-visible {
-    border-color: var(--mro-color-accent, var(--app-color-accent, #ea580c));
-    outline: 2px solid var(--mro-color-focus, var(--app-color-focus, rgb(234 88 12 / 32%)));
+    border-color: var(--app-color-accent);
+    outline: 2px solid var(--app-color-focus);
     outline-offset: 1px;
 }
 
 .app-filter-select { color-scheme: light; }
 
 .app-filter-select option {
-    color: var(--mro-color-text, var(--app-color-text, #374151));
+    color: var(--app-color-text);
     background-color: #fff;
 }
 
@@ -52,7 +52,7 @@
     .app-filter-select::picker-icon {
         flex: none;
         margin-left: auto;
-        color: var(--mro-color-muted, #6b7280);
+        color: var(--app-color-muted);
         transition: transform 150ms ease;
     }
 
@@ -61,9 +61,9 @@
     .app-filter-select::picker(select) {
         appearance: base-select;
         padding: 4px;
-        border: 1px solid var(--mro-color-border, var(--app-color-border, #d6d7da));
+        border: 1px solid var(--app-color-border);
         border-radius: 6px;
-        color: var(--mro-color-text, var(--app-color-text, #374151));
+        color: var(--app-color-text);
         background: #fff;
         box-shadow: 0 5px 14px rgb(55 58 64 / 14%);
     }
@@ -79,8 +79,8 @@
     .app-filter-select option:hover,
     .app-filter-select option:focus,
     .app-filter-select option:checked {
-        color: var(--mro-color-selected-text, #374151);
-        background: var(--mro-color-selected-bg, #e5e7eb);
+        color: var(--app-color-selected-text);
+        background: var(--app-color-selected-background);
     }
 }
 
@@ -106,25 +106,25 @@
 }
 
 .app-pagination .page-link {
-    color: var(--app-color-text, #374151);
-    border-color: var(--app-color-border, #d6d7da);
+    color: var(--app-color-text);
+    border-color: var(--app-color-border);
 }
 
 .app-pagination .page-link:hover {
-    color: var(--app-color-text, #374151);
+    color: var(--app-color-text);
     background-color: #f3f4f6;
-    border-color: var(--app-color-border, #d6d7da);
+    border-color: var(--app-color-border);
 }
 
 .app-pagination .page-item.active .page-link {
     z-index: 3;
-    color: var(--app-color-text, #374151);
+    color: var(--app-color-text);
     background-color: #e5e7eb;
-    border-color: var(--app-color-border, #d6d7da);
+    border-color: var(--app-color-border);
 }
 
 .app-pagination .page-link:focus {
-    box-shadow: 0 0 0 0.2rem var(--app-color-focus, rgb(234 88 12 / 18%));
+    box-shadow: 0 0 0 0.2rem var(--app-color-focus);
 }
 
 .app-pagination .pagination-jump {
@@ -137,8 +137,8 @@
     width: 104px;
     height: 36px;
     padding: 4px 8px;
-    border-color: var(--app-color-border, #d6d7da);
-    font-size: var(--app-font-size-secondary, 12px);
+    border-color: var(--app-color-border);
+    font-size: var(--app-font-size-secondary);
     text-align: center;
 }
 

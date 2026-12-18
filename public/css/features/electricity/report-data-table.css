@@ -1,0 +1,64 @@
+.electricity-report-page .electricity-report-data-table-wrap {
+    max-height: min(70dvh, calc(100dvh - 360px));
+}
+
+.electricity-report-page .mro-data-table {
+    min-width: max(100%, 1180px);
+}
+
+.electricity-report-page .mro-data-table thead th {
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.electricity-report-page .mro-data-table td.col-numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.electricity-report-page .mro-data-table td.col-timestamp {
+    white-space: nowrap;
+}
+
+.electricity-report-page .electricity-filter-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    height: 36px;
+    padding: 0;
+    border-color: var(--app-color-accent);
+    border-radius: var(--app-radius-control);
+    background: var(--app-color-accent);
+    color: #fff;
+}
+
+.electricity-report-page .electricity-filter-icon-button:hover {
+    border-color: var(--app-color-accent-hover);
+    background: var(--app-color-accent-hover);
+    color: #fff;
+}
+
+.electricity-report-page .electricity-filter-icon-button:focus-visible {
+    outline: 2px solid var(--app-color-focus);
+    outline-offset: 2px;
+}
+
+.electricity-report-page .mro-data-table td.mro-table-empty-cell {
+    display: table-cell;
+    height: 150px;
+    min-height: 0;
+    padding: 24px;
+    color: var(--app-color-muted);
+    font-style: normal;
+    text-align: center;
+    white-space: normal;
+}
+
+@media (max-width: 760px) {
+    .electricity-report-page .electricity-report-data-table-wrap {
+        max-height: calc(100dvh - 300px);
+    }
+}

@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/css/popup-dashboard.css" />
+<link rel="stylesheet" href="/css/shared/popup-dashboard.css" />
 
 <main class="content popup-dashboard popup-env">
   <header class="popup-dashboard__header">
@@ -45,7 +45,7 @@
           </header>
           <div class="popup-env-chart-frame">
             <canvas id="{{ chartId }}"></canvas>
-            <div class="popup-env-chart-empty" data-chart-state="{{ chartId }}">Loading chart data...</div>
+            <div class="popup-env-chart-empty app-empty-state app-empty-state--fill" role="status" data-chart-state="{{ chartId }}">Loading chart data...</div>
           </div>
         </article>
       </article>

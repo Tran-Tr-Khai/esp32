@@ -1,4 +1,9 @@
-<link rel="stylesheet" href="/css/water-alarm.css" />
+<link rel="stylesheet" href="/css/shared/system-monitor.css" />
+<link rel="stylesheet" href="/css/erpmro/tokens.css" />
+<link rel="stylesheet" href="/css/erpmro/data-table.css" />
+<link rel="stylesheet" href="/css/erpmro/table-alignment.css" />
+<link rel="stylesheet" href="/css/features/water/water-alarm.css" />
+<link rel="stylesheet" href="/css/shared/diagram-viewport.css" />
 {{#if waterAlarm.extraStylesheet}}
   <link rel="stylesheet" href="{{ waterAlarm.extraStylesheet }}" />
 {{/if}}
@@ -7,52 +12,62 @@
     window.WA_CONFIG = { systemFilter: '{{waterAlarm.systemId}}' };
 </script>
 
-<div class="wa-dashboard">
-  <div class="wa-header">
-    <div class="wa-header-left">
-      <div class="wa-header-icon"><i class="fas fa-water"></i></div>
-      <div>
-        <h1 class="wa-title">{{ waterAlarm.title }}</h1>
-        <p class="wa-subtitle">Real-time float sensor monitoring</p>
-      </div>
-    </div>
-    <div class="wa-header-right">
-      <div id="wa-conn-badge" class="wa-connection-badge"><span class="badge-dot"></span> CONNECTING...</div>
-      <span id="wa-last-updated" class="wa-last-updated">--</span>
-    </div>
-  </div>
+<div class="wa-dashboard diagram-zoom-page">
+  {{> system-monitor-page-header title="Water Alarm Monitoring" activeTab=waterAlarmTab system="waterAlarm" iconClass="fa-droplet"}}
 
-  <div class="wa-section">
-    <div class="wa-section-title"><i class="fas fa-drafting-compass"></i> Water System Schematic</div>
+  <div class="wa-section wa-diagram-section">
+    <div class="wa-section-title app-section-title"><i class="fas fa-drafting-compass"></i> Water System Schematic</div>
     <div class="schematic-wrapper">
-      <div class="schematic-container">
-        <img class="schematic-bg" src="{{ waterAlarm.image }}" alt="{{ waterAlarm.imageAlt }}" draggable="false" />
+      <div id="alarm-diagram-wrapper" class="diagram-scroll-wrapper alarm-diagram-scroll-wrapper">
+        <div id="alarm-diagram-content" class="schematic-container">
+          <img class="schematic-bg" src="{{ waterAlarm.image }}" alt="{{ waterAlarm.imageAlt }}" draggable="false" />
 
-        <div class="tank-overlay hot-thu">
-          <div id="ht-water-fill" class="water-fill"></div>
-          <div id="ht-led-high" class="float-led led-high" title="Ho Thu - HIGH"></div>
-          <div id="ht-led-mid" class="float-led led-mid" title="Ho Thu - MID"></div>
-          <div id="ht-led-low" class="float-led led-low" title="Ho Thu - LOW"></div>
-          <div id="ht-fault-label" class="fault-label">SENSOR FAULT</div>
-        </div>
+          <div class="tank-overlay hot-thu">
+            <div id="ht-water-fill" class="water-fill"></div>
+            <div id="ht-led-high" class="float-led led-high" title="Ho Thu - HIGH"></div>
+            <div id="ht-led-mid" class="float-led led-mid" title="Ho Thu - MID"></div>
+            <div id="ht-led-low" class="float-led led-low" title="Ho Thu - LOW"></div>
+            <div id="ht-fault-label" class="fault-label">SENSOR FAULT</div>
+          </div>
 
-        <div class="tank-overlay ho-su-co">
-          <div id="hsc-water-fill" class="water-fill"></div>
-          <div id="hsc-led-high" class="float-led led-high" title="Ho Su Co - HIGH"></div>
-          <div id="hsc-led-mid" class="float-led led-mid" title="Ho Su Co - MID"></div>
-          <div id="hsc-led-low" class="float-led led-low" title="Ho Su Co - LOW"></div>
-          <div id="hsc-fault-label" class="fault-label">SENSOR FAULT</div>
+          <div class="tank-overlay ho-su-co">
+            <div id="hsc-water-fill" class="water-fill"></div>
+            <div id="hsc-led-high" class="float-led led-high" title="Ho Su Co - HIGH"></div>
+            <div id="hsc-led-mid" class="float-led led-mid" title="Ho Su Co - MID"></div>
+            <div id="hsc-led-low" class="float-led led-low" title="Ho Su Co - LOW"></div>
+            <div id="hsc-fault-label" class="fault-label">SENSOR FAULT</div>
+          </div>
         </div>
       </div>
     </div>
+    <div
+      id="alarm-diagram-scrollbar"
+      class="diagram-sticky-scrollbar"
+      role="region"
+      aria-label="Scroll water alarm schematic horizontally"
+      aria-controls="alarm-diagram-wrapper"
+      tabindex="0"
+      hidden
+    ><div></div></div>
   </div>
 
-  <div class="wa-section">
-    <div class="wa-section-title"><i class="fas fa-list-check"></i> Float Level Status Log</div>
-    <div id="wa-status-log" class="wa-status-log">
-      <div class="wa-log-row"><span class="wa-log-label">--</span></div>
+  <section class="pm-zone">
+    <div class="pm-zone-title app-section-title"><i class="fas fa-list-check"></i> Float Level Status Log</div>
+    <div class="mro-data-table-wrap">
+      <table class="mro-data-table mro-table-align wa-status-table">
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="Timestamp">Timestamp</th>
+            <th scope="col" data-i18n="Pump sump">Pump sump</th>
+            <th scope="col" data-i18n="Emergency pond">Emergency pond</th>
+          </tr>
+        </thead>
+        <tbody id="wa-status-log">
+          <tr><td class="wa-status-empty" colspan="3">--</td></tr>
+        </tbody>
+      </table>
     </div>
-  </div>
+  </section>
 </div>
 
 <div id="wa-screen-flash" class="wa-screen-flash"></div>

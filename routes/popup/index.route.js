@@ -54,6 +54,7 @@ router.get('/env', async (req, res) => {
 router.get('/sol', (req, res) => {
     res.locals.pageTitle = 'Solar';
     res.render('popup/popup-solar', {
+        dashboardModals: true,
         popupSolarCamera: {
             cameraKey: '8.1',
             label: '8.1',
@@ -67,6 +68,7 @@ router.get('/sol', (req, res) => {
 router.get('/water', (req, res) => {
     res.locals.pageTitle = 'Water System';
     res.render('popup/popup-water', {
+        dashboardModals: true,
         popupWaterCameras: [
             {
                 cameraKey: '10.2',

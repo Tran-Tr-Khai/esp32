@@ -30,28 +30,9 @@
   flex-wrap: wrap;
   gap: 10px;
 }
-.mro-fleet-filters label {
-  display: grid;
-  gap: 6px;
-  color: var(--mro-color-text-strong);
-  font-size: var(--mro-font-size-body);
-  font-weight: 600;
-}
 .mro-fleet-filters select,
 .mro-fleet-filters input {
   min-width: 145px;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 6px;
-  color: var(--mro-color-text);
-  background: var(--mro-color-surface);
-  font: inherit;
-  font-size: var(--mro-font-size-control);
-  font-weight: 400;
-  transition:
-    border-color 140ms ease,
-    background-color 140ms ease;
 }
 .mro-fleet-page .mro-fleet-filters select {
   min-width: 153px;
@@ -63,16 +44,6 @@
   min-width: 160px;
   padding-right: 10px;
   font-variant-numeric: tabular-nums;
-}
-.mro-fleet-page .mro-fleet-filters select:hover,
-.mro-fleet-page .mro-fleet-filters input:hover {
-  border-color: #b8bbc0;
-}
-.mro-fleet-page .mro-fleet-filters select:focus-visible,
-.mro-fleet-page .mro-fleet-filters input:focus-visible {
-  border-color: var(--mro-color-accent);
-  outline: 2px solid var(--mro-color-focus);
-  outline-offset: 1px;
 }
 .mro-fleet-filters input::-webkit-calendar-picker-indicator {
   cursor: pointer;
@@ -100,13 +71,14 @@
 .mro-fleet-kpi > span {
   color: var(--mro-color-muted);
   font-size: var(--mro-font-size-body);
-  font-weight: 650;
+  font-weight: var(--mro-font-weight-kpi-label);
 }
 .mro-fleet-kpi > strong {
   grid-column: 2;
   grid-row: 1 / span 2;
   color: var(--mro-color-text);
   font-size: 30px;
+  font-weight: var(--mro-font-weight-kpi-value);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -157,7 +129,7 @@
   margin: 0;
   color: var(--mro-color-text);
   font-size: var(--mro-font-size-section-title);
-  font-weight: 700;
+  font-weight: var(--mro-font-weight-section-title);
 }
 .mro-fleet-panel-heading p {
   margin: 5px 0 0;
@@ -217,7 +189,7 @@
   color: var(--mro-color-muted);
   background: #f7f8f9;
   font-size: var(--mro-font-size-secondary);
-  font-weight: 600;
+  font-weight: var(--mro-font-weight-table-heading);
 }
 html[lang='en'] .mro-fleet-site-table {
   min-width: 800px;
@@ -335,8 +307,8 @@ html[lang='en'] .mro-fleet-machine-table {
   top: 0;
   color: var(--mro-color-muted);
   background: #f7f8f9;
-  font-size: var(--mro-font-size-secondary);
-  font-weight: 700;
+  font-size: var(--mro-font-size-table-heading);
+  font-weight: var(--mro-font-weight-table-heading);
   white-space: nowrap;
 }
 .mro-fleet-machine-table th:nth-child(1),
@@ -529,8 +501,8 @@ html[lang='en'] .mro-fleet-machine-table {
   top: 0;
   color: var(--mro-color-muted);
   background: #f7f8f9;
-  font-size: var(--mro-font-size-secondary);
-  font-weight: 700;
+  font-size: var(--mro-font-size-table-heading);
+  font-weight: var(--mro-font-weight-table-heading);
 }
 .mro-material-table th:first-child,
 .mro-material-table td:first-child {

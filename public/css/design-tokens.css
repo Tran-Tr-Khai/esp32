@@ -1,6 +1,7 @@
 :root {
     --app-font-family: Inter, "Helvetica Neue", Arial, sans-serif;
     --app-font-size-page-title: 26px;
+    --app-font-size-page-title-mobile: 22px;
     --app-font-size-section-title: 16px;
     --app-font-size-body: 14px;
     --app-font-size-control: 14px;
@@ -9,11 +10,20 @@
     --app-font-size-secondary: 12px;
     --app-font-size-caption: 11px;
     --app-font-size-micro: 10px;
+    --app-font-size-kpi-value: 28px;
+    --app-font-size-kpi-value-mobile: 22px;
+    --app-font-size-kpi-value-compact: 22px;
+    --app-font-size-kpi-value-compact-mobile: 20px;
 
     --app-font-weight-regular: 400;
     --app-font-weight-medium: 500;
     --app-font-weight-semibold: 600;
     --app-font-weight-bold: 700;
+    --app-font-weight-page-title: var(--app-font-weight-semibold);
+    --app-font-weight-section-title: var(--app-font-weight-semibold);
+    --app-font-weight-kpi-label: var(--app-font-weight-semibold);
+    --app-font-weight-kpi-value: var(--app-font-weight-medium);
+    --app-font-weight-table-heading: var(--app-font-weight-semibold);
 
     --app-line-height-body: 1.5;
     --app-line-height-heading: 1.25;
@@ -33,13 +43,17 @@
 
     --app-color-accent: #ea580c;
     --app-color-accent-hover: #c2410c;
-    --app-color-text: #374151;
-    --app-color-muted: #64748b;
-    --app-color-subtle: #94a3b8;
-    --app-color-heading: #1e293b;
+    --app-color-text: #373a40;
+    --app-color-muted: #686d76;
+    --app-color-subtle: #858991;
+    --app-color-heading: #373a40;
+    --app-color-surface-soft: #eeeeee;
+    --app-color-surface-row: #fafafa;
     --app-color-border: #d6d7da;
     --app-color-border-soft: #e8e8e8;
     --app-color-border-subtle: #dbe2ea;
+    --app-color-selected-background: #d9dddf;
+    --app-color-selected-text: #373a40;
     --app-color-surface: #ffffff;
     --app-color-surface-muted: #f0f2f5;
     --app-color-focus: rgb(234 88 12 / 32%);

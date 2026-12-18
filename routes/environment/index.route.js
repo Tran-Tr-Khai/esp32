@@ -226,6 +226,7 @@ async function renderEnvironmentDashboard(_req, res) {
                 data?.status === 'connected' ? data : null
             ),
             details: formatDetailRows(paginatedRows),
+            hasDetails: paginatedRows.length > 0,
             currentPage,
             totalPages,
             limit

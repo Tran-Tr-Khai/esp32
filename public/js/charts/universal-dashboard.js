@@ -698,7 +698,7 @@ class UniversalDashboard {
         card.innerHTML = `
             <div class="card-header bg-transparent border-0 py-3">
                 <div class="d-flex align-items-center">
-                    <h6 class="m-0 ms-2 font-weight-bold text-primary">${translate('Date:')} ${date}</h6>
+                    <h6 class="m-0 ms-2 font-weight-bold text-secondary">${translate('Date:')} ${date}</h6>
                 </div>
             </div>
             <div class="card-body bg-transparent">
@@ -862,13 +862,13 @@ class UniversalDashboard {
                       type: 'datetime',
                       ...chartBounds,
                       labels: {
+                          hideOverlappingLabels: true,
                           formatter: (_value, timestamp) => {
                               if (!isCurrentDate && timestamp >= chartBounds.max) {
                                   return '';
                               }
                               return this.formatTimestampLabel(timestamp ?? _value);
-                          },
-                          hideOverlappingLabels: false
+                          }
                       },
                       tooltip: { enabled: false }
                   }
@@ -877,6 +877,7 @@ class UniversalDashboard {
                           { length: hourCount },
                           (_, i) => `${String(i).padStart(2, '0')}:00`
                       ),
+                      labels: { hideOverlappingLabels: true },
                       tooltip: { enabled: false }
                   },
             yaxis: {
@@ -923,7 +924,19 @@ class UniversalDashboard {
                           }
                       ]
                   }
-                : undefined
+                : undefined,
+            responsive: anyTimestamped
+                ? []
+                : [
+                      {
+                          breakpoint: 480,
+                          options: { xaxis: { tickAmount: 4 } }
+                      },
+                      {
+                          breakpoint: 768,
+                          options: { xaxis: { tickAmount: 6 } }
+                      }
+                  ]
         };
 
         if (this.config.hooks.modifyChartOptions) {

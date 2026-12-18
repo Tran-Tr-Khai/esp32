@@ -5,9 +5,9 @@
       <p>Sự cố và vật tư bảo trì theo phạm vi đã chọn</p>
     </div>
     <form class='mro-fleet-filters' method='get' action='/maintenance' data-fleet-filters>
-      <label>
+      <label class='app-filter-group'>
         Nhà máy
-        <select name='site'>
+        <select class='app-filter-control app-filter-select' name='site'>
           {{#each siteOptions}}
             <option
               value='{{ code }}'
@@ -20,9 +20,9 @@
           {{/each}}
         </select>
       </label>
-      <label>
+      <label class='app-filter-group'>
         Khu vực
-        <select name='area'>
+        <select class='app-filter-control app-filter-select' name='area'>
           {{#each areaOptions}}
             <option
               value='{{ id }}'
@@ -35,9 +35,9 @@
           {{/each}}
         </select>
       </label>
-      <label> Tháng <span class='mro-month-field'>
+      <label class='app-filter-group'> Tháng <span class='mro-month-field'>
           <span aria-hidden='true'>{{ monthLabel }}</span>
-          <input type='month' name='month' value='{{ month }}' aria-label='Chọn tháng thống kê' lang='vi' />
+          <input class='app-filter-control' type='month' name='month' value='{{ month }}' aria-label='Chọn tháng thống kê' lang='vi' />
         </span> </label>
       {{#if selectedMachineId}}
         <input type='hidden' name='machine' value='{{ selectedMachineId }}' />

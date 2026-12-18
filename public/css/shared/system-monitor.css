@@ -1,22 +1,26 @@
-﻿/* =========================================
-   POWERMETER - Shared Base Styles
-   Shared by: index, report, kpi pages
+/* =========================================
+   System monitor layouts and shared page header
+   Shared by Water and Electricity dashboards
    ========================================= */
 
 /* Dashboard wrapper */
 .pm-dashboard {
     padding: 20px;
-    background: #f5f7fa;
+    background: var(--app-color-surface-muted);
+    color: var(--app-color-text);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-body);
+    line-height: var(--app-line-height-body);
     min-height: 100vh;
 }
 
 /* --- Page Header --- */
 .pm-header {
     background: #fff;
-    padding: 16px 24px;
-    border-radius: 14px;
+    padding: var(--app-space-4) var(--app-space-6);
+    border-radius: var(--app-radius-card);
     margin-bottom: 20px;
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--app-color-border-soft);
     box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     display: flex;
     justify-content: space-between;
@@ -29,6 +33,14 @@
     display: flex;
     align-items: center;
     gap: 14px;
+}
+
+.system-monitor-page-header .pm-header-left {
+    min-width: 0;
+}
+
+.system-monitor-page-header {
+    margin-bottom: 20px;
 }
 
 .pm-header-icon {
@@ -46,16 +58,7 @@
     flex-shrink: 0;
 }
 
-.pm-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #1e293b;
-    margin: 0;
-}
-
 .pm-subtitle {
-    font-size: 13px;
-    color: #94a3b8;
     margin: 2px 0 0;
 }
 
@@ -92,10 +95,59 @@
     border-bottom: 3px solid #ea580c;
 }
 
+.system-monitor-page-header .pm-nav .nav-tab:focus-visible {
+    outline: 2px solid #f97316;
+    outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+    .system-monitor-page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .system-monitor-page-header .pm-header-left {
+        gap: 10px;
+        width: 100%;
+    }
+
+    .system-monitor-page-header .pm-header-icon {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        font-size: 21px;
+    }
+
+    .system-monitor-page-header .app-page-title {
+        overflow-wrap: anywhere;
+    }
+
+    .system-monitor-page-header .pm-nav {
+        display: flex;
+        flex-wrap: nowrap;
+        width: 100%;
+        gap: 4px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .system-monitor-page-header .pm-nav .nav-tab {
+        flex: 0 0 auto;
+        padding: 8px 11px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+}
+
 /* --- Zone Sections (index page) --- */
 .pm-zone {
     background: white;
-    border-radius: 14px;
+    border-radius: var(--app-radius-card);
     padding: 20px 24px;
     margin-bottom: 20px;
     border: 1px solid #f1f5f9;
@@ -106,15 +158,12 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 16px;
-    font-weight: 700;
-    color: #1e293b;
     margin-bottom: 16px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--app-color-border-soft);
 }
 
-.pm-zone-title i { color: #ea580c; }
+.pm-zone-title i { color: var(--app-color-accent); }
 .pm-zone-title .zoom-controls { margin-left: auto; }
 
 /* --- Diagram --- */
@@ -133,6 +182,10 @@
     display: block;
 }
 
+#power-diagram-svg .data-stale {
+    opacity: 0.62;
+}
+
 #power-diagram-img {
     width: 100%;
     height: auto;
@@ -147,7 +200,7 @@
 
 /* --- SVG Sensor Text --- */
 .sensor-text {
-    font-family: 'Inter', Times, serif;
+    font-family: var(--app-font-family);
     font-weight: 600;
     fill: #2ba73b;
     stroke: #ffffff;
@@ -185,7 +238,7 @@
 }
 
 .evn-frame-label {
-    font-family: 'Arial', sans-serif;
+    font-family: var(--app-font-family);
     font-weight: 500;
     font-size: 6px;
     fill: #111;
@@ -244,17 +297,60 @@
 
 /* --- Chart Controls (index page) --- */
 .pm-chart-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
+    --pm-chart-control-columns: 6;
+    display: grid;
+    grid-template-columns: repeat(var(--pm-chart-control-columns), minmax(0, 1fr)) 40px;
+    align-items: end;
     gap: 12px;
     margin-bottom: 16px;
+}
+
+.pm-chart-controls--five-fields {
+    --pm-chart-control-columns: 5;
 }
 
 .pm-chart-controls .control-group {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    width: 100%;
+    min-width: 0;
+}
+
+.pm-chart-controls .control-group .dropdown {
+    width: 100%;
+    min-width: 0;
+}
+
+.pm-chart-controls .control-group .dropdown > .dropdown-toggle {
+    display: block !important;
+    position: relative;
+    overflow: hidden;
+    padding-right: 2rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pm-chart-controls .control-group .dropdown > .dropdown-toggle::after {
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    margin: 0;
+    transform: translateY(-50%);
+}
+
+.pm-chart-controls .pm-chart-action {
+    width: 40px;
+    align-self: end;
+}
+
+.pm-chart-controls .pm-chart-action .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
 }
 
 .pm-chart-controls label {
@@ -267,6 +363,8 @@
 .pm-chart-controls .form-select,
 .pm-chart-controls .form-control,
 .pm-chart-controls .btn {
+    width: 100%;
+    min-width: 0;
     height: 36px;
     font-size: 14px;
     border-radius: 6px;
@@ -291,6 +389,39 @@
 .pm-chart-controls .btn-primary:hover {
     background: linear-gradient(135deg, #f97316, #fb923c);
     transform: translateY(-1px);
+}
+
+@media (max-width: 1199.98px) and (min-width: 768.01px) {
+    .pm-chart-controls {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 40px;
+    }
+
+    .pm-chart-controls .pm-chart-action {
+        grid-column: 4;
+    }
+}
+
+@media (max-width: 768px) {
+    .pm-chart-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .pm-chart-controls .pm-chart-action {
+        grid-column: 2;
+        justify-self: end;
+    }
+}
+
+@media (max-width: 480px) {
+    .pm-chart-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pm-chart-controls .pm-chart-action {
+        grid-column: 1;
+        justify-self: end;
+    }
 }
 
 /* --- Grafana Modal --- */
@@ -341,11 +472,4 @@
     width: 100%;
     height: 100%;
     border: 0;
-}
-
-@media (max-width: 768px) {
-    .pm-header { flex-direction: column; align-items: flex-start; }
-    .pm-nav { width: 100%; }
-    .pm-chart-controls { flex-direction: column; align-items: stretch; }
-    .grafana-modal-content { width: 98%; height: 88%; }
 }

@@ -6,7 +6,6 @@
       <div class="env-header-icon"><i class="fas fa-industry"></i></div>
       <div>
         <h1 class="env-title app-page-title">Factory Environment</h1>
-        <p class="env-subtitle">Monitor environmental conditions across all workshops in real time.</p>
       </div>
     </div>
     <div id="weather-result">
@@ -14,16 +13,16 @@
     </div>
   </div>
 
+  <div class="env-content-panel">
   <!-- Section 1: Factory Status -->
   <section class="env-zone">
     <div class="env-zone-title app-section-title">
       <i class="fas fa-broadcast-tower"></i> Factory Status
-      <span class="env-zone-hint">Latest readings by factory</span>
     </div>
     <div id="factory-grid" class="env-factory-grid">
       {{#each factoryLastData}}
         {{#if (eq status "connected")}}
-          <div class="env-factory-card">
+          <div class="env-factory-card app-dashboard-card">
             <div class="env-factory-header">
               <div class="env-factory-name">Factory {{add @index 1}}</div>
               <span class="env-status-badge env-status-online">Online</span>
@@ -31,7 +30,7 @@
             <div class="env-metrics-grid">
               <div class="env-metric env-metric-temperature">
                 <div class="env-metric-row">
-                  <span class="env-metric-val">{{ avg_temperature }}</span> <span class="env-metric-u">�C</span>
+                  <span class="env-metric-val">{{ avg_temperature }}</span> <span class="env-metric-u">&deg;C</span>
                 </div>
                 <div class="env-metric-lbl">Temperature</div>
               </div>
@@ -60,7 +59,7 @@
             <div class="env-factory-foot">{{ max_timestamp }}</div>
           </div>
         {{else}}
-          <div class="env-factory-card env-factory-offline">
+          <div class="env-factory-card app-dashboard-card env-factory-offline">
             <div class="env-factory-header">
               <div class="env-factory-name">Factory {{add @index 1}}</div>
               <span class="env-status-badge env-status-offline">Offline</span>
@@ -69,7 +68,7 @@
               <div class="env-metric env-metric-temperature">
                 <div class="env-metric-row">
                   <span class="env-metric-val">--</span>
-                  <span class="env-metric-u">�C</span>
+                  <span class="env-metric-u">&deg;C</span>
                 </div>
                 <div class="env-metric-lbl">Temperature</div>
               </div>
@@ -123,8 +122,9 @@
         </div>
       </div>
     </div>
-    <div class="env-chart-wrap">
+    <div id="environment-chart-wrap" class="env-chart-wrap">
       <canvas id="chartjs-dashboard-line"></canvas>
+      <div id="environment-chart-status" class="env-chart-empty" role="status" hidden></div>
     </div>
   </section>
 
@@ -163,36 +163,40 @@
       <a id="btnExportExcel" class="btn btn-success env-export-excel" href="javascript:void(0)"> <i class="fas fa-file-excel"></i>
         Export to Excel </a>
     </div>
-    <div class="table-responsive">
-      <table class="table table-hover env-table my-0">
+    <div class="mro-data-table-wrap env-table-wrap">
+      <table class="env-table mro-data-table mro-table-align">
         <thead>
           <tr>
-            <th>#</th>
+            <th class="mro-cell-center">#</th>
             <th>Sensor ID</th>
             <th>Factory</th>
             <th>Location</th>
-            <th>Temperature (&deg;C)</th>
-            <th>Humidity (%)</th>
-            <th>Sound (dB)</th>
-            <th>Light (Lux)</th>
+            <th class="mro-cell-number">Temperature (&deg;C)</th>
+            <th class="mro-cell-number">Humidity (%)</th>
+            <th class="mro-cell-number">Sound (dB)</th>
+            <th class="mro-cell-number">Light (Lux)</th>
             <th>Time</th>
 
           </tr>
         </thead>
         <tbody id="tableBody">
-          {{#each details}}
-            <tr>
-              <td>{{increment @index}}</td>
-              <td>{{ sensor_id }}</td>
-              <td><span class="env-factory-tag">{{ factory }}</span></td>
-              <td>{{ location }}</td>
-              <td class="env-val-temp">{{ temperature }}</td>
-              <td class="env-val-humidity">{{ humidity }}</td>
-              <td class="env-val-sound">{{ sound }}</td>
-              <td class="env-val-light">{{ light }}</td>
-              <td>{{ timestamp }}</td>
-            </tr>
-          {{/each}}
+          {{#if hasDetails}}
+            {{#each details}}
+              <tr>
+                <td class="mro-cell-center">{{increment @index}}</td>
+                <td>{{ sensor_id }}</td>
+                <td><span class="env-factory-tag">{{ factory }}</span></td>
+                <td>{{ location }}</td>
+                <td class="env-val-temp mro-cell-number">{{ temperature }}</td>
+                <td class="env-val-humidity mro-cell-number">{{ humidity }}</td>
+                <td class="env-val-sound mro-cell-number">{{ sound }}</td>
+                <td class="env-val-light mro-cell-number">{{ light }}</td>
+                <td>{{ timestamp }}</td>
+              </tr>
+            {{/each}}
+          {{else}}
+            <tr><td colspan="9"><div class="app-empty-state app-empty-state--inline">No data available</div></td></tr>
+          {{/if}}
         </tbody>
       </table>
     </div>
@@ -247,6 +251,8 @@
       </ul>
     </nav>
   </section>
+
+  </div>
 
 </div>
 

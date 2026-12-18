@@ -1,0 +1,15 @@
+/* Shared surface for compact dashboard cards. */
+.app-dashboard-card {
+    min-width: 0;
+    border: 1px solid var(--app-color-border);
+    border-radius: 6px;
+    background: var(--app-color-surface);
+}
+
+.app-dashboard-panel {
+    min-width: 0;
+    border: 1px solid var(--app-color-border-soft);
+    border-radius: var(--app-radius-panel);
+    background: var(--app-color-surface);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}

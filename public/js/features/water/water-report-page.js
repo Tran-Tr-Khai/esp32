@@ -1,6 +1,7 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { createCartesianChartOptions, chartLegendMarginPlugin } from '../../charts/chart-theme.js';
 import { createApiClient } from '../../core/api-client.js';
+import { renderEmptyState } from '../../core/empty-state.js';
 import {
     getCurrentYearMonthParts,
     populateMonthSelect,
@@ -32,12 +33,12 @@ if (typeof document !== 'undefined') {
             'Workshop 2',
             'Workshop 3'
         ]);
-        const POPUP_LOCATION_COLORS = Object.freeze({
-            [VSIP_LOCATION]: '#4f90c9',
-            Boiler: '#4d9989',
-            General: '#e69f44',
-            'Workshop 2': '#a35f8f',
-            'Workshop 3': '#80d35a'
+        const LOCATION_COLORS = Object.freeze({
+            total: '#4f90c9',
+            boiler: '#4d9989',
+            general: '#e69f44',
+            'workshop 2': '#a35f8f',
+            'workshop 3': '#80d35a'
         });
 
         // ── State ────────────────────────────────────────────────────────────────
@@ -90,16 +91,14 @@ if (typeof document !== 'undefined') {
 
         // ── Event Binding ─────────────────────────────────────────────────────
         function bindEvents() {
-            el('refresh-all-cards')?.addEventListener('click', loadCards);
-
             el('filter-month')?.addEventListener('change', async () => {
                 state.month = parseInt(el('filter-month').value, 10);
-                await Promise.all([loadCards(), loadChart()]);
+                await loadReportData();
             });
 
             el('filter-year')?.addEventListener('change', async () => {
                 state.year = parseInt(el('filter-year').value, 10);
-                await Promise.all([loadCards(), loadChart()]);
+                await loadReportData();
             });
 
             el('filter-location')?.addEventListener('change', async (e) => {
@@ -152,8 +151,9 @@ if (typeof document !== 'undefined') {
 
                 const rows = summaryData.locations || [];
                 rows.forEach((row, i) => {
-                    if (!state.colorMap[row.location]) {
-                        state.colorMap[row.location] = COLORS[i % COLORS.length];
+                    const key = normalizeLocationKey(row.location);
+                    if (!state.colorMap[key]) {
+                        state.colorMap[key] = LOCATION_COLORS[key] || COLORS[i % COLORS.length];
                     }
                 });
 
@@ -164,10 +164,6 @@ if (typeof document !== 'undefined') {
                 ];
 
                 renderCards(grid, sorted, yearlyMap);
-
-                const periodLabel = `${t(MONTH_NAMES[state.month - 1])} ${state.year}`;
-                const periodEl = el('kpi-period');
-                if (periodEl) periodEl.textContent = periodLabel;
             } catch (err) {
                 if (requestId !== cardsRequestId) return;
                 console.error('[Report] loadCards error', err);
@@ -177,22 +173,24 @@ if (typeof document !== 'undefined') {
 
         function renderCards(container, rows, yearlyMap = {}) {
             if (!rows.length) {
-                container.innerHTML = `<div class="no-data">${t('No data available')}</div>`;
+                renderEmptyState(container, t('No data available'), {
+                    variant: 'panel',
+                    className: 'no-data'
+                });
                 return;
             }
 
             const fragment = document.createDocumentFragment();
 
-            rows.forEach((row) => {
+            rows.forEach((row, index) => {
                 const isSource = row.location === VSIP_LOCATION;
-                const color = state.colorMap[row.location] || COLORS[0];
+                const color = getLocationColor(row.location, index);
                 const name = isSource ? 'VSIP' : escapeHtml(row.location);
                 const consumeM3 = Number(row.consume_m3 ?? 0);
                 const yearM3 = yearlyMap[row.location] ?? 0;
 
                 const card = document.createElement('div');
-                card.className = `location-card${isSource ? ' location-card--source' : ''}`;
-                card.style.borderLeftColor = color;
+                card.className = 'location-card app-dashboard-card';
 
                 card.innerHTML = `
                 <div class="location-card-header">
@@ -267,6 +265,12 @@ if (typeof document !== 'undefined') {
                 const data = (await api.get(buildUrl(endpoint, params))).data || [];
                 if (requestId !== chartRequestId) return;
 
+                if (data.length === 0) {
+                    chartDiv.classList.add('is-empty');
+                    renderEmptyState(chartDiv, t('No data available'), { variant: 'chart' });
+                    return;
+                }
+
                 if (state.viewMode === 'daily') {
                     renderDailyChart(chartDiv, data);
                 } else {
@@ -302,10 +306,10 @@ if (typeof document !== 'undefined') {
                 const rows = summaryData.locations || [];
                 const orderedRows = sortLocationsForPopup(rows);
 
-                orderedRows.forEach((row) => {
-                    const color = POPUP_LOCATION_COLORS[row.location];
+                orderedRows.forEach((row, index) => {
+                    const color = getLocationColor(row.location, index);
                     if (color) {
-                        state.colorMap[row.location] = color;
+                        state.colorMap[normalizeLocationKey(row.location)] = color;
                     }
                 });
 
@@ -349,9 +353,9 @@ if (typeof document !== 'undefined') {
                 type: 'bar',
                 data: {
                     labels: categories,
-                    datasets: series.map((item) => {
+                    datasets: series.map((item, index) => {
                         const key = item.name === 'VSIP' ? VSIP_LOCATION : item.name;
-                        const color = state.colorMap[key] || COLORS[0];
+                        const color = getLocationColor(key, index);
 
                         return {
                             label: item.name,
@@ -432,6 +436,7 @@ if (typeof document !== 'undefined') {
         }
 
         function applyChart(chartDiv, config, chartCanvasId = 'volume-chart-canvas') {
+            chartDiv.classList.remove('is-empty');
             chartDiv.innerHTML = `<canvas id="${chartCanvasId}"></canvas>`;
             charts.create(chartDiv.id, chartCanvasId, config);
         }
@@ -444,8 +449,8 @@ if (typeof document !== 'undefined') {
 
             const orderedRows = sortLocationsForPopup(rows);
             const fragment = document.createDocumentFragment();
-            orderedRows.forEach((row) => {
-                const color = state.colorMap[row.location] || COLORS[0];
+            orderedRows.forEach((row, index) => {
+                const color = getLocationColor(row.location, index);
                 const item = document.createElement('div');
                 item.className = 'popup-water-shared-legend-item';
                 item.innerHTML = `
@@ -472,6 +477,20 @@ if (typeof document !== 'undefined') {
         function getPopupLocationRank(location) {
             const index = POPUP_LOCATION_ORDER.indexOf(location);
             return index === -1 ? POPUP_LOCATION_ORDER.length + 1 : index;
+        }
+
+        function normalizeLocationKey(location) {
+            return String(location ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+        }
+
+        function getLocationColor(location, index = 0) {
+            const key = normalizeLocationKey(location);
+            return state.colorMap[key] || LOCATION_COLORS[key] || COLORS[index % COLORS.length];
+        }
+
+        async function loadReportData() {
+            await loadCards();
+            await loadChart();
         }
 
         // ── Utilities ────────────────────────────────────────────────────────────

@@ -82,7 +82,7 @@ export function renderFactoryCardMarkup(data, index) {
 
     if (!data || data.status !== 'connected') {
         return `
-            <div class="env-factory-card env-factory-offline">
+            <div class="env-factory-card app-dashboard-card env-factory-offline">
                 <div class="env-factory-header">
                     <div class="env-factory-name">Factory ${factoryNum}</div>
                     <span class="env-status-badge env-status-offline">Offline</span>
@@ -98,7 +98,7 @@ export function renderFactoryCardMarkup(data, index) {
     }
 
     return `
-        <div class="env-factory-card">
+        <div class="env-factory-card app-dashboard-card">
             <div class="env-factory-header">
                 <div class="env-factory-name">Factory ${factoryNum}</div>
                 <span class="env-status-badge env-status-online">Online</span>

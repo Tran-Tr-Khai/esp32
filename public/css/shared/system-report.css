@@ -47,11 +47,7 @@
     border-bottom-color: #ea580c;
 }
 
-.report-dashboard .pm-header {
-    margin-bottom: 20px;
-}
-
-.nav-tab i { font-size: 16px; }
+.nav-tabs .nav-tab i { font-size: 16px; }
 
 /* ── Global Filter Bar ───────────────────────────────────── */
 .report-filter-bar {
@@ -163,7 +159,13 @@
     width: 100px;
 }
 
-.section-title { font-size: 22px; font-weight: 700; color: #1e293b; margin: 0; }
+.section-title {
+    color: var(--app-color-heading);
+    font-size: var(--app-font-size-section-title);
+    font-weight: var(--app-font-weight-section-title);
+    line-height: var(--app-line-height-heading);
+    margin: 0;
+}
 
 /* ── Water report: override overview to column stack ─────── */
 .water-report .overview-section {
@@ -181,11 +183,11 @@
 }
 
 .cards-group-label {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.7px;
-    color: #94a3b8;
+    font-size: var(--app-font-size-control);
+    font-weight: var(--app-font-weight-semibold);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--app-color-muted);
     margin-bottom: 14px;
     display: flex;
     align-items: center;
@@ -219,11 +221,11 @@
 }
 
 .kpi-section-label {
-    font-size: 18px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.7px;
-    color: #f97316;
+    font-size: var(--app-font-size-section-title);
+    font-weight: var(--app-font-weight-section-title);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--app-color-accent);
     margin-bottom: 14px;
     display: flex;
     align-items: center;
@@ -264,47 +266,16 @@
     gap: 8px;
 }
 
-.water-report .report-filter-bar .filter-group label {
+.water-report .report-filter-bar .app-filter-group label {
     display: none;
 }
 
-.water-report .report-filter-bar .filter-group {
+.water-report .report-filter-bar .app-filter-group {
     gap: 0;
 }
 
-.water-report .report-filter-bar .form-control {
-    height: 32px;
-    font-size: 11px;
-    padding: 0 8px;
-    min-width: 0;
-}
-
-.water-report #filter-month { min-width: 115px; }
-.water-report #filter-year  { min-width: 72px; }
-
-.water-report .btn-refresh-all {
-    height: 32px;
-    padding: 0 10px;
-    font-size: 13px;
-}
-
-.btn-refresh-all {
-    padding: 0 14px;
-    height: 36px;
-    background: #ea580c;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.btn-refresh-all:hover { background: #f97316; }
+.water-report #filter-month { min-width: 145px; }
+.water-report #filter-year  { min-width: 100px; }
 
 .charts-section {
     display: grid;
@@ -329,21 +300,15 @@
 }
 
 .location-card {
-    background: white;
+    min-width: 0;
     padding: 20px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    transition: all 0.3s;
-    border-left: 4px solid #f97316;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.location-card:hover { transform: translateY(-4px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
-
-/* Source (VISIP) card accent
-.location-card--source {
-    background: linear-gradient(135deg, #f0f9ff 0%, #fff 60%);
-    border-left-color: #0ea5e9 !important;
-} */
+.location-card:hover {
+    border-color: var(--app-color-border-subtle);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
 
 .location-card-header {
     display: flex;
@@ -355,7 +320,13 @@
 }
 
 .location-icon { font-size: 22px; flex-shrink: 0; }
-.location-name { font-size: 16px; font-weight: 700; flex: 1; min-width: 0; }
+.location-name {
+    color: var(--app-color-text);
+    font-size: var(--app-font-size-body);
+    font-weight: var(--app-font-weight-semibold);
+    flex: 1;
+    min-width: 0;
+}
 
 .location-card-body { display: flex; flex-direction: column; gap: 6px; }
 
@@ -373,8 +344,19 @@
     padding-top: 8px;
 }
 
-.metric-label { font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-.metric-value { font-size: 20px; font-weight: 700; }
+.metric-label {
+    color: var(--app-color-muted);
+    font-size: var(--app-font-size-secondary);
+    font-weight: var(--app-font-weight-regular);
+    text-transform: none;
+    letter-spacing: normal;
+}
+.metric-value {
+    color: var(--app-color-heading);
+    font-size: 20px;
+    font-weight: var(--app-font-weight-kpi-value);
+    font-variant-numeric: tabular-nums;
+}
 .metric-value--secondary { font-size: 14px; font-weight: 600; color: #94a3b8 !important; }
 .metric-unit { font-size: 11px; color: #b0bac7; }
 
@@ -421,22 +403,18 @@
 
 .chart-header h3 {
     margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    color: #f97316;
+    color: var(--app-color-text);
+    font-size: var(--app-font-size-section-title);
+    font-weight: var(--app-font-weight-section-title);
+    line-height: var(--app-line-height-heading);
 }
 
 .water-report .chart-header h3 {
-    color: #334155;
-    font-size: 1rem;
+    color: var(--app-color-text);
 }
 
 .water-report .kpi-section-label {
-    color: #334155;
-    font-size: 1rem;
-    font-weight: 700;
-    text-transform: none;
-    letter-spacing: normal;
+    color: var(--app-color-text);
 }
 
 .chart-subtitle {
@@ -445,28 +423,12 @@
     font-size: 13px;
 }
 
-.chart-toolbar-overlay .filter-group {
+.chart-toolbar-overlay .app-filter-group {
     gap: 6px;
 }
 
-.chart-toolbar-overlay .filter-group label {
+.chart-toolbar-overlay .app-filter-group label {
     color: #6b7280;
-}
-
-.chart-toolbar-overlay .form-control,
-.chart-toolbar-overlay select {
-    min-width: 126px;
-    height: 40px;
-    border: 1px solid #d9e1ea;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: none;
-}
-
-.chart-toolbar-overlay .form-control:focus,
-.chart-toolbar-overlay select:focus {
-    border-color: #f87e27;
-    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
 }
 
 .chart-toolbar-overlay .btn-primary {
@@ -496,14 +458,7 @@
     color: #fff;
 }
 
-/* Compact chart toolbar for water report */
-.water-report .chart-toolbar-overlay .form-control,
-.water-report .chart-toolbar-overlay select {
-    height: 34px;
-    min-width: 110px;
-    font-size: 13px;
-    border-radius: 6px;
-}
+/* Keep view mode controls compact beside the shared filter control. */
 .water-report .chart-toolbar-overlay .btn-primary {
     height: 34px;
     padding: 0 12px;
@@ -517,6 +472,19 @@
 .water-report .kpi-chart-card .chart-container { height: 320px; }
 .water-report .kpi-chart-card .chart-body { overflow-x: auto; }
 .water-report .kpi-chart-card .chart-container { min-width: 760px; }
+.water-report .kpi-chart-card .chart-container.is-empty {
+    display: grid;
+    height: 128px !important;
+    min-height: 128px;
+    min-width: 0;
+    place-items: center;
+}
+
+.water-report .kpi-chart-card .chart-container.is-empty > .app-empty-state--chart {
+    height: 100%;
+    min-height: 0;
+    padding: 8px 12px;
+}
 
 .kpi-chart-card .apexcharts-legend {
     display: flex !important;
@@ -562,7 +530,12 @@
     flex-wrap: wrap;
 }
 
-.table-title { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+.table-title {
+    color: var(--app-color-heading);
+    font-size: var(--app-font-size-section-title);
+    font-weight: var(--app-font-weight-section-title);
+    margin: 0;
+}
 .table-filters {
     display: flex;
     width: 100%;
@@ -704,7 +677,7 @@
 /* States */
 .loading-spinner { text-align: center; padding: 60px 20px; color: #666; }
 .loading-spinner i { color: #ea580c; }
-.no-data { text-align: center; padding: 60px 20px; color: #999; font-style: italic; }
+.no-data:not(.app-empty-state) { text-align: center; padding: 60px 20px; color: #999; font-style: italic; }
 .error-message { text-align: center; padding: 40px 20px; color: #dc3545; background: #f8d7da; border-radius: 4px; margin: 20px 0; }
 
 @media (max-width: 900px) {
@@ -742,8 +715,7 @@
         padding: 0 12px 0;
     }
 
-    .filter-group input,
-    .filter-group select,
+    .app-filter-group .app-filter-control,
     .button-group .btn,
     .overview-refresh {
         width: 100%;
@@ -772,4 +744,186 @@
     .water-report .kpi-chart-card .chart-container {
         height: 280px;
     }
+}
+
+/* Match the shared white panel and quiet section dividers used by Solar. */
+.water-report-content-panel {
+    overflow: hidden;
+    margin-bottom: 20px;
+    padding: 0;
+    background: var(--app-color-surface);
+    border: 1px solid #f1f5f9;
+    border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 2px 12px rgba(0, 0, 0, 0.03);
+}
+
+.water-report-content-panel .report-filter-bar {
+    min-height: 0;
+    margin: 0;
+    padding: 10px 24px 0;
+    border: 0;
+}
+
+.water-report-content-panel .kpi-section {
+    margin: 0;
+    padding: 4px 24px 16px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.water-report-content-panel > .charts-section {
+    border-top: 1px solid var(--app-color-border-soft);
+}
+
+.water-report-content-panel .kpi-section-label {
+    margin-bottom: 10px;
+}
+
+.water-report-content-panel .charts-section {
+    display: block;
+    margin: 0;
+    padding: 20px 24px;
+}
+
+.water-report-content-panel .kpi-chart-card {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.water-report-content-panel .chart-header {
+    padding: 0;
+}
+
+.water-report-content-panel .chart-head-row {
+    align-items: center;
+    gap: 16px;
+}
+
+.water-report-content-panel .chart-toolbar-top-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    gap: 8px;
+    padding: 0;
+}
+
+.water-report-content-panel .chart-toolbar-overlay {
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 0;
+}
+
+.water-report-content-panel .chart-toolbar-overlay .app-filter-group {
+    gap: 0;
+}
+
+.water-report-content-panel #filter-location {
+    min-width: 145px;
+}
+
+.water-report-content-panel .button-group {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.water-report-content-panel .button-group .btn {
+    width: auto;
+    height: 40px;
+    white-space: nowrap;
+}
+
+.water-report-content-panel .kpi-chart-card .chart-body {
+    padding: 12px 0 0;
+}
+
+@media (max-width: 768px) {
+    .water-report-content-panel {
+        margin-bottom: 14px;
+    }
+
+    .water-report-content-panel .report-filter-bar {
+        justify-content: flex-start;
+        align-items: stretch;
+        padding: 8px 12px 0;
+    }
+
+    .water-report-content-panel .report-filter-bar .app-filter-group {
+        flex: 1 1 140px;
+    }
+
+    .water-report-content-panel .report-filter-bar .app-filter-control {
+        width: 100%;
+    }
+
+    .water-report-content-panel .kpi-section {
+        padding: 4px 12px 12px;
+    }
+
+    .water-report-content-panel .charts-section {
+        padding: 14px 12px;
+    }
+
+    .water-report-content-panel .chart-head-row {
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .water-report-content-panel .chart-toolbar-top-right {
+        justify-content: flex-start;
+        align-items: stretch;
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    .water-report-content-panel .chart-toolbar-overlay {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .water-report-content-panel .chart-toolbar-overlay .app-filter-group {
+        flex: 0 0 auto;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .water-report-content-panel #filter-location {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .water-report-content-panel .button-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        flex: 0 0 auto;
+        flex-direction: row;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .water-report-content-panel .button-group .btn {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+        height: 40px;
+        min-height: 40px;
+        padding: 0 8px;
+        justify-content: center;
+    }
+}
+
+.report-dashboard.water-report {
+    padding-bottom: 12px;
+}
+
+.water-report > .water-report-content-panel:last-child {
+    margin-bottom: 0;
 }

@@ -1,0 +1,37 @@
+/* Shared empty state used by dashboard cards and chart panels. */
+.app-empty-state {
+    box-sizing: border-box;
+    display: grid;
+    width: 100%;
+    place-items: center;
+    padding: 20px 16px;
+    color: var(--app-color-muted);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-body);
+    font-style: normal;
+    font-weight: var(--app-font-weight-regular);
+    line-height: var(--app-line-height-body);
+    text-align: center;
+}
+
+.app-empty-state--inline {
+    min-height: 0;
+    padding: 8px 12px;
+}
+
+.app-empty-state--panel {
+    min-height: 160px;
+}
+
+.app-empty-state--chart {
+    min-height: 280px;
+}
+
+.app-empty-state--fill {
+    height: 100%;
+    min-height: 100%;
+}
+
+.app-empty-state[hidden] {
+    display: none !important;
+}

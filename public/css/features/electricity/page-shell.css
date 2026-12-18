@@ -1,0 +1,16 @@
+/* Shared page spacing for all Electricity routes. */
+.electricity-page-shell.pm-dashboard,
+.electricity-page-shell.report-dashboard {
+    padding: 20px;
+}
+
+.electricity-page-shell > .electricity-page-header {
+    margin-bottom: 20px;
+}
+
+@media (max-width: 768px) {
+    .electricity-page-shell.pm-dashboard,
+    .electricity-page-shell.report-dashboard {
+        padding: 16px;
+    }
+}
