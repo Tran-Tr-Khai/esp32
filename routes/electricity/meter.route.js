@@ -9,8 +9,17 @@ import {
 } from '../../models/electricity/powermeter.model.js';
 import { getEVNParams, queryEVNHourly, queryEVNRaw } from '../../models/electricity/evn.model.js';
 import { todayInVietnam } from '../../utils/postgres.js';
+import { isValidDateKey } from '../../utils/date-key.js';
 
 const router = express.Router();
+
+function sendHistory(res, series, resolution, requestedGranularity) {
+    return res.json({
+        series,
+        resolution,
+        ...(requestedGranularity ? { requestedGranularity } : {})
+    });
+}
 
 router.get('/meters', async (req, res) => {
     try {
@@ -57,41 +66,63 @@ router.get('/meters/history', async (req, res) => {
         }
 
         const today = todayInVietnam();
-        from = from || today;
-        to = to || today;
+        from = from || to || today;
+        to = to || from;
+        if (!isValidDateKey(from) || !isValidDateKey(to)) {
+            return res.status(400).json({ error: 'from and to must be valid YYYY-MM-DD dates' });
+        }
+        if (from > to) {
+            return res.status(400).json({ error: 'from must be on or before to' });
+        }
 
-        const granularity = (req.query.granularity || req.query.interval || '')
+        const requestedGranularity = (req.query.granularity || req.query.interval || '')
             .toString()
             .toLowerCase();
         const wantsRaw =
-            (granularity === 'raw' || granularity === '15' || granularity === '15m') &&
+            (requestedGranularity === 'raw' || requestedGranularity === '15' || requestedGranularity === '15m') &&
             parameter !== 'energy_kWh';
 
         if (meterLocation && meterLocation.includes('EVN')) {
             if (wantsRaw) {
                 const rows = await queryEVNRaw(parameter, from, to);
                 if (!rows || rows.length === 0) {
-                    return res.json({ series: await queryEVNHourly(parameter, from, to) });
+                    return sendHistory(
+                        res,
+                        await queryEVNHourly(parameter, from, to),
+                        'hourly',
+                        requestedGranularity
+                    );
                 }
-                return res.json({ series: rows });
+                return sendHistory(res, rows, 'raw', requestedGranularity);
             }
 
-            return res.json({ series: await queryEVNHourly(parameter, from, to) });
+            return sendHistory(
+                res,
+                await queryEVNHourly(parameter, from, to),
+                'hourly',
+                requestedGranularity
+            );
         }
 
         if (wantsRaw) {
             const rows = await queryRaw(meterId, meterLocation, parameter, from, to);
             if (!rows || rows.length === 0) {
-                return res.json({
-                    series: await queryHourly(meterId, meterLocation, parameter, from, to)
-                });
+                return sendHistory(
+                    res,
+                    await queryHourly(meterId, meterLocation, parameter, from, to),
+                    'hourly',
+                    requestedGranularity
+                );
             }
-            return res.json({ series: rows });
+            return sendHistory(res, rows, 'raw', requestedGranularity);
         }
 
-        res.json({
-            series: await queryHourly(meterId, meterLocation, parameter, from, to)
-        });
+        return sendHistory(
+            res,
+            await queryHourly(meterId, meterLocation, parameter, from, to),
+            'hourly',
+            requestedGranularity
+        );
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

@@ -48,6 +48,12 @@ export async function getPowerMeterSnapshot() {
 }
 
 export function bridgePowerMeterWebSocket(client, req) {
+    const role = req.session?.user?.role;
+    if (!['ADMIN', 'SYSADMIN'].includes(role)) {
+        client.close(1008, 'Permission denied');
+        return;
+    }
+
     bridgeCollectorWebSocket(client, req, {
         pathname: POWER_WEBSOCKET_PATH,
         messageType: 'powermeter_update',
