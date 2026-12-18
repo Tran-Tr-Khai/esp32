@@ -384,6 +384,8 @@
 
     const viWaterTranslations = {
         'Water Distribution Monitoring': 'Giám sát phân phối nước',
+        'Water Alarm Monitoring': 'Giám sát cảnh báo nước',
+        'Water Alarm': 'Cảnh báo nước',
         'Water Consumption Report': 'Báo cáo tiêu thụ nước',
         'Report & Analytics': 'Báo cáo và phân tích',
         'Reports and analytics': 'Báo cáo và phân tích',

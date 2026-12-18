@@ -180,7 +180,7 @@
                       <a class="sidebar-link" href="/water"> <span class="align-middle">Water Supply Diagram</span> </a>
                     </li>
                     <li class="sidebar-item{{#if waterAlarmPage}} active{{/if}}">
-                      <a class="sidebar-link" href="/water/alarm"> <span class="align-middle">Water Alarm</span> </a>
+                      <a class="sidebar-link" href="/water/alarm"> <span class="align-middle" data-i18n="Water Alarm">Water Alarm</span> </a>
                     </li>
                   </ul>
                 </li>
@@ -456,6 +456,13 @@
     <script>
 		document.addEventListener("DOMContentLoaded", function () {
 			const currentPath = window.location.pathname;
+			const submenus = document.querySelectorAll(".sidebar-submenu");
+			const syncSubmenuHeight = (submenu) => {
+				if (submenu.getClientRects().length) {
+					submenu.style.setProperty("--sidebar-submenu-height", `${submenu.scrollHeight}px`);
+				}
+			};
+			const syncAllSubmenuHeights = () => submenus.forEach(syncSubmenuHeight);
 
 			// Handle active state for menu items
 			const allSidebarItems = document.querySelectorAll(".sidebar-item");
@@ -505,6 +512,9 @@
 			}
 
 			// Manual toggle for submenu items
+			syncAllSubmenuHeights();
+			window.addEventListener("resize", syncAllSubmenuHeights);
+			window.addEventListener("app-language-change", () => requestAnimationFrame(syncAllSubmenuHeights));
 			const menuToggles = document.querySelectorAll(".sidebar-link.has-submenu");
 			menuToggles.forEach(toggle => {
 				toggle.addEventListener("click", function(e) {
@@ -526,6 +536,7 @@
 						: !sidebar.classList.contains('collapsed'));
 					if (isSidebarRail) {
 						document.querySelector('[data-sidebar-rail-toggle]')?.click();
+						syncSubmenuHeight(submenu);
 						submenu.classList.add('show');
 						this.classList.remove('collapsed');
 						this.setAttribute('aria-expanded', 'true');
@@ -542,6 +553,7 @@
 						this.setAttribute("aria-expanded", "false");
 					} else {
 						// Open menu
+						syncSubmenuHeight(submenu);
 						submenu.classList.add("show");
 						this.classList.remove("collapsed");
 						this.setAttribute("aria-expanded", "true");

@@ -445,6 +445,101 @@
     overflow-wrap: anywhere;
 }
 
+.wa-status-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.wa-status-table tbody tr:hover td {
+    background: #fff7ed;
+}
+
+.wa-status-table .wa-status-cell {
+    padding: 9px 12px;
+}
+
+.wa-log-status-cell,
+.wa-log-sensors {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.wa-log-status-cell {
+    justify-content: space-between;
+    min-height: 28px;
+}
+
+.wa-log-sensor {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    border: 1px solid var(--app-color-border-soft);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--app-color-muted);
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.wa-log-sensor-name {
+    color: var(--app-color-text);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.wa-log-sensor.is-on {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.wa-log-level {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 104px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.wa-log-level-percent {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+}
+
+.wa-log-level.is-empty {
+    color: #475569;
+    background: #f1f5f9;
+}
+
+.wa-log-level.is-low {
+    color: #1d4ed8;
+    background: #eff6ff;
+}
+
+.wa-log-level.is-mid {
+    color: #b45309;
+    background: #fffbeb;
+}
+
+.wa-log-level.is-full {
+    color: #047857;
+    background: #ecfdf5;
+}
+
+.wa-log-level.is-fault {
+    color: #b91c1c;
+    background: #fef2f2;
+}
+
 .wa-status-table .wa-status-timestamp {
     color: var(--app-color-muted);
     font-variant-numeric: tabular-nums;
@@ -489,6 +584,8 @@
     .wa-dashboard   { padding: 10px; }
     .wa-status-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
     .wa-diagram-section { padding: 16px; }
+    .wa-status-table { min-width: 760px; }
+    .wa-log-status-cell { justify-content: flex-start; }
 }
 
 @media (max-width: 480px) {

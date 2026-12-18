@@ -205,8 +205,7 @@ a.sidebar-link.has-submenu .chevron-icon {
 }
 
 .sidebar-submenu.show {
-    padding: 4px 0 6px;
-    max-height: 1000px;
+    max-height: var(--sidebar-submenu-height, 1000px);
     opacity: 1;
 }
 

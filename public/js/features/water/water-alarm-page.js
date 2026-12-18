@@ -285,12 +285,27 @@ if (typeof document !== 'undefined') {
         /* Status log builder                                                   */
         /* ------------------------------------------------------------------ */
 
-        /** Format three float readings as a readable status cell. */
+        /** Render the three float switches and decoded pond level as compact status chips. */
         function floatSummary(h, m, l) {
             const info = decodeLevel(h, m, l);
-            const state = (value) => (value === 1 ? t('ON') : t('OFF'));
-            const level = info.fault ? t('FAULT') : t(info.label) + ' (' + info.height + '%)';
-            return 'H: ' + state(h) + ' \u00b7 M: ' + state(m) + ' \u00b7 L: ' + state(l) + ' \u2192 ' + level;
+            const sensor = (name, value) => {
+                const isOn = value === 1;
+                return `<span class="wa-log-sensor ${isOn ? 'is-on' : 'is-off'}">
+                    <span class="wa-log-sensor-name">${name}</span>
+                    <span>${escapeHtml(t(isOn ? 'ON' : 'OFF'))}</span>
+                </span>`;
+            };
+            const label = info.fault ? 'FAULT' : info.label;
+            const percentage = info.fault ? '' : `<span class="wa-log-level-percent">${info.height}%</span>`;
+
+            return `<div class="wa-log-status-cell">
+                <div class="wa-log-sensors" aria-label="${escapeHtml(t('Float sensor states'))}">
+                    ${sensor('H', h)}${sensor('M', m)}${sensor('L', l)}
+                </div>
+                <span class="wa-log-level is-${label.toLowerCase()}">
+                    <span>${escapeHtml(t(label))}</span>${percentage}
+                </span>
+            </div>`;
         }
 
         /** Build table rows from the newest float-status history records. */
@@ -308,13 +323,13 @@ if (typeof document !== 'undefined') {
                     const [htHigh, htMid, htLow] = getTankLevels(record, 'ht');
                     const [hscHigh, hscMid, hscLow] = getTankLevels(record, 'hsc');
                     const timestamp = escapeHtml(fmtTimestampVN(record.recorded_at));
-                    const pumpSump = escapeHtml(floatSummary(htHigh, htMid, htLow));
-                    const emergencyPond = escapeHtml(floatSummary(hscHigh, hscMid, hscLow));
+                    const pumpSump = floatSummary(htHigh, htMid, htLow);
+                    const emergencyPond = floatSummary(hscHigh, hscMid, hscLow);
 
                     return `<tr>
                         <td class="wa-status-timestamp">${timestamp}</td>
-                        <td>${pumpSump}</td>
-                        <td>${emergencyPond}</td>
+                        <td class="wa-status-cell">${pumpSump}</td>
+                        <td class="wa-status-cell">${emergencyPond}</td>
                     </tr>`;
                 })
                 .join('');
