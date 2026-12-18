@@ -7,6 +7,7 @@ import {
     withAlpha
 } from '../../charts/chart-theme.js';
 import { toLocalDateKey } from '../../core/date-formatters.js';
+import { renderEmptyState } from '../../core/empty-state.js';
 import { createElectricityApiClient } from './api-client.js';
 
 const KPI_CONFIG = {
@@ -260,10 +261,10 @@ export function createElectricityKpiDetailView({
     function setNoData(chartKey, container) {
         charts.destroy(chartKey);
         if (container) {
-            const emptyState = document.createElement('div');
-            emptyState.className = 'no-data';
-            emptyState.textContent = CHART_EMPTY_STATE.message;
-            container.replaceChildren(emptyState);
+            renderEmptyState(container, CHART_EMPTY_STATE.message, {
+                variant: 'chart',
+                className: 'no-data'
+            });
         }
     }
 

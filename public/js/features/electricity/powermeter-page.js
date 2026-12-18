@@ -12,10 +12,10 @@ import {
 import {
     renderEvnButton,
     renderPowerSensors,
-    renderSolarButton,
-    updateSensorPositions
+    renderSolarButton
 } from './powermeter-diagram.js';
 import { createWebSocketClient } from '../../core/websocket-client.js';
+import { setupDiagramViewport } from '../../core/diagram-viewport.js';
 
 const AUXILIARY_REFRESH_MS = 4_790;
 const api = createElectricityApiClient();
@@ -161,17 +161,39 @@ function createPowerMeterMonitor({ documentRef = document, windowRef = window } 
 
     function updateText(id, value, unit = '', decimals = 1, fullValue = false) {
         const element = documentRef.getElementById(id);
-        if (!element || value === undefined) return;
+        if (!element) return;
 
-        const numeric = Number(value);
-        const text = Number.isFinite(numeric)
+        const missing = value == null || (typeof value === 'string' && value.trim() === '');
+        const numeric = missing ? Number.NaN : Number(value);
+        const text = missing
+            ? `—${unit}`
+            : Number.isFinite(numeric)
             ? `${formatValue(numeric, decimals, !fullValue)}${unit}`
             : String(value);
-        if (element.textContent === text) return;
 
-        element.textContent = text;
-        element.classList.remove('updated');
-        element.classList.add('updated');
+        element.dataset.stale = String(missing);
+        if (missing) {
+            element.classList.add('data-stale');
+            element.setAttribute('title', 'No current reading available');
+        } else {
+            element.classList.remove('data-stale');
+            element.removeAttribute('title');
+        }
+        if (element.textContent !== text) {
+            element.textContent = text;
+            element.classList.remove('updated');
+            element.classList.add('updated');
+        }
+    }
+
+    function markStale(ids) {
+        ids.forEach((id) => {
+            const element = documentRef.getElementById(id);
+            if (!element) return;
+            element.dataset.stale = 'true';
+            element.classList.add('data-stale');
+            element.setAttribute('title', 'Showing the last reading; source update failed');
+        });
     }
 
     function updateStatusIndicator(key, isOnline) {
@@ -241,14 +263,31 @@ function createPowerMeterMonitor({ documentRef = document, windowRef = window } 
         const evnResult = results[0];
         const solarResult = results[1];
 
-        if (evnResult.status === 'fulfilled') {
+        if (evnResult.status === 'fulfilled' && evnResult.value) {
             applySnapshot({ evn_energy: evnResult.value });
+        } else if (evnResult.status === 'fulfilled') {
+            ['total', 'normal', 'rush', 'off'].forEach((key) => {
+                updateText(`evn-energy-${key}`, null, '', 0, true);
+            });
+        } else {
+            markStale([
+                'evn-energy-total',
+                'evn-energy-normal',
+                'evn-energy-rush',
+                'evn-energy-off'
+            ]);
         }
-        if (solarResult.status === 'fulfilled' && solarResult.value?.data) {
+        if (solarResult.status === 'fulfilled' && solarResult.value?.success && solarResult.value?.data) {
             const data = solarResult.value.data;
             updateText('solar-power-total', data.total, ' kW', 1, true);
             updateText('solar-power-solar', data.solar, ' kW', 1, true);
             updateText('solar-power-evn', data.evn, ' kW', 1, true);
+        } else if (solarResult.status === 'fulfilled') {
+            updateText('solar-power-total', null, ' kW');
+            updateText('solar-power-solar', null, ' kW');
+            updateText('solar-power-evn', null, ' kW');
+        } else {
+            markStale(['solar-power-total', 'solar-power-solar', 'solar-power-evn']);
         }
     }
 
@@ -286,11 +325,14 @@ function createPowerMeterMonitor({ documentRef = document, windowRef = window } 
 
 function start() {
     initTrendDashboard();
-    const modal = bindGrafanaModal();
+    let modal = null;
+    let monitor = null;
+    let cleanupDiagramViewport = () => {};
+    let active = false;
 
     renderPowerSensors({
         sensors: POWER_METERS,
-        onMeterClick: ({ data }) => modal.open(data.serverId)
+        onMeterClick: ({ data }) => modal?.open(data.serverId)
     });
     const openEvnDashboard = () => {
         window.location.href = `/electricity/kpi?location=${encodeURIComponent('EVN (Electricity Company)')}`;
@@ -304,28 +346,39 @@ function start() {
     };
     renderDashboardButtons();
 
-    const monitor = createPowerMeterMonitor();
-    monitor.start();
-    window.powerMeterMonitor = monitor;
-
-    let resizeTimer = null;
-    const updateLayout = () => {
-        window.clearTimeout(resizeTimer);
-        resizeTimer = window.setTimeout(() => updateSensorPositions(), 50);
+    const activate = () => {
+        if (active) return;
+        active = true;
+        cleanupDiagramViewport = setupDiagramViewport({
+            wrapper: document.getElementById('diagram-wrapper'),
+            content: document.getElementById('power-diagram-svg'),
+            scrollbar: document.getElementById('diagram-bottom-scrollbar'),
+            spacer: document.getElementById('diagram-bottom-scrollbar-spacer'),
+            minWidth: 1200,
+            resizeContentOnSidebarToggle: true
+        });
+        modal = bindGrafanaModal();
+        monitor = createPowerMeterMonitor();
+        monitor.start();
+        window.powerMeterMonitor = monitor;
     };
-    window.addEventListener('resize', updateLayout);
-    window.visualViewport?.addEventListener('resize', updateLayout);
-    window.visualViewport?.addEventListener('scroll', updateLayout);
 
-    const cleanup = () => {
-        window.clearTimeout(resizeTimer);
-        window.removeEventListener('resize', updateLayout);
-        window.visualViewport?.removeEventListener('resize', updateLayout);
-        window.visualViewport?.removeEventListener('scroll', updateLayout);
+    const deactivate = () => {
+        if (!active) return;
+        active = false;
+        cleanupDiagramViewport();
+        cleanupDiagramViewport = () => {};
         monitor.stop();
+        monitor = null;
+        window.powerMeterMonitor = null;
         modal.destroy();
+        modal = null;
     };
-    window.addEventListener('pagehide', cleanup, { once: true });
+    window.addEventListener('pagehide', deactivate);
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) activate();
+    });
+    activate();
 
     window.setEvnButtonPosition = (top, left) => {
         EVN_BUTTON_CONFIG.position = [Number(top), Number(left)];

@@ -35,6 +35,7 @@ import { createElectricityKpiDetailModal } from './kpi-detail-modal.js';
 import { createElectricityReportDataModule } from './report-data.js';
 import { createSolarApiClient } from '../solar/solar-api-client.js';
 import { toLocalDateKey } from '../../core/date-formatters.js';
+import { renderEmptyState } from '../../core/empty-state.js';
 
 const t = (value) => window.AppI18n?.t?.(value) || value;
 
@@ -55,13 +56,32 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
     let trendLoadToken = 0;
     let locationLoadToken = 0;
     const trendCache = new Map();
+    const TREND_CACHE_TTL_MS = 60_000;
+    let trendCacheVersion = 0;
+
+    function getTrendCache(key) {
+        const entry = trendCache.get(key);
+        if (!entry) return null;
+        if (entry.expiresAt <= Date.now()) {
+            trendCache.delete(key);
+            return null;
+        }
+        return entry.value;
+    }
+
+    function setTrendCache(key, value, cacheVersion = trendCacheVersion) {
+        if (cacheVersion !== trendCacheVersion) return;
+        trendCache.set(key, {
+            value,
+            expiresAt: Date.now() + TREND_CACHE_TTL_MS
+        });
+    }
 
     // Initialize on page load
     document.addEventListener('DOMContentLoaded', async function () {
         initializeMainTabs();
         initializePeriodPicker();
         initializeTrendControls();
-        document.getElementById('refresh-all-cards')?.addEventListener('click', loadLocationCards);
         bindLocationCardDrilldown();
         kpiDetailModal.bind();
         reportDataModule.start();
@@ -89,6 +109,8 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         const dataSection = document.getElementById('data-main-section');
         const reportButton = document.getElementById('report-main-tab');
         const dataButton = document.getElementById('data-main-tab');
+        const sourceTabs = document.querySelector('.electricity-report-source-tabs');
+        const periodFilters = document.getElementById('electricity-report-period-filters');
         const isData = tab === 'data';
 
         reportSection?.classList.toggle('is-hidden', isData);
@@ -96,6 +118,8 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
 
         reportButton?.classList.toggle('is-active', !isData);
         dataButton?.classList.toggle('is-active', isData);
+        sourceTabs?.classList.toggle('is-hidden', !isData);
+        periodFilters?.classList.toggle('is-hidden', isData);
 
         if (isData) {
             reportDataModule.activate();
@@ -125,6 +149,8 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         const onChange = () => {
             cardsMonth = Number(monthSelect.value) || null;
             cardsYear = Number(yearSelect.value) || null;
+            trendCacheVersion += 1;
+            trendLoadToken += 1;
             loadLocationCards();
         };
 
@@ -189,6 +215,11 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
 
         charts.destroy('consumption-trend');
         renderMessage(container, 'no-data', message);
+        const qualityNote = document.getElementById('consumption-trend-quality');
+        if (qualityNote) {
+            qualityNote.textContent = '';
+            qualityNote.classList.remove('is-warning');
+        }
     }
 
     function createTrendDataset(label, data, color, { stack = 'meter', order = 1 } = {}) {
@@ -322,6 +353,7 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
     function buildEvnSolarDailyLineValues(evnBreakdownRows, solarDailyValues, labelCount) {
         const count = Number(labelCount) || 0;
         const evnValues = Array(count).fill(0);
+        const evnHasData = Array(count).fill(false);
         const solarValues = Array.isArray(solarDailyValues) ? solarDailyValues : [];
 
         (evnBreakdownRows || []).forEach((row) => {
@@ -331,13 +363,20 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
                 return;
             }
             evnValues[day - 1] += Number(row.kwh || 0);
+            evnHasData[day - 1] = true;
         });
 
-        return evnValues.map((value, index) => value + Number(solarValues[index] || 0));
+        return evnValues.map((value, index) => {
+            const solarValue = solarValues[index];
+            if (!evnHasData[index] || solarValue == null || !Number.isFinite(Number(solarValue))) {
+                return null;
+            }
+            return value + Number(solarValue);
+        });
     }
 
     function buildEvnSolarMonthlyLineValues(evnYearHistory, solarSeries) {
-        const values = Array(12).fill(0);
+        const values = Array(12).fill(null);
         const evnMonths = Array.isArray(evnYearHistory?.currentYear)
             ? evnYearHistory.currentYear
             : [];
@@ -348,50 +387,70 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
             if (!Number.isFinite(month) || month < 1 || month > 12) {
                 return;
             }
-            values[month - 1] += Number(row.kwh || 0);
+            values[month - 1] = row.hasData === true ? Number(row.kwh || 0) : null;
         });
 
-        return values.map((value, index) => value + Number(solarValues[index] || 0));
+        return values.map((value, index) => {
+            const solarValue = solarValues[index];
+            if (value == null || solarValue == null || !Number.isFinite(Number(solarValue))) {
+                return null;
+            }
+            return value + Number(solarValue);
+        });
     }
 
     async function loadDailyTrendComparisonValues(period, labelCount) {
+        const cacheVersion = trendCacheVersion;
         const cacheKey = `trend-line-day:${period.yearMonth}`;
-        const cachedValues = trendCache.get(cacheKey);
+        const cachedValues = getTrendCache(cacheKey);
         if (cachedValues) {
             return cachedValues;
         }
 
-        const [evnResponse, solarResponse] = await Promise.all([
+        const [evnResult, solarResult] = await Promise.allSettled([
             electricityApi.kpis.monthlyBreakdown({ location: 'EVN', yearMonth: period.yearMonth }),
             solarApi.getProductionChart({ mode: 'daily', year: period.year, month: period.month })
         ]);
 
         const values = buildEvnSolarDailyLineValues(
-            evnResponse?.breakdown || [],
-            extractSolarBarValues(solarResponse, { length: labelCount, mode: 'daily' }),
+            evnResult.status === 'fulfilled' ? evnResult.value?.breakdown || [] : [],
+            solarResult.status === 'fulfilled'
+                ? extractSolarBarValues(solarResult.value, {
+                      length: labelCount,
+                      mode: 'daily',
+                      missingValue: null
+                  })
+                : Array(labelCount).fill(null),
             labelCount
         );
-        trendCache.set(cacheKey, values);
+        setTrendCache(cacheKey, values, cacheVersion);
         return values;
     }
 
     async function loadMonthlyTrendComparisonValues(period) {
+        const cacheVersion = trendCacheVersion;
         const cacheKey = `trend-line-month:${period.year}`;
-        const cachedValues = trendCache.get(cacheKey);
+        const cachedValues = getTrendCache(cacheKey);
         if (cachedValues) {
             return cachedValues;
         }
 
-        const [evnResponse, solarResponse] = await Promise.all([
+        const [evnResult, solarResult] = await Promise.allSettled([
             electricityApi.kpis.yearlyCost({ location: 'EVN', year: period.year }),
             solarApi.getProductionChart({ mode: 'monthly', year: period.year })
         ]);
 
         const values = buildEvnSolarMonthlyLineValues(
-            evnResponse,
-            extractSolarBarValues(solarResponse, { length: 12, mode: 'monthly' })
+            evnResult.status === 'fulfilled' ? evnResult.value : null,
+            solarResult.status === 'fulfilled'
+                ? extractSolarBarValues(solarResult.value, {
+                      length: 12,
+                      mode: 'monthly',
+                      missingValue: null
+                  })
+                : Array(12).fill(null)
         );
-        trendCache.set(cacheKey, values);
+        setTrendCache(cacheKey, values, cacheVersion);
         return values;
     }
 
@@ -400,6 +459,20 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         if (!container) return;
 
         if (!series || !Array.isArray(series.labels) || series.labels.length === 0) {
+            setConsumptionTrendNoData(t('No consumption trend data available'));
+            return;
+        }
+        if (series.dataStatus === 'incomplete') {
+            const sources = Array.isArray(series.missingSources) ? series.missingSources : [];
+            const message = t('Incomplete electricity data for the selected period');
+            setConsumptionTrendNoData(sources.length ? `${message}: ${sources.join(', ')}` : message);
+            return;
+        }
+        if (series.dataStatus === 'error') {
+            setConsumptionTrendNoData(t('Failed to load trend data'));
+            return;
+        }
+        if (series.dataStatus === 'empty') {
             setConsumptionTrendNoData(t('No consumption trend data available'));
             return;
         }
@@ -421,6 +494,14 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         const missingIntervals = Array.isArray(series.missingIntervals)
             ? series.missingIntervals
             : Array(actualValues.length).fill(0);
+        if (
+            ![...actualValues, ...estimatedValues, ...(series.comparisonValues || [])].some(
+                Number.isFinite
+            )
+        ) {
+            setConsumptionTrendNoData(t('No consumption trend data available'));
+            return;
+        }
         const estimatedPeriodCount = estimatedValues.filter((value) => Number(value) > 0).length;
         const estimatedIntervalCount = estimatedIntervals.reduce(
             (total, value) => total + (Number(value) || 0),
@@ -441,8 +522,19 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
             if (missingIntervalCount > 0) {
                 qualityParts.push(formatIntervalCount('Missing', missingIntervalCount));
             }
+            if (series.incompleteMonths?.length) {
+                qualityParts.push(`${t('Incomplete data in')}: ${series.incompleteMonths.join(', ')}`);
+            }
+            if (series.failedMonths?.length) {
+                qualityParts.push(`${t('Failed to load data in')}: ${series.failedMonths.join(', ')}`);
+            }
             qualityNote.textContent = qualityParts.join(' · ');
-            qualityNote.classList.toggle('is-warning', missingIntervalCount > 0);
+            qualityNote.classList.toggle(
+                'is-warning',
+                missingIntervalCount > 0 ||
+                    Boolean(series.incompleteMonths?.length) ||
+                    Boolean(series.failedMonths?.length)
+            );
         }
 
         const options = createCartesianChartOptions({
@@ -510,29 +602,37 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         if (!container) return;
 
         const loadToken = ++trendLoadToken;
+        const cacheVersion = trendCacheVersion;
 
         try {
             if (trendMode === 'month') {
                 const cacheKey = `trend-month:${period.year}`;
-                let yearSeries = trendCache.get(cacheKey);
+                let yearSeries = getTrendCache(cacheKey);
                 if (!yearSeries) {
                     const requests = Array.from({ length: 12 }, (_, index) => {
                         const monthKey = `${period.year}-${String(index + 1).padStart(2, '0')}`;
                         const monthCacheKey = `trend-day:${monthKey}`;
-                        const cachedResponse = trendCache.get(monthCacheKey);
+                        const cachedResponse = getTrendCache(monthCacheKey);
                         if (cachedResponse) {
                             return Promise.resolve(cachedResponse);
                         }
 
                         return electricityApi.consumption.month(monthKey).then((response) => {
-                            trendCache.set(monthCacheKey, response);
+                            setTrendCache(monthCacheKey, response, cacheVersion);
                             return response;
                         });
                     });
 
-                    const responses = await Promise.all(requests);
+                    const settledResponses = await Promise.allSettled(requests);
+                    const responses = settledResponses.map((result) =>
+                        result.status === 'fulfilled'
+                            ? result.value
+                            : { hasData: false, dataStatus: 'error' }
+                    );
                     yearSeries = buildMonthlyConsumptionTrendSeries(responses);
-                    trendCache.set(cacheKey, yearSeries);
+                    if (!yearSeries.failedMonths?.length) {
+                        setTrendCache(cacheKey, yearSeries, cacheVersion);
+                    }
                 }
 
                 if (loadToken !== trendLoadToken) return;
@@ -544,10 +644,10 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
             }
 
             const cacheKey = `trend-day:${period.yearMonth}`;
-            let monthResponse = trendCache.get(cacheKey);
+            let monthResponse = getTrendCache(cacheKey);
             if (!monthResponse) {
                 monthResponse = await electricityApi.consumption.month(period.yearMonth);
-                trendCache.set(cacheKey, monthResponse);
+                setTrendCache(cacheKey, monthResponse, cacheVersion);
             }
 
             if (loadToken !== trendLoadToken) return;
@@ -798,6 +898,15 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
     }
 
     function renderMessage(container, className, message, iconClass = '') {
+        if (className === 'no-data') {
+            const isChart = container.classList.contains('chart-container');
+            renderEmptyState(container, message, {
+                variant: isChart ? 'chart' : 'panel',
+                className: 'no-data'
+            });
+            return;
+        }
+
         const state = document.createElement('div');
         state.className = className;
 
@@ -820,9 +929,13 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
     }
 
     function prepareCostDistributionCanvas(container) {
+        const plot = document.createElement('div');
+        plot.className = 'popup-electric-report__donut-plot';
+
         const canvas = document.createElement('canvas');
         canvas.id = 'cost-distribution-chart-canvas';
-        container.replaceChildren(canvas);
+        plot.appendChild(canvas);
+        container.replaceChildren(plot);
     }
 
     // Render donut using Chart.js; expects array with Other included and color map

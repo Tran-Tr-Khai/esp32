@@ -12,7 +12,7 @@ import {
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown
 } from '../../models/electricity/powermeter-kpi.model.js';
-import { authenticate } from '../../middlewares/middleware.js';
+import { authenticate, authorize } from '../../middlewares/middleware.js';
 import kpiRoute from './kpi.route.js';
 import meterRoute from './meter.route.js';
 import reportRoute from './report.route.js';
@@ -30,20 +30,20 @@ function disableCache(req, res, next) {
 
 // Disable cache
 router.use(disableCache);
+router.use(authenticate, authorize(['ADMIN', 'SYSADMIN']));
 
-router.get('/', disableCache, authenticate, (req, res) => {
+router.get('/', (req, res) => {
     res.render('electricity/index');
 });
 
-router.get('/kpi', disableCache, authenticate, (req, res) => {
+router.get('/kpi', (req, res) => {
     res.render('electricity/cost-analytics');
 });
 
-router.get('/report', disableCache, authenticate, (req, res) => {
+router.get('/report', (req, res) => {
     res.render('electricity/report');
 });
 
-router.use('/api', authenticate);
 router.get('/api/evn/latest-energy', async (req, res) => {
     try {
         res.json(await getLatestEVNEnergy());
@@ -78,7 +78,7 @@ router.get('/api/consumption/month', async (req, res) => {
         res.json(data);
     } catch (err) {
         console.error('[Electricity API] consumption/month error', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Failed to load monthly consumption' });
     }
 });
 

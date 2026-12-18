@@ -1,6 +1,7 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { CHART_COLORS } from '../../charts/chart-theme.js';
 import { onReady, setText } from '../../core/dom-utils.js';
+import { renderEmptyState } from '../../core/empty-state.js';
 import {
     buildLocationColorMap,
     buildOtherSummaryLocation,
@@ -77,10 +78,7 @@ function setChartEmptyState(chartKey, container, message) {
     charts.destroy(chartKey);
     if (!container) return;
 
-    const emptyState = document.createElement('div');
-    emptyState.className = 'no-data';
-    emptyState.textContent = message;
-    container.replaceChildren(emptyState);
+    renderEmptyState(container, message, { variant: 'chart', className: 'no-data' });
 }
 
 function renderSummaryCards(items) {
@@ -273,10 +271,7 @@ function handleLanguageChange() {
 function showReportState(message) {
     const cards = document.getElementById('popup-electric-report-cards');
     if (cards) {
-        const emptyState = document.createElement('div');
-        emptyState.className = 'no-data';
-        emptyState.textContent = message;
-        cards.replaceChildren(emptyState);
+        renderEmptyState(cards, message, { variant: 'panel', className: 'no-data' });
     }
 
     setChartEmptyState(

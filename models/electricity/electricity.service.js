@@ -119,7 +119,13 @@ export function buildTodayConsumptionContract({ date, compareDate, currentRows, 
     };
 }
 
-export function buildMonthConsumptionContract({ yearMonth, rows }) {
+export function buildMonthConsumptionContract({
+    yearMonth,
+    rows,
+    hasData = rows?.length > 0,
+    dataStatus = hasData ? 'complete' : 'empty',
+    missingSources = []
+}) {
     const [year, month] = String(yearMonth).split('-').map(Number);
     const daysInMonth = new Date(year, month, 0).getDate();
     const labels = Array.from({ length: daysInMonth }, (_, index) => String(index + 1));
@@ -180,7 +186,10 @@ export function buildMonthConsumptionContract({ yearMonth, rows }) {
         period: { type: 'month', yearMonth },
         source: ELECTRICITY_SOURCE,
         unit: 'kWh',
-        total: roundEnergy(sumValues(dailyTotals)),
+        hasData: Boolean(hasData),
+        dataStatus,
+        missingSources,
+        total: hasData ? roundEnergy(sumValues(dailyTotals)) : null,
         labels,
         quality: {
             actualValues: actual,
@@ -245,8 +254,16 @@ export async function getCompanyElectricityConsumptionMonth({
         )
     );
 
+    const missingSources = stations.filter((_, index) => responses[index].length === 0);
+    const dataStatus = missingSources.length === 0
+        ? 'complete'
+        : missingSources.length === stations.length ? 'empty' : 'incomplete';
+
     return buildMonthConsumptionContract({
         yearMonth,
-        rows: responses.flatMap((response) => response || [])
+        rows: dataStatus === 'complete' ? responses.flat() : [],
+        hasData: dataStatus === 'complete',
+        dataStatus,
+        missingSources: dataStatus === 'incomplete' ? missingSources : []
     });
 }

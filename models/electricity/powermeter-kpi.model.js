@@ -354,6 +354,6 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
         }));
     } catch (error) {
         console.error('getMonthlyDailyCostBreakdown error', error);
-        return [];
+        throw error;
     }
 }

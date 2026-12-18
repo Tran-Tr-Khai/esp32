@@ -51,9 +51,14 @@ function updatePeriodLabels(period) {
     );
 }
 
-function setChartState(chartId, errorId, isError) {
+function setChartState(chartId, errorId, isError, messageKey) {
     setHidden(chartId, isError);
     setHidden(errorId, !isError);
+    const message = document.querySelector(`#${errorId} [data-i18n]`);
+    if (message && messageKey) {
+        message.dataset.i18n = messageKey;
+        setText(message, globalThis.AppI18n?.t?.(messageKey) || messageKey);
+    }
 }
 
 export function createElectricityPopupPage({
@@ -87,6 +92,28 @@ export function createElectricityPopupPage({
     async function loadMonthConsumption(period) {
         const data = await api.consumption.month(period.yearMonth);
 
+        if (
+            data.dataStatus === 'incomplete' ||
+            data.dataStatus === 'empty' ||
+            data.dataStatus === 'error' ||
+            data.hasData === false ||
+            data.total == null
+        ) {
+            const messageKey = data.dataStatus === 'incomplete'
+                ? 'Incomplete electricity data for the selected period'
+                : data.dataStatus === 'error'
+                  ? 'Unable to load electricity data'
+                  : 'No electricity data available for this month';
+            setChartState(
+                'popup-electric-month-chart',
+                'popup-electric-month-error',
+                true,
+                messageKey
+            );
+            setText('popup-electric-month-total', '--');
+            return;
+        }
+
         setChartState('popup-electric-month-chart', 'popup-electric-month-error', false);
         charts.renderMonth({
             labels: data.labels || [],
@@ -116,7 +143,12 @@ export function createElectricityPopupPage({
 
         if (results[1].status === 'rejected') {
             console.error('Failed to refresh Electric Month Pop Up', results[1].reason);
-            setChartState('popup-electric-month-chart', 'popup-electric-month-error', true);
+            setChartState(
+                'popup-electric-month-chart',
+                'popup-electric-month-error',
+                true,
+                'Unable to load electricity data'
+            );
             setText('popup-electric-month-total', '--');
         }
     }

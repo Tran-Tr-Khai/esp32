@@ -4,6 +4,30 @@ import { formatMeterCellValue } from './report-transformers.js';
 
 const t = (value) => window.AppI18n?.t?.(value) || value;
 
+const METER_COLUMNS = [
+    'timestamp',
+    'pm_name',
+    'pm_location',
+    'power_total',
+    'power_A',
+    'power_B',
+    'power_C',
+    'current_A',
+    'current_B',
+    'current_C',
+    'current_avg',
+    'voltage_AB',
+    'voltage_BC',
+    'voltage_CA',
+    'voltage_LL_avg',
+    'voltage_AN',
+    'voltage_BN',
+    'voltage_CN',
+    'voltage_LN_avg',
+    'power_factor',
+    'energy_kWh'
+];
+
 export function createElectricityReportDataModule({
     api = createElectricityApiClient(),
     root = document
@@ -20,7 +44,7 @@ export function createElectricityReportDataModule({
         name: ''
     };
     const pageSize = 50;
-    let tableColumns = [];
+    let tableColumns = [...METER_COLUMNS];
     let tableSource = 'evn';
     let evnPage = 1;
     let evnTotalPages = 1;
@@ -40,6 +64,18 @@ export function createElectricityReportDataModule({
 
     function formatColumnName(col) {
         return col.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+    }
+
+    function renderMeterTableHeaders(columns = tableColumns) {
+        const headerRow = getEl('table-headers');
+        if (!headerRow) return;
+
+        headerRow.replaceChildren();
+        columns.forEach((column) => {
+            const th = document.createElement('th');
+            th.textContent = formatColumnName(column);
+            headerRow.appendChild(th);
+        });
     }
 
     function getColumnClass(col) {
@@ -80,7 +116,7 @@ export function createElectricityReportDataModule({
         const row = document.createElement('tr');
         const cell = document.createElement('td');
         cell.colSpan = columnCount;
-        cell.className = 'no-data';
+        cell.className = 'no-data mro-table-empty-cell';
         cell.textContent = message;
         if (isError) cell.style.color = 'red';
         row.appendChild(cell);
@@ -92,25 +128,16 @@ export function createElectricityReportDataModule({
         getEl('tab-evn')?.addEventListener('click', () => switchTableSource('evn'));
     }
 
-    const TAB_ACTIVE_STYLE =
-        'background:#fff3e0; border:1px solid #FFA726; color:#e65100; font-weight:600;';
-    const TAB_INACTIVE_STYLE =
-        'background:#fff; border:1px solid #dee2e6; color:#6c757d; font-weight:normal;';
-
     function switchTableSource(source) {
         if (tableSource === source) return;
         tableSource = source;
 
         const iotBtn = getEl('tab-iot');
         const evnBtn = getEl('tab-evn');
-        iotBtn?.setAttribute(
-            'style',
-            `font-size:13px; padding:5px 14px; ${source === 'iot' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`
-        );
-        evnBtn?.setAttribute(
-            'style',
-            `font-size:13px; padding:5px 14px; ${source === 'evn' ? TAB_ACTIVE_STYLE : TAB_INACTIVE_STYLE}`
-        );
+        iotBtn?.classList.toggle('is-active', source === 'iot');
+        evnBtn?.classList.toggle('is-active', source === 'evn');
+        iotBtn?.setAttribute('aria-selected', String(source === 'iot'));
+        evnBtn?.setAttribute('aria-selected', String(source === 'evn'));
 
         const iotFilters = getEl('filters-iot');
         const evnFilters = getEl('filters-evn');
@@ -280,16 +307,10 @@ export function createElectricityReportDataModule({
         const firstRow = data[0];
         tableColumns = Object.keys(firstRow);
 
-        const headerRow = getEl('table-headers');
         const tableBody = getEl('table-body');
-        if (!headerRow || !tableBody) return;
+        if (!tableBody) return;
 
-        headerRow.replaceChildren();
-        tableColumns.forEach((col) => {
-            const th = document.createElement('th');
-            th.textContent = formatColumnName(col);
-            headerRow.appendChild(th);
-        });
+        renderMeterTableHeaders(tableColumns);
 
         tableBody.replaceChildren();
         data.forEach((row) => {
@@ -583,6 +604,7 @@ export function createElectricityReportDataModule({
     function start() {
         if (started) return;
         started = true;
+        renderMeterTableHeaders();
         initializeDatePickers();
         initTableTabs();
         loadLocationFilter();

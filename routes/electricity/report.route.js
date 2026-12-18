@@ -4,6 +4,7 @@ import { getAllLocationsSummary, getDetailedHistory } from '../../models/electri
 import { getEVNDetailedHistory } from '../../models/electricity/evn.model.js';
 import { getEVNPeriodCostBreakdown } from '../../models/electricity/evn-kpi.model.js';
 import { getMonthlySummary as getSolarMonthlySummary } from '../../models/solar/solar.model.js';
+import { ESCO_PRICE_VND_PER_KWH } from '../../public/js/core/energy-pricing.js';
 import { todayInVietnam } from '../../utils/postgres.js';
 
 const router = express.Router();
@@ -38,9 +39,14 @@ router.get('/locations-summary', async (req, res) => {
             const solarYear = targetYear;
             const solarMonth = targetMonth;
             const solarSummary = await getSolarMonthlySummary(solarYear, solarMonth);
-            if (solarSummary) {
-                const totalSolarKwh = Number(solarSummary.total_meter_kwh || 0);
-                const totalSolarCost = Math.round(totalSolarKwh * 1657.5);
+            const solarKwhValue = solarSummary?.total_meter_kwh;
+            if (
+                solarKwhValue != null &&
+                String(solarKwhValue).trim() !== '' &&
+                Number.isFinite(Number(solarKwhValue))
+            ) {
+                const totalSolarKwh = Number(solarKwhValue);
+                const totalSolarCost = Math.round(totalSolarKwh * ESCO_PRICE_VND_PER_KWH);
                 summary.push({
                     location: 'Solar',
                     monthly_kwh: totalSolarKwh,

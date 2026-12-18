@@ -72,26 +72,53 @@ export function createElectricityReportCardElement({
     todayValue
 }) {
     const card = createElement('article', 'popup-electric-report__card');
-    card.style.borderLeft = `4px solid ${color}`;
     card.dataset.location = String(location || '');
 
     const header = createElement('div', 'popup-electric-report__card-header');
-    header.appendChild(
-        createElement('h3', 'popup-electric-report__card-title', translateLocation(location))
+    const title = createElement(
+        'h3',
+        'popup-electric-report__card-title',
+        translateLocation(location)
     );
+    title.style.color = color;
+    header.appendChild(title);
     if (rank) {
         header.appendChild(createElement('span', 'popup-electric-report__card-pill', rank));
     }
 
-    const createMetric = (label, value) => {
-        const metric = createElement('div', 'popup-electric-report__metric');
-        metric.appendChild(createElement('label', '', label));
-        const valueElement = createElement('strong', '', formatKwh(value));
-        valueElement.style.color = color;
+    const createMetric = (label, value, { secondary = false } = {}) => {
+        const metric = createElement(
+            'div',
+            `popup-electric-report__metric${secondary ? ' metric-row--secondary' : ''}`
+        );
+        metric.appendChild(createElement('label', 'app-secondary-text', label));
+        const valueElement = createElement(
+            'strong',
+            'app-kpi-value app-kpi-value--compact'
+        );
+        if (!secondary) valueElement.style.color = color;
+        const formattedValue = formatKwh(value);
+        const unitMatch = formattedValue.match(/^(.*?)\s+(kWh)$/);
+        if (unitMatch) {
+            valueElement.append(
+                createElement(
+                    'span',
+                    `popup-electric-report__metric-number${secondary ? ' metric-value--secondary' : ''}`,
+                    unitMatch[1]
+                ),
+                createElement('span', 'metric-unit', unitMatch[2])
+            );
+        } else {
+            valueElement.textContent = formattedValue;
+        }
         metric.appendChild(valueElement);
         return metric;
     };
 
-    card.append(header, createMetric(t('Month'), monthValue), createMetric(t('Today'), todayValue));
+    card.append(
+        header,
+        createMetric(t('Today'), todayValue),
+        createMetric(t('Month'), monthValue, { secondary: true })
+    );
     return card;
 }

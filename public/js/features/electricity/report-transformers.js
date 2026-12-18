@@ -11,6 +11,11 @@ const DEFAULT_PALETTE = [
     '#3498DB'
 ];
 
+const SOURCE_LOCATION_COLORS = Object.freeze({
+    evn: '#8E44AD',
+    solar: '#F39C12'
+});
+
 function sumItemValues(items, key) {
     return (items || []).reduce((total, item) => total + Number(item?.[key] || 0), 0);
 }
@@ -39,7 +44,10 @@ export function isExcludedReportLocation(location) {
 }
 
 export function formatKwh(value) {
-    return `${Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} kWh`;
+    if (value == null || (typeof value === 'string' && value.trim() === '')) return '--';
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return '--';
+    return `${numeric.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} kWh`;
 }
 
 export function formatMeterCellValue(column, value) {
@@ -83,7 +91,14 @@ export function buildLocationColorMap(items, { valueKey = 'monthly_kwh' } = {}) 
         .sort((left, right) => Number(right?.[valueKey] || 0) - Number(left?.[valueKey] || 0))
         .forEach((item, index) => {
             if (!item?.location) return;
-            colorMap[item.location] = DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
+            const location = String(item.location).trim().toLowerCase();
+            const sourceColor = location.includes('evn')
+                ? SOURCE_LOCATION_COLORS.evn
+                : location.includes('solar') || location.includes('điện mặt trời')
+                  ? SOURCE_LOCATION_COLORS.solar
+                  : null;
+
+            colorMap[item.location] = sourceColor || DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
         });
 
     return colorMap;
@@ -146,6 +161,7 @@ function toQualitySeries(response, key, length, fallback = 0) {
 export function buildDailyConsumptionTrendSeries(response) {
     const seriesMap = toTrendSeriesMap(response);
     const labels = Array.isArray(response?.labels) ? response.labels : [];
+    const hasData = response?.hasData !== false;
     const values = labels.map((_, index) =>
         sumSeries([
             seriesMap.get('offPeak')?.[index],
@@ -164,12 +180,15 @@ export function buildDailyConsumptionTrendSeries(response) {
     const estimatedIntervals = toQualitySeries(response, 'estimatedIntervals', labels.length);
 
     return {
+        hasData,
+        dataStatus: response?.dataStatus || (hasData ? 'complete' : 'empty'),
+        missingSources: response?.missingSources || [],
         labels,
-        values,
-        actualValues,
-        estimatedValues,
-        estimatedIntervals,
-        missingIntervals,
+        values: hasData ? values : labels.map(() => null),
+        actualValues: hasData ? actualValues : labels.map(() => null),
+        estimatedValues: hasData ? estimatedValues : labels.map(() => null),
+        estimatedIntervals: hasData ? estimatedIntervals : labels.map(() => null),
+        missingIntervals: hasData ? missingIntervals : labels.map(() => null),
         xTitle: 'Day of Month',
         yTitle: 'Energy (kWh)'
     };
@@ -182,8 +201,24 @@ export function buildMonthlyConsumptionTrendSeries(monthResponses) {
     const estimatedValues = Array(12).fill(0);
     const estimatedIntervals = Array(12).fill(0);
     const missingIntervals = Array(12).fill(0);
+    const incompleteMonths = [];
+    const failedMonths = [];
+    let completeMonthCount = 0;
 
     (monthResponses || []).slice(0, 12).forEach((response, index) => {
+        if (response?.hasData === false) {
+            if (response.dataStatus === 'incomplete') incompleteMonths.push(labels[index]);
+            if (response.dataStatus === 'error') failedMonths.push(labels[index]);
+            values[index] = null;
+            actualValues[index] = null;
+            estimatedValues[index] = null;
+            estimatedIntervals[index] = null;
+            missingIntervals[index] = null;
+            return;
+        }
+
+        completeMonthCount += 1;
+
         const seriesMap = toTrendSeriesMap(response);
         values[index] = sumSeries([
             sumSeries(seriesMap.get('offPeak')),
@@ -200,6 +235,15 @@ export function buildMonthlyConsumptionTrendSeries(monthResponses) {
     });
 
     return {
+        dataStatus: completeMonthCount > 0
+            ? 'complete'
+            : failedMonths.length > 0
+              ? 'error'
+              : incompleteMonths.length > 0
+                ? 'incomplete'
+                : 'empty',
+        incompleteMonths,
+        failedMonths,
         labels,
         values,
         actualValues,
@@ -211,7 +255,7 @@ export function buildMonthlyConsumptionTrendSeries(monthResponses) {
     };
 }
 
-export function extractSolarBarValues(response, { length, mode = 'daily' } = {}) {
+export function extractSolarBarValues(response, { length, mode = 'daily', missingValue = 0 } = {}) {
     const source = response?.data && !Array.isArray(response.data) ? response.data : response;
     const values = Array.isArray(source?.solarTotal) ? source.solarTotal : [];
     const labels = Array.isArray(source?.labels) ? source.labels : [];
@@ -221,7 +265,7 @@ export function extractSolarBarValues(response, { length, mode = 'daily' } = {})
         )
     );
     const expectedLength = Number.isInteger(length) && length > 0 ? length : values.length;
-    const normalized = Array(expectedLength).fill(0);
+    const normalized = Array(expectedLength).fill(missingValue);
 
     values.forEach((value, index) => {
         const label = labels[index];
@@ -239,7 +283,8 @@ export function extractSolarBarValues(response, { length, mode = 'daily' } = {})
                   : index;
 
         if (targetIndex >= 0 && targetIndex < expectedLength) {
-            normalized[targetIndex] = Number(value) || 0;
+            const numeric = value == null || String(value).trim() === '' ? Number.NaN : Number(value);
+            normalized[targetIndex] = Number.isFinite(numeric) ? numeric : missingValue;
         }
     });
 
