@@ -137,9 +137,9 @@
     display: block;
     width: auto;
     height: auto;
-    max-width: min(92vw, 1280px);
-    max-height: 82vh;
-    max-height: 82dvh;
+    max-width: 96vw;
+    max-height: 90vh;
+    max-height: 90dvh;
 }
 
 #cameraModal .btn-close {
@@ -147,8 +147,8 @@
     top: 8px;
     right: 8px;
     padding: 10px;
-    background-color: white;
-    border-radius: 50%;
+    background-color: transparent;
+    border-radius: 0;
     opacity: 0.9;
 }
 

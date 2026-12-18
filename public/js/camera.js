@@ -108,6 +108,35 @@ document.addEventListener('DOMContentLoaded', () => {
 let player = null;
 let cameraModalInstance = null;
 let currentCameraRequestId = 0;
+let cameraCanvasSizeObserver = null;
+
+function fitCameraCanvas() {
+    const canvas = document.getElementById('canvas-camera');
+    if (!canvas || !canvas.width || !canvas.height) return;
+
+    const maxWidth = window.innerWidth * 0.96;
+    const maxHeight = window.innerHeight * 0.9;
+    const scale = Math.min(maxWidth / canvas.width, maxHeight / canvas.height);
+
+    canvas.style.width = `${Math.round(canvas.width * scale)}px`;
+    canvas.style.height = `${Math.round(canvas.height * scale)}px`;
+}
+
+function observeCameraCanvasSize(canvas) {
+    cameraCanvasSizeObserver?.disconnect();
+    if (!canvas || !window.MutationObserver) return;
+
+    cameraCanvasSizeObserver = new MutationObserver(fitCameraCanvas);
+    cameraCanvasSizeObserver.observe(canvas, {
+        attributes: true,
+        attributeFilter: ['width', 'height']
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    observeCameraCanvasSize(document.getElementById('canvas-camera'));
+    window.addEventListener('resize', fitCameraCanvas);
+});
 
 function getCameraModalInstance() {
     const modalElement = document.getElementById('cameraModal');
@@ -149,6 +178,7 @@ function clearCanvas() {
         newCanvas.height = oldCanvas.height;
 
         oldCanvas.parentNode.replaceChild(newCanvas, oldCanvas);
+        observeCameraCanvasSize(newCanvas);
         const ctx = newCanvas.getContext('2d');
         ctx.fillStyle = 'grey';
         ctx.fillRect(0, 0, newCanvas.width, newCanvas.height);
@@ -184,7 +214,9 @@ async function openModal(cameraIP) {
         }
 
         player = cameraPlayer;
+        fitCameraCanvas();
         modal?.show();
+        requestAnimationFrame(fitCameraCanvas);
     } catch (error) {
         if (requestId === currentCameraRequestId) {
             closeWebSocket();
