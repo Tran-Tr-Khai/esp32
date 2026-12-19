@@ -64,5 +64,6 @@
 
     --app-sidebar-expanded-width: 260px;
     --app-sidebar-collapsed-width: 72px;
-    --app-sidebar-transition: 250ms ease;
+    --app-sidebar-duration: 250ms;
+    --app-sidebar-transition: var(--app-sidebar-duration) ease;
 }

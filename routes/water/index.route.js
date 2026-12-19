@@ -24,9 +24,7 @@ const ALARM_PAGES = Object.freeze({
 function renderAlarmPage(res, systemId) {
     res.render('water/alarm.hbs', {
         waterAlarm: ALARM_PAGES[systemId],
-        waterAlarmTab: systemId === 'WS2100' ? '2100' : '2700',
-        waterAlarmPage: true,
-        waterSectionActive: true
+        waterAlarmTab: systemId === 'WS2100' ? '2100' : '2700'
     });
 }
 
@@ -40,14 +38,11 @@ router.use((req, res, next) => {
 });
 
 router.get('/', authenticate, (req, res) => {
-    res.render('water/index.hbs', { waterSectionActive: true, waterDiagramPage: true });
+    res.render('water/index.hbs');
 });
 
 router.get('/report', authenticate, (req, res) => {
-    res.render('water/water-report.hbs', {
-        waterSectionActive: true,
-        waterDiagramPage: true
-    });
+    res.render('water/water-report.hbs');
 });
 
 router.get('/alarm', authenticate, (req, res) => {

@@ -3,13 +3,17 @@
   if (!sidebar) return;
 
   const wrapper = sidebar.closest(".wrapper");
-  const backdrop = document.querySelector("[data-sidebar-backdrop]");
   const storageKey = "sidebarNavigationCollapsed";
   const desktopQuery = window.matchMedia("(min-width: 992px)");
-  const sidebarToggles = document.querySelectorAll(
-    "[data-sidebar-rail-toggle], [data-mobile-sidebar-toggle]"
-  );
-  const mobileToggle = document.querySelector("[data-mobile-sidebar-toggle]");
+  let savedCollapsed = false;
+  let backdrop, mobileToggle;
+  let sidebarToggles = [];
+
+  try {
+    savedCollapsed = localStorage.getItem(storageKey) === "true";
+  } catch {
+    // Keep navigation usable when storage is disabled.
+  }
 
   const syncNavigationLayout = function () {
     const collapsed = sidebar.classList.contains("collapsed");
@@ -40,23 +44,17 @@
 
   const persistDesktopState = function () {
     if (!desktopQuery.matches) return;
+    const collapsed = sidebar.classList.contains("collapsed");
+    savedCollapsed = collapsed;
     try {
-      localStorage.setItem(storageKey, String(sidebar.classList.contains("collapsed")));
+      localStorage.setItem(storageKey, String(collapsed));
     } catch (error) {
       // Sidebar navigation remains usable when storage is unavailable.
     }
   };
 
   const restoreState = function () {
-    if (!desktopQuery.matches) {
-      sidebar.classList.remove("collapsed");
-    } else {
-      try {
-        sidebar.classList.toggle("collapsed", localStorage.getItem(storageKey) === "true");
-      } catch (error) {
-        sidebar.classList.remove("collapsed");
-      }
-    }
+    sidebar.classList.toggle("collapsed", desktopQuery.matches && savedCollapsed);
     syncNavigationLayout();
   };
 
@@ -67,6 +65,24 @@
   };
 
   const initialize = function () {
+    backdrop = document.querySelector("[data-sidebar-backdrop]");
+    mobileToggle = document.querySelector("[data-mobile-sidebar-toggle]");
+    sidebarToggles = document.querySelectorAll("[data-sidebar-rail-toggle], [data-mobile-sidebar-toggle]");
+
+    sidebar.querySelectorAll(".has-submenu").forEach((toggle) => {
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const rail = desktopQuery.matches && sidebar.classList.contains("collapsed");
+        if (rail) {
+          sidebar.classList.remove("collapsed");
+          persistDesktopState();
+        }
+        const open = rail || toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.classList.toggle("collapsed", !open);
+      });
+    });
+
     sidebarToggles.forEach(function (toggle) {
       toggle.addEventListener("click", function () {
         sidebar.classList.toggle("collapsed");

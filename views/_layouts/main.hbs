@@ -18,6 +18,7 @@
     <link rel="canonical" href="https://demo-basic.adminkit.io/" />
 
     <title>PNS CHUN</title>
+    <link rel="preload" href="/js/core/sidebar-navigation.js" as="script" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
     <link href="/css/vendor/app.css" rel="stylesheet" />
     <link href="/css/design-tokens.css" rel="stylesheet" />
@@ -101,6 +102,8 @@
   >
     <div class="wrapper">
       <nav id="sidebar" class="sidebar js-sidebar">
+        <script src="/js/core/sidebar-navigation.js"></script>
+        {{> sidebar-icon-defs}}
         <div class="sidebar-content js-simplebar">
           {{#if user}}
             <div class="sidebar-topbar">
@@ -115,180 +118,186 @@
                 aria-controls="sidebar"
                 title="Collapse navigation"
                 aria-label="Collapse navigation"
-              > <i class="sidebar-collapse-icon" data-feather="chevrons-left"></i>
-                <i class="sidebar-expand-icon" data-feather="chevrons-right"></i> </button>
+              > {{> sidebar-icon name="chevrons-left" iconClass="sidebar-collapse-icon"}}
+                {{> sidebar-icon name="chevrons-right" iconClass="sidebar-expand-icon"}} </button>
             </div>
             <ul class="sidebar-nav">
               {{#ifRole "ADMIN, SYSADMIN"}}
-                <li class="sidebar-item">
-                  <a class="sidebar-link" href="/environment"> <i class="align-middle" data-feather="sliders"></i>
+                <li class="sidebar-item{{#if sidebarNavigation.environment}} active{{/if}}">
+                  <a class="sidebar-link" href="/environment"> {{> sidebar-icon name="sliders" iconClass="align-middle"}}
                     <span class="align-middle">Environment</span> </a>
                 </li>
               {{/ifRole}}
 
               {{#ifRole "ADMIN, USER2, SYSADMIN"}}
-                <li class="sidebar-item">
+                <li class="sidebar-item{{#if sidebarNavigation.machine}} active{{/if}}">
                   <a
-                    class="sidebar-link has-submenu collapsed"
+                    class="sidebar-link has-submenu{{#unless sidebarNavigation.machine}} collapsed{{/unless}}"
                     href="javascript:void(0);"
-                    data-target="machine-submenu"
-                    aria-expanded="false"
-                  > <i class="align-middle" data-feather="server"></i> <span class="align-middle">Machine</span>
-                    <i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i> </a>
-                  <ul id="machine-submenu" class="sidebar-submenu">
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/machine/weaving"> <span class="align-middle">Weaving</span> </a>
-                    </li>
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/tenter-realtime"> <span class="align-middle">Tenter</span> </a>
-                    </li>
-                  </ul>
+                    aria-controls="machine-submenu"
+                    aria-expanded="{{#if sidebarNavigation.machine}}true{{else}}false{{/if}}"
+                  > {{> sidebar-icon name="server" iconClass="align-middle"}} <span class="align-middle">Machine</span>
+                    {{> sidebar-icon name="chevron-down" iconClass="align-middle ms-auto chevron-icon"}} </a>
+                  <div class="sidebar-submenu">
+                    <ul id="machine-submenu">
+                      <li class="sidebar-item{{#if sidebarNavigation.machineWeaving}} active{{/if}}">
+                        <a class="sidebar-link" href="/machine/weaving"> <span class="align-middle">Weaving</span> </a>
+                      </li>
+                      <li class="sidebar-item{{#if sidebarNavigation.machineTenter}} active{{/if}}">
+                        <a class="sidebar-link" href="/tenter-realtime"> <span class="align-middle">Tenter</span> </a>
+                      </li>
+                    </ul>
+                  </div>
                 </li>
               {{/ifRole}}
 
               {{#ifRole "ADMIN, SYSADMIN"}}
-                <li class="sidebar-item">
-                  <a class="sidebar-link" href="/mes"> <i class="align-middle" data-feather="grid"></i>
+                <li class="sidebar-item{{#if sidebarNavigation.mes}} active{{/if}}">
+                  <a class="sidebar-link" href="/mes"> {{> sidebar-icon name="grid" iconClass="align-middle"}}
                     <span class="align-middle">MES PNS</span> </a>
                 </li>
               {{/ifRole}}
 
               {{#ifRole "ADMIN, SYSADMIN"}}
-                <li class="sidebar-item">
-                  <a class="sidebar-link" href="/solar"> <i class="align-middle" data-feather="sun"></i>
+                <li class="sidebar-item{{#if sidebarNavigation.solar}} active{{/if}}">
+                  <a class="sidebar-link" href="/solar"> {{> sidebar-icon name="sun" iconClass="align-middle"}}
                     <span class="align-middle">Solar Dashboard</span> </a>
                 </li>
               {{/ifRole}}
 
               {{#ifRole "ADMIN, SYSADMIN"}}
-                <li class="sidebar-item">
-                  <a class="sidebar-link" href="/electricity"> <i class="align-middle" data-feather="zap"></i>
+                <li class="sidebar-item{{#if sidebarNavigation.electricity}} active{{/if}}">
+                  <a class="sidebar-link" href="/electricity"> {{> sidebar-icon name="zap" iconClass="align-middle"}}
                     <span class="align-middle">Electric System</span> </a>
                 </li>
               {{/ifRole}}
 
               {{#ifRole "ADMIN, SYSADMIN"}}
-                <li class="sidebar-item{{#if waterSectionActive}} active{{/if}}">
+                <li class="sidebar-item{{#if sidebarNavigation.water}} active{{/if}}">
                   <a
-                    class="sidebar-link has-submenu {{#unless waterSectionActive}}collapsed{{/unless}}"
+                    class="sidebar-link has-submenu{{#unless sidebarNavigation.water}} collapsed{{/unless}}"
                     href="javascript:void(0);"
-                    data-target="water-submenu"
-                    aria-expanded="{{#if waterSectionActive}}true{{else}}false{{/if}}"
-                  > <i class="align-middle" data-feather="droplet"></i> <span class="align-middle">Water System</span>
-                    <i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i> </a>
-                  <ul id="water-submenu" class="sidebar-submenu{{#if waterSectionActive}} show{{/if}}">
-                    <li class="sidebar-item{{#if waterDiagramPage}} active{{/if}}">
-                      <a class="sidebar-link" href="/water"> <span class="align-middle">Water Supply Diagram</span> </a>
-                    </li>
-                    <li class="sidebar-item{{#if waterAlarmPage}} active{{/if}}">
-                      <a class="sidebar-link" href="/water/alarm"> <span class="align-middle" data-i18n="Water Alarm">Water Alarm</span> </a>
-                    </li>
-                  </ul>
+                    aria-controls="water-submenu"
+                    aria-expanded="{{#if sidebarNavigation.water}}true{{else}}false{{/if}}"
+                  > {{> sidebar-icon name="droplet" iconClass="align-middle"}} <span class="align-middle">Water System</span>
+                    {{> sidebar-icon name="chevron-down" iconClass="align-middle ms-auto chevron-icon"}} </a>
+                  <div class="sidebar-submenu">
+                    <ul id="water-submenu">
+                      <li class="sidebar-item{{#if sidebarNavigation.waterDiagram}} active{{/if}}">
+                        <a class="sidebar-link" href="/water"> <span class="align-middle">Water Supply Diagram</span> </a>
+                      </li>
+                      <li class="sidebar-item{{#if sidebarNavigation.waterAlarm}} active{{/if}}">
+                        <a class="sidebar-link" href="/water/alarm"> <span class="align-middle" data-i18n="Water Alarm">Water Alarm</span> </a>
+                      </li>
+                    </ul>
+                  </div>
                 </li>
               {{/ifRole}}
 
               {{#ifRole "ADMIN, USER1, SYSADMIN"}}
-                <li class="sidebar-item">
+                <li class="sidebar-item{{#if sidebarNavigation.management}} active{{/if}}">
                   <a
-                    class="sidebar-link has-submenu collapsed"
+                    class="sidebar-link has-submenu{{#unless sidebarNavigation.management}} collapsed{{/unless}}"
                     href="javascript:void(0);"
-                    data-target="management-submenu"
-                    aria-expanded="false"
-                  > <i class="align-middle" data-feather="settings"></i> <span class="align-middle">Management</span>
-                    <i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i> </a>
-                  <ul id="management-submenu" class="sidebar-submenu">
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/management/energy-kpi">
-                        <span class="align-middle">Energy KPI</span> </a>
-                    </li>
-                  </ul>
+                    aria-controls="management-submenu"
+                    aria-expanded="{{#if sidebarNavigation.management}}true{{else}}false{{/if}}"
+                  > {{> sidebar-icon name="settings" iconClass="align-middle"}} <span class="align-middle">Management</span>
+                    {{> sidebar-icon name="chevron-down" iconClass="align-middle ms-auto chevron-icon"}} </a>
+                  <div class="sidebar-submenu">
+                    <ul id="management-submenu">
+                      <li class="sidebar-item{{#if sidebarNavigation.managementEnergyKpi}} active{{/if}}">
+                        <a class="sidebar-link" href="/management/energy-kpi">
+                          <span class="align-middle">Energy KPI</span> </a>
+                      </li>
+                    </ul>
+                  </div>
                 </li>
               {{/ifRole}}
 
-              <li class="sidebar-item">
+              <li class="sidebar-item{{#if sidebarNavigation.camera}} active{{/if}}">
                 <a
-                  class="sidebar-link has-submenu collapsed"
+                  class="sidebar-link has-submenu{{#unless sidebarNavigation.camera}} collapsed{{/unless}}"
                   href="javascript:void(0);"
-                  data-target="camera-submenu"
-                  aria-expanded="false"
-                > <i class="align-middle" data-feather="video"></i> <span class="align-middle">Camera</span>
-                  <i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i> </a>
-                <ul id="camera-submenu" class="sidebar-submenu">
-                  {{#ifRole "ADMIN, SYSADMIN"}}
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/camera"> <span class="align-middle">Factory</span> </a>
-                    </li>
-                  {{/ifRole}}
+                  aria-controls="camera-submenu"
+                  aria-expanded="{{#if sidebarNavigation.camera}}true{{else}}false{{/if}}"
+                > {{> sidebar-icon name="video" iconClass="align-middle"}} <span class="align-middle">Camera</span>
+                  {{> sidebar-icon name="chevron-down" iconClass="align-middle ms-auto chevron-icon"}} </a>
+                <div class="sidebar-submenu">
+                  <ul id="camera-submenu">
+                    {{#ifRole "ADMIN, SYSADMIN"}}
+                      <li class="sidebar-item{{#if sidebarNavigation.cameraFactory}} active{{/if}}">
+                        <a class="sidebar-link" href="/camera"> <span class="align-middle">Factory</span> </a>
+                      </li>
+                    {{/ifRole}}
 
-                  {{#ifRole "ADMIN, USER1, SYSADMIN"}}
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/camera/workshop1"> <span class="align-middle">Workshop 1</span> </a>
-                    </li>
-                  {{/ifRole}}
+                    {{#ifRole "ADMIN, USER1, SYSADMIN"}}
+                      <li class="sidebar-item{{#if sidebarNavigation.cameraWorkshop1}} active{{/if}}">
+                        <a class="sidebar-link" href="/camera/workshop1"> <span class="align-middle">Workshop 1</span> </a>
+                      </li>
+                    {{/ifRole}}
 
-                  {{#ifRole "ADMIN, USER2, SYSADMIN"}}
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/camera/workshop2"> <span class="align-middle">Workshop 2</span> </a>
-                    </li>
-                  {{/ifRole}}
+                    {{#ifRole "ADMIN, USER2, SYSADMIN"}}
+                      <li class="sidebar-item{{#if sidebarNavigation.cameraWorkshop2}} active{{/if}}">
+                        <a class="sidebar-link" href="/camera/workshop2"> <span class="align-middle">Workshop 2</span> </a>
+                      </li>
+                    {{/ifRole}}
 
-                  {{#ifRole "ADMIN, USER3, SYSADMIN"}}
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/camera/workshop3"> <span class="align-middle">Workshop 3</span> </a>
-                    </li>
-                  {{/ifRole}}
+                    {{#ifRole "ADMIN, USER3, SYSADMIN"}}
+                      <li class="sidebar-item{{#if sidebarNavigation.cameraWorkshop3}} active{{/if}}">
+                        <a class="sidebar-link" href="/camera/workshop3"> <span class="align-middle">Workshop 3</span> </a>
+                      </li>
+                    {{/ifRole}}
 
-                  {{#ifRole "ADMIN, USER4, SYSADMIN"}}
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/camera/workshop4"> <span class="align-middle">Workshop 4</span> </a>
-                    </li>
-                  {{/ifRole}}
-                </ul>
+                    {{#ifRole "ADMIN, USER4, SYSADMIN"}}
+                      <li class="sidebar-item{{#if sidebarNavigation.cameraWorkshop4}} active{{/if}}">
+                        <a class="sidebar-link" href="/camera/workshop4"> <span class="align-middle">Workshop 4</span> </a>
+                      </li>
+                    {{/ifRole}}
+                  </ul>
+                </div>
               </li>
 
               {{#ifRole "ADMIN, SYSADMIN"}}
-                <li class="sidebar-item">
+                <li class="sidebar-item{{#if sidebarNavigation.popup}} active{{/if}}">
                   <a
-                    class="sidebar-link has-submenu collapsed"
+                    class="sidebar-link has-submenu{{#unless sidebarNavigation.popup}} collapsed{{/unless}}"
                     href="javascript:void(0);"
-                    data-target="popup-submenu"
-                    aria-expanded="false"
-                  > <i class="align-middle" data-feather="bar-chart-2"></i> <span class="align-middle">Pop Up</span>
-                    <i class="align-middle ms-auto chevron-icon" data-feather="chevron-down"></i> </a>
-                  <ul id="popup-submenu" class="sidebar-submenu">
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/popup/env"> <span class="align-middle">Factory Environment</span> </a>
-                    </li>
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/popup/sol"> <span class="align-middle">Solar Generation</span> </a>
-                    </li>
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/popup/water"> <span class="align-middle">Water System</span> </a>
-                    </li>
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/popup/electric-realtime">
-                        <span class="align-middle">Electricity Realtime Diagram</span> </a>
-                    </li>
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/popup/electric">
-                        <span class="align-middle">Electricity Consumption</span> </a>
-                    </li>
-                    <li class="sidebar-item">
-                      <a class="sidebar-link" href="/popup/electric-report">
-                        <span class="align-middle">Electricity Usage Status</span> </a>
-                    </li>
-                  </ul>
+                    aria-controls="popup-submenu"
+                    aria-expanded="{{#if sidebarNavigation.popup}}true{{else}}false{{/if}}"
+                  > {{> sidebar-icon name="bar-chart-2" iconClass="align-middle"}} <span class="align-middle">Pop Up</span>
+                    {{> sidebar-icon name="chevron-down" iconClass="align-middle ms-auto chevron-icon"}} </a>
+                  <div class="sidebar-submenu">
+                    <ul id="popup-submenu">
+                      <li class="sidebar-item{{#if sidebarNavigation.popupEnvironment}} active{{/if}}">
+                        <a class="sidebar-link" href="/popup/env"> <span class="align-middle">Factory Environment</span> </a>
+                      </li>
+                      <li class="sidebar-item{{#if sidebarNavigation.popupSolar}} active{{/if}}">
+                        <a class="sidebar-link" href="/popup/sol"> <span class="align-middle">Solar Generation</span> </a>
+                      </li>
+                      <li class="sidebar-item{{#if sidebarNavigation.popupWater}} active{{/if}}">
+                        <a class="sidebar-link" href="/popup/water"> <span class="align-middle">Water System</span> </a>
+                      </li>
+                      <li class="sidebar-item{{#if sidebarNavigation.popupElectricity}} active{{/if}}">
+                        <a class="sidebar-link" href="/popup/electric">
+                          <span class="align-middle">Electricity Consumption</span> </a>
+                      </li>
+                      <li class="sidebar-item{{#if sidebarNavigation.popupElectricityReport}} active{{/if}}">
+                        <a class="sidebar-link" href="/popup/electric-report">
+                          <span class="align-middle">Electricity Usage Status</span> </a>
+                      </li>
+                    </ul>
+                  </div>
                 </li>
               {{/ifRole}}
 
-              <li class="sidebar-item">
-                <a class="sidebar-link" href="/notes"> <i class="align-middle" data-feather="file-text"></i>
+              <li class="sidebar-item{{#if sidebarNavigation.notes}} active{{/if}}">
+                <a class="sidebar-link" href="/notes"> {{> sidebar-icon name="file-text" iconClass="align-middle"}}
                   <span class="align-middle">Notes</span> </a>
               </li>
 
               {{#ifRole "ADMIN, USER1, SYSADMIN"}}
-                <li class="sidebar-item">
-                  <a class="sidebar-link" href="/maintenance"> <i class="align-middle" data-feather="tool"></i>
+                <li class="sidebar-item{{#if sidebarNavigation.maintenance}} active{{/if}}">
+                  <a class="sidebar-link" href="/maintenance"> {{> sidebar-icon name="tool" iconClass="align-middle"}}
                     <span class="align-middle">Equipment Maintenance</span> </a>
                 </li>
               {{/ifRole}}
@@ -297,14 +306,14 @@
             <div class="sidebar-account-area sidebar-account-area-authenticated">
               <details class="sidebar-account-menu">
                 <summary class="sidebar-account-summary">
-                  <img class="sidebar-account-avatar" src="/img/avatars/avatar-5.jpg" alt="" />
+                  <img class="sidebar-account-avatar" src="/img/icons/image_48x48.png" alt="" />
                   <span class="sidebar-account-copy"> <strong>{{ user.display_name }}</strong>
                     <small>{{ user.role }}</small> </span>
-                  <i class="sidebar-account-chevron" data-feather="chevron-up"></i>
+                  {{> sidebar-icon name="chevron-up" iconClass="sidebar-account-chevron"}}
                 </summary>
                 <div class="sidebar-account-popover">
-                  <a href="/account/profile"><i data-feather="user"></i><span>Profile</span></a>
-                  <button id="sidebar-logout" type="button"><i data-feather="log-out"></i><span>Log out</span></button>
+                  <a href="/account/profile">{{> sidebar-icon name="user" iconClass=""}}<span>Profile</span></a>
+                  <button id="sidebar-logout" type="button">{{> sidebar-icon name="log-out" iconClass=""}}<span>Log out</span></button>
                 </div>
               </details>
               <div class="sidebar-language sidebar-account-language" role="group" aria-label="Language selection">
@@ -333,7 +342,7 @@
               </div>
             </div>
             <div class="sidebar-account-area sidebar-guest-area">
-              <a class="sidebar-login-link" href="/account/login"><i data-feather="log-in"></i><span>Log in</span></a>
+              <a class="sidebar-login-link" href="/account/login">{{> sidebar-icon name="log-in" iconClass=""}}<span>Log in</span></a>
             </div>
           {{/if}}
         </div>
@@ -356,7 +365,7 @@
             aria-expanded="false"
             title="Open navigation"
             aria-label="Open navigation"
-          ><i data-feather="menu" aria-hidden="true"></i></button>
+          >{{> sidebar-icon name="menu" iconClass=""}}</button>
         {{/if}}
         {{#if isPopupPage}}
           <div id="popup-pre-controls" class="popup-pre-controls">
@@ -402,11 +411,9 @@
       </div>
     </div>
 
-    <script src="/js/core/sidebar-navigation.js"></script>
     <script src="/js/app.js"></script>
     <script src="/js/localize.js"></script>
     <script type="module" src="/js/core/diagram-viewports-page.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
     {{#if notesPage}}
       <script src="/js/features/notes/notes-page.js"></script>
     {{/if}}
@@ -444,126 +451,12 @@
       });
     </script>
     <script>
-      document.addEventListener("DOMContentLoaded", function () {
-        if (window.feather) window.feather.replace();
-      });
-    </script>
-    <script>
       // Helper for simple equality check used by templates that may render client-side
       // (Not used server-side; kept for future client-side toggles.)
       function _eq(a, b) {
         return String(a) === String(b);
       }
     </script>
-    <script>
-		document.addEventListener("DOMContentLoaded", function () {
-			const currentPath = window.location.pathname;
-			const submenus = document.querySelectorAll(".sidebar-submenu");
-			const syncSubmenuHeight = (submenu) => {
-				if (submenu.getClientRects().length) {
-					submenu.style.setProperty("--sidebar-submenu-height", `${submenu.scrollHeight}px`);
-				}
-			};
-			const syncAllSubmenuHeights = () => submenus.forEach(syncSubmenuHeight);
-
-			// Handle active state for menu items
-			const allSidebarItems = document.querySelectorAll(".sidebar-item");
-			allSidebarItems.forEach(item => item.classList.remove("active"));
-
-			// Check submenu items first
-			const submenuLinks = document.querySelectorAll(".sidebar-submenu .sidebar-link");
-			let foundActive = false;
-			submenuLinks.forEach(link => {
-				if (link.getAttribute("href") === currentPath) {
-					foundActive = true;
-					const submenu = link.closest(".sidebar-submenu");
-					const parentItem = submenu.previousElementSibling.closest(".sidebar-item");
-					const submenuItem = link.closest(".sidebar-item");
-					
-					// Mark submenu item as active
-					submenuItem.classList.add("active");
-					
-					// Mark parent item as active
-					parentItem.classList.add("active");
-					
-					// Expand the submenu
-					submenu.classList.add("show");
-					
-					// Update parent link
-					const parentLink = parentItem.querySelector(".sidebar-link.has-submenu");
-					if (parentLink) {
-						parentLink.classList.remove("collapsed");
-						parentLink.setAttribute("aria-expanded", "true");
-					}
-				}
-			});
-
-			// Handle top-level menu items (without submenu)
-			if (!foundActive) {
-				const topLevelLinks = document.querySelectorAll(".sidebar-item > .sidebar-link:not(.has-submenu)");
-				const exactLink = Array.from(topLevelLinks).find(link => link.getAttribute("href") === currentPath);
-				if (exactLink) exactLink.closest(".sidebar-item").classList.add("active");
-				else topLevelLinks.forEach(link => {
-					const href = link.getAttribute("href");
-					if (["/maintenance", "/electricity"].some(basePath =>
-						href === basePath && currentPath.startsWith(`${basePath}/`)
-					)) {
-						link.closest(".sidebar-item").classList.add("active");
-					}
-				});
-			}
-
-			// Manual toggle for submenu items
-			syncAllSubmenuHeights();
-			window.addEventListener("resize", syncAllSubmenuHeights);
-			window.addEventListener("app-language-change", () => requestAnimationFrame(syncAllSubmenuHeights));
-			const menuToggles = document.querySelectorAll(".sidebar-link.has-submenu");
-			menuToggles.forEach(toggle => {
-				toggle.addEventListener("click", function(e) {
-					e.preventDefault();
-					e.stopPropagation();
-					
-					const targetId = this.getAttribute("data-target");
-					const submenu = document.getElementById(targetId);
-					
-					if (!submenu) {
-						console.error("Submenu not found:", targetId);
-						return;
-					}
-					
-					const sidebar = document.getElementById('sidebar');
-					const isDesktop = window.matchMedia('(min-width: 992px)').matches;
-					const isSidebarRail = sidebar && (isDesktop
-						? sidebar.classList.contains('collapsed')
-						: !sidebar.classList.contains('collapsed'));
-					if (isSidebarRail) {
-						document.querySelector('[data-sidebar-rail-toggle]')?.click();
-						syncSubmenuHeight(submenu);
-						submenu.classList.add('show');
-						this.classList.remove('collapsed');
-						this.setAttribute('aria-expanded', 'true');
-						return;
-					}
-
-					const isExpanded = submenu.classList.contains("show");
-					
-					// Toggle the submenu
-					if (isExpanded) {
-						// Close menu
-						submenu.classList.remove("show");
-						this.classList.add("collapsed");
-						this.setAttribute("aria-expanded", "false");
-					} else {
-						// Open menu
-						syncSubmenuHeight(submenu);
-						submenu.classList.add("show");
-						this.classList.remove("collapsed");
-						this.setAttribute("aria-expanded", "true");
-					}
-				});
-			});
-		});
-	</script>
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         const accountMenu = document.querySelector(".sidebar-account-menu");

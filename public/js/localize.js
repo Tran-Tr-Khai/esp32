@@ -59,7 +59,6 @@
         'Pop Up': 'Trình chiếu',
         'Factory Environment': 'Môi trường nhà máy',
         'Solar Generation': 'Sản lượng điện mặt trời',
-        'Electricity Realtime Diagram': 'Sơ đồ điện thời gian thực',
         'Electricity Consumption': 'Tiêu thụ điện',
         'Electricity Usage Status': 'Tình trạng sử dụng điện',
         'Electricity Distribution': 'Phân phối điện',

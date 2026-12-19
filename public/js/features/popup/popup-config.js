@@ -12,10 +12,6 @@ export const popupPages = [
         label: 'Water System'
     },
     {
-        path: '/popup/electric-realtime',
-        label: 'Electricity Realtime Diagram'
-    },
-    {
         path: '/popup/electric',
         label: 'Electricity'
     },

@@ -83,10 +83,49 @@ app.get('/internal/auth/session', (req, res) => {
     res.sendStatus(req.session.user ? 204 : 401);
 });
 
+function getSidebarNavigation(pathname) {
+    const currentPath = pathname.replace(/\/+$/, '') || '/';
+    const isWithin = (basePath) => currentPath === basePath || currentPath.startsWith(`${basePath}/`);
+    const isPath = (expectedPath) => currentPath === expectedPath;
+
+    return {
+        environment: isWithin('/environment'),
+        machine: isWithin('/machine') || isPath('/tenter-realtime'),
+        machineWeaving: isPath('/machine/weaving'),
+        machineTenter: isPath('/tenter-realtime'),
+        mes: isWithin('/mes'),
+        solar: isWithin('/solar'),
+        electricity: isWithin('/electricity'),
+        water: isWithin('/water'),
+        waterDiagram: isPath('/water') || isPath('/water/report'),
+        waterAlarm:
+            isWithin('/water/alarm') ||
+            isPath('/water/alarm2100') ||
+            isPath('/water/alarm2700'),
+        management: isWithin('/management'),
+        managementEnergyKpi: isPath('/management/energy-kpi'),
+        camera: isWithin('/camera'),
+        cameraFactory: isPath('/camera'),
+        cameraWorkshop1: isPath('/camera/workshop1'),
+        cameraWorkshop2: isPath('/camera/workshop2'),
+        cameraWorkshop3: isPath('/camera/workshop3'),
+        cameraWorkshop4: isPath('/camera/workshop4'),
+        popup: isWithin('/popup'),
+        popupEnvironment: isPath('/popup/env'),
+        popupSolar: isPath('/popup/sol'),
+        popupWater: isPath('/popup/water'),
+        popupElectricity: isPath('/popup/electric'),
+        popupElectricityReport: isPath('/popup/electric-report'),
+        notes: isWithin('/notes'),
+        maintenance: isWithin('/maintenance')
+    };
+}
+
 app.use(async (req, res, next) => {
     if (req.session.user) res.locals.user = req.session.user;
     res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
     res.locals.isPopupPage = req.path === '/popup' || req.path.startsWith('/popup/');
+    res.locals.sidebarNavigation = getSidebarNavigation(req.path);
     res.locals.popupPages = popupPages;
     res.locals.popupRotationMs = getPopupRotationMs(process.env.POPUP_ROTATION_SECONDS);
     next();

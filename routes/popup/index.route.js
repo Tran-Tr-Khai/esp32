@@ -88,11 +88,6 @@ router.get('/water', (req, res) => {
     });
 });
 
-router.get('/electric-realtime', (req, res) => {
-    res.locals.pageTitle = 'Electricity Realtime Diagram';
-    res.render('popup/popup-electric-realtime');
-});
-
 router.get('/electric', (req, res) => {
     res.locals.pageTitle = 'Electricity Distribution';
     res.render('popup/popup-electric');
