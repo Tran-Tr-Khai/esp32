@@ -284,7 +284,7 @@ if (typeof document !== 'undefined') {
         /* Status log builder                                                   */
         /* ------------------------------------------------------------------ */
 
-        /** Render the three float switches and decoded pond level as compact status chips. */
+        /** Render the three float switches and decoded pond level as plain status labels. */
         function floatSummary(h, m, l) {
             const info = decodeLevel(h, m, l);
             const sensor = (name, value) => {
@@ -299,7 +299,7 @@ if (typeof document !== 'undefined') {
 
             return `<div class="wa-log-status-cell">
                 <div class="wa-log-sensors" aria-label="${escapeHtml(t('Float sensor states'))}">
-                    ${sensor('H', h)}${sensor('M', m)}${sensor('L', l)}
+                    ${sensor('L', l)}${sensor('M', m)}${sensor('H', h)}
                 </div>
                 <span class="wa-log-level is-${label.toLowerCase()}">
                     <span>${escapeHtml(t(label))}</span>${percentage}

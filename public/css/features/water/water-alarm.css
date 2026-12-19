@@ -446,11 +446,11 @@
 }
 
 .wa-status-table tbody tr:nth-child(even) td {
-    background: #f8fafc;
+    background: #f9fafb;
 }
 
 .wa-status-table tbody tr:hover td {
-    background: #fff7ed;
+    background: #f3f4f6;
 }
 
 .wa-status-table .wa-status-cell {
@@ -473,11 +473,10 @@
 .wa-log-sensor {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 7px;
-    border: 1px solid var(--app-color-border-soft);
-    border-radius: 5px;
-    background: #fff;
+    gap: 4px;
+    padding: 1px 0;
+    border: 0;
+    background: transparent;
     color: var(--app-color-muted);
     font-size: 12px;
     line-height: 1.2;
@@ -485,27 +484,26 @@
 }
 
 .wa-log-sensor-name {
-    color: var(--app-color-text);
-    font-size: 11px;
-    font-weight: 700;
+    color: var(--app-color-muted);
+    font-size: 12px;
+    font-weight: 500;
 }
 
 .wa-log-sensor.is-on {
-    border-color: #a7f3d0;
-    background: #ecfdf5;
-    color: #047857;
+    color: var(--app-color-success);
 }
 
 .wa-log-level {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-width: 104px;
-    padding: 5px 9px;
-    border-radius: 999px;
+    gap: 4px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 0;
+    color: var(--app-color-text);
     font-size: 12px;
-    font-weight: 650;
+    font-weight: 500;
     line-height: 1.2;
     white-space: nowrap;
 }
@@ -516,28 +514,12 @@
 }
 
 .wa-log-level.is-empty {
-    color: #475569;
-    background: #f1f5f9;
-}
-
-.wa-log-level.is-low {
-    color: #1d4ed8;
-    background: #eff6ff;
-}
-
-.wa-log-level.is-mid {
-    color: #b45309;
-    background: #fffbeb;
-}
-
-.wa-log-level.is-full {
-    color: #047857;
-    background: #ecfdf5;
+    color: var(--app-color-muted);
 }
 
 .wa-log-level.is-fault {
     color: #b91c1c;
-    background: #fef2f2;
+    font-weight: 600;
 }
 
 .wa-status-table .wa-status-timestamp {

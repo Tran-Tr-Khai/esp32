@@ -8,6 +8,12 @@
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
+    touch-action: auto;
+}
+
+.diagram-scroll-wrapper > svg,
+.diagram-scroll-wrapper > img {
+    touch-action: auto;
 }
 
 .diagram-scroll-wrapper::-webkit-scrollbar {

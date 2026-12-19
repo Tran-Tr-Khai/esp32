@@ -20,7 +20,6 @@
 
 .electricity-dashboard #power-diagram-svg {
     margin-inline: auto;
-    touch-action: auto;
 }
 
 @media (max-width: 768px) {
