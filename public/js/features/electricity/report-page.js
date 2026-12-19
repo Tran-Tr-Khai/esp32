@@ -1,4 +1,5 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
+import { selectNonOverlappingChartLabels } from '../../charts/chart-label-layout.js';
 import {
     CHART_COLORS,
     chartLegendMarginPlugin,
@@ -304,6 +305,7 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
 
+                const candidates = [];
                 comparisonMeta.data.forEach((point, index) => {
                     const comparisonValue = Number(comparisonDataset.data?.[index] || 0);
                     const meterValue = meterDatasets.reduce(
@@ -328,6 +330,34 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
                     const boxHeight = 18;
                     const boxX = x - boxWidth / 2;
                     const boxY = labelY - boxHeight / 2;
+
+                    candidates.push({
+                        index,
+                        label,
+                        color,
+                        x,
+                        labelY,
+                        bounds: {
+                            left: boxX,
+                            top: boxY,
+                            right: boxX + boxWidth,
+                            bottom: boxY + boxHeight
+                        },
+                        priority: Math.abs(deltaValue)
+                    });
+                });
+
+                // Keep the most informative deltas when points are too close
+                // for every daily value to remain legible on a narrow chart.
+                const accepted = selectNonOverlappingChartLabels(candidates, {
+                    occupiedBounds: chart.$trendTotalLabelBoxes || []
+                });
+
+                accepted.forEach((candidate) => {
+                    const { label, color, x, labelY } = candidate;
+                    const { left: boxX, top: boxY, right, bottom } = candidate.bounds;
+                    const boxWidth = right - boxX;
+                    const boxHeight = bottom - boxY;
 
                     ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
                     ctx.strokeStyle = 'transparent';

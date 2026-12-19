@@ -1,4 +1,5 @@
 import { CHART_COLORS, createCartesianChartOptions, withAlpha } from '../../charts/chart-theme.js';
+import { selectNonOverlappingChartLabels } from '../../charts/chart-label-layout.js';
 import { formatNumber } from '../../core/number-formatters.js';
 
 export function createKwhDonutConfig(items, colorMap, total) {
@@ -162,6 +163,7 @@ export const trendTotalLabelsPlugin = {
     id: 'trendTotalLabels',
     afterDatasetsDraw(chart, _args, pluginOptions) {
         const { ctx } = chart;
+        chart.$trendTotalLabelBoxes = [];
         const barMetas = chart
             .getSortedVisibleDatasetMetas()
             .filter((meta) => meta.type === 'bar' && !meta.hidden && Array.isArray(meta.data));
@@ -183,6 +185,7 @@ export const trendTotalLabelsPlugin = {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
+        const candidates = [];
         (chart.data.labels || []).forEach((_, index) => {
             const bars = barMetas
                 .map((meta) => ({
@@ -221,6 +224,31 @@ export const trendTotalLabelsPlugin = {
             const boxHeight = 18;
             const boxX = x - boxWidth / 2;
             const boxY = labelY - boxHeight / 2;
+
+            candidates.push({
+                index,
+                text,
+                x,
+                labelY,
+                bounds: {
+                    left: boxX,
+                    top: boxY,
+                    right: boxX + boxWidth,
+                    bottom: boxY + boxHeight
+                },
+                priority: barHeight
+            });
+        });
+
+        // Keep the tallest bar labels when the chart is too dense to show all.
+        const accepted = selectNonOverlappingChartLabels(candidates);
+        chart.$trendTotalLabelBoxes = accepted.map((candidate) => candidate.bounds);
+
+        accepted.forEach((candidate) => {
+            const { text, x, labelY, bounds } = candidate;
+            const { left: boxX, top: boxY, right, bottom } = bounds;
+            const boxWidth = right - boxX;
+            const boxHeight = bottom - boxY;
 
             ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
             ctx.strokeStyle = '#cbd5e1';
