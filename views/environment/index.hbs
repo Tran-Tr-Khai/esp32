@@ -167,14 +167,14 @@
       <table class="env-table mro-data-table mro-table-align">
         <thead>
           <tr>
-            <th class="mro-cell-center">#</th>
+            <th>#</th>
             <th>Sensor ID</th>
             <th>Factory</th>
             <th>Location</th>
-            <th class="mro-cell-number">Temperature (&deg;C)</th>
-            <th class="mro-cell-number">Humidity (%)</th>
-            <th class="mro-cell-number">Sound (dB)</th>
-            <th class="mro-cell-number">Light (Lux)</th>
+            <th>Temperature (&deg;C)</th>
+            <th>Humidity (%)</th>
+            <th>Sound (dB)</th>
+            <th>Light (Lux)</th>
             <th>Time</th>
 
           </tr>
@@ -183,7 +183,7 @@
           {{#if hasDetails}}
             {{#each details}}
               <tr>
-                <td class="mro-cell-center">{{increment @index}}</td>
+                <td class="mro-cell-number">{{increment @index}}</td>
                 <td>{{ sensor_id }}</td>
                 <td><span class="env-factory-tag">{{ factory }}</span></td>
                 <td>{{ location }}</td>

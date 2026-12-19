@@ -199,14 +199,14 @@ function loadDetailsPage(page) {
             response.details.forEach((item, index) => {
                 tableBody.append(`
                     <tr>
-                        <td>${(response.currentPage - 1) * response.limit + index + 1}</td>
+                        <td class="mro-cell-number">${(response.currentPage - 1) * response.limit + index + 1}</td>
                         <td>${escapeHtml(item.sensor_id)}</td>
                         <td><span class="env-factory-tag">${escapeHtml(item.factory)}</span></td>
                         <td>${escapeHtml(item.location)}</td>
-                        <td class="env-val-temp">${escapeHtml(item.temperature)}</td>
-                        <td class="env-val-humidity">${escapeHtml(item.humidity)}</td>
-                        <td class="env-val-sound">${escapeHtml(item.sound)}</td>
-                        <td class="env-val-light">${escapeHtml(item.light)}</td>
+                        <td class="env-val-temp mro-cell-number">${escapeHtml(item.temperature)}</td>
+                        <td class="env-val-humidity mro-cell-number">${escapeHtml(item.humidity)}</td>
+                        <td class="env-val-sound mro-cell-number">${escapeHtml(item.sound)}</td>
+                        <td class="env-val-light mro-cell-number">${escapeHtml(item.light)}</td>
                         <td>${escapeHtml(item.timestamp)}</td>
                     </tr>
                 `);
