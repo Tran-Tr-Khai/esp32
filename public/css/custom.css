@@ -2,20 +2,15 @@
     navigation: auto;
 }
 
-.sidebar {
-    view-transition-name: app-sidebar;
+/* Swap the whole layout together so the sidebar never exposes a separate layer. */
+::view-transition-old(root) {
+    display: none;
 }
 
-::view-transition-old(root),
+::view-transition-group(root),
 ::view-transition-new(root) {
-    animation-duration: 1ms;
-}
-
-::view-transition-group(app-sidebar),
-::view-transition-old(app-sidebar),
-::view-transition-new(app-sidebar) {
-    animation-duration: 180ms;
-    animation-timing-function: ease-out;
+    animation: none;
+    mix-blend-mode: normal;
 }
 
 .pagination {
@@ -71,6 +66,15 @@
     width: 100%;
     overflow-y: auto;
     overflow-x: hidden;
+}
+
+/* Match SimpleBar's scroll area while the dashboard is still loading. */
+.sidebar-content.js-simplebar:not([data-simplebar]) {
+    scrollbar-width: none;
+}
+
+.sidebar-content.js-simplebar:not([data-simplebar])::-webkit-scrollbar {
+    display: none;
 }
 
 .sidebar-content .simplebar-mask,
@@ -151,6 +155,7 @@ a.sidebar-link .align-middle {
 
 .sidebar-link:hover,
 a.sidebar-link:hover,
+.sidebar-nav .sidebar-submenu .sidebar-link:is(:hover, :focus-visible),
 .sidebar-item.active > .sidebar-link,
 .sidebar-item.active > .sidebar-link:hover,
 .sidebar-item > .sidebar-link.has-submenu[aria-expanded='true'] {
@@ -251,22 +256,7 @@ a.sidebar-link.has-submenu .chevron-icon {
     border-left: 0 !important;
 }
 
-.sidebar-submenu .sidebar-link:hover,
-.sidebar-submenu .sidebar-item.active .sidebar-link,
-.sidebar-submenu .sidebar-item.active .sidebar-link:hover {
-    color: #f97316;
-    background: transparent;
-    border-left: 0 !important;
-    box-shadow: none;
-}
-
-.sidebar-submenu .sidebar-item.active .sidebar-link,
-.sidebar-submenu .sidebar-item.active .sidebar-link:hover {
-    background: rgba(249, 115, 22, 0.08);
-    box-shadow: inset 3px 0 0 #fdba74;
-}
-
-.sidebar-nav .sidebar-submenu .sidebar-item.active .sidebar-link:hover {
+.sidebar-nav .sidebar-submenu .sidebar-item.active > .sidebar-link {
     color: #f97316;
     background: rgba(249, 115, 22, 0.08);
     box-shadow: inset 3px 0 0 #fdba74;
@@ -598,6 +588,12 @@ a.sidebar-link.has-submenu .chevron-icon {
 
     .sidebar .sidebar-content {
         width: 100%;
+        position: sticky;
+        top: 0;
+    }
+
+    .sidebar-content.js-simplebar:not([data-simplebar]) {
+        padding-bottom: 0;
     }
 
     .sidebar .sidebar-topbar {
@@ -922,11 +918,6 @@ a.sidebar-link.has-submenu .chevron-icon {
         transition: none !important;
     }
 
-    ::view-transition-group(app-sidebar),
-    ::view-transition-old(app-sidebar),
-    ::view-transition-new(app-sidebar) {
-        animation-duration: 1ms;
-    }
 }
 
 /* Task 1: Off-white main content background — creates depth against white cards */
