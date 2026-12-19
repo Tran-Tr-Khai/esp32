@@ -1,20 +1,9 @@
 import '../../charts/universal-dashboard.js';
 import { WATER_API, WATER_OPERATIONAL } from './config.js';
 import { WaterMonitor } from './water-monitor.js';
-import { setupDiagramViewport } from '../../core/diagram-viewport.js';
 
 if (typeof document !== 'undefined') {
     document.addEventListener('DOMContentLoaded', () => {
-        const cleanupDiagramViewport = setupDiagramViewport({
-            wrapper: document.getElementById('diagram-wrapper'),
-            content: document.getElementById('power-diagram-svg'),
-            scrollbar: document.getElementById('water-diagram-scrollbar'),
-            spacer: document.querySelector('#water-diagram-scrollbar > div'),
-            minWidth: 800,
-            resizeContentOnSidebarToggle: true
-        });
-        window.addEventListener('pagehide', cleanupDiagramViewport, { once: true });
-
         if (document.getElementById('water-timeseries-chart-wrapper')) {
             const waterDashboard = new window.UniversalDashboard({
                 chartId: WATER_OPERATIONAL.chartId,

@@ -60,7 +60,8 @@
 .popup-water-diagram-wrapper {
     flex: 0 0 auto;
     min-height: 0;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 
 .popup-water-diagram-wrapper #power-diagram-svg {

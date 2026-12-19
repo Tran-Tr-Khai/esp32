@@ -1,4 +1,4 @@
-.main:has(.diagram-zoom-page) {
+.main:has(.diagram-viewport-page) {
     overflow: clip;
 }
 

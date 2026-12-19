@@ -1,8 +1,7 @@
 /**
  * Keeps a diagram at its initial CSS width so browser page zoom scales the
  * drawing itself, then mirrors horizontal scrolling in a sticky card scrollbar.
- * Optionally resizes content to the newly available width after the app sidebar
- * changes its desktop rail state.
+ * Optionally resizes content with the app sidebar's desktop rail transition.
  */
 export function setupDiagramViewport({
     wrapper,
@@ -35,53 +34,103 @@ export function setupDiagramViewport({
 
     const updateScrollbar = () => {
         const scrollWidth = wrapper.scrollWidth;
-        spacer.style.width = `${scrollWidth}px`;
-        scrollbar.hidden = scrollWidth <= wrapper.clientWidth + 1;
+        const spacerWidth = `${scrollWidth}px`;
+        if (spacer.style.width !== spacerWidth) spacer.style.width = spacerWidth;
+
+        const shouldHideScrollbar = scrollWidth <= wrapper.clientWidth + 1;
+        if (scrollbar.hidden !== shouldHideScrollbar) scrollbar.hidden = shouldHideScrollbar;
         syncFromDiagram();
     };
 
     wrapper.addEventListener('scroll', syncFromDiagram, { passive: true });
     scrollbar.addEventListener('scroll', syncFromScrollbar, { passive: true });
 
-    const resizeObserver = new ResizeObserver(updateScrollbar);
+    const appWrapper = resizeContentOnSidebarToggle ? wrapper.closest('.wrapper') : null;
+    let wasSidebarCollapsed = appWrapper?.classList.contains('sidebar-rail-collapsed') ?? false;
+    let sidebarResizeTimer = 0;
+    let previewWidth = 0;
+
+    // Scale the existing SVG layer during the slide, then redraw once at full resolution.
+    const clearPreview = () => {
+        window.clearTimeout(sidebarResizeTimer);
+        previewWidth = 0;
+        wrapper.style.aspectRatio = '';
+        content.style.scale = '';
+        content.style.transformOrigin = '';
+        content.style.willChange = '';
+        content.style.marginInline = 'auto';
+    };
+
+    const getSidebarTransitionDuration = () => {
+        if (!appWrapper) return 0;
+
+        const styles = window.getComputedStyle(appWrapper);
+        const properties = styles.transitionProperty.split(',').map((value) => value.trim());
+        const durations = styles.transitionDuration.split(',').map((value) => value.trim());
+        const delays = styles.transitionDelay.split(',').map((value) => value.trim());
+        const transitionIndex = properties.findIndex(
+            (property) => property === 'grid-template-columns' || property === 'all'
+        );
+        if (transitionIndex < 0) return 0;
+
+        const toMilliseconds = (value) => {
+            const amount = Number.parseFloat(value) || 0;
+            return value.endsWith('ms') ? amount : amount * 1000;
+        };
+        const duration = toMilliseconds(durations[transitionIndex % durations.length] || '0s');
+        const delay = toMilliseconds(delays[transitionIndex % delays.length] || '0s');
+        return duration + delay;
+    };
+
+    const finishSidebarResize = () => {
+        if (!previewWidth) return;
+        const width = Math.max(wrapper.clientWidth, minWidth);
+        clearPreview();
+        if (width > 0) content.style.width = width + 'px';
+        updateScrollbar();
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+        if (previewWidth) content.style.scale = String(Math.max(wrapper.clientWidth, minWidth) / previewWidth);
+        else updateScrollbar();
+    });
     resizeObserver.observe(wrapper);
     resizeObserver.observe(content);
     updateScrollbar();
 
-    const appWrapper = resizeContentOnSidebarToggle ? wrapper.closest('.wrapper') : null;
-    let wasSidebarCollapsed = appWrapper?.classList.contains('sidebar-rail-collapsed') ?? false;
-    let sidebarResizeTimer = 0;
-    const resizeContentToAvailableWidth = () => {
-        const width = Math.max(wrapper.clientWidth, Number(minWidth) || 0);
-        if (width <= 0) return;
-
-        content.style.width = `${width}px`;
-        content.style.maxWidth = 'none';
-        content.style.marginInline = 'auto';
-        updateScrollbar();
-    };
     const sidebarObserver = appWrapper
         ? new MutationObserver(() => {
               const isSidebarCollapsed = appWrapper.classList.contains('sidebar-rail-collapsed');
               if (isSidebarCollapsed === wasSidebarCollapsed) return;
 
               wasSidebarCollapsed = isSidebarCollapsed;
+              if (!previewWidth) {
+                  previewWidth = content.clientWidth;
+                  if (!previewWidth) return;
+                  wrapper.style.aspectRatio = `${previewWidth} / ${content.clientHeight}`;
+              }
+              const duration = getSidebarTransitionDuration();
+              if (!duration) return finishSidebarResize();
+
+              content.style.marginInline = '0';
+              content.style.transformOrigin = 'top left';
+              content.style.willChange = 'transform';
+              scrollbar.hidden = true;
               window.clearTimeout(sidebarResizeTimer);
-              sidebarResizeTimer = window.setTimeout(resizeContentToAvailableWidth, 300);
+              sidebarResizeTimer = window.setTimeout(finishSidebarResize, duration + 50);
           })
         : null;
     const onSidebarLayoutTransitionEnd = (event) => {
         if (event.target !== appWrapper || event.propertyName !== 'grid-template-columns') return;
 
-        window.clearTimeout(sidebarResizeTimer);
-        resizeContentToAvailableWidth();
+        finishSidebarResize();
     };
 
     appWrapper?.addEventListener('transitionend', onSidebarLayoutTransitionEnd);
     sidebarObserver?.observe(appWrapper, { attributes: true, attributeFilter: ['class'] });
 
     return () => {
-        window.clearTimeout(sidebarResizeTimer);
+        if (previewWidth) clearPreview();
         appWrapper?.removeEventListener('transitionend', onSidebarLayoutTransitionEnd);
         wrapper.removeEventListener('scroll', syncFromDiagram);
         scrollbar.removeEventListener('scroll', syncFromScrollbar);

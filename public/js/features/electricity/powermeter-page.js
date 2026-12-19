@@ -15,7 +15,6 @@ import {
     renderSolarButton
 } from './powermeter-diagram.js';
 import { createWebSocketClient } from '../../core/websocket-client.js';
-import { setupDiagramViewport } from '../../core/diagram-viewport.js';
 
 const AUXILIARY_REFRESH_MS = 4_790;
 const api = createElectricityApiClient();
@@ -327,7 +326,6 @@ function start() {
     initTrendDashboard();
     let modal = null;
     let monitor = null;
-    let cleanupDiagramViewport = () => {};
     let active = false;
 
     renderPowerSensors({
@@ -349,14 +347,6 @@ function start() {
     const activate = () => {
         if (active) return;
         active = true;
-        cleanupDiagramViewport = setupDiagramViewport({
-            wrapper: document.getElementById('diagram-wrapper'),
-            content: document.getElementById('power-diagram-svg'),
-            scrollbar: document.getElementById('diagram-bottom-scrollbar'),
-            spacer: document.getElementById('diagram-bottom-scrollbar-spacer'),
-            minWidth: 1200,
-            resizeContentOnSidebarToggle: true
-        });
         modal = bindGrafanaModal();
         monitor = createPowerMeterMonitor();
         monitor.start();
@@ -366,8 +356,6 @@ function start() {
     const deactivate = () => {
         if (!active) return;
         active = false;
-        cleanupDiagramViewport();
-        cleanupDiagramViewport = () => {};
         monitor.stop();
         monitor = null;
         window.powerMeterMonitor = null;

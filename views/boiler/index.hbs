@@ -17,15 +17,9 @@
 
   <section id="diagram-container" class="pm-zone">
     <div class="pm-zone-title app-section-title">
-      <i class="fas fa-project-diagram"></i> Boiler Distribution Diagram {{!-- <div class="zoom-controls">
-        <button id="zoom-out" class="zoom-btn" title="Zoom Out (-)"><i class="fas fa-search-minus"></i></button>
-        <span id="zoom-level" class="zoom-display">100%</span>
-        <button id="zoom-in" class="zoom-btn" title="Zoom In (+)"><i class="fas fa-search-plus"></i></button>
-        <button id="zoom-reset" class="zoom-btn" title="Reset Zoom (0)"><i class="fas fa-compress-arrows-alt"></i></button>
-        <button id="zoom-fit" class="zoom-btn" title="Fit to Screen"><i class="fas fa-expand"></i></button>
-      </div> --}}
+      <i class="fas fa-project-diagram"></i> Boiler Distribution Diagram
     </div>
-    <div id="diagram-wrapper" class="diagram-wrapper">
+    <div id="diagram-wrapper" class="diagram-wrapper diagram-scroll-wrapper" data-diagram-viewport>
       <img
         id="power-diagram-img"
         src="/img/photos/Boiler diagram.png"
@@ -33,7 +27,14 @@
         draggable="false"
       />
     </div>
+    <div
+      id="boiler-diagram-scrollbar"
+      class="diagram-sticky-scrollbar"
+      role="region"
+      aria-label="Scroll boiler distribution diagram horizontally"
+      aria-controls="diagram-wrapper"
+      tabindex="0"
+      hidden
+    ><div></div></div>
   </section>
 </div>
-
-<script src="/js/diagram-zoom.js"></script>

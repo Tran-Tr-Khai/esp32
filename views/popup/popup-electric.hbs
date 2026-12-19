@@ -19,7 +19,7 @@
       <div class="popup-electric-section-title">
         <i class="bi bi-diagram-3-fill"></i> <span data-i18n="Electric Diagram">Electric Diagram</span>
       </div>
-      <div id="diagram-wrapper" class="diagram-wrapper popup-electric-diagram__wrapper">
+      <div id="diagram-wrapper" class="diagram-wrapper diagram-scroll-wrapper popup-electric-diagram__wrapper" data-diagram-viewport>
         <svg
           id="power-diagram-svg"
           viewBox="0 0 1280 720"
@@ -38,6 +38,15 @@
           <g id="sensor-layer"></g>
         </svg>
       </div>
+      <div
+        id="popup-electric-diagram-scrollbar"
+        class="diagram-sticky-scrollbar"
+        role="region"
+        aria-label="Scroll electricity distribution diagram horizontally"
+        aria-controls="diagram-wrapper"
+        tabindex="0"
+        hidden
+      ><div></div></div>
     </article>
 
   </section>

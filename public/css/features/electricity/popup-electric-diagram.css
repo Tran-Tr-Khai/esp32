@@ -65,7 +65,8 @@
 
 .popup-electric-diagram__wrapper {
     min-height: 0;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 
 .popup-electric-diagram__wrapper #power-diagram-svg {

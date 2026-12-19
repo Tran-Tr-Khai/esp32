@@ -1,7 +1,6 @@
 import { createApiClient } from '../../core/api-client.js';
 import { parseWaterRealtimeMessage, WATER_ALARM, WATER_API } from './config.js';
 import { createWebSocketClient } from '../../core/websocket-client.js';
-import { setupDiagramViewport } from '../../core/diagram-viewport.js';
 
 if (typeof document !== 'undefined') {
     (function () {
@@ -576,16 +575,6 @@ if (typeof document !== 'undefined') {
         /* Init                                                                 */
         /* ------------------------------------------------------------------ */
         document.addEventListener('DOMContentLoaded', () => {
-            const cleanupDiagramViewport = setupDiagramViewport({
-                wrapper: document.getElementById('alarm-diagram-wrapper'),
-                content: document.getElementById('alarm-diagram-content'),
-                scrollbar: document.getElementById('alarm-diagram-scrollbar'),
-                spacer: document.querySelector('#alarm-diagram-scrollbar > div'),
-                minWidth: 1200,
-                resizeContentOnSidebarToggle: true
-            });
-            window.addEventListener('pagehide', cleanupDiagramViewport, { once: true });
-
             // Screen flash overlay
             elScreenFlash = document.getElementById('wa-screen-flash');
 

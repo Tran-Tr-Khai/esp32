@@ -3,7 +3,6 @@
 <link rel="stylesheet" href="/css/erpmro/data-table.css" />
 <link rel="stylesheet" href="/css/erpmro/table-alignment.css" />
 <link rel="stylesheet" href="/css/features/water/water-alarm.css" />
-<link rel="stylesheet" href="/css/shared/diagram-viewport.css" />
 {{#if waterAlarm.extraStylesheet}}
   <link rel="stylesheet" href="{{ waterAlarm.extraStylesheet }}" />
 {{/if}}
@@ -12,14 +11,14 @@
     window.WA_CONFIG = { systemFilter: '{{waterAlarm.systemId}}' };
 </script>
 
-<div class="wa-dashboard diagram-zoom-page">
+<div class="wa-dashboard diagram-viewport-page">
   {{> system-monitor-page-header title="Water Alarm Monitoring" activeTab=waterAlarmTab system="waterAlarm" iconClass="fa-droplet"}}
 
   <div class="wa-section wa-diagram-section">
     <div class="wa-section-title app-section-title"><i class="fas fa-drafting-compass"></i> Water System Schematic</div>
     <div class="schematic-wrapper">
-      <div id="alarm-diagram-wrapper" class="diagram-scroll-wrapper alarm-diagram-scroll-wrapper">
-        <div id="alarm-diagram-content" class="schematic-container">
+      <div id="alarm-diagram-wrapper" class="diagram-scroll-wrapper alarm-diagram-scroll-wrapper" data-diagram-viewport>
+        <div id="alarm-diagram-content" class="schematic-container" data-diagram-content>
           <img class="schematic-bg" src="{{ waterAlarm.image }}" alt="{{ waterAlarm.imageAlt }}" draggable="false" />
 
           <div class="tank-overlay hot-thu">
