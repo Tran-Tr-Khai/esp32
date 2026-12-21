@@ -129,6 +129,7 @@
             grip.setAttribute('role', 'separator');
             grip.setAttribute('aria-orientation', 'vertical');
             grip.setAttribute('aria-label', `Thay đổi độ rộng cột ${header.textContent.trim()}`);
+            grip.title = 'Kéo để đổi độ rộng cột';
             header.append(grip);
             grip.addEventListener('pointerdown', (event) => {
                 event.preventDefault();

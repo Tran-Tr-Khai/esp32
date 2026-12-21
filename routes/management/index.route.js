@@ -1,13 +1,13 @@
 import express from 'express';
-import { authenticate, requireSecondaryAuth } from '../../middlewares/middleware.js';
+import { authenticate } from '../../middlewares/middleware.js';
+import pcAssetsRouter from '../erpmro/pc-assets.route.js';
 import { listFilesInFolder, getFileIcon, formatFileSize, isPreviewable } from '../../utils/google-drive.js';
 
 
 const router = express.Router();
 
-// Apply authentication and secondary auth middleware to all CMS routes
+// Require a signed-in session for all Management routes.
 router.use(authenticate);
-router.use(requireSecondaryAuth);
 
 // Render the embedded Google Sheet page with tabs
 router.get('/', authenticate, (req, res) => {
@@ -57,6 +57,8 @@ router.get('/maintenance-bom', authenticate, (req, res) => {
     const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID || '';
     res.render('management/drive-folder', { folderId, title: 'Maintenance BOM' });
 });
+
+router.use(pcAssetsRouter);
 
 // API endpoint to get files from Google Drive folder
 router.get('/api/drive-files', authenticate, async (req, res) => {

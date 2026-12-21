@@ -1,0 +1,194 @@
+<main class='mro-parts-page mro-pc-assets-page'>
+  <header class='mro-parts-heading'>
+    <div>
+      <h1 class='erpmro-page-title'>PC &amp; Laptop PN2</h1>
+      <p class='mro-pc-assets-source'>
+        Snapshot: {{#if sourceFilename}}{{ sourceFilename }}{{else}}chưa có nguồn{{/if}} <span>·</span> Cập nhật:
+        {{ importedAtLabel }} {{#if importedBy}}<span>·</span> Người nhập: {{ importedBy }}{{/if}}
+      </p>
+    </div>
+    {{#if canImportSnapshot}}
+      <div class='mro-parts-actions'>
+        <button class='mro-action-import' type='button' data-open-pc-import>Import Excel snapshot</button>
+      </div>
+    {{/if}}
+  </header>
+
+  {{#if didImport}}
+    <p class='mro-pc-assets-notice' role='status'>Snapshot đã được thay bằng dữ liệu vừa import.</p>
+  {{/if}}
+
+  <section class='mro-parts-summary mro-pc-assets-summary' aria-label='Tổng quan tài sản'>
+    <div><span>Tổng thiết bị</span><strong>{{ totalCount }}</strong></div>
+    <div><span>PC</span><strong>{{ pcCount }}</strong></div>
+    <div><span>Laptop</span><strong>{{ laptopCount }}</strong></div>
+    <div><span>Bộ phận</span><strong>{{ departmentCount }}</strong></div>
+  </section>
+
+  <form class='mro-parts-filters' method='get' action='/management/pc-assets' role='search'>
+    <label class='app-filter-group'>
+      Loại thiết bị
+      <select class='app-filter-control app-filter-select' name='type'>
+        <option value=''>Tất cả</option>
+        <option
+          value='PC'
+          {{#if (eq typeFilter 'PC')}}
+            selected
+          {{/if}}
+        >
+          PC
+        </option>
+        <option
+          value='LAPTOP'
+          {{#if (eq typeFilter 'LAPTOP')}}
+            selected
+          {{/if}}
+        >
+          Laptop
+        </option>
+      </select>
+    </label> <label class='app-filter-group'>
+      Bộ phận
+      <select class='app-filter-control app-filter-select' name='department'>
+        <option value=''>Tất cả bộ phận</option>
+        {{#each departments}}
+          <option
+            value='{{ name }}'
+            {{#if selected}}
+              selected
+            {{/if}}
+          >
+            {{ name }}
+          </option>
+        {{/each}}
+      </select>
+    </label> <label class='mro-list-filter-search app-filter-group'> Tìm thiết bị
+      <span class='mro-filter-autocomplete' data-mro-autocomplete>
+        <input
+          type='search'
+          class='app-filter-control'
+          name='q'
+          value='{{ search }}'
+          placeholder='Tên, model, bộ phận hoặc cấu hình'
+          autocomplete='off'
+          aria-autocomplete='list'
+          aria-expanded='false'
+          aria-controls='mro-pc-asset-search-options'
+        />
+        <span
+          id='mro-pc-asset-search-options'
+          class='mro-filter-suggestions'
+          role='listbox'
+          aria-label='Gợi ý tìm thiết bị'
+          hidden
+        > {{#each searchSuggestions}}
+            <button
+              class='mro-filter-suggestion'
+              type='button'
+              role='option'
+              tabindex='-1'
+              aria-selected='false'
+              data-value='{{ this }}'
+            >{{ this }}</button>
+          {{/each}} </span>
+      </span> </label>
+    <button type='submit'>Lọc</button> <a class='mro-list-filter-reset' href='/management/pc-assets'>Xóa lọc</a>
+    <span class='mro-pc-assets-result-count'>Hiển thị {{ filteredCount }} / {{ totalCount }} thiết bị</span>
+  </form>
+
+  <div class='mro-parts-table-wrap mro-pc-assets-table-wrap mro-data-table-wrap'>
+    <table
+      class='mro-parts-table mro-catalog-table mro-pc-assets-table mro-data-table mro-table-align'
+      data-resize-key='erpmro-pc-assets-table-widths-v1'
+      data-min-widths='58,150,220,190,250,270,100,175,95,180'
+      data-fill-weights='0,0.2,0.8,0.6,0.8,1,0,0.3,0,0.5'
+    >
+      <thead>
+        <tr>
+          <th class='mro-cell-number' scope='col'>No.</th>
+          <th scope='col'>Bộ phận</th>
+          <th scope='col'>Người sử dụng / PC</th>
+          <th scope='col'>Windows</th>
+          <th scope='col'>Model</th>
+          <th scope='col'>Cấu hình</th>
+          <th scope='col'>RAM</th>
+          <th scope='col'>Màn hình</th>
+          <th scope='col'>Loại</th>
+          <th scope='col'>Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+          <tr>
+            <td class='mro-pc-assets-number mro-cell-number'>{{ no }}</td>
+            <td>{{ department }}</td>
+            <td><strong>{{ name }}</strong></td>
+            <td class='mro-pc-assets-multiline'>{{#if windows}}{{ windows }}{{else}}—{{/if}}</td>
+            <td class='mro-pc-assets-multiline'>{{#if model}}{{ model }}{{else}}—{{/if}}</td>
+            <td class='mro-pc-assets-multiline'>{{#if specifications}}{{ specifications }}{{else}}—{{/if}}</td>
+            <td>{{#if ram}}{{ ram }}{{else}}—{{/if}}</td>
+            <td class='mro-pc-assets-multiline'>{{#if monitor}}{{ monitor }}{{else}}—{{/if}}</td>
+            <td>
+              <span
+                class="
+                  mro-pc-assets-type
+                  {{#if (eq type 'PC')}}
+                    is-pc
+                  {{else}}
+                    is-laptop
+                  {{/if}}
+                "
+              >{{ type }}</span>
+            </td>
+            <td class='mro-pc-assets-multiline'>{{#if notes}}{{ notes }}{{else}}—{{/if}}</td>
+          </tr>
+        {{else}}
+          <tr>
+            <td class='mro-pc-assets-empty' colspan='10'>Không có thiết bị phù hợp với bộ lọc.</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+
+  {{#if canImportSnapshot}}
+    <dialog
+      id='mro-pc-assets-import-dialog'
+      class='mro-google-sync-dialog mro-pc-assets-import-dialog'
+      aria-labelledby='mro-pc-assets-import-title'
+    >
+      <div class='mro-google-sync-head'>
+        <div>
+          <h2 id='mro-pc-assets-import-title'>Import full snapshot từ Excel</h2>
+          <p>File mới sẽ thay toàn bộ danh sách PC/laptop hiện tại sau khi kiểm tra.</p>
+        </div>
+        <button type='button' data-close-pc-import aria-label='Đóng'>×</button>
+      </div>
+      <form id='mro-pc-assets-import-form' class='mro-pc-assets-import-body' novalidate>
+        <label class='mro-pc-assets-file-picker' for='mro-pc-assets-file'>
+          <strong>Chọn file Excel (.xlsx)</strong>
+          <span>Hỗ trợ tối đa 10 MB · Tìm hàng tiêu đề trong 15 dòng đầu</span>
+          <input
+            id='mro-pc-assets-file'
+            name='file'
+            type='file'
+            accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            required
+          />
+        </label>
+        <div class='mro-pc-assets-preview mro-google-sync-preview' role='status' aria-live='polite'>
+          Chọn file Excel để xem thống kê và kiểm tra dữ liệu trước khi thay snapshot.
+        </div>
+        <label class='mro-pc-assets-confirm' data-confirm-full-replace-label hidden>
+          <input type='checkbox' data-confirm-full-replace />
+          <span>Tôi xác nhận file này là snapshot đầy đủ và sẽ thay toàn bộ dữ liệu hiện tại.</span>
+        </label>
+        <p class='mro-pc-assets-import-error' role='alert' hidden></p>
+        <div class='mro-google-sync-actions'>
+          <button type='button' data-close-pc-import>Đóng</button>
+          <button class='mro-google-sync-submit' type='button' data-commit-pc-import hidden disabled>Thay toàn bộ snapshot</button>
+        </div>
+      </form>
+    </dialog>
+  {{/if}}
+</main>

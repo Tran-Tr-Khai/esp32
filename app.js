@@ -104,6 +104,11 @@ function getSidebarNavigation(pathname) {
             isPath('/water/alarm2700'),
         management: isWithin('/management'),
         managementEnergyKpi: isPath('/management/energy-kpi'),
+        managementMaintenancePlan: isPath('/management/maintenance-plan'),
+        managementMachineRepair: isPath('/management/machine-repair'),
+        managementPns2: isPath('/management/pns2'),
+        managementMaintenanceBom: isPath('/management/maintenance-bom'),
+        managementPcAssets: isPath('/management/pc-assets'),
         camera: isWithin('/camera'),
         cameraFactory: isPath('/camera'),
         cameraWorkshop1: isPath('/camera/workshop1'),
@@ -126,6 +131,12 @@ app.use(async (req, res, next) => {
     res.locals.GOOGLE_SHEET_GID = process.env.GOOGLE_SHEET_GID || '';
     res.locals.isPopupPage = req.path === '/popup' || req.path.startsWith('/popup/');
     res.locals.sidebarNavigation = getSidebarNavigation(req.path);
+    res.locals.managementNavAvailability = {
+        maintenancePlan: Boolean(process.env.GOOGLE_SHEET_ID3?.trim()),
+        machineRepair: Boolean(process.env.GOOGLE_SHEET_ID4?.trim()),
+        pns2: Boolean(process.env.GOOGLE_SHEET_ID5?.trim()),
+        maintenanceBom: Boolean(process.env.GOOGLE_DRIVE_FOLDER_ID?.trim())
+    };
     res.locals.popupPages = popupPages;
     res.locals.popupRotationMs = getPopupRotationMs(process.env.POPUP_ROTATION_SECONDS);
     next();

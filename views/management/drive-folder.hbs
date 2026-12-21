@@ -1,350 +1,266 @@
-<div class="container-fluid p-3">
-  <div class="row mb-3">
-    <div class="col-12">
-      <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h5 class="card-title mb-0"><i class="bi bi-folder-fill me-2"></i> Maintenance BOM Documents</h5>
+<main class='management-bom-page'>
+  <header class='management-bom-heading'>
+    <div>
+      <p class='management-bom-eyebrow'>MANAGEMENT · BẢO TRÌ</p>
+      <h1>BOM bảo trì</h1>
+      <p class='management-bom-subtitle'>Tài liệu và thư mục được lưu trên Google Drive</p>
+    </div>
+    <div class='management-bom-actions'>
+      <a
+        class='management-bom-button management-bom-button-secondary'
+        href='https://drive.google.com/drive/folders/{{ folderId }}'
+        target='_blank'
+        rel='noopener noreferrer'
+      >
+        <i class='bi bi-box-arrow-up-right' aria-hidden='true'></i>
+        Mở Google Drive
+      </a>
+      <button id='refresh-files' class='management-bom-button management-bom-button-primary' type='button'>
+        <i class='bi bi-arrow-clockwise' aria-hidden='true'></i>
+        Làm mới
+      </button>
+    </div>
+  </header>
+
+  <section class='management-bom-panel' aria-label='Danh sách tài liệu BOM'>
+    <div class='management-bom-toolbar'>
+      <label class='management-bom-search' for='search-files'>
+        <i class='bi bi-search' aria-hidden='true'></i>
+        <input id='search-files' type='search' placeholder='Tìm theo tên tài liệu hoặc thư mục' autocomplete='off' />
+      </label>
+      <p id='files-count' class='management-bom-count' aria-live='polite'>Đang tải tài liệu...</p>
+    </div>
+
+    <div id='loading-spinner' class='management-bom-state' role='status'>
+      <span class='management-bom-spinner' aria-hidden='true'></span>
+      <span>Đang tải tài liệu từ Google Drive...</span>
+    </div>
+
+    <div id='error-message' class='management-bom-error' role='alert' hidden>
+      <i class='bi bi-exclamation-circle' aria-hidden='true'></i>
+      <span id='error-text'></span>
+    </div>
+
+    <div id='files-container' class='management-bom-table-wrap mro-data-table-wrap' hidden>
+      <table id='files-table' class='management-bom-table mro-data-table'>
+        <thead>
+          <tr>
+            <th scope='col'>Loại</th>
+            <th scope='col'>Tên tài liệu</th>
+            <th scope='col'>Kích thước</th>
+            <th scope='col'>Cập nhật</th>
+            <th scope='col' class='management-bom-actions-heading'>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id='files-table-body'></tbody>
+      </table>
+      <div id='no-results' class='management-bom-empty' hidden>
+        <i class='bi bi-folder2-open' aria-hidden='true'></i>
+        <strong id='empty-title'>Không có tài liệu</strong>
+        <span id='empty-description'>Thư mục Google Drive hiện chưa có tệp hoặc thư mục nào.</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id='previewModal' class='management-bom-modal' aria-labelledby='previewModalLabel'>
+  <div class='management-bom-modal-content'>
+      <div class='management-bom-modal-header'>
+        <div class='management-bom-modal-title-wrap'>
+          <span class='management-bom-modal-icon'><i class='bi bi-file-earmark-text' aria-hidden='true'></i></span>
           <div>
-            <button id="refresh-files" class="btn btn-sm btn-primary"> <i class="bi bi-arrow-clockwise"></i> Refresh </button>
-            <a
-              class="btn btn-sm btn-outline-secondary"
-              href="https://drive.google.com/drive/folders/{{ folderId }}"
-              target="_blank"
-            > <i class="bi bi-box-arrow-up-right"></i> Open in Drive </a>
+            <p class='management-bom-eyebrow'>XEM TÀI LIỆU</p>
+            <h2 id='previewModalLabel' class='management-bom-modal-title'><span id='preview-file-name'>Tài liệu</span></h2>
           </div>
         </div>
-        <div class="card-body">
-          <!-- Loading Spinner -->
-          <div id="loading-spinner" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
-            <p class="mt-2 text-muted">Loading files from Google Drive...</p>
-          </div>
-
-          <!-- Error Message -->
-          <div id="error-message" class="alert alert-danger d-none" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i> <span id="error-text"></span>
-          </div>
-
-          <!-- Files Table -->
-          <div id="files-container" class="d-none">
-            <div class="input-group mb-3">
-              <span class="input-group-text"> <i class="bi bi-search"></i> </span>
-              <input id="search-files" class="form-control" type="text" placeholder="Search files by name..." />
-            </div>
-
-            <div class="table-responsive">
-              <table id="files-table" class="table table-hover table-striped align-middle">
-                <thead style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
-                  <tr>
-                    <th style="width: 60px;">Icon</th>
-                    <th>File Name</th>
-                    <th style="width: 100px;">Size</th>
-                    <th style="width: 150px;">Modified</th>
-                    <th style="width: 100px; text-align: center;">Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="files-table-body"><!-- Files will be inserted here via JavaScript --></tbody>
-              </table>
-            </div>
-
-            <div id="no-results" class="text-center py-4 d-none">
-              <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
-              <p class="text-muted mt-2">No files found</p>
-            </div>
-          </div>
+        <button class='management-bom-modal-close' type='button' data-close-preview aria-label='Đóng'>×</button>
+      </div>
+      <div class='management-bom-preview-body'>
+        <div id='preview-loading' class='management-bom-state' role='status'>
+          <span class='management-bom-spinner' aria-hidden='true'></span>
+          <span>Đang mở bản xem trước...</span>
+        </div>
+        <iframe id='preview-iframe' title='Bản xem trước tài liệu' allowfullscreen hidden></iframe>
+        <div id='preview-error' class='management-bom-preview-error' hidden>
+          <i class='bi bi-info-circle' aria-hidden='true'></i>
+          <span>Không thể hiển thị bản xem trước. Bạn có thể tải tệp xuống hoặc mở trong Google Drive.</span>
         </div>
       </div>
-    </div>
+      <div class='management-bom-modal-footer'>
+        <a id='download-link' class='management-bom-button management-bom-button-secondary' href='#' target='_blank' rel='noopener noreferrer'>
+          <i class='bi bi-download' aria-hidden='true'></i>
+          Tải xuống
+        </a>
+        <a id='open-drive-link' class='management-bom-button management-bom-button-primary' href='#' target='_blank' rel='noopener noreferrer'>
+          <i class='bi bi-box-arrow-up-right' aria-hidden='true'></i>
+          Mở trong Drive
+        </a>
+      </div>
   </div>
-</div>
+</dialog>
 
-<!-- Preview Modal -->
-<div id="previewModal" class="modal fade" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 id="previewModalLabel" class="modal-title">
-          <i class="bi bi-eye me-2"></i> <span id="preview-file-name">File Preview</span>
-        </h5>
-        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-0" style="height: 80vh;">
-        <div id="preview-loading" class="text-center py-5">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading preview...</span>
-          </div>
-        </div>
-        <iframe id="preview-iframe" style="width: 100%; height: 100%; border: none; display: none;" allowfullscreen
-        ></iframe>
-        <div id="preview-error" class="alert alert-warning m-4 d-none">
-          <i class="bi bi-exclamation-triangle me-2"></i>
-          This file type cannot be previewed. Please download it instead.
-        </div>
-      </div>
-      <div class="modal-footer">
-        <a id="download-link" class="btn btn-primary" href="#" target="_blank"> <i class="bi bi-download me-1"></i>
-          Download </a>
-        <a id="open-drive-link" class="btn btn-secondary" href="#" target="_blank">
-          <i class="bi bi-box-arrow-up-right me-1"></i> Open in Drive </a>
-        <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Close</button>
-      </div>
-    </div>
-  </div>
-</div>
+<script type='module'>
+  import { createApiClient } from '/js/core/api-client.js';
 
-<style>
-  #files-table tbody tr {
-    transition: background-color 0.2s;
-  }
-
-  #files-table tbody tr:hover {
-    background-color: rgba(0, 123, 255, 0.1) !important;
-  }
-
-  .file-icon {
-    font-size: 1.5rem;
-  }
-
-  .file-thumbnail {
-    width: 40px;
-    height: 40px;
-    object-fit: cover;
-    border-radius: 4px;
-    border: 1px solid #dee2e6;
-  }
-
-  .file-icon-img {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
-  }
-
-  .btn-action {
-    padding: 0.25rem 0.5rem;
-    font-size: 0.875rem;
-  }
-
-  /* Fix modal behind navbar issue */
-  .modal {
-    z-index: 1060;
-  }
-
-  .modal-backdrop {
-    z-index: 1050;
-  }
-</style>
-
-<script type="module">
-  import { createApiClient } from "/js/core/api-client.js";
-
-  document.addEventListener("DOMContentLoaded", function () {
+  document.addEventListener('DOMContentLoaded', () => {
     const api = createApiClient();
+    const loading = document.getElementById('loading-spinner');
+    const errorMessage = document.getElementById('error-message');
+    const errorText = document.getElementById('error-text');
+    const filesContainer = document.getElementById('files-container');
+    const tableBody = document.getElementById('files-table-body');
+    const noResults = document.getElementById('no-results');
+    const emptyTitle = document.getElementById('empty-title');
+    const emptyDescription = document.getElementById('empty-description');
+    const filesCount = document.getElementById('files-count');
+    const searchInput = document.getElementById('search-files');
+    const previewModalElement = document.getElementById('previewModal');
     let allFiles = [];
-    let currentFileIndex = -1;
 
-    // Load files on page load
     loadFiles();
-
-    // Refresh button
-    document.getElementById("refresh-files").addEventListener("click", loadFiles);
-
-    // Search functionality
-    document.getElementById("search-files").addEventListener("input", function (e) {
-      filterFiles(e.target.value);
+    document.getElementById('refresh-files').addEventListener('click', loadFiles);
+    searchInput.addEventListener('input', () => renderFiles(searchInput.value));
+    previewModalElement.querySelector('[data-close-preview]').addEventListener('click', () => previewModalElement.close());
+    previewModalElement.addEventListener('click', (event) => {
+      if (event.target === previewModalElement) previewModalElement.close();
     });
 
-    // Load files from API
     async function loadFiles() {
-      const loadingSpinner = document.getElementById("loading-spinner");
-      const errorMessage = document.getElementById("error-message");
-      const filesContainer = document.getElementById("files-container");
-
-      loadingSpinner.classList.remove("d-none");
-      errorMessage.classList.add("d-none");
-      filesContainer.classList.add("d-none");
+      loading.hidden = false;
+      errorMessage.hidden = true;
+      filesContainer.hidden = true;
+      filesCount.textContent = 'Đang tải tài liệu...';
 
       try {
-        const data = await api.get("/management/api/drive-files");
-
-        allFiles = data.files;
-        displayFiles(allFiles);
-
-        loadingSpinner.classList.add("d-none");
-        filesContainer.classList.remove("d-none");
+        const data = await api.get('/management/api/drive-files');
+        allFiles = Array.isArray(data.files) ? data.files : [];
+        renderFiles(searchInput.value);
+        loading.hidden = true;
+        filesContainer.hidden = false;
       } catch (error) {
-        console.error("Error loading files:", error);
-        loadingSpinner.classList.add("d-none");
-        errorMessage.classList.remove("d-none");
-        document.getElementById("error-text").textContent = error.message;
+        console.error('Error loading Drive files:', error);
+        loading.hidden = true;
+        errorMessage.hidden = false;
+        errorText.textContent = error.message || 'Không tải được danh sách tài liệu từ Google Drive.';
+        filesCount.textContent = 'Không tải được tài liệu';
       }
     }
 
-    // Display files in table
-    function displayFiles(files) {
-      const tbody = document.getElementById("files-table-body");
-      const noResults = document.getElementById("no-results");
+    function renderFiles(searchTerm = '') {
+      const query = searchTerm.trim().toLocaleLowerCase('vi');
+      const visibleFiles = allFiles.filter((file) => String(file.name || '').toLocaleLowerCase('vi').includes(query));
+      tableBody.replaceChildren();
+      noResults.hidden = visibleFiles.length > 0;
 
-      tbody.innerHTML = "";
-
-      if (files.length === 0) {
-        noResults.classList.remove("d-none");
-        return;
+      if (visibleFiles.length === 0) {
+        emptyTitle.textContent = allFiles.length === 0 ? 'Chưa có tài liệu' : 'Không tìm thấy tài liệu';
+        emptyDescription.textContent = allFiles.length === 0
+          ? 'Thư mục Google Drive hiện chưa có tệp hoặc thư mục nào.'
+          : 'Thử tìm với tên khác hoặc xóa nội dung tìm kiếm.';
       }
 
-      noResults.classList.add("d-none");
+      visibleFiles.forEach((file) => {
+        const row = document.createElement('tr');
+        const typeCell = document.createElement('td');
+        const icon = document.createElement('span');
+        icon.className = 'management-bom-file-icon';
+        const iconElement = document.createElement('i');
+        iconElement.className = file.isFolder ? 'bi bi-folder-fill' : `bi ${file.icon || 'bi-file-earmark'}`;
+        iconElement.setAttribute('aria-hidden', 'true');
+        icon.append(iconElement);
+        typeCell.append(icon);
 
-      files.forEach((file, index) => {
-        const row = document.createElement("tr");
-        row.setAttribute("data-index", index);
-
-        const modifiedDate = file.modifiedTime ? new Date(file.modifiedTime).toLocaleDateString("en-GB") : "N/A";
-
-        row.innerHTML = `
-                <td class="text-center">
-                    ${
-                      file.thumbnailLink
-                        ? `<img src="${file.thumbnailLink}" class="file-thumbnail" alt="${escapeHtml(file.name)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">` +
-                          `<i class="${file.icon} file-icon text-primary" style="display:none;"></i>`
-                        : file.iconLink
-                          ? `<img src="${file.iconLink}" class="file-icon-img" alt="${escapeHtml(file.name)}">`
-                          : `<i class="${file.icon} file-icon text-primary"></i>`
-                    }
-                </td>
-                <td>
-                    ${escapeHtml(file.name)}
-                </td>
-                <td>${file.mimeType === "application/vnd.google-apps.folder" ? "-" : file.formattedSize}</td>
-                <td>${modifiedDate}</td>
-                <td class="text-center">
-                    ${
-                      file.mimeType === "application/vnd.google-apps.folder"
-                        ? `<a href="${file.webViewLink}" target="_blank" class="btn btn-sm btn-warning btn-action" title="Open Folder">
-                            <i class="bi bi-folder-open"></i>
-                         </a>`
-                        : `<button class="btn btn-sm btn-primary btn-action preview-btn" 
-                                data-index="${index}"
-                                ${!file.isPreviewable ? "disabled" : ""}
-                                title="Preview">
-                            <i class="bi bi-eye"></i>
-                         </button>`
-                    }
-                    <a href="${file.webViewLink}" 
-                       target="_blank" 
-                       class="btn btn-sm btn-outline-secondary btn-action"
-                       title="Open in Google Drive">
-                        <i class="bi bi-box-arrow-up-right"></i>
-                    </a>
-                </td>
-            `;
-
-        // Click row to preview (if previewable and not a folder)
-        if (file.isPreviewable && file.mimeType !== "application/vnd.google-apps.folder") {
-          row.addEventListener("click", function (e) {
-            if (!e.target.closest(".btn-action")) {
-              previewFile(index);
-            }
-          });
-          row.style.cursor = "pointer";
-        } else if (file.mimeType === "application/vnd.google-apps.folder") {
-          // Folders open in Drive when clicked
-          row.addEventListener("click", function (e) {
-            if (!e.target.closest(".btn-action")) {
-              window.open(file.webViewLink, "_blank");
-            }
-          });
-          row.style.cursor = "pointer";
+        const nameCell = document.createElement('td');
+        const fileName = document.createElement('strong');
+        fileName.className = 'management-bom-file-name';
+        fileName.textContent = file.name || 'Tài liệu không tên';
+        nameCell.append(fileName);
+        if (file.isFolder) {
+          const fileType = document.createElement('small');
+          fileType.className = 'management-bom-file-subtitle';
+          fileType.textContent = 'Thư mục';
+          nameCell.append(fileType);
         }
 
-        tbody.appendChild(row);
+        const sizeCell = document.createElement('td');
+        sizeCell.className = 'management-bom-muted-cell';
+        sizeCell.textContent = file.isFolder ? '—' : (file.formattedSize || '—');
+
+        const modifiedCell = document.createElement('td');
+        modifiedCell.className = 'management-bom-muted-cell';
+        modifiedCell.textContent = file.modifiedTime
+          ? new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(file.modifiedTime))
+          : '—';
+
+        const actionsCell = document.createElement('td');
+        actionsCell.className = 'management-bom-row-actions';
+        if (file.isPreviewable && !file.isFolder) {
+          const previewButton = document.createElement('button');
+          previewButton.className = 'management-bom-icon-button';
+          previewButton.type = 'button';
+          previewButton.title = 'Xem trước';
+          previewButton.setAttribute('aria-label', `Xem trước ${file.name || 'tài liệu'}`);
+          previewButton.innerHTML = '<i class="bi bi-eye" aria-hidden="true"></i>';
+          previewButton.addEventListener('click', () => previewFile(file));
+          actionsCell.append(previewButton);
+        }
+
+        const openLink = document.createElement('a');
+        openLink.className = 'management-bom-icon-button';
+        openLink.href = file.webViewLink || '#';
+        openLink.target = '_blank';
+        openLink.rel = 'noopener noreferrer';
+        openLink.title = file.isFolder ? 'Mở thư mục trong Google Drive' : 'Mở trong Google Drive';
+        openLink.setAttribute('aria-label', `${openLink.title}: ${file.name || 'tài liệu'}`);
+        openLink.innerHTML = '<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>';
+        actionsCell.append(openLink);
+
+        row.append(typeCell, nameCell, sizeCell, modifiedCell, actionsCell);
+        if (file.isFolder && file.webViewLink) {
+          row.classList.add('management-bom-folder-row');
+          row.addEventListener('click', (event) => {
+            if (!event.target.closest('a, button')) window.open(file.webViewLink, '_blank', 'noopener,noreferrer');
+          });
+        }
+        tableBody.append(row);
       });
 
-      // Preview button click handlers
-      document.querySelectorAll(".preview-btn").forEach((btn) => {
-        btn.addEventListener("click", function (e) {
-          e.stopPropagation();
-          const index = parseInt(this.getAttribute("data-index"));
-          previewFile(index);
-        });
-      });
+      filesCount.textContent = query
+        ? `Hiển thị ${visibleFiles.length} / ${allFiles.length} mục`
+        : `${allFiles.length} mục trong thư mục`;
     }
 
-    // Filter files by search term
-    function filterFiles(searchTerm) {
-      const filtered = allFiles.filter((file) => file.name.toLowerCase().includes(searchTerm.toLowerCase()));
-      displayFiles(filtered);
-    }
+    function previewFile(file) {
+      const isSpreadsheet = [
+        'application/vnd.google-apps.spreadsheet',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-excel',
+      ].includes(file.mimeType);
+      previewModalElement.classList.toggle('is-fullscreen', isSpreadsheet);
+      document.getElementById('preview-file-name').textContent = file.name || 'Tài liệu';
+      document.getElementById('download-link').href = file.webContentLink || file.webViewLink || '#';
+      document.getElementById('open-drive-link').href = file.webViewLink || '#';
 
-    // Preview file in modal
-    function previewFile(index) {
-      currentFileIndex = index;
-      const file = allFiles[index];
-
-      if (!file.isPreviewable) {
-        alert("This file type cannot be previewed. Please download it instead.");
-        return;
-      }
-
-      // Check if it's an Excel/Spreadsheet file for fullscreen
-      const isSpreadsheet =
-        file.mimeType === "application/vnd.google-apps.spreadsheet" ||
-        file.mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
-        file.mimeType === "application/vnd.ms-excel";
-
-      const modalDialog = document.querySelector("#previewModal .modal-dialog");
-      if (isSpreadsheet) {
-        modalDialog.classList.add("modal-fullscreen");
-      } else {
-        modalDialog.classList.remove("modal-fullscreen");
-      }
-
-      // Set modal title
-      document.getElementById("preview-file-name").textContent = file.name;
-
-      // Set download and drive links
-      document.getElementById("download-link").href = file.webContentLink || file.webViewLink;
-      document.getElementById("open-drive-link").href = file.webViewLink;
-
-      // Show loading
-      document.getElementById("preview-loading").style.display = "block";
-      document.getElementById("preview-iframe").style.display = "none";
-      document.getElementById("preview-error").classList.add("d-none");
-
-      // Set iframe source
-      const iframe = document.getElementById("preview-iframe");
-      iframe.src = file.previewUrl;
-
-      // Show modal
-      const modal = new bootstrap.Modal(document.getElementById("previewModal"));
-      modal.show();
-
-      // Handle iframe load
-      iframe.onload = function () {
-        document.getElementById("preview-loading").style.display = "none";
-        iframe.style.display = "block";
+      const previewLoading = document.getElementById('preview-loading');
+      const previewIframe = document.getElementById('preview-iframe');
+      const previewError = document.getElementById('preview-error');
+      previewLoading.hidden = false;
+      previewIframe.hidden = true;
+      previewError.hidden = true;
+      previewIframe.onload = () => {
+        previewLoading.hidden = true;
+        previewIframe.hidden = false;
       };
-
-      // Handle iframe error
-      iframe.onerror = function () {
-        document.getElementById("preview-loading").style.display = "none";
-        document.getElementById("preview-error").classList.remove("d-none");
+      previewIframe.onerror = () => {
+        previewLoading.hidden = true;
+        previewError.hidden = false;
       };
+      previewIframe.src = file.previewUrl || 'about:blank';
+      previewModalElement.showModal();
     }
 
-    // Clear iframe when modal closes
-    document.getElementById("previewModal").addEventListener("hidden.bs.modal", function () {
-      document.getElementById("preview-iframe").src = "about:blank";
+    previewModalElement.addEventListener('close', () => {
+      document.getElementById('preview-iframe').src = 'about:blank';
     });
-
-    // Helper: Escape HTML
-    function escapeHtml(text) {
-      const map = {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;",
-      };
-      return text.replace(/[&<>"']/g, (m) => map[m]);
-    }
   });
 </script>

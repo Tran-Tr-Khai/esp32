@@ -26,9 +26,9 @@ router.get('/', async (req, res, next) => {
 });
 
 router.get('/plan', (_req, res) => res.redirect(302, '/maintenance'));
+router.get('/pc-assets', (_req, res) => res.redirect(301, '/management/pc-assets'));
 
 router.use(repairHistoryRouter);
-
 router.use(machineRouter);
 router.use(partsRouter);
 router.use(documentsRouter);
