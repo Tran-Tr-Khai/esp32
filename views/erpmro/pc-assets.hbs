@@ -1,15 +1,18 @@
 <main class='mro-parts-page mro-pc-assets-page'>
   <header class='mro-parts-heading'>
     <div>
-      <h1 class='erpmro-page-title'>PC &amp; Laptop PN2</h1>
+      <h1 class='erpmro-page-title'>PC &amp; Laptop</h1>
       <p class='mro-pc-assets-source'>
-        Snapshot: {{#if sourceFilename}}{{ sourceFilename }}{{else}}chưa có nguồn{{/if}} <span>·</span> Cập nhật:
-        {{ importedAtLabel }} {{#if importedBy}}<span>·</span> Người nhập: {{ importedBy }}{{/if}}
+        Nguồn:
+        {{#if sourceFilename}}<span data-i18n-skip>{{ sourceFilename }}</span>{{else}}chưa có nguồn{{/if}}
+        <span>·</span> Cập nhật:
+        <time data-pc-assets-updated data-timestamp='{{ importedAtIso }}'>{{ importedAtLabel }}</time>
+        {{#if importedBy}}<span>·</span> Người nhập: <span data-i18n-skip>{{ importedBy }}</span>{{/if}}
       </p>
     </div>
     {{#if canImportSnapshot}}
       <div class='mro-parts-actions'>
-        <button class='mro-action-import' type='button' data-open-pc-import>Import Excel snapshot</button>
+        <button class='mro-action-import' type='button' data-open-pc-import>Nhập snapshot Excel</button>
       </div>
     {{/if}}
   </header>
@@ -19,13 +22,27 @@
   {{/if}}
 
   <section class='mro-parts-summary mro-pc-assets-summary' aria-label='Tổng quan tài sản'>
-    <div><span>Tổng thiết bị</span><strong>{{ totalCount }}</strong></div>
+    <div><span>Tổng thiết bị</span><strong>{{ filteredCount }}</strong></div>
     <div><span>PC</span><strong>{{ pcCount }}</strong></div>
     <div><span>Laptop</span><strong>{{ laptopCount }}</strong></div>
-    <div><span>Bộ phận</span><strong>{{ departmentCount }}</strong></div>
+    <div><span>Số bộ phận</span><strong>{{ departmentCount }}</strong></div>
   </section>
 
-  <form class='mro-parts-filters' method='get' action='/management/pc-assets' role='search'>
+  <form class='mro-parts-filters mro-pc-assets-filters' method='get' action='/management/pc-assets' role='search'>
+    <label class='app-filter-group'>
+      Cơ sở
+      <select class='app-filter-control app-filter-select' name='site'>
+        <option value=''>Tất cả cơ sở</option>
+        {{#each sites}}
+          <option
+            value='{{ name }}'
+            {{#if selected}}
+              selected
+            {{/if}}
+          >{{ name }}</option>
+        {{/each}}
+      </select>
+    </label>
     <label class='app-filter-group'>
       Loại thiết bị
       <select class='app-filter-control app-filter-select' name='type'>
@@ -52,7 +69,7 @@
       <select class='app-filter-control app-filter-select' name='department'>
         <option value=''>Tất cả bộ phận</option>
         {{#each departments}}
-          <option
+          <option data-i18n-skip
             value='{{ name }}'
             {{#if selected}}
               selected
@@ -82,7 +99,7 @@
           aria-label='Gợi ý tìm thiết bị'
           hidden
         > {{#each searchSuggestions}}
-            <button
+            <button data-i18n-skip
               class='mro-filter-suggestion'
               type='button'
               role='option'
@@ -92,20 +109,27 @@
             >{{ this }}</button>
           {{/each}} </span>
       </span> </label>
-    <button type='submit'>Lọc</button> <a class='mro-list-filter-reset' href='/management/pc-assets'>Xóa lọc</a>
-    <span class='mro-pc-assets-result-count'>Hiển thị {{ filteredCount }} / {{ totalCount }} thiết bị</span>
+    <button class='mro-pc-assets-filter-submit' type='submit'>Lọc</button>
+    <span class='mro-pc-assets-result-count'>
+      <span>Hiển thị</span>
+      <span data-i18n-skip>{{ filteredCount }}</span>
+      /
+      <span data-i18n-skip>{{ totalCount }}</span>
+      <span>thiết bị</span>
+    </span>
   </form>
 
   <div class='mro-parts-table-wrap mro-pc-assets-table-wrap mro-data-table-wrap'>
     <table
       class='mro-parts-table mro-catalog-table mro-pc-assets-table mro-data-table mro-table-align'
-      data-resize-key='erpmro-pc-assets-table-widths-v1'
-      data-min-widths='58,150,220,190,250,270,100,175,95,180'
-      data-fill-weights='0,0.2,0.8,0.6,0.8,1,0,0.3,0,0.5'
+      data-resize-key='erpmro-pc-assets-table-widths-v2'
+      data-min-widths='58,90,150,220,190,250,270,100,175,95,180'
+      data-fill-weights='0,0,0.2,0.8,0.6,0.8,1,0,0.3,0,0.5'
     >
       <thead>
         <tr>
           <th class='mro-cell-number' scope='col'>No.</th>
+          <th scope='col'>Cơ sở</th>
           <th scope='col'>Bộ phận</th>
           <th scope='col'>Người sử dụng / PC</th>
           <th scope='col'>Windows</th>
@@ -117,10 +141,11 @@
           <th scope='col'>Ghi chú</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody data-i18n-skip>
         {{#each rows}}
           <tr>
             <td class='mro-pc-assets-number mro-cell-number'>{{ no }}</td>
+            <td>{{ site }}</td>
             <td>{{ department }}</td>
             <td><strong>{{ name }}</strong></td>
             <td class='mro-pc-assets-multiline'>{{#if windows}}{{ windows }}{{else}}—{{/if}}</td>
@@ -144,7 +169,7 @@
           </tr>
         {{else}}
           <tr>
-            <td class='mro-pc-assets-empty' colspan='10'>Không có thiết bị phù hợp với bộ lọc.</td>
+            <td class='mro-pc-assets-empty' colspan='11'>Không có thiết bị phù hợp với bộ lọc.</td>
           </tr>
         {{/each}}
       </tbody>
@@ -159,15 +184,15 @@
     >
       <div class='mro-google-sync-head'>
         <div>
-          <h2 id='mro-pc-assets-import-title'>Import full snapshot từ Excel</h2>
-          <p>File mới sẽ thay toàn bộ danh sách PC/laptop hiện tại sau khi kiểm tra.</p>
+          <h2 id='mro-pc-assets-import-title'>Nhập snapshot đầy đủ từ Excel</h2>
+          <p>File cần có đủ sheet PNS1 và PNS2. Snapshot mới sẽ thay toàn bộ dữ liệu hiện tại sau khi kiểm tra.</p>
         </div>
         <button type='button' data-close-pc-import aria-label='Đóng'>×</button>
       </div>
       <form id='mro-pc-assets-import-form' class='mro-pc-assets-import-body' novalidate>
         <label class='mro-pc-assets-file-picker' for='mro-pc-assets-file'>
           <strong>Chọn file Excel (.xlsx)</strong>
-          <span>Hỗ trợ tối đa 10 MB · Tìm hàng tiêu đề trong 15 dòng đầu</span>
+          <span>Hỗ trợ tối đa 10 MB · Tìm hàng tiêu đề trong 15 dòng đầu của mỗi sheet</span>
           <input
             id='mro-pc-assets-file'
             name='file'
@@ -177,11 +202,11 @@
           />
         </label>
         <div class='mro-pc-assets-preview mro-google-sync-preview' role='status' aria-live='polite'>
-          Chọn file Excel để xem thống kê và kiểm tra dữ liệu trước khi thay snapshot.
+          Chọn file Excel để xem số thiết bị của từng cơ sở và kiểm tra dữ liệu trước khi thay snapshot.
         </div>
         <label class='mro-pc-assets-confirm' data-confirm-full-replace-label hidden>
           <input type='checkbox' data-confirm-full-replace />
-          <span>Tôi xác nhận file này là snapshot đầy đủ và sẽ thay toàn bộ dữ liệu hiện tại.</span>
+          <span>Tôi xác nhận file này có đầy đủ PNS1 và PNS2, và sẽ thay toàn bộ dữ liệu hiện tại.</span>
         </label>
         <p class='mro-pc-assets-import-error' role='alert' hidden></p>
         <div class='mro-google-sync-actions'>

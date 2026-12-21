@@ -45,10 +45,10 @@
       <table id='files-table' class='management-bom-table mro-data-table'>
         <thead>
           <tr>
-            <th scope='col'>Loại</th>
+            <th scope='col'>Loại tệp</th>
             <th scope='col'>Tên tài liệu</th>
-            <th scope='col'>Kích thước</th>
-            <th scope='col'>Cập nhật</th>
+            <th scope='col'>Dung lượng</th>
+            <th scope='col'>Sửa đổi</th>
             <th scope='col' class='management-bom-actions-heading'>Thao tác</th>
           </tr>
         </thead>
@@ -70,7 +70,9 @@
           <span class='management-bom-modal-icon'><i class='bi bi-file-earmark-text' aria-hidden='true'></i></span>
           <div>
             <p class='management-bom-eyebrow'>XEM TÀI LIỆU</p>
-            <h2 id='previewModalLabel' class='management-bom-modal-title'><span id='preview-file-name'>Tài liệu</span></h2>
+            <h2 id='previewModalLabel' class='management-bom-modal-title'>
+              <span id='preview-file-name' data-i18n-skip>Tài liệu</span>
+            </h2>
           </div>
         </div>
         <button class='management-bom-modal-close' type='button' data-close-preview aria-label='Đóng'>×</button>
@@ -78,7 +80,7 @@
       <div class='management-bom-preview-body'>
         <div id='preview-loading' class='management-bom-state' role='status'>
           <span class='management-bom-spinner' aria-hidden='true'></span>
-          <span>Đang mở bản xem trước...</span>
+          <span id='preview-loading-label'>Đang mở bản xem trước...</span>
         </div>
         <iframe id='preview-iframe' title='Bản xem trước tài liệu' allowfullscreen hidden></iframe>
         <div id='preview-error' class='management-bom-preview-error' hidden>
@@ -116,6 +118,11 @@
     const searchInput = document.getElementById('search-files');
     const previewModalElement = document.getElementById('previewModal');
     let allFiles = [];
+    let isLoading = false;
+    let lastLoadError = null;
+
+    const localizedText = (vietnamese, english) =>
+      window.AppI18n?.getLanguage() === 'en' ? english : vietnamese;
 
     loadFiles();
     document.getElementById('refresh-files').addEventListener('click', loadFiles);
@@ -124,39 +131,66 @@
     previewModalElement.addEventListener('click', (event) => {
       if (event.target === previewModalElement) previewModalElement.close();
     });
+    window.addEventListener('app-language-change', () => {
+      if (isLoading) {
+        filesCount.textContent = localizedText('Đang tải tài liệu...', 'Loading documents...');
+      } else if (lastLoadError) {
+        errorText.textContent = window.AppI18n?.t(lastLoadError) || lastLoadError;
+        filesCount.textContent = localizedText('Không tải được tài liệu', 'Could not load documents');
+      } else {
+        renderFiles(searchInput.value);
+      }
+      document.getElementById('preview-loading-label').textContent = localizedText(
+        'Đang mở bản xem trước...',
+        'Opening preview...'
+      );
+    });
 
     async function loadFiles() {
+      isLoading = true;
+      lastLoadError = null;
       loading.hidden = false;
       errorMessage.hidden = true;
       filesContainer.hidden = true;
-      filesCount.textContent = 'Đang tải tài liệu...';
+      filesCount.textContent = localizedText('Đang tải tài liệu...', 'Loading documents...');
 
       try {
         const data = await api.get('/management/api/drive-files');
         allFiles = Array.isArray(data.files) ? data.files : [];
+        isLoading = false;
         renderFiles(searchInput.value);
         loading.hidden = true;
         filesContainer.hidden = false;
       } catch (error) {
         console.error('Error loading Drive files:', error);
+        isLoading = false;
+        lastLoadError = error.message || 'Không tải được danh sách tài liệu từ Google Drive.';
         loading.hidden = true;
         errorMessage.hidden = false;
-        errorText.textContent = error.message || 'Không tải được danh sách tài liệu từ Google Drive.';
-        filesCount.textContent = 'Không tải được tài liệu';
+        errorText.textContent = window.AppI18n?.t(lastLoadError) || lastLoadError;
+        filesCount.textContent = localizedText('Không tải được tài liệu', 'Could not load documents');
       }
     }
 
     function renderFiles(searchTerm = '') {
-      const query = searchTerm.trim().toLocaleLowerCase('vi');
-      const visibleFiles = allFiles.filter((file) => String(file.name || '').toLocaleLowerCase('vi').includes(query));
+      const locale = window.AppI18n?.getLanguage() === 'en' ? 'en' : 'vi';
+      const query = searchTerm.trim().toLocaleLowerCase(locale);
+      const visibleFiles = allFiles.filter((file) =>
+        String(file.name || '').toLocaleLowerCase(locale).includes(query)
+      );
       tableBody.replaceChildren();
       noResults.hidden = visibleFiles.length > 0;
 
       if (visibleFiles.length === 0) {
-        emptyTitle.textContent = allFiles.length === 0 ? 'Chưa có tài liệu' : 'Không tìm thấy tài liệu';
+        emptyTitle.textContent = allFiles.length === 0
+          ? localizedText('Chưa có tài liệu', 'No documents yet')
+          : localizedText('Không tìm thấy tài liệu', 'No documents found');
         emptyDescription.textContent = allFiles.length === 0
-          ? 'Thư mục Google Drive hiện chưa có tệp hoặc thư mục nào.'
-          : 'Thử tìm với tên khác hoặc xóa nội dung tìm kiếm.';
+          ? localizedText(
+              'Thư mục Google Drive hiện chưa có tệp hoặc thư mục nào.',
+              'This Google Drive folder has no files or folders yet.'
+            )
+          : localizedText('Thử tìm với tên khác hoặc xóa nội dung tìm kiếm.', 'Try another name or clear the search.');
       }
 
       visibleFiles.forEach((file) => {
@@ -173,12 +207,13 @@
         const nameCell = document.createElement('td');
         const fileName = document.createElement('strong');
         fileName.className = 'management-bom-file-name';
-        fileName.textContent = file.name || 'Tài liệu không tên';
+        fileName.dataset.i18nSkip = 'true';
+        fileName.textContent = file.name || localizedText('Tài liệu không tên', 'Untitled document');
         nameCell.append(fileName);
         if (file.isFolder) {
           const fileType = document.createElement('small');
           fileType.className = 'management-bom-file-subtitle';
-          fileType.textContent = 'Thư mục';
+          fileType.textContent = localizedText('Thư mục', 'Folder');
           nameCell.append(fileType);
         }
 
@@ -189,7 +224,11 @@
         const modifiedCell = document.createElement('td');
         modifiedCell.className = 'management-bom-muted-cell';
         modifiedCell.textContent = file.modifiedTime
-          ? new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(file.modifiedTime))
+          ? new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'vi-VN', {
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+            }).format(new Date(file.modifiedTime))
           : '—';
 
         const actionsCell = document.createElement('td');
@@ -198,8 +237,11 @@
           const previewButton = document.createElement('button');
           previewButton.className = 'management-bom-icon-button';
           previewButton.type = 'button';
-          previewButton.title = 'Xem trước';
-          previewButton.setAttribute('aria-label', `Xem trước ${file.name || 'tài liệu'}`);
+          previewButton.title = localizedText('Xem trước', 'Preview');
+          previewButton.setAttribute(
+            'aria-label',
+            `${previewButton.title} ${file.name || localizedText('tài liệu', 'document')}`
+          );
           previewButton.innerHTML = '<i class="bi bi-eye" aria-hidden="true"></i>';
           previewButton.addEventListener('click', () => previewFile(file));
           actionsCell.append(previewButton);
@@ -210,8 +252,13 @@
         openLink.href = file.webViewLink || '#';
         openLink.target = '_blank';
         openLink.rel = 'noopener noreferrer';
-        openLink.title = file.isFolder ? 'Mở thư mục trong Google Drive' : 'Mở trong Google Drive';
-        openLink.setAttribute('aria-label', `${openLink.title}: ${file.name || 'tài liệu'}`);
+        openLink.title = file.isFolder
+          ? localizedText('Mở thư mục trong Google Drive', 'Open folder in Google Drive')
+          : localizedText('Mở trong Drive', 'Open in Drive');
+        openLink.setAttribute(
+          'aria-label',
+          `${openLink.title}: ${file.name || localizedText('tài liệu', 'document')}`
+        );
         openLink.innerHTML = '<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>';
         actionsCell.append(openLink);
 
@@ -226,8 +273,11 @@
       });
 
       filesCount.textContent = query
-        ? `Hiển thị ${visibleFiles.length} / ${allFiles.length} mục`
-        : `${allFiles.length} mục trong thư mục`;
+        ? localizedText(
+            `Hiển thị ${visibleFiles.length} / ${allFiles.length} mục`,
+            `Showing ${visibleFiles.length} / ${allFiles.length} items`
+          )
+        : localizedText(`${allFiles.length} mục trong thư mục`, `${allFiles.length} items in folder`);
     }
 
     function previewFile(file) {
@@ -237,7 +287,7 @@
         'application/vnd.ms-excel',
       ].includes(file.mimeType);
       previewModalElement.classList.toggle('is-fullscreen', isSpreadsheet);
-      document.getElementById('preview-file-name').textContent = file.name || 'Tài liệu';
+      document.getElementById('preview-file-name').textContent = file.name || localizedText('Tài liệu', 'Document');
       document.getElementById('download-link').href = file.webContentLink || file.webViewLink || '#';
       document.getElementById('open-drive-link').href = file.webViewLink || '#';
 

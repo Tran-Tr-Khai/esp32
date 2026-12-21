@@ -461,6 +461,114 @@
         'Lịch và checklist': 'Schedule and checklist'
     };
 
+    const pcAssets = {
+        'Nguồn:': 'Source:',
+        'chưa có nguồn': 'no source yet',
+        'Dữ liệu ban đầu từ file Excel': 'Initial data from Excel',
+        'Cập nhật:': 'Updated:',
+        'Người nhập:': 'Imported by:',
+        'Nhập snapshot Excel': 'Import Excel snapshot',
+        'Snapshot đã được thay bằng dữ liệu vừa import.':
+            'The snapshot was replaced with the imported data.',
+        'Tổng quan tài sản': 'Asset overview',
+        'Tổng thiết bị': 'Total devices',
+        'Số bộ phận': 'Departments',
+        'Cơ sở': 'Site',
+        'Tất cả cơ sở': 'All sites',
+        'Loại thiết bị': 'Device type',
+        'Tất cả': 'All',
+        'Tất cả bộ phận': 'All departments',
+        'Tìm thiết bị': 'Search devices',
+        'Tên, model, bộ phận hoặc cấu hình': 'Name, model, department, or specs',
+        'Gợi ý tìm thiết bị': 'Device search suggestions',
+        'Lọc': 'Filter',
+        'Hiển thị': 'Showing',
+        'thiết bị': 'devices',
+        'Bộ phận': 'Department',
+        'Người sử dụng / PC': 'Assigned user / PC',
+        'Cấu hình': 'Specifications',
+        'Màn hình': 'Monitor',
+        'Loại': 'Type',
+        'Ghi chú': 'Notes',
+        'Không có thiết bị phù hợp với bộ lọc.': 'No devices match these filters.',
+        'Nhập snapshot đầy đủ từ Excel': 'Import full snapshot from Excel',
+        'File cần có đủ sheet PNS1 và PNS2. Snapshot mới sẽ thay toàn bộ dữ liệu hiện tại sau khi kiểm tra.':
+            'The file must include both PNS1 and PNS2 sheets. The new snapshot replaces all current data after validation.',
+        'Hỗ trợ tối đa 10 MB · Tìm hàng tiêu đề trong 15 dòng đầu của mỗi sheet':
+            'Up to 10 MB · Headers are searched for in the first 15 rows of each sheet',
+        'Chọn file Excel để xem số thiết bị của từng cơ sở và kiểm tra dữ liệu trước khi thay snapshot.':
+            'Choose an Excel file to review device counts by site and validate it before replacing the snapshot.',
+        'Chọn file Excel (.xlsx)': 'Choose Excel file (.xlsx)',
+        'Tôi xác nhận file này có đầy đủ PNS1 và PNS2, và sẽ thay toàn bộ dữ liệu hiện tại.':
+            'I confirm this file includes both PNS1 and PNS2 and will replace all current data.',
+        'Đóng': 'Close',
+        'Thay toàn bộ snapshot': 'Replace full snapshot',
+        'Đang nhập…': 'Importing…',
+        'Chọn file Excel để xem thống kê và kiểm tra dữ liệu trước khi thay snapshot.':
+            'Choose an Excel file to review counts and validate the data before replacing the snapshot.',
+        'Chưa có snapshot nào được thay đổi.': 'No snapshot has been changed.',
+        'Không thể xem trước file.': 'Could not preview the file.',
+        'Không thể đọc file Excel.': 'Could not read the Excel file.',
+        'Không thể nhập snapshot.': 'Could not import the snapshot.',
+        'Không thể đọc file Excel lúc này. Vui lòng thử lại.':
+            'Could not read the Excel file. Please try again.',
+        'Không thể lưu snapshot. Dữ liệu hiện tại vẫn được giữ nguyên.':
+            'Could not save the snapshot. Current data has been preserved.',
+        'Hãy chọn file .xlsx để xem trước.': 'Choose an .xlsx file to preview.',
+        'Chỉ hỗ trợ file Excel .xlsx.': 'Only .xlsx Excel files are supported.',
+        'File Excel vượt quá giới hạn 10 MB.': 'The Excel file exceeds the 10 MB limit.',
+        'Chỉ được tải lên một file Excel mỗi lần.': 'Upload one Excel file at a time.',
+        'Không đọc được file Excel. Hãy chọn một file .xlsx hợp lệ.':
+            'Could not read the Excel file. Choose a valid .xlsx file.',
+        'Snapshot vượt quá giới hạn 5.000 dòng thiết bị.':
+            'The snapshot exceeds the 5,000-device limit.',
+        'Hai sheet không có dòng PC hoặc laptop để nhập.':
+            'The two sheets contain no PC or laptop rows to import.',
+        'Phiên xem trước đã hết hạn. Hãy tải file lên lại.':
+            'The preview has expired. Upload the file again.',
+        'Phiên xem trước thuộc tài khoản khác.': 'This preview belongs to another account.',
+        'Hãy xác nhận thay toàn bộ snapshot trước khi nhập.':
+            'Confirm the full snapshot replacement before importing.',
+        'Snapshot này đang được nhập.': 'This snapshot is already being imported.'
+    };
+
+    const maintenanceBom = {
+        'MANAGEMENT · BẢO TRÌ': 'MANAGEMENT · MAINTENANCE',
+        'BOM bảo trì': 'Maintenance BOM',
+        'Tài liệu và thư mục được lưu trên Google Drive': 'Documents and folders stored on Google Drive',
+        'Mở Google Drive': 'Open Google Drive',
+        'Làm mới': 'Refresh',
+        'Danh sách tài liệu BOM': 'BOM document list',
+        'Tìm theo tên tài liệu hoặc thư mục': 'Search documents or folders by name',
+        'Đang tải tài liệu...': 'Loading documents...',
+        'Đang tải tài liệu từ Google Drive...': 'Loading documents from Google Drive...',
+        'Loại tệp': 'File type',
+        'Tên tài liệu': 'Document name',
+        'Dung lượng': 'File size',
+        'Sửa đổi': 'Last modified',
+        'Thao tác': 'Actions',
+        'Không có tài liệu': 'No documents',
+        'Chưa có tài liệu': 'No documents yet',
+        'Không tìm thấy tài liệu': 'No documents found',
+        'Thư mục Google Drive hiện chưa có tệp hoặc thư mục nào.':
+            'This Google Drive folder has no files or folders yet.',
+        'Thử tìm với tên khác hoặc xóa nội dung tìm kiếm.': 'Try another name or clear the search.',
+        'XEM TÀI LIỆU': 'PREVIEW DOCUMENT',
+        'Đóng': 'Close',
+        'Đang mở bản xem trước...': 'Opening preview...',
+        'Bản xem trước tài liệu': 'Document preview',
+        'Không thể hiển thị bản xem trước. Bạn có thể tải tệp xuống hoặc mở trong Google Drive.':
+            'Could not display the preview. You can download the file or open it in Google Drive.',
+        'Tải xuống': 'Download',
+        'Mở trong Drive': 'Open in Drive',
+        'Tài liệu không tên': 'Untitled document',
+        'Thư mục': 'Folder',
+        'Xem trước': 'Preview',
+        'Mở thư mục trong Google Drive': 'Open folder in Google Drive',
+        'Không tải được danh sách tài liệu từ Google Drive.': 'Could not load the document list from Google Drive.',
+        'Không tải được tài liệu': 'Could not load documents'
+    };
+
     window.ErpmroTranslations = {
         shared,
         dashboard,
@@ -469,6 +577,8 @@
         machineDetail,
         parts,
         documents,
-        maintenancePlan
+        maintenancePlan,
+        pcAssets,
+        maintenanceBom
     };
 })();

@@ -46,10 +46,17 @@ function countTypes(rows) {
     };
 }
 
+function countSites(rows) {
+    return {
+        pns1Count: rows.filter((row) => row.site === 'PNS1').length,
+        pns2Count: rows.filter((row) => row.site === 'PNS2').length
+    };
+}
+
 function buildPcAssetSearchSuggestions(rows) {
     const suggestions = new Map();
     for (const row of rows) {
-        for (const rawValue of [row.department, row.name, row.model, row.type]) {
+        for (const rawValue of [row.site, row.department, row.name, row.model, row.type]) {
             const value = String(rawValue || '').trim();
             if (value) suggestions.set(value.toLocaleLowerCase('vi'), value);
         }
@@ -70,6 +77,9 @@ router.get('/pc-assets', async (req, res, next) => {
     try {
         const snapshot = await getPcAssetSnapshot();
         const allRows = snapshot.rows;
+        const siteFilter = ['PNS1', 'PNS2'].includes(String(req.query.site || '').toUpperCase())
+            ? String(req.query.site).toUpperCase()
+            : '';
         const typeFilter = ['PC', 'LAPTOP'].includes(String(req.query.type || '').toUpperCase())
             ? String(req.query.type).toUpperCase()
             : '';
@@ -79,10 +89,12 @@ router.get('/pc-assets', async (req, res, next) => {
             .slice(0, 120);
         const needle = search.toLocaleLowerCase('vi');
         const rows = allRows.filter((row) => {
+            if (siteFilter && row.site !== siteFilter) return false;
             if (typeFilter && row.type !== typeFilter) return false;
             if (departmentFilter && row.department !== departmentFilter) return false;
             if (!needle) return true;
             return [
+                row.site,
                 row.no,
                 row.department,
                 row.name,
@@ -98,10 +110,12 @@ router.get('/pc-assets', async (req, res, next) => {
                 .toLocaleLowerCase('vi')
                 .includes(needle);
         });
-        const departments = [...new Set(allRows.map((row) => row.department).filter(Boolean))].sort(
+        const departmentRows = siteFilter ? allRows.filter((row) => row.site === siteFilter) : allRows;
+        const departments = [...new Set(departmentRows.map((row) => row.department).filter(Boolean))].sort(
             (left, right) => left.localeCompare(right, 'vi', { sensitivity: 'base' })
         );
-        const counts = countTypes(allRows);
+        const counts = countTypes(rows);
+        const departmentCount = new Set(rows.map((row) => row.department).filter(Boolean)).size;
         const importedAt = snapshot.metadata?.importedAt;
         const importedAtLabel = importedAt
             ? new Intl.DateTimeFormat('vi-VN', {
@@ -112,25 +126,31 @@ router.get('/pc-assets', async (req, res, next) => {
             : 'Dữ liệu ban đầu từ file Excel';
 
         return res.render('erpmro/pc-assets', {
-            title: 'PC & Laptop PN2',
+            title: 'PC & Laptop',
             layout: 'main',
             erpmroPage: true,
             erpmroPcAssetsPage: true,
             rows,
+            sites: ['PNS1', 'PNS2'].map((site) => ({
+                name: site,
+                selected: site === siteFilter
+            })),
             searchSuggestions: buildPcAssetSearchSuggestions(allRows),
             departments: departments.map((name) => ({
                 name,
                 selected: name === departmentFilter
             })),
             search,
+            siteFilter,
             typeFilter,
             departmentFilter,
             totalCount: allRows.length,
             filteredCount: rows.length,
-            departmentCount: departments.length,
+            departmentCount,
             ...counts,
             sourceFilename: snapshot.metadata?.sourceFilename || '',
             importedAtLabel,
+            importedAtIso: importedAt || '',
             importedBy: snapshot.metadata?.importedBy || '',
             didImport: req.query.imported === '1',
             canImportSnapshot: ['ADMIN', 'USER1', 'SYSADMIN'].includes(req.user.role)
@@ -154,6 +174,10 @@ router.post(
             }
             const rows = await parsePcAssetWorkbook(req.file.buffer);
             const current = await getPcAssetSnapshot();
+            const siteCounts = countSites(rows);
+            const previewRows = ['PNS1', 'PNS2'].flatMap((site) =>
+                rows.filter((row) => row.site === site).slice(0, 10)
+            );
             const token = randomUUID();
             cleanupPreviews();
             pendingImports.set(token, {
@@ -169,9 +193,11 @@ router.post(
                 rowCount: rows.length,
                 currentCount: current.rows.length,
                 departmentCount: new Set(rows.map((row) => row.department)).size,
+                ...siteCounts,
                 ...countTypes(rows),
-                previewRows: rows.slice(0, 100),
-                previewRowsTruncated: rows.length > 100
+                previewRows,
+                previewRowsTruncated: previewRows.length < rows.length,
+                previewRowsPerSite: 10
             });
         } catch (error) {
             if (error.status) return res.status(error.status).json({ error: error.message });

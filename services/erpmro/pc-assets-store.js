@@ -12,7 +12,12 @@ export async function getPcAssetSnapshot() {
     const snapshot = await readJsonFile(snapshotUrl, () => seedSnapshot);
     return {
         metadata: snapshot.metadata || seedSnapshot.metadata,
-        rows: Array.isArray(snapshot.rows) ? snapshot.rows : []
+        rows: Array.isArray(snapshot.rows)
+            ? snapshot.rows.map((row) => ({
+                  ...row,
+                  site: row.site === 'PNS1' ? 'PNS1' : 'PNS2'
+              }))
+            : []
     };
 }
 

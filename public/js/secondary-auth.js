@@ -100,11 +100,9 @@ class SecondaryAuthManager {
     }
 
     interceptProtectedLinks() {
-        // Find links to features requiring secondary authentication.
+        // Only links explicitly marked as requiring secondary authentication should be intercepted.
         document.addEventListener('click', (e) => {
-            const link = e.target.closest(
-                'a[href*="/management"]'
-            );
+            const link = e.target.closest('a[data-requires-secondary-auth]');
             
             if (link) {
                 e.preventDefault();

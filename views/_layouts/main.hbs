@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang='en'>
+<html lang='en'{{#if erpmroPcAssetsPage}} data-i18n-scope='erpmro'{{/if}}{{#if sidebarNavigation.managementMaintenanceBom}} data-i18n-scope='erpmro'{{/if}}>
 
   <head>
     <meta charset='utf-8' />
@@ -447,7 +447,7 @@
                         '
                       >
                         <a class='sidebar-link' href='/management/pc-assets'>
-                          <span class='align-middle'>PC &amp; Laptop PN2</span> </a>
+                          <span class='align-middle'>PC &amp; Laptop</span> </a>
                       </li>
                     </ul>
                   </div>
@@ -805,6 +805,12 @@
     </div>
 
     <script src='/js/app.js'></script>
+    {{#if erpmroPcAssetsPage}}
+      <script src='/js/erpmro/translations.js'></script>
+    {{/if}}
+    {{#if sidebarNavigation.managementMaintenanceBom}}
+      <script src='/js/erpmro/translations.js'></script>
+    {{/if}}
     <script src='/js/localize.js'></script>
     {{#if erpmroPcAssetsPage}}
       <script src='/js/erpmro/pc-assets.js'></script>
