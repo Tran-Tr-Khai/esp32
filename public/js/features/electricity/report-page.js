@@ -15,16 +15,12 @@ import {
     formatKwh,
     isExcludedReportLocation
 } from './report-transformers.js';
+import { stackedTotalLabelsPlugin, trendTotalLabelsPlugin } from './report-charts.js';
 import {
-    createDonutLegendElement,
-    createElectricityReportCardElement
-} from './report-components.js';
-import {
-    createKwhDonutConfig,
-    donutCenterTextPlugin,
-    stackedTotalLabelsPlugin,
-    trendTotalLabelsPlugin
-} from './report-charts.js';
+    renderElectricityCostDistribution,
+    renderElectricityCostDistributionEmpty,
+    renderElectricityReportCards
+} from './report-overview.js';
 import {
     MONTH_LABELS_LONG,
     getCurrentYearMonthParts,
@@ -764,36 +760,31 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
                 // Generate color map for all locations (including Other)
                 const colorMap = buildLocationColorMap(locsForChart);
 
-                container.replaceChildren();
-                locations.forEach((loc, index) => {
+                const cardItems = locations.map((loc, index) => {
                     const result = todaySummaryResults[index];
                     const color = colorMap[loc.location] || '#95a5a6';
                     const isSolarLocation = String(loc.location || '')
                         .trim()
                         .toLowerCase()
                         .includes('solar');
-                    const card = createLocationCard(
-                        {
-                            ...loc,
-                            today_kwh: isSolarLocation
-                                ? solarTodayKwh
-                                : result?.status === 'fulfilled'
-                                  ? Number(result.value?.todayKwh || 0)
-                                  : 0
-                        },
-                        color
-                    );
-                    container.appendChild(card);
+                    return {
+                        ...loc,
+                        rank: '',
+                        today_kwh: isSolarLocation
+                            ? solarTodayKwh
+                            : result?.status === 'fulfilled'
+                              ? Number(result.value?.todayKwh || 0)
+                              : 0,
+                        color,
+                        drilldown: true
+                    };
                 });
 
-                // Add Other card with its assigned color (always show)
-                const otherColor = colorMap['Other'] || '#95a5a6';
-                const otherCard = createOtherCardComputed(
-                    otherSummary.monthly_kwh,
-                    otherSummary.today_kwh,
-                    otherColor
-                );
-                container.appendChild(otherCard);
+                cardItems.push({
+                    ...otherSummary,
+                    color: colorMap['Other'] || '#95a5a6'
+                });
+                renderElectricityReportCards(container, cardItems);
 
                 // Render donut with kWh total and color map (donut slices include Other)
                 try {
@@ -808,7 +799,16 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
                         (sum, item) => sum + Number(item.monthly_kwh || 0),
                         0
                     );
-                    renderCostDistributionChart(donutLocations, donutTotal, colorMap);
+                    renderElectricityCostDistribution({
+                        chartFactory: charts,
+                        chartKey: 'cost-distribution',
+                        container: document.getElementById('cost-distribution-chart'),
+                        items: donutLocations,
+                        colorMap,
+                        totalKwh: donutTotal,
+                        reportLayout: true,
+                        emptyMessage: t('No consumption data available')
+                    });
                 } catch (e) {
                     console.warn('Cost distribution chart failed:', e);
                 }
@@ -875,36 +875,6 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         });
     }
 
-    /**
-     * Create a location card element with assigned color
-     */
-    function createLocationCard(location, color) {
-        const card = createElectricityReportCardElement({
-            location: location.location,
-            color,
-            rank: '',
-            monthValue: location.monthly_kwh,
-            todayValue: location.today_kwh
-        });
-        card.dataset.drilldown = 'true';
-        card.setAttribute('role', 'button');
-        card.tabIndex = 0;
-        return card;
-    }
-
-    /**
-     * Create an "Other" card using computed kWh only (no cost shown)
-     */
-    function createOtherCardComputed(monthlyKwh, todayKwh, color) {
-        return createElectricityReportCardElement({
-            location: 'Other',
-            color,
-            rank: '',
-            monthValue: monthlyKwh,
-            todayValue: todayKwh
-        });
-    }
-
     async function loadSolarTodayKwh(date) {
         try {
             const json = await solarApi.getTodayGeneration(date);
@@ -953,78 +923,11 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
     }
 
     function setCostDistributionNoData(container, message) {
-        charts.destroy('cost-distribution');
-        if (!container) return;
-        renderMessage(container, 'no-data', message);
-    }
-
-    function prepareCostDistributionCanvas(container) {
-        const plot = document.createElement('div');
-        plot.className = 'popup-electric-report__donut-plot';
-
-        const canvas = document.createElement('canvas');
-        canvas.id = 'cost-distribution-chart-canvas';
-        plot.appendChild(canvas);
-        container.replaceChildren(plot);
-    }
-
-    // Render donut using Chart.js; expects array with Other included and color map
-    function renderCostDistributionChart(locations, totalKwh, colorMap) {
-        const container = document.getElementById('cost-distribution-chart');
-        if (!container) return;
-
-        container.classList.add(
-            'popup-electric-report__chart--donut',
-            'popup-electric-report__chart--donut--report'
-        );
-
-        // Match the popup chart: show real site locations plus Other, but not EVN / Solar.
-        const subs = (locations || []).filter((l) => {
-            if (!l || !l.location) return false;
-            const name = l.location.toString().toLowerCase();
-            return !name.includes('evn') && !name.includes('solar');
+        renderElectricityCostDistributionEmpty({
+            chartFactory: charts,
+            chartKey: 'cost-distribution',
+            container,
+            message
         });
-
-        if (subs.length === 0) {
-            setCostDistributionNoData(container, 'No sub-location data available');
-            return;
-        }
-
-        // Prepare {label, kwh} and sort descending
-        const items = subs
-            .map((l) => ({ label: l.location, kwh: Number(l.monthly_kwh || 0) }))
-            .filter((i) => i.kwh > 0);
-        if (items.length === 0) {
-            setCostDistributionNoData(container, 'No consumption data available');
-            return;
-        }
-
-        items.sort((a, b) => b.kwh - a.kwh);
-
-        const labels = items.map((i) => i.label);
-
-        // Use color map
-        const colors = labels.map((label) => colorMap[label] || '#95a5a6');
-
-        prepareCostDistributionCanvas(container);
-        container.appendChild(
-            createDonutLegendElement(
-                items.map((item) => ({ location: item.label, monthly_kwh: item.kwh })),
-                colorMap,
-                totalKwh
-            )
-        );
-        const config = createKwhDonutConfig(
-            items.map((item) => ({ location: item.label, monthly_kwh: item.kwh })),
-            Object.fromEntries(labels.map((label, index) => [label, colors[index]])),
-            totalKwh
-        );
-        config.plugins = [donutCenterTextPlugin];
-        config.options.plugins.donutCenterText = {
-            display: true,
-            value: formatKwh(totalKwh)
-        };
-
-        charts.create('cost-distribution', 'cost-distribution-chart-canvas', config);
     }
 })();

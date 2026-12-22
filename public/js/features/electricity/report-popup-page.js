@@ -8,15 +8,12 @@ import {
     formatKwh,
     isExcludedReportLocation
 } from './report-transformers.js';
+import { createKwhRankingBarConfig } from './report-charts.js';
 import {
-    createDonutLegendElement,
-    createElectricityReportCardElement
-} from './report-components.js';
-import {
-    createKwhDonutConfig,
-    createKwhRankingBarConfig,
-    donutCenterTextPlugin
-} from './report-charts.js';
+    renderElectricityCostDistribution,
+    renderElectricityCostDistributionEmpty,
+    renderElectricityReportCards
+} from './report-overview.js';
 import { createElectricityApiClient } from './api-client.js';
 import { createSolarApiClient } from '../solar/solar-api-client.js';
 import { toLocalDateKey } from '../../core/date-formatters.js';
@@ -82,20 +79,7 @@ function setChartEmptyState(chartKey, container, message) {
 }
 
 function renderSummaryCards(items) {
-    const container = document.getElementById('popup-electric-report-cards');
-    if (!container) return;
-
-    container.replaceChildren(
-        ...items.map((item) =>
-            createElectricityReportCardElement({
-                location: item.location,
-                color: item.color,
-                rank: item.rank,
-                monthValue: item.monthly_kwh,
-                todayValue: item.today_kwh
-            })
-        )
-    );
+    renderElectricityReportCards(document.getElementById('popup-electric-report-cards'), items);
 }
 
 function renderRankChart(chartKey, canvasId, title, items, colorMap, valueKey = 'monthly_kwh') {
@@ -121,24 +105,6 @@ function renderRankChart(chartKey, canvasId, title, items, colorMap, valueKey = 
     );
 }
 
-function renderDonutChart(items, colorMap, centerText) {
-    const donutContainer = document.getElementById('popup-electric-report-donut');
-    if (!donutContainer) return;
-
-    donutContainer.classList.add('popup-electric-report__chart--donut');
-    const donutCanvas = document.createElement('canvas');
-    donutContainer.replaceChildren(donutCanvas);
-    const total = items.reduce((sum, item) => sum + Number(item.monthly_kwh || 0), 0);
-    const config = createKwhDonutConfig(items, colorMap, total);
-    config.plugins = [donutCenterTextPlugin];
-    config.options.plugins.donutCenterText = {
-        display: true,
-        value: centerText?.value || formatKwh(total)
-    };
-    charts.create('popup-electric-report-donut', donutCanvas, config);
-    donutContainer.appendChild(createDonutLegendElement(items, colorMap, total));
-}
-
 async function loadReport() {
     const loadToken = ++reportLoadToken;
     const period = getCurrentPeriod();
@@ -157,60 +123,78 @@ async function loadReport() {
         return;
     }
 
-    const sorted = locations
+    const reportLocations = locations
         .map((item) => ({
             location: item.location,
             monthly_cost: Number(item.monthly_cost || 0),
             monthly_kwh: Number(item.monthly_kwh || 0),
             today_kwh: 0
         }))
-        .filter((item) => item.monthly_kwh > 0 && !isExcludedReportLocation(item.location))
-        .sort((left, right) => right.monthly_kwh - left.monthly_kwh);
+        .filter((item) => !isExcludedReportLocation(item.location));
+    if (!reportLocations.length) {
+        showReportState(t('No location data available'));
+        return;
+    }
 
     const todayDate = toLocalDateKey(period.now);
     const solarTodayKwh = await loadSolarTodayKwh(todayDate);
     if (loadToken !== reportLoadToken) return;
 
     const todayResults = await Promise.allSettled(
-        sorted.map((item) => api.kpis.costSummary({ location: item.location, date: todayDate }))
+        reportLocations.map((item) =>
+            api.kpis.costSummary({ location: item.location, date: todayDate })
+        )
     );
     if (loadToken !== reportLoadToken) return;
 
-    sorted.forEach((item, index) => {
+    reportLocations.forEach((item, index) => {
         const result = todayResults[index];
-        item.today_kwh = result?.status === 'fulfilled' ? Number(result.value?.todayKwh || 0) : 0;
+        const isSolarLocation = String(item.location || '')
+            .trim()
+            .toLowerCase()
+            .includes('solar');
+        item.today_kwh = isSolarLocation
+            ? solarTodayKwh
+            : result?.status === 'fulfilled'
+              ? Number(result.value?.todayKwh || 0)
+              : 0;
     });
 
-    const evnTodayKwh = sorted.reduce((sum, item) => {
+    const evnTodayKwh = reportLocations.reduce((sum, item) => {
         const name = String(item.location || '').toLowerCase();
         if (!name.includes('evn')) {
             return sum;
         }
         return sum + Number(item.today_kwh || 0);
     }, 0);
-    const otherLocation = buildOtherSummaryLocation(sorted, {
+    const otherLocation = buildOtherSummaryLocation(reportLocations, {
         sourceTodayKwh: evnTodayKwh + solarTodayKwh
     });
-    const summaryLocations = [...sorted, otherLocation];
+    const summaryLocations = [...reportLocations, otherLocation];
     const colorMap = buildLocationColorMap(summaryLocations);
+    const sorted = reportLocations
+        .filter((item) => item.monthly_kwh > 0 && !isOtherLocation(item.location))
+        .sort((left, right) => right.monthly_kwh - left.monthly_kwh);
     const visibleLocations = sorted.filter(
         (item) => !isExcludedSummaryLocation(item.location) && !isOtherLocation(item.location)
     );
-    const cards = visibleLocations.slice(0, 9).map((item, index) => ({
+    const cards = summaryLocations.map((item) => ({
         ...item,
-        color: colorMap[item.location],
-        rank: `#${index + 1}`
+        color: colorMap[item.location]
     }));
     renderSummaryCards(cards);
 
     const donutItems = [...visibleLocations, otherLocation];
     const sourceTotal = getCombinedSourceTotal(summaryLocations);
-    if (!donutItems.length) {
-        showReportState(t('No location data available'));
-        return;
-    }
-    renderDonutChart(donutItems, colorMap, {
-        value: formatKwh(sourceTotal)
+    renderElectricityCostDistribution({
+        chartFactory: charts,
+        chartKey: 'popup-electric-report-donut',
+        container: document.getElementById('popup-electric-report-donut'),
+        items: donutItems,
+        colorMap,
+        totalKwh: sourceTotal,
+        centerValue: formatKwh(sourceTotal),
+        emptyMessage: t('No consumption data available')
     });
 
     const topDailyHigh = [...visibleLocations]
@@ -274,11 +258,12 @@ function showReportState(message) {
         renderEmptyState(cards, message, { variant: 'panel', className: 'no-data' });
     }
 
-    setChartEmptyState(
-        'popup-electric-report-donut',
-        document.getElementById('popup-electric-report-donut'),
+    renderElectricityCostDistributionEmpty({
+        chartFactory: charts,
+        chartKey: 'popup-electric-report-donut',
+        container: document.getElementById('popup-electric-report-donut'),
         message
-    );
+    });
     setChartEmptyState(
         'popup-electric-report-top-high',
         document.getElementById('popup-electric-report-top-high'),
