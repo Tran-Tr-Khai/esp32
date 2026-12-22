@@ -28,20 +28,49 @@ const DAY_END = `${DAY_START} + INTERVAL '1 day'`;
 
 function buildStatusIntervals({ prefix = '', joins = '', where, start, end }) {
     return `
-    WITH ${prefix}ordered_events AS (
-        SELECT
-            event.machine_id,
-            event.status,
-            event."timestamp" AS start_time,
-            LEAD(event."timestamp") OVER (
-                PARTITION BY event.machine_id
-                ORDER BY event."timestamp"
-            ) AS next_time
+    WITH ${prefix}samples AS (
+        SELECT event.machine_id, event.sensor_id, event.status, event.backfill_boot,
+               event."timestamp" AS start_time
         FROM machine.status_events AS event
         ${joins}
         WHERE ${where}
           AND event."timestamp" >= ${start}
           AND event."timestamp" < ${end}
+          AND event."timestamp" <= ${UTC_NOW}
+        UNION ALL
+        SELECT event.machine_id, event.sensor_id, 'disconnected', NULL, event."timestamp"
+        FROM machine.connection_events AS event
+        ${joins}
+        WHERE ${where}
+          AND NOT event.connected
+          AND event."timestamp" >= ${start}
+          AND event."timestamp" < ${end}
+          AND event."timestamp" <= ${UTC_NOW}
+    ),
+    boundaries AS (
+        SELECT *,
+            LAG(backfill_boot) OVER device AS prior_boot,
+            LEAD(backfill_boot) OVER device AS following_boot,
+            LAG(start_time) OVER device AS prior_time,
+            LEAD(start_time) OVER device AS following_time
+        FROM samples
+        WINDOW device AS (
+            PARTITION BY machine_id, sensor_id
+            ORDER BY start_time, (status <> 'disconnected')
+        )
+    ),
+    ordered_events AS (
+        SELECT machine_id, status, start_time, backfill_boot,
+            LEAD(start_time) OVER (
+                PARTITION BY machine_id
+                ORDER BY start_time, (status <> 'disconnected'), sensor_id
+            ) AS next_time
+        FROM boundaries
+        -- Keep the gap unless two nearby samples bracket it in the same boot.
+        WHERE status <> 'disconnected'
+           OR prior_boot IS NULL OR following_boot IS NULL
+           OR prior_boot <> following_boot
+           OR following_time - prior_time > INTERVAL '60 minutes'
     ),
     status_intervals AS (
         SELECT
@@ -53,6 +82,7 @@ function buildStatusIntervals({ prefix = '', joins = '', where, start, end }) {
                     AND next_time - start_time <= INTERVAL '60 minutes'
                     THEN next_time
                 WHEN next_time IS NULL
+                    AND backfill_boot IS NULL
                     AND start_time >= ${CURRENT_LOCAL_DAY_START}
                     THEN ${UTC_NOW}
             END AS end_time
