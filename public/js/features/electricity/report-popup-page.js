@@ -193,6 +193,7 @@ async function loadReport() {
         items: donutItems,
         colorMap,
         totalKwh: sourceTotal,
+        reportLayout: true,
         centerValue: formatKwh(sourceTotal),
         emptyMessage: t('No consumption data available')
     });
