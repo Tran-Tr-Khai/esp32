@@ -178,9 +178,10 @@ async function loadReport() {
     const visibleLocations = sorted.filter(
         (item) => !isExcludedSummaryLocation(item.location) && !isOtherLocation(item.location)
     );
-    const cards = summaryLocations.map((item) => ({
+    const cards = visibleLocations.slice(0, 8).map((item, index) => ({
         ...item,
-        color: colorMap[item.location]
+        color: colorMap[item.location],
+        rank: `#${index + 1}`
     }));
     renderSummaryCards(cards);
 
