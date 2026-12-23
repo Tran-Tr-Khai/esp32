@@ -1,4 +1,4 @@
-import { createElectricityApiClient } from './api-client.js';
+import { createElectricityApiClient, getElectricitySourceForLocation } from './api-client.js';
 import { createSolarApiClient } from '../solar/solar-api-client.js';
 import { createPoller } from '../../core/poller.js';
 import { onReady } from '../../core/dom-utils.js';
@@ -58,7 +58,7 @@ function initTrendDashboard() {
             param: 'power_total'
         },
         hooks: {
-            isDeviceRequired: (location) => location && !location.includes('EVN')
+            isDeviceRequired: (location) => location && getElectricitySourceForLocation(location) !== 'evn'
         }
     });
     void dashboard.init();

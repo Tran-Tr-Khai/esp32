@@ -4,8 +4,7 @@ import { onReady, setText } from '../../core/dom-utils.js';
 import { renderEmptyState } from '../../core/empty-state.js';
 import {
     buildLocationColorMap,
-    buildOtherSummaryLocation,
-    formatKwh,
+    buildElectricityDistributionModel,
     isExcludedReportLocation
 } from './report-transformers.js';
 import { createKwhRankingBarConfig } from './report-charts.js';
@@ -51,24 +50,6 @@ function isOtherLocation(location) {
             .trim()
             .toLowerCase() === 'other'
     );
-}
-
-function isSourceLocation(location, sourceName) {
-    return (
-        String(location || '')
-            .trim()
-            .toLowerCase() === sourceName
-    );
-}
-
-function getCombinedSourceTotal(items) {
-    return (items || []).reduce((sum, item) => {
-        if (isSourceLocation(item.location, 'evn') || isSourceLocation(item.location, 'solar')) {
-            return sum + Number(item.monthly_kwh || 0);
-        }
-
-        return sum;
-    }, 0);
 }
 
 function setChartEmptyState(chartKey, container, message) {
@@ -167,11 +148,10 @@ async function loadReport() {
         }
         return sum + Number(item.today_kwh || 0);
     }, 0);
-    const otherLocation = buildOtherSummaryLocation(reportLocations, {
+    const distribution = buildElectricityDistributionModel(reportLocations, {
         sourceTodayKwh: evnTodayKwh + solarTodayKwh
     });
-    const summaryLocations = [...reportLocations, otherLocation];
-    const colorMap = buildLocationColorMap(summaryLocations);
+    const colorMap = buildLocationColorMap(distribution.items);
     const sorted = reportLocations
         .filter((item) => item.monthly_kwh > 0 && !isOtherLocation(item.location))
         .sort((left, right) => right.monthly_kwh - left.monthly_kwh);
@@ -185,17 +165,14 @@ async function loadReport() {
     }));
     renderSummaryCards(cards);
 
-    const donutItems = [...visibleLocations, otherLocation];
-    const sourceTotal = getCombinedSourceTotal(summaryLocations);
     renderElectricityCostDistribution({
         chartFactory: charts,
         chartKey: 'popup-electric-report-donut',
         container: document.getElementById('popup-electric-report-donut'),
-        items: donutItems,
+        items: distribution.items,
         colorMap,
-        totalKwh: sourceTotal,
+        totalKwh: distribution.totalKwh,
         reportLayout: true,
-        centerValue: formatKwh(sourceTotal),
         emptyMessage: t('No consumption data available')
     });
 

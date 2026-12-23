@@ -77,6 +77,12 @@ export function createElectricityPopupPage({
     async function loadTodayConsumption(period) {
         const data = await api.consumption.today(period.date);
 
+        if (data.hasData === false || data.total == null) {
+            setChartState('popup-electric-today-chart', 'popup-electric-today-error', true,
+                'Incomplete electricity data for the selected period');
+            setText('popup-electric-today-total', '--');
+            return;
+        }
         setChartState('popup-electric-today-chart', 'popup-electric-today-error', false);
         charts.renderToday({
             labels: data.labels || [],
@@ -85,7 +91,7 @@ export function createElectricityPopupPage({
         });
         setText(
             'popup-electric-today-total',
-            formatEnergy(data.total, { locale: getDisplayLocale() })
+            (data.dataStatus === 'estimated' ? '\u2248 ' : '') + formatEnergy(data.total, { locale: getDisplayLocale() })
         );
     }
 
@@ -122,7 +128,7 @@ export function createElectricityPopupPage({
         });
         setText(
             'popup-electric-month-total',
-            formatEnergy(data.total, { locale: getDisplayLocale() })
+            (data.dataStatus === 'estimated' ? '\u2248 ' : '') + formatEnergy(data.total, { locale: getDisplayLocale() })
         );
     }
 

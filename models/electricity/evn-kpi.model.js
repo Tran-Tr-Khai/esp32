@@ -1,53 +1,94 @@
 import { query } from '../../utils/postgres.js';
 import { tariffRateSql, tariffTimeFrameSql } from './powermeter-pricing.js';
 import {
+    previousCounterSamples,
+    buildCounterCorrectionCtes,
+    buildCounterIntervalsCte,
+    buildIntervalAllocationCtes
+} from '../shared/counter-interval.js';
+import {
     addLocalDays,
     buildCpcDateRange,
     buildCpcMonthRange,
+    completeHourlySeries,
     CPC_ENERGY_SCALE,
     CPC_TABLE,
+    getCpcEnergyExpression,
     normalizeExcludeDates,
     toNumber
 } from './cpc-query.js';
 
-function buildEnergyDeltaCte(excludeParam = null) {
-    const excludeFilter = excludeParam
-        ? `AND r.recorded_at::date <> ALL(${excludeParam}::date[])`
-        : '';
-    const previousExcludeFilter = excludeParam
-        ? `AND previous.recorded_at::date <> ALL(${excludeParam}::date[])`
-        : '';
-
+/**
+ * One canonical EVN interval calculation for every report endpoint.
+ * CPC timestamps are stored as Vietnam local time. Cumulative readings are
+ * converted to deltas before being clipped to the requested [from, to) period,
+ * then distributed over 15 minute tariff buckets. This keeps midnight and
+ * tariff-boundary allocations consistent between cards and charts.
+ */
+function buildCpcIntervalCtes(energyExpression = 'r.energy_kwh') {
     return `
-        WITH source AS (
-            SELECT r.recorded_at, r.energy_kwh
+        WITH source_readings AS (
+            SELECT 'EVN'::text AS meter_id,
+                   'EVN'::text AS location,
+                   r.recorded_at AS time_point,
+                   ${energyExpression} AS reading
             FROM ${CPC_TABLE} r
-            WHERE r.recorded_at >= $1::timestamp
+            WHERE ${energyExpression} IS NOT NULL
+              AND ${energyExpression} >= 0
+              AND r.recorded_at >= $1::timestamp
               AND r.recorded_at < $2::timestamp
-              ${excludeFilter}
             UNION ALL
-            SELECT r.recorded_at, r.energy_kwh
+            ${previousCounterSamples(`SELECT 'EVN'::text AS meter_id,
+                    'EVN'::text AS location,
+                    r.recorded_at AS time_point,
+                    ${energyExpression} AS reading
+             FROM ${CPC_TABLE} r
+             WHERE r.recorded_at < $1::timestamp`, energyExpression, 'r.recorded_at')}
+            UNION ALL
+            (SELECT 'EVN'::text AS meter_id,
+                   'EVN'::text AS location,
+                   r.recorded_at AS time_point,
+                   ${energyExpression} AS reading
             FROM ${CPC_TABLE} r
-            WHERE r.recorded_at = (
-                SELECT MAX(previous.recorded_at)
-                FROM ${CPC_TABLE} previous
-                WHERE previous.recorded_at < $1::timestamp
-                  ${previousExcludeFilter}
-            )
-        ), ordered AS (
-            SELECT recorded_at,
-                   energy_kwh,
-                   LAG(recorded_at) OVER (ORDER BY recorded_at) AS previous_recorded_at,
-                   LAG(energy_kwh) OVER (ORDER BY recorded_at) AS previous_energy_kwh
-            FROM source
-        ), deltas AS (
-            SELECT recorded_at,
-                   previous_recorded_at,
-                   (energy_kwh - previous_energy_kwh) * ${CPC_ENERGY_SCALE} AS kwh_used,
-                   EXTRACT(EPOCH FROM (recorded_at - previous_recorded_at)) / 3600.0 AS hours
-            FROM ordered
+            WHERE ${energyExpression} IS NOT NULL
+              AND ${energyExpression} >= 0
+              AND r.recorded_at >= $2::timestamp
+             ORDER BY r.recorded_at LIMIT 3)
+        )${buildCounterCorrectionCtes()}${buildCounterIntervalsCte({
+            estimatedAfterMinutes: 31,
+            scale: String(CPC_ENERGY_SCALE)
+        })}${buildIntervalAllocationCtes({
+            startBoundary: '$1::timestamp',
+            endBoundary: '$2::timestamp',
+            slotMinutes: 15
+        })}, classified AS (
+            SELECT slot_start,
+                   date_only,
+                   hour,
+                   value AS kwh,
+                   overlap_seconds,
+                   estimated,
+                   ${tariffTimeFrameSql('slot_start')} AS time_frame
+            FROM allocated_intervals
         )
     `;
+}
+
+export async function getEVNEnergyHourly(parameter, fromDate, toDate) {
+    const energyExpression = getCpcEnergyExpression(parameter);
+    if (!energyExpression) throw new Error('Invalid energy parameter');
+
+    const range = buildCpcDateRange(fromDate, toDate);
+    const result = await query(
+        `${buildCpcIntervalCtes(energyExpression)}
+         SELECT hour, SUM(kwh) AS value
+         FROM classified
+         WHERE date_only >= $3::date AND date_only < $4::date
+         GROUP BY hour
+         ORDER BY hour`,
+        [range.from, range.to, fromDate, addLocalDays(toDate, 1)]
+    );
+    return completeHourlySeries(result.rows);
 }
 
 function mapCostRows(rows, includeHours = false) {
@@ -63,7 +104,6 @@ function mapCostRows(rows, includeHours = false) {
 function mapHourlyRows(rows) {
     const current = [];
     const compare = [];
-
     for (const row of rows) {
         const item = {
             hour: Number(row.hour),
@@ -73,223 +113,128 @@ function mapHourlyRows(rows) {
         };
         (row.dataset === 'current' ? current : compare).push(item);
     }
-
     return { current, compare };
 }
 
-function costBreakdownSelect(includeHours = false) {
-    const hours = includeHours ? 'SUM(hours) AS hours,' : '';
+function costBreakdownSelect(includeHours = false, where = '') {
+    const hours = includeHours ? 'SUM(overlap_seconds) / 3600.0 AS hours,' : '';
+    const rate = tariffRateSql('time_frame');
     return `
         SELECT time_frame,
                ${hours}
-               SUM(kwh_used) AS total_kwh,
-               SUM(kwh_used * ${tariffRateSql('time_frame')}) AS total_cost
+               SUM(kwh) AS total_kwh,
+               SUM(kwh * ${rate}) AS total_cost
         FROM classified
+        ${where}
         GROUP BY time_frame
     `;
 }
 
 export async function getEVNCostSummary(fromDate, toDate, excludeDates = []) {
-    try {
-        const range = buildCpcDateRange(fromDate, toDate);
-        const excluded = normalizeExcludeDates(excludeDates);
-        const timeFrame = tariffTimeFrameSql('recorded_at');
-        const rate = tariffRateSql('time_frame');
-        const result = await query(
-            `${buildEnergyDeltaCte('$4')}, classified AS (
-                SELECT recorded_at,
-                       kwh_used,
-                       ${timeFrame} AS time_frame
-                FROM deltas
-                WHERE recorded_at >= $1::timestamp
-                  AND recorded_at < $2::timestamp
-                  AND kwh_used >= 0
-            )
-            SELECT COALESCE(SUM(CASE WHEN recorded_at::date = $3::date
-                THEN kwh_used * ${rate} ELSE 0 END), 0) AS today,
-                   COALESCE(SUM(CASE WHEN recorded_at::date = $3::date
-                THEN kwh_used ELSE 0 END), 0) AS "todayKwh",
-                   COALESCE(SUM(kwh_used * ${rate}), 0) AS total,
-                   COALESCE(SUM(kwh_used), 0) AS "totalKwh"
-            FROM classified`,
-            [range.from, range.to, toDate, excluded]
-        );
-
-        const row = result.rows[0] || {};
-        return {
-            today: toNumber(row.today),
-            total: toNumber(row.total),
-            todayKwh: toNumber(row.todaykwh ?? row.todayKwh),
-            totalKwh: toNumber(row.totalkwh ?? row.totalKwh)
-        };
-    } catch (error) {
-        console.error('getEVNCostSummary error', error);
-        return { today: 0, total: 0, todayKwh: 0, totalKwh: 0 };
-    }
+    const range = buildCpcDateRange(fromDate, toDate);
+    const excluded = normalizeExcludeDates(excludeDates);
+    const rate = tariffRateSql('time_frame');
+    const result = await query(
+        `${buildCpcIntervalCtes()}
+         SELECT COALESCE(SUM(kwh * ${rate}) FILTER (WHERE date_only = $3::date), 0) AS today,
+                COALESCE(SUM(kwh) FILTER (WHERE date_only = $3::date), 0) AS "todayKwh",
+                COALESCE(SUM(kwh * ${rate}), 0) AS total,
+                COALESCE(SUM(kwh), 0) AS "totalKwh",
+                COUNT(*) > 0 AS "hasData"
+         FROM classified
+         WHERE date_only <> ALL($4::date[])`,
+        [range.from, range.to, toDate, excluded]
+    );
+    const row = result.rows[0] || {};
+    return {
+        today: toNumber(row.today),
+        total: toNumber(row.total),
+        todayKwh: toNumber(row.todaykwh ?? row.todayKwh),
+        totalKwh: toNumber(row.totalkwh ?? row.totalKwh),
+        hasData: Boolean(row.hasdata ?? row.hasData)
+    };
 }
 
 export async function getEVNDailyCostBreakdown(targetDate) {
-    try {
-        const range = buildCpcDateRange(targetDate, targetDate);
-        const timeFrame = tariffTimeFrameSql('recorded_at');
-        const result = await query(
-            `${buildEnergyDeltaCte()}, classified AS (
-                SELECT recorded_at,
-                       kwh_used,
-                       hours,
-                       ${timeFrame} AS time_frame
-                FROM deltas
-                WHERE recorded_at >= $1::timestamp
-                  AND recorded_at < $2::timestamp
-                  AND previous_recorded_at IS NOT NULL
-                  AND kwh_used >= 0
-                  AND hours > 0
-            ), summary AS (${costBreakdownSelect(true)})
-            SELECT time_frame,
-                   ROUND(hours::numeric, 1) AS hours,
-                   ROUND((total_kwh / 1000.0)::numeric, 2) AS mwh,
-                   ROUND((total_kwh * 100.0 / NULLIF(SUM(total_kwh) OVER(), 0))::numeric, 1)
-                       AS percent,
-                   ROUND(total_cost)::bigint AS cost
-            FROM summary
-            WHERE total_kwh > 0
-            ORDER BY CASE time_frame
-                WHEN 'Off-peak' THEN 1
-                WHEN 'Normal' THEN 2
-                ELSE 3
-            END`,
-            [range.from, range.to]
-        );
-
-        return mapCostRows(result.rows, true);
-    } catch (error) {
-        console.error('getEVNDailyCostBreakdown error', error);
-        return [];
-    }
+    const range = buildCpcDateRange(targetDate, targetDate);
+    const result = await query(
+        `${buildCpcIntervalCtes()}, summary AS (${costBreakdownSelect(true)})
+         SELECT time_frame,
+                ROUND(hours::numeric, 2) AS hours,
+                ROUND((total_kwh / 1000.0)::numeric, 2) AS mwh,
+                ROUND((total_kwh * 100.0 / NULLIF(SUM(total_kwh) OVER (), 0))::numeric, 1) AS percent,
+                ROUND(total_cost)::bigint AS cost
+         FROM summary
+         WHERE total_kwh > 0
+         ORDER BY CASE time_frame WHEN 'Off-peak' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END`,
+        [range.from, range.to]
+    );
+    return mapCostRows(result.rows, true);
 }
 
 export async function getEVNPeriodCostBreakdown(fromDate, toDate, excludeDates = []) {
-    try {
-        const range = buildCpcDateRange(fromDate, toDate);
-        const excluded = normalizeExcludeDates(excludeDates);
-        const timeFrame = tariffTimeFrameSql('recorded_at');
-        const result = await query(
-            `${buildEnergyDeltaCte('$3')}, classified AS (
-                SELECT recorded_at,
-                       kwh_used,
-                       ${timeFrame} AS time_frame
-                FROM deltas
-                WHERE recorded_at >= $1::timestamp
-                  AND recorded_at < $2::timestamp
-                  AND kwh_used >= 0
-            ), summary AS (${costBreakdownSelect()})
-            SELECT time_frame,
-                   ROUND((total_kwh / 1000.0)::numeric, 2) AS mwh,
-                   ROUND((total_kwh * 100.0 / NULLIF(SUM(total_kwh) OVER(), 0))::numeric, 1)
-                       AS percent,
-                   ROUND(total_cost)::bigint AS cost
-            FROM summary
-            WHERE total_kwh > 0
-            ORDER BY CASE time_frame
-                WHEN 'Off-peak' THEN 1
-                WHEN 'Normal' THEN 2
-                ELSE 3
-            END`,
-            [range.from, range.to, excluded]
-        );
-
-        return mapCostRows(result.rows);
-    } catch (error) {
-        console.error('getEVNPeriodCostBreakdown error', error);
-        return [];
-    }
+    const range = buildCpcDateRange(fromDate, toDate);
+    const excluded = normalizeExcludeDates(excludeDates);
+    const result = await query(
+        `${buildCpcIntervalCtes()}, summary AS (
+             ${costBreakdownSelect(false, 'WHERE date_only <> ALL($3::date[])')}
+         )
+         SELECT time_frame,
+                ROUND((total_kwh / 1000.0)::numeric, 2) AS mwh,
+                ROUND((total_kwh * 100.0 / NULLIF(SUM(total_kwh) OVER (), 0))::numeric, 1) AS percent,
+                ROUND(total_cost)::bigint AS cost
+         FROM summary
+         WHERE total_kwh > 0
+         ORDER BY CASE time_frame WHEN 'Off-peak' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END`,
+        [range.from, range.to, excluded]
+    );
+    return mapCostRows(result.rows);
 }
 
 export async function getEVNHourlyCostBreakdown(targetDate, compareDate = null) {
-    try {
-        const compare = compareDate || addLocalDays(targetDate, -1);
-        const firstDate = targetDate < compare ? targetDate : compare;
-        const lastDate = targetDate > compare ? targetDate : compare;
-        const range = buildCpcDateRange(firstDate, lastDate);
-        const timeFrame = tariffTimeFrameSql('recorded_at');
-        const rate = tariffRateSql('time_frame');
-        const result = await query(
-            `${buildEnergyDeltaCte()}, classified AS (
-                SELECT recorded_at::date AS date_only,
-                       EXTRACT(HOUR FROM recorded_at)::int AS hour,
-                       kwh_used,
-                       ${timeFrame} AS time_frame
-                FROM deltas
-                WHERE recorded_at >= $1::timestamp
-                  AND recorded_at < $2::timestamp
-                  AND recorded_at::date IN ($3::date, $4::date)
-                  AND kwh_used >= 0
-            ), hourly AS (
-                SELECT date_only,
-                       hour,
-                       time_frame,
-                       SUM(kwh_used) AS kwh
-                FROM classified
-                GROUP BY date_only, hour, time_frame
-            )
-            SELECT CASE WHEN date_only = $3::date THEN 'current' ELSE 'compare' END AS dataset,
-                   hour,
-                   time_frame,
-                   ROUND(kwh::numeric, 3) AS kwh,
-                   ROUND((kwh * ${rate})::numeric)::bigint AS cost
-            FROM hourly
-            ORDER BY dataset DESC, hour`,
-            [range.from, range.to, targetDate, compare]
-        );
-
-        return mapHourlyRows(result.rows);
-    } catch (error) {
-        console.error('getEVNHourlyCostBreakdown error', error);
-        return { current: [], compare: [] };
-    }
+    const compare = compareDate || addLocalDays(targetDate, -1);
+    const firstDate = targetDate < compare ? targetDate : compare;
+    const lastDate = targetDate > compare ? targetDate : compare;
+    const range = buildCpcDateRange(firstDate, lastDate);
+    const rate = tariffRateSql('time_frame');
+    const result = await query(
+        `${buildCpcIntervalCtes()}, hourly AS (
+             SELECT date_only, hour, time_frame, SUM(kwh) AS kwh
+             FROM classified
+             GROUP BY date_only, hour, time_frame
+         )
+         SELECT CASE WHEN date_only = $3::date THEN 'current' ELSE 'compare' END AS dataset,
+                hour, time_frame, ROUND(kwh::numeric, 3) AS kwh,
+                ROUND((kwh * ${rate})::numeric)::bigint AS cost
+         FROM hourly
+         WHERE date_only IN ($3::date, $4::date)
+         ORDER BY dataset DESC, hour`,
+        [range.from, range.to, targetDate, compare]
+    );
+    return mapHourlyRows(result.rows);
 }
 
 export async function getEVNMonthlyDailyCostBreakdown(yearMonth) {
-    try {
-        const { monthStart, monthEnd, range } = buildCpcMonthRange(yearMonth);
-        const timeFrame = tariffTimeFrameSql('recorded_at');
-        const rate = tariffRateSql('time_frame');
-        const result = await query(
-            `${buildEnergyDeltaCte()}, classified AS (
-                SELECT recorded_at::date AS date_only,
-                       kwh_used,
-                       ${timeFrame} AS time_frame
-                FROM deltas
-                WHERE recorded_at >= $1::timestamp
-                  AND recorded_at < $2::timestamp
-                  AND recorded_at::date >= $3::date
-                  AND recorded_at::date <= $4::date
-                  AND kwh_used >= 0
-            ), daily AS (
-                SELECT date_only,
-                       time_frame,
-                       SUM(kwh_used) AS kwh,
-                       SUM(kwh_used * ${rate}) AS cost
-                FROM classified
-                GROUP BY date_only, time_frame
-            )
-            SELECT date_only::text AS date,
-                   time_frame,
-                   ROUND(kwh::numeric, 2) AS kwh,
-                   ROUND(cost)::bigint AS cost
-            FROM daily
-            ORDER BY date_only, time_frame`,
-            [range.from, range.to, monthStart, monthEnd]
-        );
-
-        return result.rows.map((row) => ({
-            date: row.date,
-            timeFrame: row.time_frame || '',
-            kwh: toNumber(row.kwh),
-            cost: toNumber(row.cost)
-        }));
-    } catch (error) {
-        console.error('getEVNMonthlyDailyCostBreakdown error', error);
-        return [];
-    }
+    const { monthStart, monthEnd, range } = buildCpcMonthRange(yearMonth);
+    const rate = tariffRateSql('time_frame');
+    const result = await query(
+        `${buildCpcIntervalCtes()}
+         SELECT date_only::text AS date,
+                time_frame,
+                BOOL_OR(estimated) AS estimated,
+                SUM(kwh) AS kwh,
+                ROUND(SUM(kwh * ${rate}))::bigint AS cost
+         FROM classified
+         WHERE date_only BETWEEN $3::date AND $4::date
+         GROUP BY date_only, time_frame
+         ORDER BY date_only, time_frame`,
+        [range.from, range.to, monthStart, monthEnd]
+    );
+    return result.rows.map((row) => ({
+        date: row.date,
+        estimated: row.estimated,
+        timeFrame: row.time_frame || '',
+        kwh: toNumber(row.kwh),
+        cost: toNumber(row.cost)
+    }));
 }

@@ -20,6 +20,25 @@ const DAILY_METRIC_COLUMNS = `
     total_t2_kwh,
     total_t3_kwh`;
 
+const CLEAN_POWER_SAMPLES_CTE = `
+    WITH normalized_power_samples AS (
+        SELECT date_trunc('hour', recorded_at)
+                   + FLOOR(EXTRACT(MINUTE FROM recorded_at) / 5) * INTERVAL '5 minutes' AS recorded_at,
+               MIN(solar_power_w) AS solar_power_w,
+               MAX(solar_power_w) AS max_solar_power_w,
+               MIN(load_power_w) AS load_power_w,
+               MAX(load_power_w) AS max_load_power_w
+        FROM solar.power_5min
+        GROUP BY date_trunc('hour', recorded_at)
+                     + FLOOR(EXTRACT(MINUTE FROM recorded_at) / 5) * INTERVAL '5 minutes'
+    ), clean_power_samples AS (
+        SELECT recorded_at, solar_power_w, load_power_w
+        FROM normalized_power_samples
+        WHERE solar_power_w IS NOT DISTINCT FROM max_solar_power_w
+          AND load_power_w IS NOT DISTINCT FROM max_load_power_w
+    )
+`;
+
 function parseDateKey(value, fieldName = 'date') {
     const dateKey = String(value || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
@@ -92,11 +111,12 @@ export async function get5MinData(date = todayInVietnam()) {
     const { dateKey, nextDateKey } = getDateRange(date);
     const result = await query(
         `
+            ${CLEAN_POWER_SAMPLES_CTE}
             SELECT recorded_at AS record_datetime,
                    TO_CHAR(recorded_at, 'HH24:MI') AS time_label,
                    solar_power_w,
                    load_power_w AS total_power_w
-            FROM solar.power_5min
+            FROM clean_power_samples
             WHERE recorded_at >= $1::timestamp
               AND recorded_at < $2::timestamp
             ORDER BY recorded_at ASC
@@ -110,9 +130,12 @@ export async function getHourlyGeneration(date = todayInVietnam()) {
     const { dateKey, nextDateKey } = getDateRange(date);
     const result = await query(
         `
+            ${CLEAN_POWER_SAMPLES_CTE}
             SELECT EXTRACT(HOUR FROM recorded_at)::int AS hour,
-                   SUM(COALESCE(solar_power_w, 0)) / 1000.0 / 12.0 AS generation_kwh
-            FROM solar.power_5min
+                   COUNT(*)::int AS sample_count,
+                   COUNT(solar_power_w)::int AS valid_samples,
+                   SUM(solar_power_w) / 12000.0 AS generation_kwh
+            FROM clean_power_samples
             WHERE recorded_at >= $1::timestamp
               AND recorded_at < $2::timestamp
             GROUP BY 1
@@ -125,11 +148,12 @@ export async function getHourlyGeneration(date = todayInVietnam()) {
 
 export async function getLatest5MinPower() {
     const result = await query(`
+        ${CLEAN_POWER_SAMPLES_CTE}
         SELECT recorded_at AS record_datetime,
                TO_CHAR(recorded_at, 'HH24:MI') AS time_label,
                solar_power_w,
                load_power_w AS total_power_w
-        FROM solar.power_5min
+        FROM clean_power_samples
         ORDER BY recorded_at DESC
         LIMIT 1
     `);
@@ -140,7 +164,7 @@ export async function getDailyMetricsForMonth(year, month) {
     const { monthStart, nextMonthStart } = getMonthRange(year, month);
     const result = await query(
         `
-            SELECT record_date,
+            SELECT record_date::text AS record_date,
                    inverter_production_kwh,
                    meter_production_kwh,
                    evn_export_kwh
@@ -172,32 +196,10 @@ export async function getMonthlyMetricsForYear(year) {
     return result.rows;
 }
 
-export async function getMonthlySummary(year, month) {
-    const { monthStart, nextMonthStart } = getMonthRange(year, month);
-    const result = await query(
-        `
-            SELECT COUNT(*)::int AS total_days,
-                   SUM(meter_production_kwh) AS total_meter_kwh,
-                   SUM(inverter_production_kwh) AS total_inverter_kwh,
-                   SUM(evn_import_kwh) AS total_evn_import,
-                   SUM(evn_export_kwh) AS total_evn_export,
-                   SUM(saving_cost_vnd) AS total_saving_vnd,
-                   SUM(co2_reduction_tons) AS total_co2,
-                   AVG(pr_guaranteed_pct) AS avg_pr,
-                   SUM(today_t1_kwh) AS total_t1,
-                   SUM(today_t2_kwh) AS total_t2,
-                   SUM(today_t3_kwh) AS total_t3
-            FROM solar.daily_metrics
-            WHERE record_date >= $1::date
-              AND record_date < $2::date
-        `,
-        [monthStart, nextMonthStart]
-    );
-    return result.rows[0] || null;
-}
-
-export async function getYearlySummary(year) {
-    const { yearStart, nextYearStart } = getYearRange(year);
+async function getSummary(fromDate, toDate, includeTariffs) {
+    const tariffColumns = includeTariffs
+        ? ', SUM(today_t1_kwh) AS total_t1, SUM(today_t2_kwh) AS total_t2, SUM(today_t3_kwh) AS total_t3'
+        : '';
     const result = await query(
         `
             SELECT COUNT(*)::int AS total_days,
@@ -208,11 +210,22 @@ export async function getYearlySummary(year) {
                    SUM(saving_cost_vnd) AS total_saving_vnd,
                    SUM(co2_reduction_tons) AS total_co2,
                    AVG(pr_guaranteed_pct) AS avg_pr
+                   ${tariffColumns}
             FROM solar.daily_metrics
             WHERE record_date >= $1::date
               AND record_date < $2::date
         `,
-        [yearStart, nextYearStart]
+        [fromDate, toDate]
     );
     return result.rows[0] || null;
+}
+
+export async function getMonthlySummary(year, month) {
+    const { monthStart, nextMonthStart } = getMonthRange(year, month);
+    return getSummary(monthStart, nextMonthStart, true);
+}
+
+export async function getYearlySummary(year) {
+    const { yearStart, nextYearStart } = getYearRange(year);
+    return getSummary(yearStart, nextYearStart, false);
 }

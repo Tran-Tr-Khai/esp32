@@ -104,7 +104,7 @@ export function buildLocationColorMap(items, { valueKey = 'monthly_kwh' } = {}) 
     return colorMap;
 }
 
-export function buildOtherSummaryLocation(items, { sourceTodayKwh } = {}) {
+function buildOtherSummaryLocation(items, { sourceTodayKwh } = {}) {
     const sourceItems = (items || []).filter(
         (item) => item && isSourceSummaryLocation(item.location)
     );
@@ -134,6 +134,24 @@ export function buildOtherSummaryLocation(items, { sourceTodayKwh } = {}) {
             Number(sourceTodayKwh ?? sumItemValues(sourceItems, 'today_kwh')) -
                 sumItemValues(regularItems, 'today_kwh')
         )
+    };
+}
+
+export function buildElectricityDistributionModel(items, { sourceTodayKwh } = {}) {
+    const summaryItems = Array.isArray(items) ? items.filter(Boolean) : [];
+    const locations = summaryItems.filter(
+        (item) =>
+            item.location &&
+            !isSourceSummaryLocation(item.location) &&
+            !isOtherSummaryLocation(item.location)
+    );
+    const other = buildOtherSummaryLocation(summaryItems, { sourceTodayKwh });
+    const distributionItems = [...locations, other];
+
+    return {
+        items: distributionItems,
+        other,
+        totalKwh: sumItemValues(distributionItems, 'monthly_kwh')
     };
 }
 
@@ -188,7 +206,7 @@ export function buildDailyConsumptionTrendSeries(response) {
         actualValues: hasData ? actualValues : labels.map(() => null),
         estimatedValues: hasData ? estimatedValues : labels.map(() => null),
         estimatedIntervals: hasData ? estimatedIntervals : labels.map(() => null),
-        missingIntervals: hasData ? missingIntervals : labels.map(() => null),
+        missingIntervals,
         xTitle: 'Day of Month',
         yTitle: 'Energy (kWh)'
     };
@@ -213,7 +231,7 @@ export function buildMonthlyConsumptionTrendSeries(monthResponses) {
             actualValues[index] = null;
             estimatedValues[index] = null;
             estimatedIntervals[index] = null;
-            missingIntervals[index] = null;
+            missingIntervals[index] = sumSeries(response.quality?.missingIntervals);
             return;
         }
 

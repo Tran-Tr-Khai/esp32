@@ -79,20 +79,6 @@ export function localDateRange(fromDate, toDate) {
     return { from: formatUtcTimestamp(from), to: formatUtcTimestamp(to) };
 }
 
-// Power-meter timestamps are stored as Vietnam-local wall-clock values.
-export function storedLocalDateRange(fromDate, toDate) {
-    const end = new Date(`${toDate}T00:00:00Z`);
-    end.setUTCDate(end.getUTCDate() + 1);
-    return {
-        from: `${fromDate} 00:00:00`,
-        to: `${end.toISOString().slice(0, 10)} 00:00:00`
-    };
-}
-
-export function storedLocalTimestampSql(column = 'timestamp') {
-    return column;
-}
-
 export function localDateTimeRange(date, timeFrom = '00:00:00', timeTo = '23:59:59') {
     const from = parseLocalDateTime(`${date} ${timeFrom}`);
     const to = parseLocalDateTime(`${date} ${timeTo}`);

@@ -1,3 +1,5 @@
+import { todayInVietnam } from '../../utils/postgres.js';
+
 const COMPANY_STATION_NUMBERS = Object.freeze(['1', '2']);
 const COMPANY_POWER_METER_IDS = Object.freeze(['PM0018', 'PM0019', 'PM0020', 'PM0021']);
 const ELECTRICITY_SOURCE = Object.freeze({ scope: 'companyElectricity' });
@@ -54,11 +56,13 @@ export function classifyTimeFrame(value) {
     return 'normal';
 }
 
-export function toLocalDateKey(now = new Date()) {
+export function toLocalDateKey(now = null) {
+    if (!now) return todayInVietnam();
+    const vietnamTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
     return [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, '0'),
-        String(now.getDate()).padStart(2, '0')
+        vietnamTime.getUTCFullYear(),
+        String(vietnamTime.getUTCMonth() + 1).padStart(2, '0'),
+        String(vietnamTime.getUTCDate()).padStart(2, '0')
     ].join('-');
 }
 
@@ -68,9 +72,9 @@ export function toYearMonthKey(now = new Date()) {
 
 export function getPreviousDateKey(dateKey) {
     const [year, month, day] = String(dateKey).split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-    date.setDate(date.getDate() - 1);
-    return toLocalDateKey(date);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    date.setUTCDate(date.getUTCDate() - 1);
+    return date.toISOString().slice(0, 10);
 }
 
 function requireProvider(provider, name) {
@@ -80,7 +84,55 @@ function requireProvider(provider, name) {
     return provider;
 }
 
-export function buildTodayConsumptionContract({ date, compareDate, currentRows, compareRows }) {
+function getCompletedHourCount(date) {
+    const today = toLocalDateKey();
+    if (date < today) return 24;
+    if (date > today) return 0;
+    return new Date(Date.now() + 7 * 60 * 60 * 1000).getUTCHours();
+}
+
+function consumptionStatus(hasRows, missingSources, rows) {
+    if (!hasRows) return 'empty';
+    if (missingSources.length) return 'incomplete';
+    return rows.some((row) => row.estimatedIntervals > 0) ? 'estimated' : 'complete';
+}
+
+function hasMeterCoverage(rows, expectedMeterCount, expectedHours) {
+    if (expectedMeterCount <= 0) return false;
+    const completedRows = rows.filter((row) => Number(row.hour) < expectedHours);
+    if (expectedHours > 0 && completedRows.length === 0) return false;
+    if (completedRows.some((row) =>
+        Number(row.meterCount) !== expectedMeterCount || Number(row.missingIntervals) > 0
+    )) return false;
+    const observedHours = new Set(completedRows.map((row) => Number(row.hour)));
+    for (let hour = 0; hour < expectedHours; hour += 1) {
+        if (!observedHours.has(hour)) return false;
+    }
+    return true;
+}
+
+async function getExpectedMeterCounts(stations, devicesProvider) {
+    const loadDevices = requireProvider(devicesProvider, 'devices');
+    const companyMeterIds = new Set(COMPANY_POWER_METER_IDS);
+    return Promise.all(stations.map(async (station) => {
+        const devices = await loadDevices(station);
+        const stationMeterIds = new Set(
+            (Array.isArray(devices) ? devices : [])
+                .map((device) => String(device.id ?? device.pm_id ?? ''))
+                .filter((id) => companyMeterIds.has(id))
+        );
+        return stationMeterIds.size;
+    }));
+}
+
+export function buildTodayConsumptionContract({
+    date,
+    compareDate,
+    currentRows,
+    compareRows,
+    dataStatus = 'complete',
+    missingSources = []
+}) {
     const labels = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`);
     const current = createEmptyTimeFrameSeries(labels.length);
     const compare = Array(labels.length).fill(0);
@@ -108,7 +160,12 @@ export function buildTodayConsumptionContract({ date, compareDate, currentRows, 
         period: { type: 'today', date, compareDate },
         source: ELECTRICITY_SOURCE,
         unit: 'kWh',
-        total: roundEnergy(sumValues(offPeak) + sumValues(normal) + sumValues(rushHour)),
+        hasData: dataStatus === 'complete' || dataStatus === 'estimated',
+        dataStatus,
+        missingSources,
+        total: dataStatus === 'complete' || dataStatus === 'estimated'
+            ? roundEnergy(sumValues(offPeak) + sumValues(normal) + sumValues(rushHour))
+            : null,
         labels,
         series: [
             { key: 'offPeak', label: 'Off-peak', type: 'bar', values: offPeak },
@@ -134,6 +191,7 @@ export function buildMonthConsumptionContract({
     const estimatedValues = createEmptyTimeFrameSeries(daysInMonth);
     const estimatedIntervals = Array(daysInMonth).fill(0);
     const missingIntervals = Array(daysInMonth).fill(0);
+    const today = toLocalDateKey();
 
     (rows || []).forEach((row) => {
         const rowDate = String(row.date || '');
@@ -157,7 +215,9 @@ export function buildMonthConsumptionContract({
             actualValues[timeFrame][index] += normalizedActual;
             estimatedValues[timeFrame][index] += normalizedEstimated;
             estimatedIntervals[index] += Number(row.estimatedIntervals) || 0;
-            missingIntervals[index] += Number(row.missingIntervals) || 0;
+            if (rowDate < today) {
+                missingIntervals[index] += Number(row.missingIntervals) || 0;
+            }
         }
     });
 
@@ -220,27 +280,47 @@ export async function getCompanyElectricityConsumptionToday({
     date = toLocalDateKey(),
     compareDate = getPreviousDateKey(date),
     locationsProvider,
+    devicesProvider,
     hourlyBreakdownProvider
 } = {}) {
     const loadHourlyBreakdown = requireProvider(hourlyBreakdownProvider, 'hourlyBreakdown');
     const stations = await getCompanyElectricityStations({ locationsProvider });
+    const expectedMeterCounts = await getExpectedMeterCounts(stations, devicesProvider);
     const responses = await Promise.all(
         stations.map((station) =>
             loadHourlyBreakdown(station, date, compareDate, COMPANY_POWER_METER_IDS)
         )
     );
 
+    const incompleteStations = stations.filter((_, index) => {
+        const response = responses[index];
+        const currentRows = response.current || [];
+        const compareRows = response.compare || [];
+        return !hasMeterCoverage(currentRows, expectedMeterCounts[index], getCompletedHourCount(date))
+            || !hasMeterCoverage(compareRows, expectedMeterCounts[index], getCompletedHourCount(compareDate));
+    });
+    const currentRows = responses.flatMap((response) => response.current || []);
+    const compareRows = responses.flatMap((response) => response.compare || []);
+    const dataStatus = consumptionStatus(
+        currentRows.some((row) => row.meterCount > 0),
+        incompleteStations,
+        [...currentRows, ...compareRows]
+    );
+
     return buildTodayConsumptionContract({
         date,
         compareDate,
-        currentRows: responses.flatMap((response) => response.current || []),
-        compareRows: responses.flatMap((response) => response.compare || [])
+        currentRows,
+        compareRows,
+        dataStatus,
+        missingSources: incompleteStations
     });
 }
 
 export async function getCompanyElectricityConsumptionMonth({
     yearMonth = toYearMonthKey(),
     locationsProvider,
+    devicesProvider,
     monthDailyBreakdownProvider
 } = {}) {
     const loadMonthDailyBreakdown = requireProvider(
@@ -248,22 +328,44 @@ export async function getCompanyElectricityConsumptionMonth({
         'monthDailyBreakdown'
     );
     const stations = await getCompanyElectricityStations({ locationsProvider });
+    const expectedMeterCounts = await getExpectedMeterCounts(stations, devicesProvider);
     const responses = await Promise.all(
         stations.map((station) =>
             loadMonthDailyBreakdown(station, yearMonth, COMPANY_POWER_METER_IDS)
         )
     );
 
-    const missingSources = stations.filter((_, index) => responses[index].length === 0);
-    const dataStatus = missingSources.length === 0
-        ? 'complete'
-        : missingSources.length === stations.length ? 'empty' : 'incomplete';
+    const today = toLocalDateKey();
+    const currentYearMonth = today.slice(0, 7);
+    const [year, month] = yearMonth.split('-').map(Number);
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const completedDayCount = yearMonth < currentYearMonth
+        ? daysInMonth
+        : yearMonth === currentYearMonth
+            ? Number(today.slice(8, 10)) - 1
+            : 0;
+    const expectedDays = Array.from({ length: completedDayCount }, (_, index) =>
+        `${yearMonth}-${String(index + 1).padStart(2, '0')}`
+    );
+    const expectedDaySet = new Set(expectedDays);
+    const missingSources = stations.filter((_, index) => {
+        const rows = responses[index];
+        if (expectedMeterCounts[index] <= 0) return true;
+        const completedRows = rows.filter((row) => expectedDaySet.has(row.date));
+        const observedDays = new Set(completedRows.map((row) => row.date));
+        return expectedDays.some((date) => !observedDays.has(date)) || completedRows.some((row) =>
+            Number(row.meterCount) !== expectedMeterCounts[index] || Number(row.missingIntervals) > 0
+        );
+    });
+    const rows = responses.flat();
+    const hasData = rows.some((row) => row.meterCount > 0);
+    const dataStatus = consumptionStatus(hasData, missingSources, rows);
 
     return buildMonthConsumptionContract({
         yearMonth,
-        rows: dataStatus === 'complete' ? responses.flat() : [],
-        hasData: dataStatus === 'complete',
+        rows,
+        hasData: hasData && !missingSources.length,
         dataStatus,
-        missingSources: dataStatus === 'incomplete' ? missingSources : []
+        missingSources
     });
 }

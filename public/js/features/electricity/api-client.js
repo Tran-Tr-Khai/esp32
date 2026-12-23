@@ -1,4 +1,17 @@
 import { createApiClient } from '../../core/api-client.js';
+import { withQuery } from '../../core/query-params.js';
+
+const EVN_LOCATIONS = new Set(['evn', 'evn (electricity company)']);
+
+export function getElectricitySourceForLocation(location) {
+    const normalized = String(location || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    return EVN_LOCATIONS.has(normalized) ? 'evn' : 'iot';
+}
+
+function sourceForLocation(location, source) {
+    if (source === 'evn' || source === 'iot') return source;
+    return getElectricitySourceForLocation(location);
+}
 
 export function createElectricityApiClient(clientOrOptions) {
     const client =
@@ -8,37 +21,52 @@ export function createElectricityApiClient(clientOrOptions) {
                   baseUrl: '/electricity/api',
                   ...clientOrOptions
               });
-    function toQueryString(params) {
-        const filtered = Object.entries(params).filter(
-            ([, value]) => value !== undefined && value !== null && value !== ''
-        );
-        return new URLSearchParams(filtered).toString();
-    }
-    function withQuery(path, params = {}) {
-        const query = toQueryString(params);
-        return query ? `${path}?${query}` : path;
-    }
-
     return {
         consumption: {
             month: (yearMonth) => client.get(withQuery('/consumption/month', { yearMonth })),
             today: (date) => client.get(withQuery('/consumption/today', { date }))
         },
         kpis: {
-            costSummary: ({ location, date, from, to, exclude }) =>
-                client.get(withQuery('/kpis/cost-summary', { location, date, from, to, exclude })),
-            hourlyBreakdown: ({ location, date, compareDate }) =>
-                client.get(withQuery('/kpis/hourly-breakdown', { location, date, compareDate })),
-            monthlyBreakdown: ({ location, yearMonth }) =>
-                client.get(withQuery('/kpis/monthly-breakdown', { location, yearMonth })),
-            yearlyCost: ({ location, year }) =>
-                client.get(withQuery('/kpis/yearly-cost', { location, year }))
+            costSummary: ({ location, source, date, from, to, exclude }) =>
+                client.get(withQuery('/kpis/cost-summary', {
+                    location,
+                    source: sourceForLocation(location, source),
+                    date,
+                    from,
+                    to,
+                    exclude
+                })),
+            hourlyBreakdown: ({ location, source, date, compareDate }) =>
+                client.get(withQuery('/kpis/hourly-breakdown', {
+                    location,
+                    source: sourceForLocation(location, source),
+                    date,
+                    compareDate
+                })),
+            monthlyBreakdown: ({ location, source, yearMonth }) =>
+                client.get(withQuery('/kpis/monthly-breakdown', {
+                    location,
+                    source: sourceForLocation(location, source),
+                    yearMonth
+                })),
+            yearlyCost: ({ location, source, year }) =>
+                client.get(withQuery('/kpis/yearly-cost', {
+                    location,
+                    source: sourceForLocation(location, source),
+                    year
+                }))
         },
         meters: {
             list: (location) => client.get(withQuery('/meters', { location })),
             locations: () => client.get('/meters/locations'),
-            parameters: (location) => client.get(withQuery('/meters/parameters', { location })),
-            history: (params = {}) => client.get(withQuery('/meters/history', params))
+            parameters: (location, source) => client.get(withQuery('/meters/parameters', {
+                location,
+                source: sourceForLocation(location, source)
+            })),
+            history: (params = {}) => client.get(withQuery('/meters/history', {
+                ...params,
+                source: sourceForLocation(params.location || params.pm_location, params.source)
+            }))
         },
         reports: {
             locationsSummary: ({ month, year }) =>

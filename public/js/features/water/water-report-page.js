@@ -1,6 +1,7 @@
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { createCartesianChartOptions, chartLegendMarginPlugin } from '../../charts/chart-theme.js';
 import { createApiClient } from '../../core/api-client.js';
+import { withQuery } from '../../core/query-params.js';
 import { renderEmptyState } from '../../core/empty-state.js';
 import {
     getCurrentYearMonthParts,
@@ -495,14 +496,7 @@ if (typeof document !== 'undefined') {
 
         // ── Utilities ────────────────────────────────────────────────────────────
         function buildUrl(endpoint, params) {
-            const query = new URLSearchParams();
-            Object.entries(params).forEach(([key, value]) => {
-                if (value !== null && value !== undefined && value !== '') {
-                    query.set(key, String(value));
-                }
-            });
-            const suffix = query.toString();
-            return suffix ? `${endpoint}?${suffix}` : endpoint;
+            return withQuery(endpoint, params);
         }
 
         function selectedLocationsParam() {

@@ -1,6 +1,8 @@
 import express from 'express';
 
-import { getAvailableParams, getHistoryData, getLocations } from '../../models/water/flow.model.js';
+import { getAvailableParams, getLocations } from '../../models/water/flow.model.js';
+import { getFlowHistoryData } from '../../services/water/flow.service.js';
+import { isValidDateKey } from '../../utils/date-key.js';
 
 const router = express.Router();
 
@@ -25,6 +27,9 @@ router.get('/history', async (req, res) => {
     if (!param || !from || !to) {
         return res.status(400).json({ error: 'param, from and to are required' });
     }
+    if (!isValidDateKey(from) || !isValidDateKey(to) || from > to) {
+        return res.status(400).json({ error: 'from and to must be valid ordered YYYY-MM-DD dates' });
+    }
     if (!supportedParam) {
         return res.status(400).json({ error: 'Unsupported flow parameter' });
     }
@@ -33,7 +38,7 @@ router.get('/history', async (req, res) => {
     }
 
     try {
-        const data = await getHistoryData(location, devices, param, from, to, granularity);
+        const data = await getFlowHistoryData(location, devices, param, from, to, granularity);
         res.json(data);
     } catch (error) {
         console.error('[water] flow history error:', error.message);

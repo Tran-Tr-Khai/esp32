@@ -3,11 +3,13 @@ import dotenv from 'dotenv';
 import {
     getCompanyElectricityConsumptionMonth,
     getCompanyElectricityConsumptionToday
-} from '../../models/electricity/electricity.service.js';
+} from '../../services/electricity/electricity.service.js';
 import {
+    getDevices,
     getLocations
 } from '../../models/electricity/powermeter.model.js';
 import { getLatestEVNEnergy } from '../../models/electricity/evn.model.js';
+import { isValidDateKey } from '../../utils/date-key.js';
 import {
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown
@@ -24,6 +26,12 @@ const router = express.Router();
 function disableCache(req, res, next) {
     res.setHeader('Cache-Control', 'no-store');
     next();
+}
+
+function isValidYearMonth(value) {
+    const match = String(value || '').match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+    const year = Number(match?.[1]);
+    return Boolean(match) && year >= 2000 && year <= 2100;
 }
 
 // --- CÁC API ENDPOINT CHO FRONTEND (Lấy từ RAM, cực nhanh) ---
@@ -55,10 +63,15 @@ router.get('/api/evn/latest-energy', async (req, res) => {
 
 router.get('/api/consumption/today', async (req, res) => {
     try {
+        if ((req.query.date && !isValidDateKey(req.query.date))
+            || (req.query.compareDate && !isValidDateKey(req.query.compareDate))) {
+            return res.status(400).json({ error: 'date and compareDate must be valid YYYY-MM-DD dates' });
+        }
         const data = await getCompanyElectricityConsumptionToday({
             date: req.query.date || undefined,
             compareDate: req.query.compareDate || undefined,
             locationsProvider: getLocations,
+            devicesProvider: getDevices,
             hourlyBreakdownProvider: getHourlyCostBreakdown
         });
         res.json(data);
@@ -70,9 +83,13 @@ router.get('/api/consumption/today', async (req, res) => {
 
 router.get('/api/consumption/month', async (req, res) => {
     try {
+        if (req.query.yearMonth && !isValidYearMonth(req.query.yearMonth)) {
+            return res.status(400).json({ error: 'yearMonth must be valid YYYY-MM' });
+        }
         const data = await getCompanyElectricityConsumptionMonth({
             yearMonth: req.query.yearMonth || undefined,
             locationsProvider: getLocations,
+            devicesProvider: getDevices,
             monthDailyBreakdownProvider: getMonthlyDailyCostBreakdown
         });
         res.json(data);

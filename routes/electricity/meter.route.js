@@ -12,6 +12,23 @@ import { todayInVietnam } from '../../utils/postgres.js';
 import { isValidDateKey } from '../../utils/date-key.js';
 
 const router = express.Router();
+const EVN_LOCATION_ALIAS = 'EVN (Electricity Company)';
+
+function resolveSource(value, location = '') {
+    if (value === 'evn' || value === 'iot') return value;
+    const normalizedLocation = String(location).trim().replace(/\s+/g, ' ').toLowerCase();
+    return normalizedLocation === 'evn' || normalizedLocation === EVN_LOCATION_ALIAS.toLowerCase()
+        ? 'evn'
+        : 'iot';
+}
+
+function validateSource(value, res) {
+    if (value !== undefined && !['evn', 'iot'].includes(value)) {
+        res.status(400).json({ error: 'source must be evn or iot' });
+        return false;
+    }
+    return true;
+}
 
 function sendHistory(res, series, resolution, requestedGranularity) {
     return res.json({
@@ -45,8 +62,11 @@ router.get('/meters/locations', async (req, res) => {
 
 router.get('/meters/parameters', async (req, res) => {
     try {
+        if (!validateSource(req.query.source, res)) return;
         const location = req.query.location || '';
-        const params = location.includes('EVN') ? await getEVNParams() : await getAvailableParams();
+        const params = resolveSource(req.query.source, location) === 'evn'
+            ? await getEVNParams()
+            : await getAvailableParams();
         res.json({ params });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -55,6 +75,7 @@ router.get('/meters/parameters', async (req, res) => {
 
 router.get('/meters/history', async (req, res) => {
     try {
+        if (!validateSource(req.query.source, res)) return;
         const meterId = req.query.pm_id || null;
         const meterLocation = req.query.pm_location || req.query.location || null;
         const parameter = req.query.param || 'power_total';
@@ -82,7 +103,7 @@ router.get('/meters/history', async (req, res) => {
             (requestedGranularity === 'raw' || requestedGranularity === '15' || requestedGranularity === '15m') &&
             parameter !== 'energy_kWh';
 
-        if (meterLocation && meterLocation.includes('EVN')) {
+        if (resolveSource(req.query.source, meterLocation) === 'evn') {
             if (wantsRaw) {
                 const rows = await queryEVNRaw(parameter, from, to);
                 if (!rows || rows.length === 0) {

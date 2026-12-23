@@ -1,10 +1,12 @@
-import {
-    query,
-    shiftUtcTimestamp,
-    storedLocalDateRange,
-    storedLocalTimestampSql
-} from '../../utils/postgres.js';
+import { meterReportRange, meterReportTimeSql } from './meter-report-time.js';
+import { query } from '../../utils/postgres.js';
 import { tariffRateSql, tariffTimeFrameSql } from './powermeter-pricing.js';
+import {
+    previousCounterSamples,
+    buildCounterCorrectionCtes,
+    buildCounterIntervalsCte,
+    buildIntervalAllocationCtes
+} from '../shared/counter-interval.js';
 
 const HISTORY_TABLE = 'power.status_history';
 const CONFIG_TABLE = 'power.config';
@@ -22,12 +24,70 @@ function addLocalDays(dateValue, days) {
 function getMonthRange(yearMonth) {
     const match = String(yearMonth).match(/^(\d{4})-(\d{2})$/);
     if (!match) throw new Error('Invalid yearMonth');
-
     const [, year, month] = match;
     const monthStart = `${year}-${month}-01`;
     const lastDay = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
-    const monthEnd = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
-    return { monthStart, monthEnd };
+    return {
+        monthStart,
+        monthEnd: `${year}-${month}-${String(lastDay).padStart(2, '0')}`,
+        monthEndExclusive: addLocalDays(`${year}-${month}-${String(lastDay).padStart(2, '0')}`, 1)
+    };
+}
+
+function buildMeterIntervalCtes(meterFilter = '') {
+    return `
+        WITH source_readings AS (
+            SELECT pmh.pm_id AS meter_id,
+                   pc.pm_location AS location,
+                   date_trunc('minute', ${meterReportTimeSql}) AS time_point,
+                   pmh."energy_kWh" AS reading
+            FROM ${HISTORY_TABLE} pmh
+            INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
+            WHERE ($5::text IS NULL OR pc.pm_location = $5)
+              AND pmh."energy_kWh" >= 0
+              AND pmh.timestamp >= $1
+              AND pmh.timestamp <= $2
+              ${meterFilter}
+            UNION ALL
+            SELECT pmh.pm_id AS meter_id,
+                   pc.pm_location AS location,
+                   date_trunc('minute', ${meterReportTimeSql}) AS time_point,
+                   pmh."energy_kWh" AS reading
+            FROM ${CONFIG_TABLE} pc
+            CROSS JOIN LATERAL (
+            ${previousCounterSamples(`SELECT timestamp, pm_id, "energy_kWh"
+                FROM ${HISTORY_TABLE}
+                WHERE pm_id = pc.pm_id AND timestamp < $1`, '"energy_kWh"')}
+            ) pmh
+            WHERE ($5::text IS NULL OR pc.pm_location = $5) ${meterFilter}
+            UNION ALL
+            SELECT pmh.pm_id AS meter_id,
+                   pc.pm_location AS location,
+                   date_trunc('minute', ${meterReportTimeSql}) AS time_point,
+                   pmh."energy_kWh" AS reading
+            FROM ${CONFIG_TABLE} pc
+            CROSS JOIN LATERAL (
+                SELECT timestamp, pm_id, "energy_kWh"
+                FROM ${HISTORY_TABLE}
+                WHERE pm_id = pc.pm_id
+                  AND timestamp > $2
+                  AND "energy_kWh" >= 0
+                ORDER BY timestamp LIMIT 3
+            ) pmh
+            WHERE ($5::text IS NULL OR pc.pm_location = $5) ${meterFilter}
+        )${buildCounterCorrectionCtes()}${buildCounterIntervalsCte()}${buildIntervalAllocationCtes()}, classified AS (
+            SELECT meter_id AS pm_id,
+                   location,
+                   slot_start AS local_time,
+                   SUM(overlap_seconds) OVER (PARTITION BY meter_id, slot_start) AS covered_seconds,
+                   date_only,
+                   hour,
+                   value AS kwh,
+                   estimated,
+                   ${tariffTimeFrameSql('slot_start')} AS time_frame
+            FROM allocated_intervals
+        )
+    `;
 }
 
 function mapBreakdownRows(rows) {
@@ -35,325 +95,210 @@ function mapBreakdownRows(rows) {
         hour: Number(row.hour),
         timeFrame: row.time_frame || '',
         kwh: toNumber(row.kwh),
-        cost: toNumber(row.cost)
+        cost: toNumber(row.cost),
+        estimatedIntervals: toNumber(row.estimated_intervals),
+        missingIntervals: toNumber(row.missing_intervals),
+        ...(row.meter_count == null ? {} : { meterCount: Number(row.meter_count) })
     }));
 }
 
 export async function getCostSummary(location, fromDate, toDate, excludeDates = []) {
-    try {
-        const range = storedLocalDateRange(fromDate, toDate);
-        const startBuffer = shiftUtcTimestamp(range.from, -2);
-        const localTime = storedLocalTimestampSql('time_point');
-        const timeFrame = tariffTimeFrameSql('local_time');
-        const rate = tariffRateSql('time_frame');
-        const excludedDates = Array.isArray(excludeDates) ? excludeDates.filter(Boolean) : [];
-
-        const result = await query(
-            `
-                WITH readings AS (
-                    SELECT date_trunc('minute', pmh.timestamp) AS time_point,
-                           pmh.pm_id,
-                           MAX(pmh."energy_kWh") AS energy
-                    FROM ${HISTORY_TABLE} pmh
-                    INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
-                    WHERE pc.pm_location = $6
-                      AND pmh.timestamp >= $1
-                      AND pmh.timestamp < $2
-                    GROUP BY 1, pmh.pm_id
-                ), deltas AS (
-                    SELECT pm_id,
-                           time_point,
-                           LAG(time_point) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_time_point,
-                           LAG(energy) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_energy,
-                           LAG(energy, 2) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_previous_energy,
-                           energy - LAG(energy) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS kwh_used
-                    FROM readings
-                ), local_data AS (
-                    SELECT time_point,
-                           previous_time_point,
-                           previous_energy,
-                           previous_previous_energy,
-                           ${localTime} AS local_time,
-                           kwh_used
-                    FROM deltas
-                ), classified AS (
-                    SELECT local_time, kwh_used,
-                           ${timeFrame} AS time_frame
-                    FROM local_data
-                    WHERE local_time >= $3::date
-                      AND local_time < ($4::date + INTERVAL '1 day')
-                      AND local_time::date <> ALL($5::date[])
-                      AND kwh_used >= 0
-                      AND previous_time_point IS NOT NULL
-                      AND time_point - previous_time_point <= INTERVAL '15 minutes'
-                      AND previous_energy > 0
-                      AND (
-                          previous_previous_energy IS NULL
-                          OR previous_energy >= previous_previous_energy
-                      )
-                )
-                SELECT COALESCE(SUM(CASE WHEN local_time::date = $4::date
-                    THEN kwh_used * ${rate} ELSE 0 END), 0) AS today,
-                       COALESCE(SUM(CASE WHEN local_time::date = $4::date
-                    THEN kwh_used ELSE 0 END), 0) AS "todayKwh",
-                       COALESCE(SUM(kwh_used * ${rate}), 0) AS total,
-                       COALESCE(SUM(kwh_used), 0) AS "totalKwh"
-                FROM classified
-            `,
-            [startBuffer, range.to, fromDate, toDate, excludedDates, location]
-        );
-
-        const row = result.rows[0] || {};
-        return {
-            today: toNumber(row.today),
-            total: toNumber(row.total),
-            todayKwh: toNumber(row.todayKwh),
-            totalKwh: toNumber(row.totalKwh)
-        };
-    } catch (error) {
-        console.error('getCostSummary error', error);
-        return { today: 0, total: 0, todayKwh: 0, totalKwh: 0 };
-    }
+    const range = meterReportRange(fromDate, toDate);
+    const rate = tariffRateSql('time_frame');
+    const excludedDates = Array.isArray(excludeDates) ? excludeDates.filter(Boolean) : [];
+    const result = await query(
+        `${buildMeterIntervalCtes()}
+         SELECT COALESCE(SUM(kwh * ${rate}) FILTER (WHERE date_only = $7::date), 0) AS today,
+                COALESCE(SUM(kwh) FILTER (WHERE date_only = $7::date), 0) AS "todayKwh",
+                COALESCE(SUM(kwh * ${rate}), 0) AS total,
+                COALESCE(SUM(kwh), 0) AS "totalKwh",
+                COALESCE(SUM(kwh) FILTER (WHERE estimated), 0) AS "estimatedKwh"
+         FROM classified
+         WHERE date_only <> ALL($6::date[])`,
+        [range.from, range.to, fromDate, addLocalDays(toDate, 1), location, excludedDates, toDate]
+    );
+    const row = result.rows[0] || {};
+    return {
+        today: toNumber(row.today),
+        total: toNumber(row.total),
+        todayKwh: toNumber(row.todaykwh ?? row.todayKwh),
+        totalKwh: toNumber(row.totalkwh ?? row.totalKwh),
+        estimatedKwh: toNumber(row.estimatedkwh ?? row.estimatedKwh)
+    };
 }
 
-export async function getHourlyCostBreakdown(
-    location,
-    targetDate,
-    compareDate = null,
-    meterIds = []
-) {
-    try {
-        compareDate = compareDate || addLocalDays(targetDate, -1);
-        const firstDate = targetDate < compareDate ? targetDate : compareDate;
-        const lastDate = targetDate > compareDate ? targetDate : compareDate;
-        const range = storedLocalDateRange(firstDate, lastDate);
-        const startBuffer = shiftUtcTimestamp(range.from, -2);
-        const localTime = storedLocalTimestampSql('time_point');
-        const timeFrame = tariffTimeFrameSql('local_time');
-        const rate = tariffRateSql('time_frame');
-        const meterIdFilter =
-            Array.isArray(meterIds) && meterIds.length ? 'AND pc.pm_id = ANY($6::text[])' : '';
-        const queryValues = [startBuffer, range.to, targetDate, compareDate, location];
-        if (meterIdFilter) queryValues.push(meterIds);
+export async function getHourlyCostBreakdown(location, targetDate, compareDate = null, meterIds = []) {
+    compareDate = compareDate || addLocalDays(targetDate, -1);
+    const firstDate = targetDate < compareDate ? targetDate : compareDate;
+    const lastDate = targetDate > compareDate ? targetDate : compareDate;
+    const range = meterReportRange(firstDate, lastDate);
+    const rate = tariffRateSql('time_frame');
+    const meterFilter = 'AND (cardinality($6::text[]) = 0 OR pc.pm_id = ANY($6::text[]))';
+    const queryValues = [range.from, range.to, firstDate, addLocalDays(lastDate, 1), location, meterIds,
+        targetDate, compareDate];
+    const result = await query(
+        `${buildMeterIntervalCtes(meterFilter)}, expected_meters AS (
+             SELECT COUNT(DISTINCT pm_id)::int AS meter_count
+             FROM ${CONFIG_TABLE}
+             WHERE pm_location = $5
+               AND (cardinality($6::text[]) = 0 OR pm_id = ANY($6::text[]))
+         ), calendar_slots AS (
+             SELECT generate_series(
+                        $7::date::timestamp,
+                        $7::date::timestamp + INTERVAL '1 day' - INTERVAL '15 minutes',
+                        INTERVAL '15 minutes'
+                    ) AS slot_start
+             UNION ALL
+             SELECT generate_series(
+                        $8::date::timestamp,
+                        $8::date::timestamp + INTERVAL '1 day' - INTERVAL '15 minutes',
+                        INTERVAL '15 minutes'
+                    ) AS slot_start
+         ), expected AS (
+             SELECT slot_start::date AS date_only,
+                    EXTRACT(HOUR FROM slot_start)::int AS hour,
+                    ${tariffTimeFrameSql('slot_start')} AS time_frame,
+                    COUNT(*)::int AS expected_slots
+             FROM calendar_slots
+             GROUP BY 1, 2, 3
+         ), observed AS (
+             SELECT date_only, hour, time_frame,
+                    SUM(kwh) AS kwh,
+                    COUNT(DISTINCT pm_id)::int AS meter_count,
+                    COUNT(DISTINCT (pm_id, local_time)) FILTER (WHERE covered_seconds >= 900)::int AS covered_slots,
+                    SUM(kwh) FILTER (WHERE estimated) AS estimated_kwh,
+                    COUNT(DISTINCT (pm_id, local_time)) FILTER (WHERE estimated)::int AS estimated_intervals
+             FROM classified
+             WHERE date_only IN ($7::date, $8::date)
+             GROUP BY date_only, hour, time_frame
+         )
+         SELECT CASE WHEN date_only = $7::date THEN 'current' ELSE 'compare' END AS dataset,
+                expected.hour, expected.time_frame,
+                COALESCE(observed.meter_count, 0) AS meter_count,
+                COALESCE(observed.estimated_intervals, 0) AS estimated_intervals,
+                GREATEST(expected.expected_slots * expected_meters.meter_count
+                    - COALESCE(observed.covered_slots, 0), 0) AS missing_intervals,
+                ROUND(COALESCE(observed.kwh, 0)::numeric, 3) AS kwh,
+                ROUND((COALESCE(observed.kwh, 0) * ${rate})::numeric)::bigint AS cost
+         FROM expected
+         CROSS JOIN expected_meters
+         LEFT JOIN observed USING (date_only, hour, time_frame)
+         ORDER BY dataset DESC, expected.hour, expected.time_frame`,
+        queryValues
+    );
 
-        const result = await query(
-            `
-                WITH readings AS (
-                    SELECT date_trunc('minute', pmh.timestamp) AS time_point,
-                           pmh.pm_id,
-                           MAX(pmh."energy_kWh") AS energy
-                    FROM ${HISTORY_TABLE} pmh
-                    INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
-                    WHERE pc.pm_location = $5
-                      AND pmh.timestamp >= $1
-                      AND pmh.timestamp < $2
-                      ${meterIdFilter}
-                    GROUP BY 1, pmh.pm_id
-                ), deltas AS (
-                    SELECT pm_id,
-                           time_point,
-                           LAG(time_point) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_time_point,
-                           LAG(energy) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_energy,
-                           LAG(energy, 2) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_previous_energy,
-                           energy - LAG(energy) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS kwh_used
-                    FROM readings
-                ), local_data AS (
-                    SELECT time_point,
-                           previous_time_point,
-                           previous_energy,
-                           previous_previous_energy,
-                           ${localTime} AS local_time,
-                           kwh_used
-                    FROM deltas
-                ), classified AS (
-                    SELECT local_time::date AS date_only,
-                           EXTRACT(HOUR FROM local_time)::int AS hour,
-                           kwh_used,
-                           ${timeFrame} AS time_frame
-                    FROM local_data
-                    WHERE local_time::date IN ($3::date, $4::date)
-                      AND kwh_used >= 0
-                      AND previous_time_point IS NOT NULL
-                      AND time_point - previous_time_point <= INTERVAL '15 minutes'
-                      AND previous_energy > 0
-                      AND (
-                          previous_previous_energy IS NULL
-                          OR previous_energy >= previous_previous_energy
-                      )
-                ), hourly AS (
-                    SELECT date_only, hour, time_frame, SUM(kwh_used) AS kwh
-                    FROM classified
-                    GROUP BY date_only, hour, time_frame
-                )
-                SELECT CASE WHEN date_only = $3::date THEN 'current' ELSE 'compare' END AS dataset,
-                       hour,
-                       time_frame,
-                       ROUND(kwh, 3) AS kwh,
-                       ROUND(kwh * ${rate})::bigint AS cost
-                FROM hourly
-                ORDER BY dataset DESC, hour
-            `,
-            queryValues
-        );
-
-        const current = [];
-        const compare = [];
-        for (const row of result.rows) {
-            const item = mapBreakdownRows([row])[0];
-            (row.dataset === 'current' ? current : compare).push(item);
-        }
-        return { current, compare };
-    } catch (error) {
-        console.error('getHourlyCostBreakdown error', error);
-        return { current: [], compare: [] };
+    const current = [];
+    const compare = [];
+    for (const row of result.rows) {
+        const item = mapBreakdownRows([row])[0];
+        (row.dataset === 'current' ? current : compare).push(item);
     }
+    return { current, compare };
 }
 
 export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds = []) {
-    try {
-        const { monthStart, monthEnd } = getMonthRange(yearMonth);
-        const range = storedLocalDateRange(monthStart, monthEnd);
-        const startBuffer = shiftUtcTimestamp(range.from, -2);
-        const localTime = storedLocalTimestampSql('time_point');
-        const timeFrame = tariffTimeFrameSql('local_time');
-        const rate = tariffRateSql('time_frame');
-        const meterIdFilter =
-            Array.isArray(meterIds) && meterIds.length ? 'AND pc.pm_id = ANY($6::text[])' : '';
-        const queryValues = [startBuffer, range.to, monthStart, monthEnd, location];
-        if (meterIdFilter) queryValues.push(meterIds);
-
-        const result = await query(
-            `
-                WITH readings AS (
-                    SELECT date_trunc('minute', pmh.timestamp) AS time_point,
-                           pmh.pm_id,
-                           MAX(pmh."energy_kWh") AS energy
-                    FROM ${HISTORY_TABLE} pmh
-                    INNER JOIN ${CONFIG_TABLE} pc ON pc.pm_id = pmh.pm_id
-                    WHERE pc.pm_location = $5
-                      AND pmh.timestamp >= $1
-                      AND pmh.timestamp < $2
-                      ${meterIdFilter}
-                    GROUP BY 1, pmh.pm_id
-                ), deltas AS (
-                    SELECT pm_id,
-                           time_point,
-                           energy,
-                           LAG(time_point) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_time_point,
-                           LAG(energy) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_energy,
-                           LAG(energy, 2) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS previous_previous_energy,
-                           energy - LAG(energy) OVER (
-                               PARTITION BY pm_id ORDER BY time_point
-                           ) AS kwh_used
-                    FROM readings
-                ), deltas_with_quality AS (
-                    SELECT d.*,
-                           ROUND(EXTRACT(EPOCH FROM (
-                               d.time_point - d.previous_time_point
-                           )) / 900)::int AS interval_count,
-                           CASE
-                               WHEN d.previous_time_point IS NULL THEN 'MISSING'
-                               WHEN d.previous_energy > 0
-                                AND d.energy >= d.previous_energy
-                                AND (
-                                    d.previous_previous_energy IS NULL
-                                    OR d.previous_energy >= d.previous_previous_energy
-                                )
-                                AND MOD(EXTRACT(EPOCH FROM (
-                                    d.time_point - d.previous_time_point
-                                ))::bigint, 900) = 0
-                                AND d.time_point - d.previous_time_point = INTERVAL '15 minutes'
-                                   THEN 'ACTUAL'
-                               WHEN d.previous_energy > 0
-                                AND d.energy >= d.previous_energy
-                                AND (
-                                    d.previous_previous_energy IS NULL
-                                    OR d.previous_energy >= d.previous_previous_energy
-                                )
-                                AND MOD(EXTRACT(EPOCH FROM (
-                                    d.time_point - d.previous_time_point
-                                ))::bigint, 900) = 0
-                                AND d.time_point - d.previous_time_point > INTERVAL '15 minutes'
-                                   THEN 'ESTIMATED'
-                               ELSE 'MISSING'
-                           END AS quality
-                    FROM deltas d
-                ), interval_data AS (
-                    SELECT d.time_point,
-                           d.kwh_used,
-                           d.interval_count,
-                           d.quality,
-                           slot.slot_time - INTERVAL '15 minutes' AS local_time,
-                           CASE
-                               WHEN d.quality = 'ACTUAL' THEN d.kwh_used
-                               WHEN d.quality = 'ESTIMATED' THEN d.kwh_used / NULLIF(d.interval_count, 0)
-                               ELSE 0
-                           END AS allocated_kwh
-                    FROM deltas_with_quality d
-                    CROSS JOIN LATERAL generate_series(
-                        GREATEST(d.previous_time_point + INTERVAL '15 minutes', $3::date + INTERVAL '15 minutes'),
-                        LEAST(d.time_point, $4::date + INTERVAL '1 day'),
+    const { monthStart, monthEnd, monthEndExclusive } = getMonthRange(yearMonth);
+    const range = meterReportRange(monthStart, monthEnd);
+    const rate = tariffRateSql('time_frame');
+    const meterFilter = 'AND (cardinality($6::text[]) = 0 OR pc.pm_id = ANY($6::text[]))';
+    const queryValues = [range.from, range.to, monthStart, monthEndExclusive, location, meterIds];
+    const result = await query(
+        `${buildMeterIntervalCtes(meterFilter)}, expected_meters AS (
+             SELECT COUNT(DISTINCT pm_id)::int AS meter_count
+             FROM ${CONFIG_TABLE}
+             WHERE pm_location = $5
+               AND (cardinality($6::text[]) = 0 OR pm_id = ANY($6::text[]))
+         ), calendar_slots AS (
+             SELECT generate_series(
+                        $3::date::timestamp,
+                        $4::date::timestamp - INTERVAL '15 minutes',
                         INTERVAL '15 minutes'
-                    ) AS slot(slot_time)
-                    WHERE d.previous_time_point IS NOT NULL
-                ), classified AS (
-                    SELECT local_time::date AS date_only,
-                           allocated_kwh,
-                           quality,
-                           ${timeFrame} AS time_frame
-                    FROM interval_data
-                    WHERE local_time >= $3::date
-                      AND local_time < ($4::date + INTERVAL '1 day')
-                )
-                SELECT date_only::text AS date,
-                       time_frame,
-                       ROUND(SUM(allocated_kwh), 2) AS kwh,
-                       ROUND(SUM(allocated_kwh) FILTER (WHERE quality = 'ACTUAL'), 2) AS actual_kwh,
-                       ROUND(SUM(allocated_kwh) FILTER (WHERE quality = 'ESTIMATED'), 2) AS estimated_kwh,
-                       COUNT(*) FILTER (WHERE quality = 'ESTIMATED') AS estimated_intervals,
-                       COUNT(*) FILTER (WHERE quality = 'MISSING') AS missing_intervals,
-                       ROUND(SUM(allocated_kwh * ${rate}))::bigint AS cost
-                FROM classified
-                GROUP BY date_only, time_frame
-                ORDER BY date_only, time_frame
-            `,
-            queryValues
-        );
+                    ) AS slot_start
+         ), expected AS (
+             SELECT slot_start::date AS date_only,
+                    ${tariffTimeFrameSql('slot_start')} AS time_frame,
+                    COUNT(*)::int AS expected_slots
+             FROM calendar_slots
+             GROUP BY 1, 2
+         ), observed AS (
+             SELECT date_only,
+                    time_frame,
+                    SUM(kwh) AS kwh,
+                    COUNT(DISTINCT pm_id)::int AS meter_count,
+                    COUNT(DISTINCT (pm_id, local_time)) FILTER (WHERE covered_seconds >= 900)::int AS covered_slots,
+                    SUM(kwh) FILTER (WHERE NOT estimated) AS actual_kwh,
+                    SUM(kwh) FILTER (WHERE estimated) AS estimated_kwh,
+                    COUNT(DISTINCT (pm_id, local_time)) FILTER (WHERE estimated)::int AS estimated_intervals
+             FROM classified
+             GROUP BY date_only, time_frame
+         )
+         SELECT expected.date_only::text AS date,
+                expected.time_frame,
+                COALESCE(observed.meter_count, 0) AS meter_count,
+                GREATEST(expected.expected_slots * expected_meters.meter_count
+                    - COALESCE(observed.covered_slots, 0), 0) AS missing_intervals,
+                ROUND(COALESCE(observed.kwh, 0)::numeric, 2) AS kwh,
+                ROUND(COALESCE(observed.actual_kwh, 0)::numeric, 2) AS actual_kwh,
+                ROUND(COALESCE(observed.estimated_kwh, 0)::numeric, 2) AS estimated_kwh,
+                COALESCE(observed.estimated_intervals, 0) AS estimated_intervals,
+                ROUND((COALESCE(observed.kwh, 0) * ${rate}))::bigint AS cost
+         FROM expected
+         CROSS JOIN expected_meters
+         LEFT JOIN observed USING (date_only, time_frame)
+         ORDER BY expected.date_only, expected.time_frame`,
+        queryValues
+    );
+    return result.rows.map((row) => ({
+        date: row.date,
+        timeFrame: row.time_frame || '',
+        kwh: toNumber(row.kwh),
+        actualKwh: toNumber(row.actual_kwh),
+        estimatedKwh: toNumber(row.estimated_kwh),
+        estimatedIntervals: toNumber(row.estimated_intervals),
+        missingIntervals: Number(row.missing_intervals),
+        meterCount: Number(row.meter_count),
+        cost: toNumber(row.cost)
+    }));
+}
 
-        return result.rows.map((row) => ({
-            date: row.date,
-            timeFrame: row.time_frame || '',
-            kwh: toNumber(row.kwh),
-            actualKwh: toNumber(row.actual_kwh),
-            estimatedKwh: toNumber(row.estimated_kwh),
-            estimatedIntervals: toNumber(row.estimated_intervals),
-            missingIntervals: toNumber(row.missing_intervals),
-            cost: toNumber(row.cost)
-        }));
-    } catch (error) {
-        console.error('getMonthlyDailyCostBreakdown error', error);
-        throw error;
-    }
+export async function getAllLocationsMonthlyCostSummary(yearMonth) {
+    const { monthStart, monthEnd, monthEndExclusive } = getMonthRange(yearMonth);
+    const range = meterReportRange(monthStart, monthEnd);
+    const rate = tariffRateSql('time_frame');
+    const result = await query(
+        `${buildMeterIntervalCtes()}
+         SELECT location,
+                ROUND(SUM(kwh)::numeric, 2) AS monthly_kwh,
+                ROUND(SUM(kwh * ${rate}))::bigint AS monthly_cost
+         FROM classified
+         WHERE date_only >= $3::date AND date_only < $4::date
+         GROUP BY location
+         ORDER BY location`,
+        [range.from, range.to, monthStart, monthEndExclusive, null]
+    );
+    return result.rows.map((row) => ({
+        location: row.location,
+        monthly_kwh: toNumber(row.monthly_kwh),
+        monthly_cost: toNumber(row.monthly_cost)
+    }));
+}
+
+export async function getPowerMeterEnergyHourly(pmId, location, fromDate, toDate) {
+    const range = meterReportRange(fromDate, toDate);
+    const meterFilter = pmId ? 'AND pc.pm_id = $6' : '';
+    const values = [range.from, range.to, fromDate, addLocalDays(toDate, 1), pmId ? null : location || null];
+    if (pmId) values.push(pmId);
+    const result = await query(
+        `${buildMeterIntervalCtes(meterFilter)}
+         SELECT hour, SUM(kwh) AS value
+         FROM classified
+         GROUP BY hour
+         ORDER BY hour`,
+        values
+    );
+    const valuesByHour = new Map(result.rows.map((row) => [Number(row.hour), Number(row.value)]));
+    return Array.from({ length: 24 }, (_, hour) => ({
+        hour,
+        value: valuesByHour.get(hour) ?? null
+    }));
 }

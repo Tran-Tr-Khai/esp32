@@ -1,16 +1,5 @@
 import { createApiClient } from '../../core/api-client.js';
-
-function toQueryString(params) {
-    const filtered = Object.entries(params).filter(
-        ([, value]) => value !== undefined && value !== null && value !== ''
-    );
-    return new URLSearchParams(filtered).toString();
-}
-
-function withQuery(path, params = {}) {
-    const query = toQueryString(params);
-    return query ? `${path}?${query}` : path;
-}
+import { withQuery } from '../../core/query-params.js';
 
 export function createSolarApiClient(clientOrOptions) {
     const client =

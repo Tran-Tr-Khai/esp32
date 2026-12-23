@@ -1,20 +1,22 @@
 import express from 'express';
 
-import { 
-    getCostSummary, 
-    getHourlyCostBreakdown, 
-    getMonthlyDailyCostBreakdown 
-} from '../../models/electricity/powermeter-kpi.model.js';
-
 import {
-    getEVNCostSummary,
-    getEVNHourlyCostBreakdown,
-    getEVNMonthlyDailyCostBreakdown
-} from '../../models/electricity/evn-kpi.model.js';
+    getLocationCostSummary,
+    getLocationHourlyBreakdown,
+    getLocationMonthlyBreakdown,
+    getLocationYearlyCost
+} from '../../services/electricity/kpi.service.js';
 import { todayInVietnam } from '../../utils/postgres.js';
 import { isValidDateKey } from '../../utils/date-key.js';
 
 const router = express.Router();
+
+router.use((req, res, next) => {
+    if (req.query.source && !['evn', 'iot'].includes(req.query.source)) {
+        return res.status(400).json({ error: 'source must be evn or iot' });
+    }
+    next();
+});
 
 function isValidYearMonth(value) {
     const match = String(value || '').match(/^(\d{4})-(0[1-9]|1[0-2])$/);
@@ -41,9 +43,13 @@ router.get('/cost-summary', async (req, res) => {
             return res.status(400).json({ error: 'exclude must contain valid YYYY-MM-DD dates' });
         }
 
-        const summary = location.includes('EVN')
-            ? await getEVNCostSummary(fromDate, toDate, excludeDates)
-            : await getCostSummary(location, fromDate, toDate, excludeDates);
+        const summary = await getLocationCostSummary(
+            location,
+            fromDate,
+            toDate,
+            excludeDates,
+            req.query.source || null
+        );
         res.json(summary);
     } catch (err) {
         console.error('[KPI] cost-summary error', err);
@@ -61,9 +67,13 @@ router.get('/hourly-breakdown', async (req, res) => {
         if (!isValidDateKey(targetDate) || (compareDate && !isValidDateKey(compareDate))) {
             return res.status(400).json({ error: 'date and compareDate must be valid YYYY-MM-DD dates' });
         }
-        const breakdown = location.includes('EVN')
-            ? await getEVNHourlyCostBreakdown(targetDate, compareDate)
-            : await getHourlyCostBreakdown(location, targetDate, compareDate);
+        const breakdown = await getLocationHourlyBreakdown(
+            location,
+            targetDate,
+            compareDate,
+            [],
+            req.query.source || null
+        );
         res.json(breakdown);
     } catch (err) {
         console.error('[KPI] hourly-breakdown error', err);
@@ -83,9 +93,12 @@ router.get('/monthly-breakdown', async (req, res) => {
         if (!isValidYearMonth(yearMonth)) {
             return res.status(400).json({ error: 'yearMonth must be valid YYYY-MM' });
         }
-        const breakdown = location.includes('EVN')
-            ? await getEVNMonthlyDailyCostBreakdown(yearMonth)
-            : await getMonthlyDailyCostBreakdown(location, yearMonth);
+        const breakdown = await getLocationMonthlyBreakdown(
+            location,
+            yearMonth,
+            [],
+            req.query.source || null
+        );
 
         res.json({ breakdown });
     } catch (err) {
@@ -106,38 +119,7 @@ router.get('/yearly-cost', async (req, res) => {
         if (!Number.isInteger(requestedYear) || requestedYear < 2000 || requestedYear > 2100) {
             return res.status(400).json({ error: 'year must be an integer between 2000 and 2100' });
         }
-        const previousYear = requestedYear - 1;
-
-        const monthlySumForYear = async (year) => {
-            const output = [];
-            for (let month = 1; month <= 12; month++) {
-                const yearMonth = `${year}-${String(month).padStart(2, '0')}`;
-                const rows = location.includes('EVN')
-                    ? await getEVNMonthlyDailyCostBreakdown(yearMonth)
-                    : await getMonthlyDailyCostBreakdown(location, yearMonth);
-                const cost = (rows || []).reduce((sum, row) => sum + (row.cost || 0), 0);
-                const kwh = (rows || []).reduce((sum, row) => sum + (row.kwh || 0), 0);
-                output.push({
-                    month,
-                    hasData: Array.isArray(rows) && rows.length > 0,
-                    cost: Math.round(cost),
-                    kwh: Math.round(kwh * 10) / 10
-                });
-            }
-            return output;
-        };
-
-        const [lastYear, currentYear] = await Promise.all([
-            monthlySumForYear(previousYear),
-            monthlySumForYear(requestedYear)
-        ]);
-
-        res.json({
-            lastYear,
-            currentYear,
-            lastYearLabel: previousYear.toString(),
-            currentYearLabel: requestedYear.toString()
-        });
+        res.json(await getLocationYearlyCost(location, requestedYear, req.query.source || null));
     } catch (err) {
         console.error('[KPI] yearly-cost error', err);
         res.status(500).json({ error: 'Failed to load yearly cost data' });

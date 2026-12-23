@@ -1,4 +1,4 @@
-import { createElectricityApiClient } from './api-client.js';
+import { createElectricityApiClient, getElectricitySourceForLocation } from './api-client.js';
 import { toLocalDateKey } from '../../core/date-formatters.js';
 import { formatMeterCellValue } from './report-transformers.js';
 
@@ -110,6 +110,26 @@ export function createElectricityReportDataModule({
         };
     }
 
+    async function fetchAllPages(fetchPage, filters, pageSize = 500) {
+        const firstPage = await fetchPage({ ...filters, page: 1, pageSize });
+        const rows = Array.isArray(firstPage?.data) ? [...firstPage.data] : [];
+        const totalPages = Math.max(1, Number(firstPage?.pagination?.totalPages) || 1);
+
+        for (let firstPageNumber = 2; firstPageNumber <= totalPages; firstPageNumber += 4) {
+            const pageNumbers = Array.from(
+                { length: Math.min(4, totalPages - firstPageNumber + 1) },
+                (_, index) => firstPageNumber + index
+            );
+            const responses = await Promise.all(
+                pageNumbers.map((page) => fetchPage({ ...filters, page, pageSize }))
+            );
+            responses.forEach((response) => {
+                if (Array.isArray(response?.data)) rows.push(...response.data);
+            });
+        }
+        return rows;
+    }
+
     function renderTableMessage(tableBody, columnCount, message, { isError = false } = {}) {
         if (!tableBody) return;
 
@@ -192,7 +212,7 @@ export function createElectricityReportDataModule({
 
             select.replaceChildren(createOption('', 'All Locations'));
             (data.locations || []).forEach((loc) => {
-                if (!String(loc || '').includes('EVN')) {
+                if (getElectricitySourceForLocation(loc) !== 'evn') {
                     const option = document.createElement('option');
                     option.value = loc;
                     option.textContent = loc;
@@ -351,24 +371,24 @@ export function createElectricityReportDataModule({
 
     async function exportToExcel() {
         try {
-            const params = new URLSearchParams({
+            const filters = {
                 dateFrom: currentFilters.dateFrom,
                 dateTo: currentFilters.dateTo,
                 timeFrom: currentFilters.timeFrom,
                 timeTo: currentFilters.timeTo,
-                page: 1,
-                pageSize: 100000
-            });
-            if (currentFilters.location) params.append('location', currentFilters.location);
-            if (currentFilters.name) params.append('name', currentFilters.name);
+                ...(currentFilters.location ? { location: currentFilters.location } : {}),
+                ...(currentFilters.name ? { name: currentFilters.name } : {})
+            };
 
-            const result = await api.reports.meterHistory(Object.fromEntries(params));
-            if (!result.data || result.data.length === 0) {
+            const allData = await fetchAllPages(
+                (params) => api.reports.meterHistory(params),
+                filters
+            );
+            if (!allData.length) {
                 alert(t('No data to export'));
                 return;
             }
 
-            const allData = result.data;
             const columns = Object.keys(allData[0]);
             const ws_data = [
                 columns.map(formatColumnName),
@@ -559,23 +579,24 @@ export function createElectricityReportDataModule({
 
     async function exportEVNExcel() {
         try {
-            const params = new URLSearchParams({
+            const filters = {
                 dateFrom: evnFilters.dateFrom,
                 dateTo: evnFilters.dateTo,
                 timeFrom: evnFilters.timeFrom,
-                timeTo: evnFilters.timeTo,
-                page: 1,
-                pageSize: 100000
-            });
-            const result = await api.reports.evnHistory(Object.fromEntries(params));
-            if (!result.data || result.data.length === 0) {
+                timeTo: evnFilters.timeTo
+            };
+            const allData = await fetchAllPages(
+                (params) => api.reports.evnHistory(params),
+                filters
+            );
+            if (!allData.length) {
                 alert(t('No EVN data to export'));
                 return;
             }
 
             const ws_data = [
                 EVN_COLUMNS.map((column) => column.label),
-                ...result.data.map((row) =>
+                ...allData.map((row) =>
                     EVN_COLUMNS.map((column) => formatMeterCellValue(column.key, row[column.key]))
                 )
             ];

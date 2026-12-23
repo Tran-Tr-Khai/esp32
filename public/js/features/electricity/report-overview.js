@@ -6,13 +6,6 @@ import {
 } from './report-components.js';
 import { createKwhDonutConfig, donutCenterTextPlugin } from './report-charts.js';
 
-function isSourceLocation(location) {
-    const value = String(location || '')
-        .trim()
-        .toLowerCase();
-    return value.includes('evn') || value.includes('solar');
-}
-
 function showEmptyChart(chartFactory, chartKey, container, message) {
     chartFactory.destroy(chartKey);
     if (!container) return;
@@ -51,7 +44,6 @@ export function renderElectricityCostDistribution({
     items,
     colorMap,
     totalKwh,
-    centerValue,
     reportLayout = false,
     emptyMessage = 'No consumption data available'
 }) {
@@ -61,7 +53,6 @@ export function renderElectricityCostDistribution({
         .filter(
             (item) =>
                 item?.location &&
-                !isSourceLocation(item.location) &&
                 Number(item.monthly_kwh || 0) > 0
         )
         .map((item) => ({
@@ -100,7 +91,7 @@ export function renderElectricityCostDistribution({
     config.plugins = [donutCenterTextPlugin];
     config.options.plugins.donutCenterText = {
         display: true,
-        value: centerValue || formatKwh(total)
+        value: formatKwh(total)
     };
 
     chartFactory.create(chartKey, canvas, config);
