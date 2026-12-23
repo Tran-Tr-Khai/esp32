@@ -1,3 +1,4 @@
+import { bindFilters, pushFilters } from '../../core/url-state.js';
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { createCartesianChartOptions, chartLegendMarginPlugin } from '../../charts/chart-theme.js';
 import { createApiClient } from '../../core/api-client.js';
@@ -63,9 +64,19 @@ if (typeof document !== 'undefined') {
             }
 
             initFilters();
+            const month = el('filter-month');
+            const year = el('filter-year');
+            const defaults = { month: month.value, year: year.value };
+            await loadLocationFilter();
             bindEvents();
-            await Promise.all([loadCards(), loadLocationFilter()]);
-            await loadChart();
+            bindFilters((url) => {
+                state.month = Number(url.select('month', month, defaults.month));
+                state.year = Number(url.select('year', year, defaults.year));
+                state.locations = [url.select('location', el('filter-location'), 'all') || 'all'];
+                state.viewMode = url.choice('view', ['daily', 'monthly'], 'daily');
+                syncView();
+                void loadReportData();
+            });
             window.addEventListener('app-language-change', async () => {
                 await Promise.all([loadCards(), loadLocationFilter()]);
                 await loadChart();
@@ -91,20 +102,29 @@ if (typeof document !== 'undefined') {
         }
 
         // ── Event Binding ─────────────────────────────────────────────────────
+        function saveFilters() {
+            pushFilters({
+                year: state.year, month: state.month, view: state.viewMode, location: state.locations[0]
+            });
+        }
+
         function bindEvents() {
             el('filter-month')?.addEventListener('change', async () => {
                 state.month = parseInt(el('filter-month').value, 10);
+                saveFilters();
                 await loadReportData();
             });
 
             el('filter-year')?.addEventListener('change', async () => {
                 state.year = parseInt(el('filter-year').value, 10);
+                saveFilters();
                 await loadReportData();
             });
 
             el('filter-location')?.addEventListener('change', async (e) => {
                 const v = e.target.value;
                 state.locations = v === 'all' || !v ? ['all'] : [v];
+                saveFilters();
                 await loadChart();
             });
 
@@ -114,13 +134,19 @@ if (typeof document !== 'undefined') {
 
         function setViewMode(mode) {
             state.viewMode = mode;
+            syncView();
+            saveFilters();
+            void loadChart();
+        }
+
+        function syncView() {
+            const mode = state.viewMode;
             el('btn-daily-view')?.classList.toggle('active', mode === 'daily');
             el('btn-monthly-view')?.classList.toggle('active', mode === 'monthly');
             const titleEl = el('chart-title');
             if (titleEl)
                 titleEl.textContent =
                     mode === 'daily' ? t('Daily water usage') : t('Monthly water usage');
-            void loadChart();
         }
 
         // ── Cards ────────────────────────────────────────────────────────────────
@@ -245,6 +271,7 @@ if (typeof document !== 'undefined') {
 
                 sel.innerHTML = '';
                 sel.appendChild(frag);
+                sel.value = state.locations[0];
             } catch (err) {
                 console.error('[Report] loadLocationFilter error', err);
             }

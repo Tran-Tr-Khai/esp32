@@ -1,3 +1,4 @@
+import { bindFilters, pushFilters, readFilters } from '../../core/url-state.js';
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import { selectNonOverlappingChartLabels } from '../../charts/chart-label-layout.js';
 import {
@@ -75,20 +76,23 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
 
     // Initialize on page load
     document.addEventListener('DOMContentLoaded', async function () {
-        initializeMainTabs();
         initializePeriodPicker();
         initializeTrendControls();
         bindLocationCardDrilldown();
         kpiDetailModal.bind();
-        reportDataModule.start();
-        loadLocationCards();
+        initializeMainTabs();
         window.addEventListener('app-language-change', () => {
-            void loadLocationCards();
-            if (reportDataModule.refreshLocalization) {
-                reportDataModule.refreshLocalization();
-            }
+            if (activeTab === 'report') void loadLocationCards();
         });
     });
+
+    let activeTab;
+    function saveFilters() {
+        pushFilters({
+            year: cardsYear, month: cardsMonth, view: trendMode === 'day' ? 'daily' : 'monthly',
+            tab: activeTab
+        });
+    }
 
     function initializeMainTabs() {
         const reportButton = document.getElementById('report-main-tab');
@@ -96,10 +100,23 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
 
         reportButton?.addEventListener('click', () => setMainTab('report'));
         dataButton?.addEventListener('click', () => setMainTab('data'));
-        setMainTab('report');
+        const month = document.getElementById('cards-month-select');
+        const year = document.getElementById('cards-year-select');
+        const defaultMonth = month.value;
+        const defaultYear = year.value;
+        bindFilters((url) => {
+            cardsMonth = Number(url.select('month', month, defaultMonth));
+            cardsYear = Number(url.select('year', year, defaultYear));
+            trendMode = url.choice('view', ['monthly'], 'daily') === 'monthly' ? 'month' : 'day';
+            syncTrendToggleButtons();
+            setMainTab(url.choice('tab', ['data'], 'report'), true);
+        });
     }
 
-    function setMainTab(tab) {
+    function setMainTab(tab, restoring = false) {
+        if (!restoring && activeTab === tab) return;
+        activeTab = tab;
+        if (!restoring) saveFilters();
         const reportSection = document.getElementById('report-main-section');
         const dataSection = document.getElementById('data-main-section');
         const reportButton = document.getElementById('report-main-tab');
@@ -117,7 +134,9 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         periodFilters?.classList.toggle('is-hidden', isData);
 
         if (isData) {
-            reportDataModule.activate();
+            void reportDataModule.activate(readFilters());
+        } else {
+            void loadLocationCards();
         }
     }
 
@@ -144,6 +163,7 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         const onChange = () => {
             cardsMonth = Number(monthSelect.value) || null;
             cardsYear = Number(yearSelect.value) || null;
+            saveFilters();
             trendCacheVersion += 1;
             trendLoadToken += 1;
             loadLocationCards();
@@ -175,6 +195,7 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
         }
 
         trendMode = nextMode;
+        saveFilters();
         syncTrendToggleButtons();
         loadConsumptionTrendChart();
     }
@@ -696,8 +717,12 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
             if (trendMode === 'month') {
                 const cacheKey = `trend-month:${period.year}`;
                 let yearSeries = getTrendCache(cacheKey);
+                const [responses, comparison] = await Promise.all([
+                    yearSeries ? null : electricityApi.consumption.year(period.year),
+                    loadMonthlyTrendComparisonValues(period)
+                ]);
+                if (loadToken !== trendLoadToken) return;
                 if (!yearSeries) {
-                    const responses = await electricityApi.consumption.year(period.year);
                     for (const response of responses) {
                         setTrendCache('trend-day:' + response.period.yearMonth, response, cacheVersion);
                     }
@@ -707,9 +732,6 @@ const t = (value) => window.AppI18n?.t?.(value) || value;
                     }
                 }
 
-                if (loadToken !== trendLoadToken) return;
-                const comparison = await loadMonthlyTrendComparisonValues(period);
-                if (loadToken !== trendLoadToken) return;
                 const displaySeries = { ...yearSeries, ...comparison };
                 if (periodLabel) periodLabel.textContent = `${t('Year')}: ${period.year}`;
                 renderConsumptionTrendChart(displaySeries);

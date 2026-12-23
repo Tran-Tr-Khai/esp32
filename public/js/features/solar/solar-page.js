@@ -1,3 +1,4 @@
+import { bindFilters, pushFilters } from '../../core/url-state.js';
 import { buildFiveMinuteChartData } from './solar-series.js';
 import { onReady, setText } from '../../core/dom-utils.js';
 import { formatEnergy, formatNumber } from '../../core/number-formatters.js';
@@ -26,13 +27,31 @@ function init() {
         dateInput.value = vietnamDate.format();
         dateInput.addEventListener('change', () => {
             if (!dateInput.value) dateInput.value = vietnamDate.format();
+            saveFilters();
             loadAll();
         });
     }
 
     initKPIPeriodButtons();
     initBarControls();
-    loadAll();
+    const { year, month } = state;
+    bindFilters((url) => {
+        dateInput.value = url.date('date', vietnamDate.format());
+        state.year = Number(url.select('year', document.getElementById('bar-year'), year));
+        state.month = Number(url.select('month', document.getElementById('bar-month'), month));
+        state.kpiMode = url.choice('kpi', ['day', 'month', 'year'], 'day');
+        state.barMode = url.choice('view', ['daily', 'monthly'], 'daily');
+        syncButtons();
+        loadAll();
+        loadProductionChart();
+    });
+}
+
+function saveFilters() {
+    pushFilters({
+        date: getSelectedDate(), kpi: state.kpiMode, year: state.year,
+        month: state.month, view: state.barMode
+    });
 }
 
 async function loadAll() {
@@ -68,8 +87,8 @@ function initKPIPeriodButtons() {
             }
 
             state.kpiMode = mode;
-            Object.values(buttons).forEach((item) => item?.classList.remove('active'));
-            button.classList.add('active');
+            syncButtons();
+            saveFilters();
             loadKPI(getSelectedDate());
         });
     });
@@ -221,24 +240,34 @@ function initBarControls() {
 
     monthSelect?.addEventListener('change', () => {
         state.month = Number(monthSelect.value);
+        saveFilters();
         loadProductionChart();
     });
 
     yearSelect?.addEventListener('change', () => {
         state.year = Number(yearSelect.value);
+        saveFilters();
         loadProductionChart();
     });
 
-    loadProductionChart();
 }
 
 function setBarMode(mode) {
     if (state.barMode === mode) return;
     state.barMode = mode;
+    syncButtons();
+    saveFilters();
+    loadProductionChart();
+}
+
+function syncButtons() {
+    for (const key of ['day', 'month', 'year']) {
+        document.getElementById('kpi-btn-' + key)?.classList.toggle('active', state.kpiMode === key);
+    }
+    const mode = state.barMode;
     document.getElementById('bar-btn-daily').classList.toggle('active', mode === 'daily');
     document.getElementById('bar-btn-monthly').classList.toggle('active', mode === 'monthly');
     document.getElementById('bar-filter-daily-wrap').hidden = mode === 'monthly';
-    loadProductionChart();
 }
 
 function loadProductionChart() {

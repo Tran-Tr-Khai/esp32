@@ -1,3 +1,4 @@
+import { bindFilters, pushFilters } from '../../core/url-state.js';
 import { createChartJsFactory } from '../../charts/chart-factory.js';
 import {
     CHART_COLORS,
@@ -37,10 +38,6 @@ const state = {
     monthKey: '',
     unit: 'vnd',
     refreshToken: 0,
-    responses: null,
-    responsesMonthKey: '',
-    responsesExpiresAt: 0,
-    pendingMonthKey: ''
 };
 const analyticsCache = new Map();
 const ANALYTICS_CACHE_TTL_MS = 60_000;
@@ -545,6 +542,20 @@ function renderMonthlySplit(monthOverview, unit) {
     charts.create('cost-analytics-solar-chart', 'cost-analytics-solar-chart-canvas', config);
 }
 
+function cachedSource(key, load) {
+    const now = Date.now();
+    for (const [id, entry] of analyticsCache) {
+        if (entry.expires <= now) analyticsCache.delete(id);
+    }
+    if (analyticsCache.has(key)) return analyticsCache.get(key).promise;
+    const promise = load().catch((error) => {
+        if (analyticsCache.get(key)?.promise === promise) analyticsCache.delete(key);
+        throw error;
+    });
+    analyticsCache.set(key, { promise, expires: now + ANALYTICS_CACHE_TTL_MS });
+    return promise;
+}
+
 async function refreshAnalytics() {
     const requestToken = ++state.refreshToken;
     const monthValue = getEl('cost-analytics-month')?.value || '01';
@@ -556,60 +567,34 @@ async function refreshAnalytics() {
     state.monthKey = monthKey;
     state.unit = unit;
 
-    if (
-        state.responses &&
-        state.responsesMonthKey === monthKey &&
-        state.responsesExpiresAt > Date.now()
-    ) {
-        renderAnalytics(state.responses, monthKey, unit);
-        return;
-    }
 
-    state.pendingMonthKey = monthKey;
 
     try {
         charts.destroyAll();
 
         const year = Number(monthKey.slice(0, 4));
         const month = Number(monthKey.slice(5, 7));
-        let cached = analyticsCache.get(monthKey);
-        if (cached?.expiresAt <= Date.now()) {
-            analyticsCache.delete(monthKey);
-            cached = null;
-        }
+        const usage = cachedSource('usage:' + monthKey, () => electricityApi.consumption.month(monthKey));
+        const solarMonth = cachedSource('solar:' + monthKey, () => solarApi.getMonthlyKpi(year, month));
+        const evnYear = cachedSource('evn:' + year, () => electricityApi.kpis.yearlyCost({ location: 'EVN', year }));
+        const solarYear = cachedSource('solar:' + year, () => solarApi.getProductionChart({ mode: 'monthly', year }));
+        const solarDay = cachedSource('daily:' + monthKey, () => solarApi.getProductionChart({ mode: 'daily', year, month }));
+        const label = getEl('cost-analytics-month-label');
+        if (label) label.textContent = String(month).padStart(2, '0') + '/' + year;
 
-        let results;
-        let expiresAt;
-        if (!cached) {
-            results = await Promise.allSettled([
-                electricityApi.consumption.month(monthKey),
-                solarApi.getMonthlyKpi(year, month),
-                electricityApi.kpis.yearlyCost({ location: 'EVN', year }),
-                solarApi.getProductionChart({ mode: 'monthly', year }),
-                solarApi.getProductionChart({ mode: 'daily', year, month })
-            ]);
+        const renderWhenReady = async (sources, render) => {
+            const results = await Promise.allSettled(sources);
             if (requestToken !== state.refreshToken) return;
-            const hasRequestFailures = results.some((result) => result.status === 'rejected');
-            expiresAt = Date.now() + (hasRequestFailures ? 0 : ANALYTICS_CACHE_TTL_MS);
-            analyticsCache.set(monthKey, {
-                value: results,
-                expiresAt
-            });
-            results.forEach((result, index) => {
-                if (result.status === 'rejected') {
-                    console.error(`Cost analytics source ${index + 1} failed:`, result.reason);
-                }
-            });
-        } else {
-            results = cached.value;
-            expiresAt = cached.expiresAt;
-        }
-        if (requestToken !== state.refreshToken) return;
-        state.responses = results;
-        state.responsesMonthKey = monthKey;
-        state.responsesExpiresAt = expiresAt;
-        state.unit = getSelectedUnit();
-        renderAnalytics(results, monthKey, state.unit);
+            render(...results.map((result) => result.status === 'fulfilled' ? result.value : null));
+        };
+        await Promise.all([
+            renderWhenReady([usage, solarMonth, evnYear], (usageData, solar, evn) =>
+                renderSplitPanel(monthKey, unit, usageData, solar, evn)),
+            renderWhenReady([usage, solarDay], (usageData, solar) =>
+                renderDailyPanel(monthKey, unit, usageData, solar)),
+            renderWhenReady([evnYear, solarYear], (evn, solar) =>
+                renderYearPanel(year, unit, evn, solar))
+        ]);
     } catch (error) {
         if (requestToken !== state.refreshToken) return;
         console.error('Cost analytics refresh failed:', error);
@@ -621,34 +606,10 @@ async function refreshAnalytics() {
         setNoData('cost-analytics-hourly-chart', 'Failed to load daily data');
 
         setNoData('cost-analytics-month-chart', 'Failed to load monthly data');
-    } finally {
-        if (requestToken === state.refreshToken) {
-            state.pendingMonthKey = '';
-        }
     }
 }
 
-function renderAnalytics(results, monthKey, unit) {
-    const [
-        consumptionResult,
-        solarMonthResult,
-        evnYearResult,
-        solarYearResult,
-        solarDailyResult
-    ] = results;
-    const consumptionMonthResponse =
-        consumptionResult?.status === 'fulfilled' ? consumptionResult.value : null;
-    const solarMonthResponse = solarMonthResult?.status === 'fulfilled' ? solarMonthResult.value : null;
-    const evnYearHistoryResponse = evnYearResult?.status === 'fulfilled' ? evnYearResult.value : null;
-    const solarYearMonthlyResponse =
-        solarYearResult?.status === 'fulfilled' ? solarYearResult.value : null;
-    const solarDailyResponse =
-        solarDailyResult?.status === 'fulfilled' ? solarDailyResult.value : null;
-    const [year, month] = String(monthKey).split('-').map(Number);
-
-    const monthLabel = getEl('cost-analytics-month-label');
-    if (monthLabel) monthLabel.textContent = `${String(month).padStart(2, '0')}/${year}`;
-
+function renderSplitPanel(monthKey, unit, consumptionMonthResponse, solarMonthResponse, evnYearHistoryResponse) {
     if (consumptionMonthResponse && solarMonthResponse) {
         const monthOverview = buildMonthlyOverview({
             yearMonth: monthKey,
@@ -666,6 +627,10 @@ function renderAnalytics(results, monthKey, unit) {
         setNoData('cost-analytics-solar-chart', 'Unable to load the sources needed for this summary');
     }
 
+}
+
+function renderDailyPanel(monthKey, unit, consumptionMonthResponse, solarDailyResponse) {
+    const [year, month] = monthKey.split('-').map(Number);
     if (consumptionMonthResponse && solarDailyResponse) {
         const daysInMonth = new Date(year, month, 0).getDate();
         const solarDailyValues = extractSolarBarValues(solarDailyResponse, {
@@ -682,6 +647,9 @@ function renderAnalytics(results, monthKey, unit) {
         setNoData('cost-analytics-hourly-chart', 'Unable to load the sources needed for this chart');
     }
 
+}
+
+function renderYearPanel(year, unit, evnYearHistoryResponse, solarYearMonthlyResponse) {
     if (evnYearHistoryResponse || solarYearMonthlyResponse) {
         const solarYearMonthlyValues = solarYearMonthlyResponse
             ? extractSolarBarValues(solarYearMonthlyResponse, {
@@ -702,26 +670,19 @@ function renderAnalytics(results, monthKey, unit) {
 }
 
 function bindEvents() {
-    const handlePeriodChange = () => {
-        refreshAnalytics();
-    };
-    getEl('cost-analytics-month')?.addEventListener('change', handlePeriodChange);
-    getEl('cost-analytics-year')?.addEventListener('change', handlePeriodChange);
-    getEl('cost-analytics-unit')?.addEventListener('change', () => {
-        const unit = getSelectedUnit();
-        state.unit = unit;
-        const monthValue = getEl('cost-analytics-month')?.value || '01';
-        const yearValue = getEl('cost-analytics-year')?.value || String(new Date().getFullYear());
-        const monthKey =
-            buildYearMonthKey(yearValue, monthValue) || state.monthKey || toLocalMonthKey();
-        if (
-            state.responses &&
-            state.responsesMonthKey === monthKey
-        ) {
-            renderAnalytics(state.responses, monthKey, unit);
-        } else if (state.pendingMonthKey !== monthKey) {
+    const controls = ['year', 'month', 'unit'].map((key) => {
+        const el = getEl('cost-analytics-' + key);
+        return { key, el, defaultValue: el.value };
+    });
+    for (const { el } of controls) {
+        el.addEventListener('change', () => {
+            pushFilters(Object.fromEntries(controls.map(({ key, el }) => [key, el.value])));
             void refreshAnalytics();
-        }
+        });
+    }
+    bindFilters((url) => {
+        for (const { key, el, defaultValue } of controls) url.select(key, el, defaultValue);
+        void refreshAnalytics();
     });
 }
 
@@ -750,7 +711,7 @@ function initDefaults() {
     state.unit = unitInput?.value || 'vnd';
 }
 
-async function start() {
+function start() {
     if (state.started) {
         return;
     }
@@ -758,7 +719,6 @@ async function start() {
     state.started = true;
     initDefaults();
     bindEvents();
-    await refreshAnalytics();
 }
 
 document.addEventListener('DOMContentLoaded', start);

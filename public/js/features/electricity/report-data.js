@@ -1,3 +1,4 @@
+import { pushFilters } from '../../core/url-state.js';
 import { createElectricityApiClient, getElectricitySourceForLocation } from './api-client.js';
 import { toLocalDateKey } from '../../core/date-formatters.js';
 import { formatMeterCellValue } from './report-transformers.js';
@@ -45,13 +46,17 @@ export function createElectricityReportDataModule({
     };
     const pageSize = 50;
     let tableColumns = [...METER_COLUMNS];
-    let tableSource = 'evn';
+    let tableSource;
+    let filterVersion = 0;
     let evnPage = 1;
     let evnTotalPages = 1;
     let evnFilters = { dateFrom: '', dateTo: '', timeFrom: '00:00', timeTo: '23:59' };
     const evnPageSize = 50;
     let started = false;
     let evnInitialized = false;
+    let locationsReady;
+    let meterInitialized = false;
+    let namesVersion = 0;
     let tableLoadToken = 0;
     let evnLoadToken = 0;
 
@@ -148,9 +153,41 @@ export function createElectricityReportDataModule({
         getEl('tab-evn')?.addEventListener('click', () => switchTableSource('evn'));
     }
 
-    function switchTableSource(source) {
-        if (tableSource === source) return;
+    function saveHistoryFilters() {
+        const filters = tableSource === 'iot' ? currentFilters : evnFilters;
+        pushFilters({
+            source: tableSource, from: filters.dateFrom, to: filters.dateTo,
+            start: filters.timeFrom, end: filters.timeTo,
+            location: filters.location, name: filters.name
+        });
+    }
+
+    function restorePeriod(url, filters, prefix) {
+        const today = toLocalDateKey();
+        const from = url.date('from', today);
+        const to = url.date('to', today);
+        const valid = from <= to && to <= today;
+        filters.dateFrom = valid ? from : today;
+        filters.dateTo = valid ? to : today;
+        for (const side of ['From', 'To']) {
+            const id = prefix + '-date-' + side.toLowerCase();
+            const input = getEl(id);
+            const date = filters['date' + side];
+            if (input._flatpickr) input._flatpickr.setDate(date, false);
+            else input.value = date;
+            const time = getEl(prefix + '-time-' + side.toLowerCase());
+            const isStart = side === 'From';
+            time.value = url.time(isStart ? 'start' : 'end', isStart ? '00:00' : '23:59');
+            filters['time' + side] = time.value;
+        }
+    }
+
+    async function switchTableSource(source, url) {
+        if (!url && tableSource === source) return;
+        const version = ++filterVersion;
         tableSource = source;
+        ++tableLoadToken;
+        ++evnLoadToken;
 
         const iotBtn = getEl('tab-iot');
         const evnBtn = getEl('tab-evn');
@@ -169,9 +206,32 @@ export function createElectricityReportDataModule({
         if (evnTableContent) evnTableContent.style.display = 'none';
 
         if (source === 'iot') {
+            if (!meterInitialized) {
+                meterInitialized = true;
+                renderMeterTableHeaders();
+                initializeDatePickers();
+                setupEventListeners();
+            }
+            locationsReady ??= loadLocationFilter();
+            await locationsReady;
+            if (version !== filterVersion) return;
+            if (url) {
+                restorePeriod(url, currentFilters, 'filter');
+                currentFilters.location = url.select('location', getEl('filter-location'), '');
+            } else saveHistoryFilters();
+            const name = currentFilters.name;
+            await loadNameFilter();
+            if (version !== filterVersion) return;
+            const select = getEl('filter-name');
+            if (url) url.select('name', select, '');
+            else select.value = name;
+            currentFilters.name = select.value;
             currentPage = 1;
             loadTableData();
         } else {
+            initEVNTable();
+            if (url) restorePeriod(url, evnFilters, 'evn');
+            else saveHistoryFilters();
             evnPage = 1;
             loadEVNTable();
         }
@@ -220,17 +280,20 @@ export function createElectricityReportDataModule({
                 }
             });
         } catch (error) {
+            locationsReady = null;
             console.error('Error loading location filter:', error);
         }
     }
 
     async function loadNameFilter() {
+        const version = ++namesVersion;
         try {
             const select = getEl('filter-name');
             if (!select) return;
 
             const location = getEl('filter-location')?.value || '';
             const data = await api.meters.list(location || null);
+            if (version !== namesVersion) return;
 
             select.replaceChildren(createOption('', 'All Names'));
             if (Array.isArray(data.devices)) {
@@ -258,6 +321,8 @@ export function createElectricityReportDataModule({
         });
         getEl('filter-location')?.addEventListener('change', (e) => {
             currentFilters.location = e.target.value;
+            currentFilters.name = '';
+            getEl('filter-name').value = '';
             loadNameFilter();
         });
         getEl('filter-name')?.addEventListener('change', (e) => {
@@ -265,6 +330,7 @@ export function createElectricityReportDataModule({
         });
 
         getEl('btn-apply-filter')?.addEventListener('click', () => {
+            saveHistoryFilters();
             currentPage = 1;
             loadTableData();
         });
@@ -471,6 +537,7 @@ export function createElectricityReportDataModule({
         });
 
         getEl('btn-evn-apply')?.addEventListener('click', () => {
+            saveHistoryFilters();
             evnPage = 1;
             loadEVNTable();
         });
@@ -490,7 +557,6 @@ export function createElectricityReportDataModule({
             });
         }
 
-        loadEVNTable();
     }
 
     async function loadEVNTable() {
@@ -613,35 +679,16 @@ export function createElectricityReportDataModule({
         }
     }
 
-    function activate() {
-        if (!started) {
-            start();
-        }
-        if (!evnInitialized) {
-            initEVNTable();
-        }
+    function activate(url) {
+        start();
+        return switchTableSource(url.choice('source', ['iot'], 'evn'), url);
     }
 
     function start() {
         if (started) return;
         started = true;
-        renderMeterTableHeaders();
-        initializeDatePickers();
         initTableTabs();
-        loadLocationFilter();
-        loadNameFilter();
-        setupEventListeners();
     }
 
-    function setVisible(isVisible) {
-        if (isVisible) {
-            activate();
-        }
-    }
-
-    return {
-        start,
-        activate,
-        setVisible
-    };
+    return { activate };
 }

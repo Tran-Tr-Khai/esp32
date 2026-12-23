@@ -202,7 +202,8 @@ class UniversalDashboard {
             );
             this.setupEventHandlers();
             await this.applyDefaults();
-            await this.updateChart();
+            if (this.config.hooks.bindFilters) await this.config.hooks.bindFilters(this);
+            else await this.updateChart();
         } catch (error) {
             console.error('UniversalDashboard init failed:', error);
         }
@@ -368,7 +369,7 @@ class UniversalDashboard {
         }
 
         if (updateBtn) {
-            updateBtn.addEventListener('click', () => this.updateChart());
+            updateBtn.addEventListener('click', () => this.updateChart(true));
         }
 
         if (paramsToggle && paramsMenu) {
@@ -588,7 +589,7 @@ class UniversalDashboard {
         this.renderExceptList();
     }
 
-    async updateChart() {
+    async updateChart(userInitiated = false) {
         const loc = this.getEl('locationSelect')?.value;
         const id = this.getEl('deviceSelect')?.value;
         const from = this.getEl('fromInput')?.value;
@@ -603,7 +604,9 @@ class UniversalDashboard {
         }
 
         const button = this.getEl('updateBtn');
-        const originalHtml = button?.innerHTML;
+        const requestId = Symbol();
+        this.currentRequest = requestId;
+        if (button && !button.disabled) this.updateLabel = button.innerHTML;
         if (button) {
             button.innerHTML = translate('Loading...');
             button.disabled = true;
@@ -618,6 +621,12 @@ class UniversalDashboard {
                 return;
             }
 
+            if (userInitiated) {
+                this.config.hooks.saveFilters?.({
+                    location: loc, from, to, params: selectedParams.join(','),
+                    exclude: [...this.exceptDates].join(',')
+                });
+            }
             const useRaw = this.config.hooks.getGranularity(selectedParams) === 'raw';
             const requests = [];
 
@@ -650,6 +659,7 @@ class UniversalDashboard {
             const results = await Promise.all(
                 requests.map((request) => request.promise.catch((error) => ({ error })))
             );
+            if (this.currentRequest !== requestId) return;
             const dataMapByDate = {};
 
             results.forEach((result, index) => {
@@ -680,8 +690,8 @@ class UniversalDashboard {
         } catch (error) {
             console.error('updateChart failed:', error);
         } finally {
-            if (button) {
-                button.innerHTML = originalHtml;
+            if (button && this.currentRequest === requestId) {
+                button.innerHTML = this.updateLabel;
                 button.disabled = false;
             }
         }
