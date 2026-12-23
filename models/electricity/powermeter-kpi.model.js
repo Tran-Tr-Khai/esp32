@@ -1,6 +1,7 @@
 import { meterReportRange, meterReportTimeSql } from './meter-report-time.js';
+import { counterEvents } from '../../config/counter-events.js';
 import { query } from '../../utils/postgres.js';
-import { tariffRateSql, tariffTimeFrameSql } from './powermeter-pricing.js';
+import { monthlyCostSql, tariffRateSql, tariffTimeFrameSql } from './powermeter-pricing.js';
 import {
     previousCounterSamples,
     buildCounterCorrectionCtes,
@@ -35,6 +36,8 @@ function getMonthRange(yearMonth) {
 }
 
 function buildMeterIntervalCtes(meterFilter = '') {
+    // Ignored positive readings must not displace the last usable baseline.
+    const extra = counterEvents.filter((e) => e.source === 'power' && e.action === 'ignore').length;
     return `
         WITH source_readings AS (
             SELECT pmh.pm_id AS meter_id,
@@ -57,7 +60,7 @@ function buildMeterIntervalCtes(meterFilter = '') {
             CROSS JOIN LATERAL (
             ${previousCounterSamples(`SELECT timestamp, pm_id, "energy_kWh"
                 FROM ${HISTORY_TABLE}
-                WHERE pm_id = pc.pm_id AND timestamp < $1`, '"energy_kWh"')}
+                WHERE pm_id = pc.pm_id AND timestamp < $1`, '"energy_kWh"', 'timestamp', 1 + extra)}
             ) pmh
             WHERE ($5::text IS NULL OR pc.pm_location = $5) ${meterFilter}
             UNION ALL
@@ -72,13 +75,13 @@ function buildMeterIntervalCtes(meterFilter = '') {
                 WHERE pm_id = pc.pm_id
                   AND timestamp > $2
                   AND "energy_kWh" >= 0
-                ORDER BY timestamp LIMIT 3
+                ORDER BY timestamp LIMIT ${3 + extra}
             ) pmh
             WHERE ($5::text IS NULL OR pc.pm_location = $5) ${meterFilter}
-        )${buildCounterCorrectionCtes()}${buildCounterIntervalsCte()}${buildIntervalAllocationCtes()}, classified AS (
+        )${buildCounterCorrectionCtes('power')}${buildCounterIntervalsCte()}${buildIntervalAllocationCtes()}, classified AS (
             SELECT meter_id AS pm_id,
                    location,
-                   slot_start AS local_time,
+                   slot_start AS local_time, sample_minutes,
                    SUM(overlap_seconds) OVER (PARTITION BY meter_id, slot_start) AS covered_seconds,
                    date_only,
                    hour,
@@ -96,6 +99,7 @@ function mapBreakdownRows(rows) {
         timeFrame: row.time_frame || '',
         kwh: toNumber(row.kwh),
         cost: toNumber(row.cost),
+        longestEstimatedIntervalMinutes: toNumber(row.longest_estimate),
         estimatedIntervals: toNumber(row.estimated_intervals),
         missingIntervals: toNumber(row.missing_intervals),
         ...(row.meter_count == null ? {} : { meterCount: Number(row.meter_count) })
@@ -163,6 +167,7 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
              GROUP BY 1, 2, 3
          ), observed AS (
              SELECT date_only, hour, time_frame,
+                    MAX(sample_minutes) FILTER (WHERE estimated) AS longest_estimate,
                     SUM(kwh) AS kwh,
                     COUNT(DISTINCT pm_id)::int AS meter_count,
                     COUNT(DISTINCT (pm_id, local_time)) FILTER (WHERE covered_seconds >= 900)::int AS covered_slots,
@@ -175,6 +180,7 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
          SELECT CASE WHEN date_only = $7::date THEN 'current' ELSE 'compare' END AS dataset,
                 expected.hour, expected.time_frame,
                 COALESCE(observed.meter_count, 0) AS meter_count,
+                observed.longest_estimate,
                 COALESCE(observed.estimated_intervals, 0) AS estimated_intervals,
                 GREATEST(expected.expected_slots * expected_meters.meter_count
                     - COALESCE(observed.covered_slots, 0), 0) AS missing_intervals,
@@ -196,8 +202,9 @@ export async function getHourlyCostBreakdown(location, targetDate, compareDate =
     return { current, compare };
 }
 
-export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds = []) {
-    const { monthStart, monthEnd, monthEndExclusive } = getMonthRange(yearMonth);
+export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds = [], endMonth = yearMonth) {
+    const { monthStart } = getMonthRange(yearMonth);
+    const { monthEnd, monthEndExclusive } = getMonthRange(endMonth);
     const range = meterReportRange(monthStart, monthEnd);
     const rate = tariffRateSql('time_frame');
     const meterFilter = 'AND (cardinality($6::text[]) = 0 OR pc.pm_id = ANY($6::text[]))';
@@ -223,6 +230,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
          ), observed AS (
              SELECT date_only,
                     time_frame,
+                    MAX(sample_minutes) FILTER (WHERE estimated) AS longest_estimate,
                     SUM(kwh) AS kwh,
                     COUNT(DISTINCT pm_id)::int AS meter_count,
                     COUNT(DISTINCT (pm_id, local_time)) FILTER (WHERE covered_seconds >= 900)::int AS covered_slots,
@@ -240,6 +248,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
                 ROUND(COALESCE(observed.kwh, 0)::numeric, 2) AS kwh,
                 ROUND(COALESCE(observed.actual_kwh, 0)::numeric, 2) AS actual_kwh,
                 ROUND(COALESCE(observed.estimated_kwh, 0)::numeric, 2) AS estimated_kwh,
+                observed.longest_estimate,
                 COALESCE(observed.estimated_intervals, 0) AS estimated_intervals,
                 ROUND((COALESCE(observed.kwh, 0) * ${rate}))::bigint AS cost
          FROM expected
@@ -254,6 +263,7 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
         kwh: toNumber(row.kwh),
         actualKwh: toNumber(row.actual_kwh),
         estimatedKwh: toNumber(row.estimated_kwh),
+        longestEstimatedIntervalMinutes: toNumber(row.longest_estimate),
         estimatedIntervals: toNumber(row.estimated_intervals),
         missingIntervals: Number(row.missing_intervals),
         meterCount: Number(row.meter_count),
@@ -261,23 +271,25 @@ export async function getMonthlyDailyCostBreakdown(location, yearMonth, meterIds
     }));
 }
 
-export async function getAllLocationsMonthlyCostSummary(yearMonth) {
-    const { monthStart, monthEnd, monthEndExclusive } = getMonthRange(yearMonth);
+export async function getLocationTotals(monthStart, monthEnd, today) {
+    const monthEndExclusive = addLocalDays(monthEnd, 1);
     const range = meterReportRange(monthStart, monthEnd);
     const rate = tariffRateSql('time_frame');
     const result = await query(
         `${buildMeterIntervalCtes()}
          SELECT location,
+                SUM(kwh) FILTER (WHERE date_only = $6::date) AS today_kwh,
                 ROUND(SUM(kwh)::numeric, 2) AS monthly_kwh,
                 ROUND(SUM(kwh * ${rate}))::bigint AS monthly_cost
          FROM classified
          WHERE date_only >= $3::date AND date_only < $4::date
          GROUP BY location
          ORDER BY location`,
-        [range.from, range.to, monthStart, monthEndExclusive, null]
+        [range.from, range.to, monthStart, monthEndExclusive, null, today]
     );
     return result.rows.map((row) => ({
         location: row.location,
+        today_kwh: toNumber(row.today_kwh),
         monthly_kwh: toNumber(row.monthly_kwh),
         monthly_cost: toNumber(row.monthly_cost)
     }));
@@ -301,4 +313,13 @@ export async function getPowerMeterEnergyHourly(pmId, location, fromDate, toDate
         hour,
         value: valuesByHour.get(hour) ?? null
     }));
+}
+
+export async function getMeterMonthlyCosts(location, fromDate, toDate) {
+    const range = meterReportRange(fromDate, toDate);
+    const result = await query(
+        buildMeterIntervalCtes() + monthlyCostSql('ROUND(SUM(kwh)::numeric, 2)'),
+        [range.from, range.to, fromDate, addLocalDays(toDate, 1), location]
+    );
+    return result.rows;
 }

@@ -56,10 +56,10 @@ function buildIntervalCtes() {
                 WHERE fm_id = d.fm_id AND timestamp > $2 AND total >= 0
                 ORDER BY timestamp LIMIT 3
             ) h
-        )${buildCounterCorrectionCtes()}${buildCounterIntervalsCte()}${buildIntervalAllocationCtes()}, classified AS (
+        )${buildCounterCorrectionCtes('water')}${buildCounterIntervalsCte()}${buildIntervalAllocationCtes()}, classified AS (
             SELECT meter_id AS fm_id,
                    location,
-                   slot_start,
+                   slot_start, sample_minutes,
                    value AS usage_m3,
                    estimated
             FROM allocated_intervals
@@ -101,7 +101,8 @@ export async function getWaterUsageBuckets({
                 ${bucketExpression} AS bucket,
                 SUM(usage_m3) AS consume_m3,
                 SUM(usage_m3) FILTER (WHERE estimated) AS estimated_m3,
-                COUNT(*) FILTER (WHERE estimated) AS estimated_intervals
+                MAX(sample_minutes) FILTER (WHERE estimated) AS longest_estimate,
+                COUNT(DISTINCT (fm_id, slot_start)) FILTER (WHERE estimated) AS estimated_intervals
          FROM classified
          GROUP BY location, bucket
          ORDER BY location, bucket`,
@@ -112,6 +113,7 @@ export async function getWaterUsageBuckets({
         bucket: row.bucket,
         consume_m3: Number(row.consume_m3 || 0),
         estimated_m3: Number(row.estimated_m3 || 0),
+        longest_estimated_interval_minutes: Number(row.longest_estimate || 0),
         estimated_intervals: Number(row.estimated_intervals || 0)
     }));
 }

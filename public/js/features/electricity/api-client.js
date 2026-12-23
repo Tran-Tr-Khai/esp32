@@ -23,6 +23,7 @@ export function createElectricityApiClient(clientOrOptions) {
               });
     return {
         consumption: {
+            year: (year) => client.get(withQuery('/consumption/year', { year })),
             month: (yearMonth) => client.get(withQuery('/consumption/month', { yearMonth })),
             today: (date) => client.get(withQuery('/consumption/today', { date }))
         },

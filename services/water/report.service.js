@@ -69,6 +69,7 @@ export async function getDailyVolumeByLocation(locations, fromDate, toDate) {
         location: row.location,
         consume_m3: row.consume_m3,
         estimated_m3: row.estimated_m3,
+        longest_estimated_interval_minutes: row.longest_estimated_interval_minutes,
         estimated_intervals: row.estimated_intervals
     }));
 }
@@ -87,6 +88,7 @@ export async function getMonthlyVolumeByLocation(locations, year) {
         location: row.location,
         consume_m3: row.consume_m3,
         estimated_m3: row.estimated_m3,
+        longest_estimated_interval_minutes: row.longest_estimated_interval_minutes,
         estimated_intervals: row.estimated_intervals
     }));
 }

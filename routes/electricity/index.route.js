@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import {
+    getCompanyElectricityConsumptionYear,
     getCompanyElectricityConsumptionMonth,
     getCompanyElectricityConsumptionToday
 } from '../../services/electricity/electricity.service.js';
@@ -96,6 +97,24 @@ router.get('/api/consumption/month', async (req, res) => {
     } catch (err) {
         console.error('[Electricity API] consumption/month error', err);
         res.status(500).json({ error: 'Failed to load monthly consumption' });
+    }
+});
+
+router.get('/api/consumption/year', async (req, res) => {
+    const year = Number(req.query.year);
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+        return res.status(400).json({ error: 'Invalid year' });
+    }
+    try {
+        res.json(await getCompanyElectricityConsumptionYear({
+            year,
+            locationsProvider: getLocations,
+            devicesProvider: getDevices,
+            monthDailyBreakdownProvider: getMonthlyDailyCostBreakdown
+        }));
+    } catch (err) {
+        console.error('[Electricity API] consumption/year error', err);
+        res.status(500).json({ error: 'Failed to load yearly consumption' });
     }
 });
 

@@ -617,7 +617,28 @@
 }
 
 .electricity-report-page .report-trend-quality-status {
-    color: #94a3b8;
+    color: #475569;
+    line-height: 1.6;
+}
+
+.electricity-report-page .report-trend-quality-status summary {
+    cursor: pointer;
+}
+
+.electricity-report-page .report-trend-quality-status summary strong {
+    color: #2563eb;
+    margin-inline-start: 8px;
+    font-weight: 500;
+    text-decoration: underline;
+}
+
+.electricity-report-page .report-trend-quality-status details[open] {
+    padding-bottom: 4px;
+}
+
+.electricity-report-page .report-trend-quality-status details > div {
+    padding-inline-start: 14px;
+    color: #475569;
 }
 
 .electricity-report-page .report-trend-quality-status.is-warning {

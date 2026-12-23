@@ -190,6 +190,7 @@ export function buildMonthConsumptionContract({
     const actualValues = createEmptyTimeFrameSeries(daysInMonth);
     const estimatedValues = createEmptyTimeFrameSeries(daysInMonth);
     const estimatedIntervals = Array(daysInMonth).fill(0);
+    const longestEstimatedIntervalMinutes = Array(daysInMonth).fill(0);
     const missingIntervals = Array(daysInMonth).fill(0);
     const today = toLocalDateKey();
 
@@ -214,6 +215,9 @@ export function buildMonthConsumptionContract({
             values[timeFrame][index] += kwh;
             actualValues[timeFrame][index] += normalizedActual;
             estimatedValues[timeFrame][index] += normalizedEstimated;
+            longestEstimatedIntervalMinutes[index] = Math.max(
+                longestEstimatedIntervalMinutes[index], Number(row.longestEstimatedIntervalMinutes) || 0
+            );
             estimatedIntervals[index] += Number(row.estimatedIntervals) || 0;
             if (rowDate < today) {
                 missingIntervals[index] += Number(row.missingIntervals) || 0;
@@ -255,6 +259,7 @@ export function buildMonthConsumptionContract({
             actualValues: actual,
             estimatedValues: estimated,
             estimatedIntervals: interpolated,
+            longestEstimatedIntervalMinutes,
             missingIntervals: missing
         },
         series: [
@@ -317,7 +322,8 @@ export async function getCompanyElectricityConsumptionToday({
     });
 }
 
-export async function getCompanyElectricityConsumptionMonth({
+async function loadConsumptionMonths({
+    endMonth,
     yearMonth = toYearMonthKey(),
     locationsProvider,
     devicesProvider,
@@ -331,11 +337,31 @@ export async function getCompanyElectricityConsumptionMonth({
     const expectedMeterCounts = await getExpectedMeterCounts(stations, devicesProvider);
     const responses = await Promise.all(
         stations.map((station) =>
-            loadMonthDailyBreakdown(station, yearMonth, COMPANY_POWER_METER_IDS)
+            loadMonthDailyBreakdown(station, yearMonth, COMPANY_POWER_METER_IDS, endMonth)
         )
     );
 
     const today = toLocalDateKey();
+    return { today, stations, expectedMeterCounts, responses };
+}
+
+export async function getCompanyElectricityConsumptionMonth(options = {}) {
+    const yearMonth = options.yearMonth ?? toYearMonthKey();
+    return summarizeMonth(yearMonth, await loadConsumptionMonths({ ...options, yearMonth }));
+}
+
+export async function getCompanyElectricityConsumptionYear({ year, ...providers }) {
+    const data = await loadConsumptionMonths({
+        ...providers, yearMonth: year + '-01', endMonth: year + '-12'
+    });
+    return Array.from({ length: 12 }, (_, i) => {
+        const key = year + '-' + String(i + 1).padStart(2, '0');
+        const responses = data.responses.map((rows) => rows.filter((row) => row.date.startsWith(key)));
+        return summarizeMonth(key, { ...data, responses });
+    });
+}
+
+function summarizeMonth(yearMonth, { today, stations, expectedMeterCounts, responses }) {
     const currentYearMonth = today.slice(0, 7);
     const [year, month] = yearMonth.split('-').map(Number);
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();

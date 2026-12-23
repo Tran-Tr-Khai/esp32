@@ -1,19 +1,16 @@
-const DEFAULT_PALETTE = [
-    '#2E86AB',
-    '#F39C12',
-    '#8E44AD',
-    '#27AE60',
-    '#E74C3C',
-    '#5D6D7E',
-    '#16A085',
-    '#D35400',
-    '#7D3C98',
-    '#3498DB'
-];
-
-const SOURCE_LOCATION_COLORS = Object.freeze({
+const LOCATION_COLORS = Object.freeze({
     evn: '#8E44AD',
-    solar: '#F39C12'
+    solar: '#C47B00',
+    'workshop 1': '#C2410C',
+    'workshop 2': '#2563EB',
+    'workshop 3': '#15803D',
+    'workshop 4': '#0F766E',
+    circulation: '#0891B2',
+    domitory: '#4F46E5',
+    dormitory: '#4F46E5',
+    boiler: '#DC2626',
+    'dirty water': '#BE185D',
+    other: '#58677C'
 });
 
 function sumItemValues(items, key) {
@@ -83,28 +80,28 @@ function formatTimestamp(value) {
           });
 }
 
-export function buildLocationColorMap(items, { valueKey = 'monthly_kwh' } = {}) {
+export function buildLocationColorMap(items) {
     const colorMap = {};
-
-    (items || [])
-        .slice()
-        .sort((left, right) => Number(right?.[valueKey] || 0) - Number(left?.[valueKey] || 0))
-        .forEach((item, index) => {
-            if (!item?.location) return;
-            const location = String(item.location).trim().toLowerCase();
-            const sourceColor = location.includes('evn')
-                ? SOURCE_LOCATION_COLORS.evn
-                : location.includes('solar') || location.includes('điện mặt trời')
-                  ? SOURCE_LOCATION_COLORS.solar
-                  : null;
-
-            colorMap[item.location] = sourceColor || DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
-        });
-
+    for (const item of items || []) {
+        if (!item?.location) continue;
+        const name = String(item.location).trim().toLowerCase().replace(/\s+/g, ' ');
+        const key = name.includes('evn') ? 'evn'
+            : name.includes('solar') || name.includes('điện mặt trời') ? 'solar' : name;
+        if (Object.hasOwn(LOCATION_COLORS, key)) {
+            colorMap[item.location] = LOCATION_COLORS[key];
+            continue;
+        }
+        // Keep new locations stable across months and ranking changes.
+        let hash = 0;
+        for (const char of key) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+        colorMap[item.location] = '#' + [0, 8, 16]
+            .map((shift) => (40 + ((hash >>> shift) & 127)).toString(16))
+            .join('');
+    }
     return colorMap;
 }
 
-function buildOtherSummaryLocation(items, { sourceTodayKwh } = {}) {
+function buildOtherSummaryLocation(items) {
     const sourceItems = (items || []).filter(
         (item) => item && isSourceSummaryLocation(item.location)
     );
@@ -131,13 +128,13 @@ function buildOtherSummaryLocation(items, { sourceTodayKwh } = {}) {
         ),
         today_kwh: Math.max(
             0,
-            Number(sourceTodayKwh ?? sumItemValues(sourceItems, 'today_kwh')) -
+            sumItemValues(sourceItems, 'today_kwh') -
                 sumItemValues(regularItems, 'today_kwh')
         )
     };
 }
 
-export function buildElectricityDistributionModel(items, { sourceTodayKwh } = {}) {
+export function buildElectricityDistributionModel(items) {
     const summaryItems = Array.isArray(items) ? items.filter(Boolean) : [];
     const locations = summaryItems.filter(
         (item) =>
@@ -145,7 +142,7 @@ export function buildElectricityDistributionModel(items, { sourceTodayKwh } = {}
             !isSourceSummaryLocation(item.location) &&
             !isOtherSummaryLocation(item.location)
     );
-    const other = buildOtherSummaryLocation(summaryItems, { sourceTodayKwh });
+    const other = buildOtherSummaryLocation(summaryItems);
     const distributionItems = [...locations, other];
 
     return {
@@ -207,6 +204,7 @@ export function buildDailyConsumptionTrendSeries(response) {
         estimatedValues: hasData ? estimatedValues : labels.map(() => null),
         estimatedIntervals: hasData ? estimatedIntervals : labels.map(() => null),
         missingIntervals,
+        longestEstimateMinutes: Math.max(0, ...(response?.quality?.longestEstimatedIntervalMinutes || [])),
         xTitle: 'Day of Month',
         yTitle: 'Energy (kWh)'
     };
@@ -222,6 +220,7 @@ export function buildMonthlyConsumptionTrendSeries(monthResponses) {
     const incompleteMonths = [];
     const failedMonths = [];
     let completeMonthCount = 0;
+    let longestEstimateMinutes = 0;
 
     (monthResponses || []).slice(0, 12).forEach((response, index) => {
         if (response?.hasData === false) {
@@ -244,6 +243,9 @@ export function buildMonthlyConsumptionTrendSeries(monthResponses) {
             sumSeries(seriesMap.get('rushHour'))
         ]);
         const quality = response?.quality || {};
+        longestEstimateMinutes = Math.max(
+            longestEstimateMinutes, ...(quality.longestEstimatedIntervalMinutes || [])
+        );
         estimatedValues[index] = sumSeries(quality.estimatedValues);
         estimatedIntervals[index] = sumSeries(quality.estimatedIntervals);
         actualValues[index] = Array.isArray(quality.actualValues)
@@ -268,6 +270,7 @@ export function buildMonthlyConsumptionTrendSeries(monthResponses) {
         estimatedValues,
         estimatedIntervals,
         missingIntervals,
+        longestEstimateMinutes,
         xTitle: 'Month',
         yTitle: 'Energy (kWh)'
     };

@@ -14,12 +14,9 @@ import {
     renderElectricityReportCards
 } from './report-overview.js';
 import { createElectricityApiClient } from './api-client.js';
-import { createSolarApiClient } from '../solar/solar-api-client.js';
-import { toLocalDateKey } from '../../core/date-formatters.js';
 
 const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
 const api = createElectricityApiClient();
-const solarApi = createSolarApiClient();
 const charts = createChartJsFactory();
 const t = (value) => globalThis.AppI18n?.t?.(value) || value;
 
@@ -109,7 +106,7 @@ async function loadReport() {
             location: item.location,
             monthly_cost: Number(item.monthly_cost || 0),
             monthly_kwh: Number(item.monthly_kwh || 0),
-            today_kwh: 0
+            today_kwh: Number(item.today_kwh || 0)
         }))
         .filter((item) => !isExcludedReportLocation(item.location));
     if (!reportLocations.length) {
@@ -117,40 +114,7 @@ async function loadReport() {
         return;
     }
 
-    const todayDate = toLocalDateKey(period.now);
-    const solarTodayKwh = await loadSolarTodayKwh(todayDate);
-    if (loadToken !== reportLoadToken) return;
-
-    const todayResults = await Promise.allSettled(
-        reportLocations.map((item) =>
-            api.kpis.costSummary({ location: item.location, date: todayDate })
-        )
-    );
-    if (loadToken !== reportLoadToken) return;
-
-    reportLocations.forEach((item, index) => {
-        const result = todayResults[index];
-        const isSolarLocation = String(item.location || '')
-            .trim()
-            .toLowerCase()
-            .includes('solar');
-        item.today_kwh = isSolarLocation
-            ? solarTodayKwh
-            : result?.status === 'fulfilled'
-              ? Number(result.value?.todayKwh || 0)
-              : 0;
-    });
-
-    const evnTodayKwh = reportLocations.reduce((sum, item) => {
-        const name = String(item.location || '').toLowerCase();
-        if (!name.includes('evn')) {
-            return sum;
-        }
-        return sum + Number(item.today_kwh || 0);
-    }, 0);
-    const distribution = buildElectricityDistributionModel(reportLocations, {
-        sourceTodayKwh: evnTodayKwh + solarTodayKwh
-    });
+    const distribution = buildElectricityDistributionModel(reportLocations);
     const colorMap = buildLocationColorMap(distribution.items);
     const sorted = reportLocations
         .filter((item) => item.monthly_kwh > 0 && !isOtherLocation(item.location))
@@ -201,19 +165,6 @@ async function loadReport() {
     );
 }
 
-async function loadSolarTodayKwh(date) {
-    try {
-        const json = await solarApi.getTodayGeneration(date);
-        if (json && json.total !== undefined) {
-            return Math.max(0, Number(json.total || 0));
-        }
-
-        return 0;
-    } catch (error) {
-        console.warn('Failed to load solar today kWh for electricity popup', error);
-        return 0;
-    }
-}
 
 function updateClock() {
     setText('popup-electric-report-clock', formatTime());

@@ -2,11 +2,9 @@ import { meterReportRange, meterReportTimeSql } from './meter-report-time.js';
 import {
     localDateTimeRange,
     query,
-    shiftUtcTimestamp,
-    todayInVietnam
+    shiftUtcTimestamp
 } from '../../utils/postgres.js';
 import {
-    getAllLocationsMonthlyCostSummary,
     getPowerMeterEnergyHourly
 } from './powermeter-kpi.model.js';
 
@@ -168,18 +166,6 @@ export async function queryHourly(pmId, location, param, fromDate, toDate) {
         scope.values
     );
     return completeHourlySeries(result.rows);
-}
-
-export async function getAllLocationsSummary(month = null, year = null) {
-    const today = new Date(`${todayInVietnam()}T00:00:00Z`);
-    const targetYear = year ? Number(year) : today.getUTCFullYear();
-    const targetMonth = month ? Number(month) : today.getUTCMonth() + 1;
-    if (!Number.isInteger(targetYear) || targetYear < 2000 || targetYear > 2100
-        || !Number.isInteger(targetMonth) || targetMonth < 1 || targetMonth > 12) {
-        throw new Error('Invalid month or year');
-    }
-    const yearMonth = `${targetYear}-${String(targetMonth).padStart(2, '0')}`;
-    return getAllLocationsMonthlyCostSummary(yearMonth);
 }
 
 export async function getDetailedHistory(filters = {}) {

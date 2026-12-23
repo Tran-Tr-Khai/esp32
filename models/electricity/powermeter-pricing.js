@@ -26,3 +26,17 @@ export function tariffRateSql(timeFrame) {
         ELSE ${RATES.NORMAL}
     END`;
 }
+
+// Preserve the daily tariff rounding used by the monthly report.
+export function monthlyCostSql(energy = 'SUM(kwh)') {
+    return `, daily_cost AS (
+        SELECT date_only, time_frame, ${energy} AS energy,
+               ROUND(SUM(kwh * ${tariffRateSql('time_frame')}))::bigint AS cost,
+               BOOL_OR(estimated) AS estimated
+        FROM classified
+        GROUP BY date_only, time_frame
+    )
+    SELECT TO_CHAR(date_only, 'YYYY-MM') AS period,
+           SUM(energy) AS kwh, SUM(cost) AS cost, BOOL_OR(estimated) AS estimated
+    FROM daily_cost GROUP BY 1 ORDER BY 1`;
+}

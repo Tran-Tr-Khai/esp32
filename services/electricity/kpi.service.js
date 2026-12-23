@@ -1,9 +1,11 @@
 import {
+    getMeterMonthlyCosts,
     getCostSummary,
     getHourlyCostBreakdown,
     getMonthlyDailyCostBreakdown
 } from '../../models/electricity/powermeter-kpi.model.js';
 import {
+    getEVNMonthlyCosts,
     getEVNCostSummary,
     getEVNHourlyCostBreakdown,
     getEVNMonthlyDailyCostBreakdown
@@ -40,28 +42,30 @@ export function getLocationMonthlyBreakdown(location, yearMonth, meterIds = [], 
 }
 
 export async function getLocationYearlyCost(location, year, source = null) {
-    async function getYear(yearValue) {
-        const output = [];
-        for (let month = 1; month <= 12; month += 1) {
-            const yearMonth = `${yearValue}-${String(month).padStart(2, '0')}`;
-            const rows = await getLocationMonthlyBreakdown(location, yearMonth, [], source);
-            const cost = rows.reduce((sum, row) => sum + (Number(row.cost) || 0), 0);
-            const kwh = rows.reduce((sum, row) => sum + (Number(row.kwh) || 0), 0);
-            output.push({
+    const from = `${year - 1}-01-01`;
+    const to = `${year}-12-31`;
+    const rows = isEvnLocation(location, source)
+        ? await getEVNMonthlyCosts(from, to)
+        : await getMeterMonthlyCosts(location, from, to);
+    const periods = new Map(rows.map((row) => [row.period, row]));
+
+    function getYear(value) {
+        return Array.from({ length: 12 }, (_, index) => {
+            const month = index + 1;
+            const row = periods.get(`${value}-${String(month).padStart(2, '0')}`);
+            return {
                 month,
-                estimated: rows.some((row) => row.estimated || row.estimatedIntervals > 0 || (Number(row.estimatedKwh) || 0) > 0),
-                hasData: rows.some((row) => row.meterCount == null || row.meterCount > 0),
-                cost: Math.round(cost),
-                kwh: Math.round(kwh * 10) / 10
-            });
-        }
-        return output;
+                estimated: Boolean(row?.estimated),
+                hasData: Boolean(row),
+                cost: Number(row?.cost ?? 0),
+                kwh: Math.round(Number(row?.kwh ?? 0) * 10) / 10
+            };
+        });
     }
 
-    const [lastYear, currentYear] = await Promise.all([getYear(year - 1), getYear(year)]);
     return {
-        lastYear,
-        currentYear,
+        lastYear: getYear(year - 1),
+        currentYear: getYear(year),
         lastYearLabel: String(year - 1),
         currentYearLabel: String(year)
     };

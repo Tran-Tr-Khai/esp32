@@ -1,12 +1,31 @@
+import pg from 'pg';
+import { counterEvents } from '../../config/counter-events.js';
+
 // Keep a positive baseline even if the last samples before midnight were
 // all zero. Normalization merges the anchor when it is already in the tail.
-export function previousCounterSamples(select, column, timestamp = 'timestamp') {
+export function previousCounterSamples(select, column, timestamp = 'timestamp', positiveCount = 1) {
     return `(${select} AND ${column} >= 0 ORDER BY ${timestamp} DESC LIMIT 3)
             UNION ALL
-            (${select} AND ${column} > 0 ORDER BY ${timestamp} DESC LIMIT 1)`;
+            (${select} AND ${column} > 0 ORDER BY ${timestamp} DESC LIMIT ${positiveCount})`;
 }
 
-export function buildCounterCorrectionCtes() {
+export function buildCounterCorrectionCtes(source, events = counterEvents) {
+    const scoped = events.filter((event) => event.source === source);
+    const keys = new Set();
+    for (const { meterId, at, action, baseline } of scoped) {
+        const key = JSON.stringify([meterId, at]);
+        if (!meterId || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(at)
+            || !['reset', 'ignore'].includes(action) || keys.has(key)
+            || (action === 'reset' && (!Number.isFinite(baseline) || baseline < 0))) {
+            throw new Error('Invalid or duplicate counter event: ' + key);
+        }
+        keys.add(key);
+    }
+    const eventJoin = scoped.length ? `
+        LEFT JOIN jsonb_to_recordset(${pg.escapeLiteral(JSON.stringify(scoped))}::jsonb)
+            AS event("meterId" text, at timestamp, action text, baseline numeric, reading numeric)
+            ON event."meterId" = meter_id AND event.at = time_point
+               AND (event.reading IS NULL OR event.reading = min_reading)` : '';
     return `,
         normalized_readings AS (
             SELECT meter_id,
@@ -19,14 +38,16 @@ export function buildCounterCorrectionCtes() {
         ), readings AS (
             -- Conflicting values at one timestamp are ambiguous. Exclude that
             -- point so its surrounding interval is marked as estimated.
-            SELECT meter_id, location, time_point, min_reading AS reading
-            FROM normalized_readings
+            SELECT meter_id, location, time_point, min_reading AS reading,
+                   ${scoped.length ? "CASE WHEN action = 'reset' THEN baseline END" : 'NULL::numeric'} AS reset_base
+            FROM normalized_readings${eventJoin}
             WHERE min_reading = max_reading
+              ${scoped.length ? "AND action IS DISTINCT FROM 'ignore'" : ''}
         ), checked_readings AS (
             SELECT meter_id,
                    location,
                    time_point,
-                   reading,
+                   reading, reset_base,
                    LAG(reading) OVER w AS previous_reading,
                    LEAD(reading) OVER w AS next_reading,
                    LEAD(reading, 2) OVER w AS second_reading
@@ -36,8 +57,8 @@ export function buildCounterCorrectionCtes() {
             SELECT meter_id,
                    location,
                    time_point,
-                   reading,
-                   previous_reading IS NOT NULL
+                   reading, reset_base,
+                   reset_base IS NOT NULL OR previous_reading IS NOT NULL
                        AND reading < previous_reading * 0.5
                        -- Require continued growth on the new counter. A flat
                        -- outage or an isolated low sample is inconclusive.
@@ -51,7 +72,7 @@ export function buildCounterCorrectionCtes() {
             SELECT meter_id,
                    location,
                    time_point,
-                   reading,
+                   reading, reset_base,
                    counter_reset,
                    SUM(counter_reset::int) OVER (
                        PARTITION BY meter_id ORDER BY time_point
@@ -61,7 +82,7 @@ export function buildCounterCorrectionCtes() {
             SELECT meter_id,
                    location,
                    time_point,
-                   reading,
+                   reading, reset_base,
                    counter_reset,
                    MAX(reading) OVER (
                        PARTITION BY meter_id, counter_epoch ORDER BY time_point
@@ -80,7 +101,7 @@ export function buildCounterCorrectionCtes() {
                        ELSE reading
                    END AS counter_value,
                    COALESCE(reading < previous_peak, FALSE) AS regressed,
-                   counter_reset
+                   reset_base, counter_reset
             FROM watermarked_readings
         )`;
 }
@@ -92,7 +113,7 @@ function buildCounterDeltaSql({
     scale = '1'
 }) {
     return `CASE
-        WHEN ${resetExpression} THEN (${current}) * (${scale})
+        WHEN ${resetExpression} THEN GREATEST(0, (${current}) - COALESCE(reset_base, 0)) * (${scale})
         WHEN ${current} >= ${previous} THEN ((${current}) - (${previous})) * (${scale})
         ELSE 0
     END`;
@@ -108,6 +129,9 @@ export function buildCounterIntervalsCte({
                    location,
                    LAG(time_point) OVER w AS interval_start,
                    time_point AS interval_end,
+                   LAG(regressed) OVER w AS start_corrected,
+                   regressed AS end_corrected,
+                   counter_reset,
                    ${buildCounterDeltaSql({
                        current: 'counter_value',
                        previous: 'LAG(counter_value) OVER w',
@@ -115,7 +139,7 @@ export function buildCounterIntervalsCte({
                        scale
                    })} AS interval_value,
                    time_point - LAG(time_point) OVER w > INTERVAL '${estimatedAfterMinutes} minutes'
-                       OR regressed OR LAG(regressed) OVER w AS estimated
+                       OR counter_reset OR regressed OR LAG(regressed) OVER w AS estimated
             FROM corrected_readings
             WINDOW w AS (PARTITION BY meter_id ORDER BY time_point)
         )`;
@@ -133,6 +157,7 @@ export function buildIntervalAllocationCtes({
                LEAST(interval_end, ${endBoundary}) AS clipped_end,
                interval_start,
                interval_end,
+               start_corrected, end_corrected, counter_reset,
                interval_value,
                estimated
         FROM intervals
@@ -163,9 +188,11 @@ export function buildIntervalAllocationCtes({
                location,
                slot_start,
                slot_start::date AS date_only,
+               interval_start, interval_end, start_corrected, end_corrected, counter_reset,
                EXTRACT(HOUR FROM slot_start)::int AS hour,
                interval_value * overlap_seconds / NULLIF(interval_seconds, 0) AS value,
                overlap_seconds,
+               interval_seconds / 60.0 AS sample_minutes,
                estimated
         FROM allocation_slots
         WHERE overlap_seconds > 0
