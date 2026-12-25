@@ -56,7 +56,7 @@ window.erpmroApi = Object.freeze({
 
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
-            if (!form.reportValidity()) return;
+            if (submitButton.disabled || !form.reportValidity()) return;
 
             errorElement?.setAttribute('hidden', '');
             if (errorElement) errorElement.textContent = '';
@@ -69,6 +69,7 @@ window.erpmroApi = Object.freeze({
                 return;
             }
 
+            const originalLabel = getButtonText();
             submitButton.disabled = true;
             submitButton.textContent = getLoadingText();
             try {
@@ -81,7 +82,7 @@ window.erpmroApi = Object.freeze({
                 }
             } finally {
                 submitButton.disabled = false;
-                submitButton.textContent = getButtonText();
+                submitButton.textContent = originalLabel;
             }
         });
     }

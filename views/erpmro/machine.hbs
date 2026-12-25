@@ -29,7 +29,14 @@
         </form>
       </div>
     </div>
-    <a class='mro-back' href='/maintenance/repair-history'>← Lịch sử bảo trì</a>
+    <a
+      class='mro-back mro-machine-context-link'
+      href='/maintenance/plan?asset={{ machine.id }}'
+      data-machine-context-link
+      data-plan-href='/maintenance/plan?asset={{ machine.id }}'
+      data-history-href='/maintenance/repair-history'
+      data-parts-href='/maintenance/parts'
+    ><span data-machine-context-label>Tổng quan PM →</span></a>
   </header>
   <nav class='mro-machine-tabs' role='tablist' aria-label='Hồ sơ thiết bị'>
     <button
@@ -47,8 +54,6 @@
       aria-controls='mro-panel-plans'
       aria-selected='false'
       tabindex='-1'
-      aria-disabled='true'
-      disabled
       data-machine-tab='plans'
     >Kế hoạch PM</button>
     <button
@@ -75,10 +80,11 @@
     {{#if repairs.length}}
       <div class='mro-repair-table-wrap mro-data-table-wrap'>
         <table
-          class='mro-repair-table mro-data-table mro-tab le-align'
-          data-resize-key='erpmro-machine-repairs-v4'
+          class='mro-repair-table mro-data-table mro-table-align'
+          data-resize-key='erpmro-machine-repairs-v5'
           data-resize-header-row='1'
           data-min-widths='95,135,110,175,125,125,105,175,110,135,110,190,170,115,180,80,100'
+          data-fill-weights='0,0,0,1,0,0,0,1,0,0.3,0.2,1,0.5,0.2,1,0,0.2'
         >
           <thead>
             <tr class='mro-repair-groups'>
@@ -169,7 +175,53 @@
     hidden
     inert
   >
-    <p class='mro-muted'>Tính năng kế hoạch PM đang được rà soát và chưa khả dụng.</p>
+    <div class='mro-panel-head mro-pm-table-heading'>
+      <div class='mro-panel-actions'>
+        <form action='/maintenance/machines/{{ machine.id }}#plans' method='get' data-pm-month-filter>
+          <label class='app-filter-group'>Tháng
+            {{> mro-month-picker id='mro-pm-month' name='pmMonth' value=pmMonth label=pmMonthLabel ariaLabel='Chọn tháng kế hoạch PM'}}
+          </label>
+        </form>
+        <button class='mro-plan-add' type='button' data-open-plan>+ Tạo kế hoạch PM</button>
+      </div>
+    </div>
+    {{#if machinePlans.length}}
+      <div class='mro-data-table-wrap mro-pm-month-section'>
+        <table
+          class='mro-pm-table mro-data-table mro-table-align'
+          data-resize-key='erpmro-machine-pm-plans-v2'
+          data-min-widths='230,115,145,200,170'
+          data-fill-weights='0.7,0.1,0.2,1,0.2'
+        >
+          <thead>
+            <tr>
+              <th scope='col'>Công việc / quy tắc</th>
+              <th scope='col'>Chu kỳ</th>
+              <th scope='col'>Hạn gần nhất</th>
+              <th scope='col'>Tình trạng trong tháng</th>
+              <th scope='col'>Lịch & checklist</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each machinePlans}}
+              {{> pm-plan-group-row}}
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p class='mro-muted'>Thiết bị chưa có kế hoạch PM đang áp dụng. Tạo kế hoạch để đặt chu kỳ và checklist.</p>
+    {{/if}}
+    {{#each machinePlans}}
+      <template id='{{ groupId }}-dialog'>{{> pm-plan-dialog-content}}</template>
+    {{/each}}
+    <dialog id='mro-pm-checklist-dialog' class='mro-pm-checklist-dialog' aria-labelledby='mro-pm-dialog-title'>
+      <header class='mro-pm-dialog-header'>
+        <h2 id='mro-pm-dialog-title'>Lịch và checklist</h2>
+        <button type='button' data-close-pm-dialog aria-label='Đóng'>×</button>
+      </header>
+      <div class='mro-pm-dialog-content' data-pm-dialog-content></div>
+    </dialog>
   </section>
   <section
     id='mro-panel-parts'
@@ -181,7 +233,6 @@
   >
     <div class='mro-panel-head'>
       <h2>Phụ tùng và tài liệu</h2>
-      <a class='mro-plan-link' href='/maintenance/parts'>Danh mục vật tư →</a>
     </div>
     <div class='mro-resource-section'>
       <h3>Danh mục phụ tùng (BOM) <span>{{ bom.length }}</span></h3>
@@ -223,101 +274,7 @@
       {{/if}}
     </div>
   </section>
-  <dialog id='mro-plan-dialog' class='mro-plan-dialog' aria-labelledby='mro-plan-dialog-title'>
-    <form id='mro-plan-form' data-machine-id='{{ machine.id }}'>
-      <div class='mro-plan-dialog-head'>
-        <div>
-          <h2 id='mro-plan-dialog-title'>Tạo kế hoạch PM</h2>
-          <p>Quy tắc và checklist mẫu được lưu cùng nhau. Khi phát hành WO, các bước này được sao chép để thực hiện.</p>
-        </div>
-        <button type='button' data-close-plan aria-label='Đóng'>×</button>
-      </div>
-      <div class='mro-plan-form-grid'>
-        <fieldset class='mro-plan-machine-picker mro-plan-wide'>
-          <legend>Thiết bị áp dụng * <span data-machine-selection-count></span></legend>
-          <input
-            type='search'
-            data-machine-search
-            placeholder='Tìm mã hoặc tên thiết bị'
-            aria-label='Tìm thiết bị để gán PM'
-          />
-          <div class='mro-plan-machine-options'>
-            {{#each machineOptions}}
-              <label data-machine-option data-search='{{ searchText }}'>
-                <input
-                  type='checkbox'
-                  name='machineIds'
-                  value='{{ id }}'
-                  {{#if selected}}
-                    checked
-                  {{/if}}
-                />
-                <span><strong>{{ code }}</strong><small>{{ name }} · {{ siteCode }}</small></span>
-              </label>
-            {{/each}}
-          </div>
-          <small>PM và checklist được dùng chung; ngày bắt đầu áp dụng cho các máy đã chọn.</small>
-        </fieldset>
-        <label class='mro-plan-wide'>
-          Tên công việc *
-          <input name='name' maxlength='200' placeholder='Ví dụ: Kiểm tra bôi trơn định kỳ' required />
-        </label>
-        <label>
-          Loại công việc *
-          <select name='taskType' required>
-            <option value='inspection'>Kiểm tra</option>
-            <option value='service'>Bảo dưỡng</option>
-            <option value='replacement'>Thay thế linh kiện</option>
-          </select>
-        </label>
-        <label>Chu kỳ *<span class='mro-plan-cycle'>
-            <input name='frequencyInterval' type='number' min='1' max='365' value='1' required />
-            <select name='frequencyUnit' required>
-              <option value='day'>Ngày</option>
-              <option value='week'>Tuần</option>
-              <option value='month' selected>Tháng</option>
-              <option value='year'>Năm</option>
-            </select>
-          </span></label>
-        <label>
-          Ngày đến hạn đầu tiên *
-          <input name='firstDueDate' type='date' min='{{ asOfDate }}' required />
-        </label>
-        <label class='mro-plan-wide'>
-          Checklist mẫu *
-          <textarea name='checklist' rows='5' placeholder='Mỗi dòng là một bước kiểm tra hoặc bảo dưỡng' required
-          ></textarea>
-        </label>
-        <label>
-          Phụ tùng dự kiến
-          <select name='partId'>
-            <option value=''>Không có</option>
-            {{#each partOptions}}
-              <option value='{{ id }}'>
-                {{ name }}{{#if model}} · {{ model }}{{/if}} ·
-                {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}
-              </option>
-            {{/each}}
-          </select>
-        </label>
-        <label>
-          Số lượng dự kiến
-          <input
-            name='partQuantity'
-            type='number'
-            min='0.001'
-            max='100000'
-            step='0.001'
-            placeholder='Chỉ nhập khi chọn phụ tùng'
-          />
-        </label>
-      </div>
-      <p class='mro-plan-form-error' role='alert' hidden></p>
-      <div class='mro-plan-dialog-actions'>
-        <button type='button' data-close-plan>Hủy</button><button type='submit'>Tạo kế hoạch PM</button>
-      </div>
-    </form>
-  </dialog>
+  {{> pm-plan-form}}
   <dialog id='mro-repair-dialog' class='mro-plan-dialog mro-repair-dialog' aria-labelledby='mro-repair-dialog-title'>
     <form id='mro-repair-form' data-machine-id='{{ machine.id }}'>
       <div class='mro-plan-dialog-head'>

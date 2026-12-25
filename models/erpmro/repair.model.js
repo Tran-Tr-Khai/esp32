@@ -74,6 +74,18 @@ export async function getRepairRecords({ machineId = null } = {}) {
     return attachParts(rows.map(mapRepair));
 }
 
+export async function getRepairHistoryRows() {
+    const { rows } = await query(`
+        SELECT id, machine_id, source_row, source_no, source_reference IS NULL AS manual,
+               source_machine_code AS machine_code, machine_name_snapshot AS machine_name,
+               source_workshop AS workshop, incident_date, incident_date_raw,
+               incident_type, symptom, review_issues, photo_files
+        FROM erpmro.maintenance_repair_records
+        WHERE source_reference IS NOT NULL OR (source = 'manual' AND is_canonical)
+        ORDER BY source_row DESC NULLS LAST, id DESC`);
+    return rows.map(mapRepair);
+}
+
 export async function getRepairImportRows() {
     const { rows } = await query(
         'SELECT * FROM erpmro.maintenance_repair_records ' +

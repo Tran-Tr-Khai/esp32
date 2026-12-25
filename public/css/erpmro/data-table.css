@@ -39,6 +39,12 @@
   );
 }
 
+.mro-data-table-wrap::-webkit-scrollbar-corner {
+  border-top: 1px solid var(--mro-color-border-soft);
+  border-left: 1px solid var(--mro-color-border-soft);
+  background: transparent;
+}
+
 .mro-data-table-wrap::-webkit-scrollbar-thumb {
   border-radius: 5px;
   background: var(--mro-color-surface-muted);
@@ -75,51 +81,303 @@
 .mro-month-field {
   position: relative;
   display: inline-flex;
-  align-items: center;
+  align-items: stretch;
   width: 150px;
-  height: 36px;
-  padding: 0 34px 0 10px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 4px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: 500 var(--mro-font-size-control)/1 var(--mro-font-family);
-  font-variant-numeric: tabular-nums;
+  height: 40px;
 }
 
-.mro-month-field > span {
+.mro-month-picker-trigger {
+  width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mro-month-picker-trigger > span {
   pointer-events: none;
 }
 
-.mro-month-field > input[type="month"] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0 8px;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: transparent;
-  cursor: pointer;
-  font: inherit;
-}
-
-.mro-month-field > input[type="month"]::-webkit-datetime-edit {
-  color: transparent;
-}
-
-.mro-month-field > input[type="month"]::-webkit-calendar-picker-indicator {
+.mro-month-picker-trigger svg {
   width: 16px;
   height: 16px;
-  margin: 0 1px 0 0;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: var(--mro-color-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.mro-month-field .app-filter-control:focus-visible {
+  border-color: var(--mro-color-muted);
+  outline: 2px solid rgb(104 109 118 / 24%);
+  outline-offset: 1px;
+}
+
+.mro-month-popover {
+  box-sizing: border-box;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1200;
+  width: min(236px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 4px;
+  border: 1px solid var(--mro-color-border);
+  border-radius: 6px;
+  background: var(--mro-color-surface);
+  box-shadow: 0 5px 14px rgb(55 58 64 / 16%);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.mro-month-popover[hidden] {
+  display: none;
+}
+
+.mro-month-picker-year {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  padding: 3px 5px;
+  background: var(--mro-color-surface-soft);
+}
+
+.mro-month-picker-year strong {
+  color: var(--mro-color-text);
+  font-size: var(--mro-font-size-body);
+  font-weight: var(--mro-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mro-month-picker-year button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mro-color-muted);
+  font-size: 20px;
+  line-height: 1;
   cursor: pointer;
 }
 
-.mro-month-field:focus-within {
-  outline: 2px solid rgb(49 95 134 / 22%);
-  outline-offset: 1px;
-  border-color: var(--mro-color-muted);
+.mro-month-picker-year button:hover,
+.mro-month-picker-year button:focus-visible {
+  outline: none;
+  background: #e2e4e6;
+}
+
+.mro-month-picker-grid {
+  box-sizing: border-box;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 7px 2px 3px;
+}
+
+.mro-month-picker-grid button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mro-color-text);
+  font: 500 var(--mro-font-size-caption)/1.2 var(--mro-font-family);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mro-month-picker-grid button:hover,
+.mro-month-picker-grid button:focus-visible {
+  outline: none;
+  background: #eef0f2;
+}
+
+.mro-month-picker-grid button.is-selected {
+  border-color: #c8cdd1;
+  background: var(--app-color-selected-background);
+  color: var(--app-color-selected-text);
+  font-weight: var(--mro-font-weight-semibold);
+}
+
+.mro-date-field {
+  position: relative;
+  display: inline-flex;
+  width: 190px;
+  height: 36px;
+}
+
+.mro-date-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mro-date-picker-trigger > span {
+  pointer-events: none;
+}
+
+.mro-date-picker-trigger svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: var(--mro-color-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.mro-date-popover {
+  position: fixed;
+  z-index: 1200;
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 6px;
+  border: 1px solid var(--mro-color-border);
+  border-radius: 6px;
+  background: var(--mro-color-surface);
+  box-shadow: 0 5px 14px rgb(55 58 64 / 16%);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.mro-date-popover[hidden] {
+  display: none;
+}
+
+.mro-date-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  padding: 2px 3px;
+  background: var(--mro-color-surface-soft);
+}
+
+.mro-date-picker-header strong {
+  color: var(--mro-color-text);
+  font-size: var(--mro-font-size-body);
+  font-weight: var(--mro-font-weight-semibold);
+}
+
+.mro-date-popover .mro-date-picker-header button {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mro-color-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mro-date-picker-calendar {
+  padding-top: 6px;
+}
+
+.mro-date-picker-weekdays,
+.mro-date-picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.mro-date-picker-weekdays {
+  padding-bottom: 3px;
+}
+
+.mro-date-picker-weekdays span {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 24px;
+  color: var(--mro-color-muted);
+  font-size: var(--mro-font-size-micro);
+  font-weight: var(--mro-font-weight-semibold);
+}
+
+.mro-date-picker-days .mro-date-day {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mro-color-text);
+  font: 400 var(--mro-font-size-secondary) var(--mro-font-family);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.mro-date-picker-days .mro-date-day:hover,
+.mro-date-picker-days .mro-date-day:focus-visible {
+  outline: none;
+  background: #eef0f2;
+}
+
+.mro-date-picker-days .mro-date-day.is-outside {
+  color: #9aa2a8;
+}
+
+.mro-date-picker-days .mro-date-day.is-today {
+  border-color: #c8cdd1;
+  background: var(--app-color-selected-background);
+  color: var(--app-color-selected-text);
+}
+
+.mro-date-picker-days .mro-date-day.is-selected {
+  border-color: #c8cdd1;
+  background: var(--app-color-selected-background);
+  color: var(--app-color-selected-text);
+  font-weight: var(--mro-font-weight-semibold);
+}
+
+.mro-date-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px 0;
+}
+
+.mro-date-popover .mro-date-picker-footer button {
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mro-color-muted);
+  font: 500 var(--mro-font-size-caption) var(--mro-font-family);
+  cursor: pointer;
+}
+
+.mro-date-popover .mro-date-picker-footer button:hover,
+.mro-date-popover .mro-date-picker-footer button:focus-visible {
+  outline: none;
+  background: var(--app-color-selected-background);
+  color: var(--app-color-selected-text);
 }
 
 .mro-data-table {
@@ -303,11 +561,6 @@
   color: var(--mro-color-accent);
 }
 
-.mro-data-table .mro-table-filler {
-  min-width: 0;
-  padding: 0;
-}
-
 .mro-table-photo {
   display: block;
   width: 88px;
@@ -326,13 +579,17 @@ table[data-resize-key].is-resizable {
 
 .mro-column-grip {
   position: absolute;
-  z-index: 1;
+  z-index: 4;
   top: 0;
   right: 0;
-  width: 8px;
+  display: block;
+  width: 14px;
   height: 100%;
+  box-sizing: border-box;
   cursor: col-resize;
   touch-action: none;
+  pointer-events: auto;
+  user-select: none;
 }
 
 .mro-column-grip:hover,

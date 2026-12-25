@@ -207,58 +207,11 @@ export async function updateDocumentRecord({
     });
 }
 
-export async function reconcileAutomaticMachineLinks(links, purpose) {
-    const desired = new Map(
-        links.map((link) => [
-            `${Number(link.documentId)}|${Number(link.machineId)}`,
-            {
-                documentId: Number(link.documentId),
-                machineId: Number(link.machineId)
-            }
-        ])
-    );
-
-    await withTransaction(async (client) => {
-        const { rows } = await client.query(
-            'SELECT document_id, machine_id FROM erpmro.documents_machine_links ' +
-                'WHERE purpose = $1 FOR UPDATE',
-            [purpose]
-        );
-        const existing = new Map(
-            rows.map((row) => [
-                `${Number(row.document_id)}|${Number(row.machine_id)}`,
-                {
-                    documentId: Number(row.document_id),
-                    machineId: Number(row.machine_id)
-                }
-            ])
-        );
-        const stale = [...existing.entries()].filter(([key]) => !desired.has(key));
-        const missing = [...desired.entries()].filter(([key]) => !existing.has(key));
-
-        for (const [, link] of stale)
-            await client.query(
-                'DELETE FROM erpmro.documents_machine_links ' +
-                    'WHERE document_id = $1 AND machine_id = $2 AND purpose = $3',
-                [link.documentId, link.machineId, purpose]
-            );
-        for (const [, link] of missing)
-            await client.query(
-                [
-                    'INSERT INTO erpmro.documents_machine_links',
-                    '(document_id, machine_id, purpose)',
-                    'VALUES ($1, $2, $3) ON CONFLICT DO NOTHING'
-                ].join(' '),
-                [link.documentId, link.machineId, purpose]
-            );
-    });
-}
-
 export async function getDocumentMachineLinks(documentIds) {
     if (!documentIds.length) return [];
     const { rows } = await query(
         [
-            'SELECT link.document_id, asset.code AS machine_code',
+            'SELECT link.document_id, link.purpose, asset.code AS machine_code',
             'FROM erpmro.documents_machine_links link',
             'JOIN erpmro.assets_machines asset ON asset.id = link.machine_id',
             'WHERE link.document_id = ANY($1::bigint[])'

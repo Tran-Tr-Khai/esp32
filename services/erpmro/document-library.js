@@ -8,7 +8,6 @@ import {
     getApprovedDocumentRevision,
     getDocumentLibraryRows,
     getDocumentMachineLinks,
-    reconcileAutomaticMachineLinks,
     updateDocumentRecord
 } from '../../models/erpmro/document.model.js';
 import { createDomainError } from './domain-error.js';
@@ -401,12 +400,14 @@ function matchDocumentMachines(document, machines, locationsById) {
         );
 }
 
-export async function synchronizeDocumentMachineLinks(documents, machines, locations) {
+export async function linkDocumentsToMachines(documents, machines, locations) {
     const eligibleMachines = (machines || []).filter((machine) => machine.code);
     const locationsById = new Map(
         (locations || []).map((location) => [String(location.id), location])
     );
     const desired = new Map();
+    const documentsById = new Map(documents.map((document) => [Number(document.id), document]));
+    const machinesById = new Map(eligibleMachines.map((machine) => [Number(machine.id), machine]));
     for (const document of documents) {
         const matches = matchDocumentMachines(document, eligibleMachines, locationsById);
         for (const machine of matches)
@@ -416,16 +417,23 @@ export async function synchronizeDocumentMachineLinks(documents, machines, locat
             });
     }
 
-    await reconcileAutomaticMachineLinks([...desired.values()], automaticMachineLinkPurpose);
     const linkRows = await getDocumentMachineLinks(
         documents.map((document) => Number(document.id))
     );
     const linkedCodesByDocument = new Map();
     for (const row of linkRows) {
-        if (!row.machine_code) continue;
+        if (!row.machine_code || row.purpose === automaticMachineLinkPurpose) continue;
         const codes = linkedCodesByDocument.get(Number(row.document_id)) || new Set();
         codes.add(String(row.machine_code).toUpperCase());
         linkedCodesByDocument.set(Number(row.document_id), codes);
+    }
+    for (const link of desired.values()) {
+        const document = documentsById.get(link.documentId);
+        const machine = machinesById.get(link.machineId);
+        if (!document || !machine?.code) continue;
+        const codes = linkedCodesByDocument.get(link.documentId) || new Set();
+        codes.add(String(machine.code).toUpperCase());
+        linkedCodesByDocument.set(link.documentId, codes);
     }
     return documents.map((document) => ({
         ...document,

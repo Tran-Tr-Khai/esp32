@@ -39,9 +39,18 @@
         </option>
       </select>
     </label>
+    {{> mro-filter-select
+      label='Workshop'
+      name='workshop'
+      placeholderLabel='Tất cả Workshop'
+      placeholderValue=''
+      options=workshopOptions
+      valueKey='id'
+      labelKey='name'
+    }}
     <label class='mro-list-filter-date'>
       Ngày
-      <input type='date' name='date' value='{{ selectedDate }}' />
+      {{> mro-date-picker name='date' value=selectedDate ariaLabel='Chọn ngày' }}
     </label>
     <label class='mro-list-filter-search'> Tìm kiếm <span class='mro-filter-autocomplete' data-mro-autocomplete>
         <input
@@ -113,7 +122,7 @@
                   alt='Ảnh sự kiện bảo trì {{ eventLabel }}'
                   loading='lazy'
                 />
-                <a href='/maintenance/repair-history/{{ source_row }}/photos'>{{ photoCount }}
+                <a href='{{ gallery }}'>{{ photoCount }}
                   ảnh{{#if additionalPhotoCount}} · Xem tất cả{{/if}}</a>
               {{/if}}
             </td>

@@ -71,3 +71,19 @@ table.mro-table-align th.mro-cell-center,
 table.mro-table-align td.mro-cell-center {
   text-align: center;
 }
+
+:is(.pm-schedule-table, .mro-repair-table, .mro-pm-table).mro-table-align thead tr:last-child th {
+  text-align: left;
+  padding-right: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pm-schedule-table .mro-sort-link {
+  padding-right: 0;
+  white-space: nowrap;
+}
+
+:is(.pm-schedule-table, .mro-repair-table, .mro-pm-table).mro-table-align td {
+  overflow-wrap: anywhere;
+}

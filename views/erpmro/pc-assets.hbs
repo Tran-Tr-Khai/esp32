@@ -29,57 +29,38 @@
   </section>
 
   <form class='mro-parts-filters mro-pc-assets-filters' method='get' action='/management/pc-assets' role='search'>
-    <label class='app-filter-group'>
-      Cơ sở
-      <select class='app-filter-control app-filter-select' name='site'>
-        <option value=''>Tất cả cơ sở</option>
-        {{#each sites}}
-          <option
-            value='{{ name }}'
-            {{#if selected}}
-              selected
-            {{/if}}
-          >{{ name }}</option>
-        {{/each}}
-      </select>
-    </label>
-    <label class='app-filter-group'>
-      Loại thiết bị
-      <select class='app-filter-control app-filter-select' name='type'>
-        <option value=''>Tất cả</option>
-        <option
-          value='PC'
-          {{#if (eq typeFilter 'PC')}}
-            selected
-          {{/if}}
-        >
-          PC
-        </option>
-        <option
-          value='LAPTOP'
-          {{#if (eq typeFilter 'LAPTOP')}}
-            selected
-          {{/if}}
-        >
-          Laptop
-        </option>
-      </select>
-    </label> <label class='app-filter-group'>
-      Bộ phận
-      <select class='app-filter-control app-filter-select' name='department'>
-        <option value=''>Tất cả bộ phận</option>
-        {{#each departments}}
-          <option data-i18n-skip
-            value='{{ name }}'
-            {{#if selected}}
-              selected
-            {{/if}}
-          >
-            {{ name }}
-          </option>
-        {{/each}}
-      </select>
-    </label> <label class='mro-list-filter-search app-filter-group'> Tìm thiết bị
+    {{> mro-filter-select
+      label='Cơ sở'
+      name='site'
+      options=sites
+      valueKey='name'
+      labelKey='name'
+      placeholderLabel='Tất cả cơ sở'
+      placeholderValue=''
+      placeholderSelected=allSitesSelected
+    }}
+    {{> mro-filter-select
+      label='Loại thiết bị'
+      name='type'
+      options=typeOptions
+      valueKey='code'
+      labelKey='name'
+      placeholderLabel='Tất cả'
+      placeholderValue=''
+      placeholderSelected=noTypeSelected
+    }}
+    {{> mro-filter-select
+      label='Bộ phận'
+      name='department'
+      options=departments
+      valueKey='name'
+      labelKey='name'
+      placeholderLabel='Tất cả bộ phận'
+      placeholderValue=''
+      placeholderSelected=noDepartmentSelected
+      skipTranslation=true
+    }}
+    <label class='mro-list-filter-search app-filter-group'> Tìm thiết bị
       <span class='mro-filter-autocomplete' data-mro-autocomplete>
         <input
           type='search'

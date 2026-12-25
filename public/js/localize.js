@@ -1181,9 +1181,13 @@
 
     // ERPMRO templates are authored in Vietnamese. Keep their reverse translations
     // scoped to the standalone ERPMRO layout so the shared pages remain unchanged.
-const erpmroEnglishSourceTranslations = Object.assign(
+    const erpmroTranslationGroups = window.ErpmroTranslations || {};
+    const isErpmroPcAssetsPage = document.documentElement.dataset.i18nPage === 'pc-assets';
+    const erpmroEnglishSourceTranslations = Object.assign(
         {},
-        ...Object.values(window.ErpmroTranslations || {})
+        ...Object.entries(erpmroTranslationGroups)
+            .filter(([group]) => group !== 'pcAssets' || isErpmroPcAssetsPage)
+            .map(([, entries]) => entries)
     );
 
     const reverseVietnameseTranslations = Object.entries(translations.vi).reduce(
@@ -1389,18 +1393,82 @@ const erpmroEnglishSourceTranslations = Object.assign(
     }
 
     function translateErpmroPattern(source) {
-        let match = source.match(/^Tháng\s+(\d{2}\/\d{4})$/);
-        if (match) return `Month ${match[1]}`;
+        let match = source.match(/^Tháng (\d{2}\/\d{4}) · (?:(\d+) lượt PM|số lượt PM)$/);
+        if (match) {
+            const month = translate('Tháng ' + match[1], 'en');
+            return month + (match[2] ? ' · ' + match[2] : '');
+        }
+        match = source.match(/^Tháng\s+(\d{2})\/(\d{4})$/);
+        if (match) {
+            const monthDate = new Date(Date.UTC(Number(match[2]), Number(match[1]) - 1, 1));
+            return new Intl.DateTimeFormat('en', {
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC'
+            }).format(monthDate);
+        }
         match = source.match(/^Tháng\s+(\d{1,2})(?:\s+(\d{4}))?$/);
-        if (match) return match[2] ? `Month ${match[1]}, ${match[2]}` : `Month ${match[1]}`;
+        if (match && match[2]) {
+            const monthDate = new Date(Date.UTC(Number(match[2]), Number(match[1]) - 1, 1));
+            return new Intl.DateTimeFormat('en', {
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC'
+            }).format(monthDate);
+        }
+        if (match) return `Month ${match[1]}`;
+        match = source.match(/^Ngày\s+(\d{4}-\d{2}-\d{2})$/);
+        if (match) return `Date ${match[1]}`;
+        match = source.match(/^Hằng\s+(ngày|tuần|tháng|năm)$/);
+        if (match) {
+            return {
+                ngày: 'Daily',
+                tuần: 'Weekly',
+                tháng: 'Monthly',
+                năm: 'Yearly'
+            }[match[1]];
+        }
+        match = source.match(/^Mỗi\s+(\d+)\s+(ngày|tuần|tháng|năm)$/);
+        if (match) {
+            const unit = {
+                ngày: 'days',
+                tuần: 'weeks',
+                tháng: 'months',
+                năm: 'years'
+            }[match[2]];
+            return `Every ${match[1]} ${unit}`;
+        }
+        match = source.match(/^Trạng thái (Theo ngày|Hằng tuần|Tháng \/ quý|Theo năm)$/);
+        if (match) return `Status ${translate(match[1], 'en')}`;
+        match = source.match(/^(Chưa làm|Đã làm|Chưa tới hạn) · (\d+)$/);
+        if (match) return `${translate(match[1], 'en')} · ${match[2]}`;
+        match = source.match(/^(Chưa làm|Đã làm|Chưa tới hạn): (\d+)$/);
+        if (match) return translate(match[1], 'en') + ': ' + match[2];
+        match = source.match(/^(\d+) lượt PM$/);
+        if (match) return match[1] + (match[1] === '1' ? ' PM visit' : ' PM visits');
+        match = source.match(/^(\d+) lượt bảo trì$/);
+        if (match) return match[1] + (match[1] === '1' ? ' maintenance visit' : ' maintenance visits');
+        match = source.match(/^(\d{4}-\d{2}-\d{2}):\s*(\d+)\s+PM(?:\s*·\s*(.+?))?(?:\s*·\s*(.+))?$/);
+        if (match) {
+            const translateList = (value) =>
+                value
+                    .split(', ')
+                    .map((item) => translate(item, 'en'))
+                    .join(', ');
+            const cycleText = match[3] ? ` · ${translateList(match[3])}` : '';
+            const statusText = match[4] ? ` · ${translateList(match[4])}` : '';
+            return `${match[1]}: ${match[2]} PM${cycleText}${statusText}`;
+        }
+        match = source.match(/^(\d{4}-\d{2}-\d{2})\s*·\s*(.+?)\s*·\s*mở checklist$/);
+        if (match) return `${match[1]} · ${translate(match[2], 'en')} · Open checklist`;
         match = source.match(/^(\d+)\s+thiết bị đã chọn$/);
-        if (match) return `${match[1]} equipment selected`;
+        if (match) return translate(match[1] + ' máy', 'en') + ' selected';
+        match = source.match(/^(\d+)\s+thiết bị$/);
+        if (match) return translate(match[1] + ' máy', 'en');
         match = source.match(/^(\d+)\s+máy$/);
         if (match) return `${match[1]} ${Number(match[1]) === 1 ? 'machine' : 'machines'}`;
         match = source.match(/^(\d+(?:[.,]\d+)?)\s+cái$/);
         if (match) return `${match[1]} ${Number(match[1].replace(',', '.')) === 1 ? 'pc' : 'pcs'}`;
-        match = source.match(/^(\d+)\s+lượt bảo trì$/);
-        if (match) return `${match[1]} maintenance visits`;
         match = source.match(/^(\d+)\s+lượt$/);
         if (match) return `${match[1]} occurrences`;
         match = source.match(/^(\d+)\s+ảnh$/);
@@ -1627,7 +1695,10 @@ const erpmroEnglishSourceTranslations = Object.assign(
     }
 
     function translateAttributes(element) {
-        ['title', 'aria-label', 'placeholder', 'data-placeholder', 'data-bs-title'].forEach((attribute) => {
+        const attributes = ['title', 'aria-label', 'placeholder', 'data-placeholder', 'data-bs-title'];
+        if (element.hasAttribute('data-i18n-label')) attributes.push('label');
+        if (element.hasAttribute('data-i18n-alt')) attributes.push('alt');
+        attributes.forEach((attribute) => {
             if (!element.hasAttribute(attribute)) return;
             const original = getAttributeSource(element, attribute);
             const translated = translate(original);

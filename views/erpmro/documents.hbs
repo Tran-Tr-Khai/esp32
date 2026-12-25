@@ -7,54 +7,12 @@
   </header>
 
   <form class='mro-list-filters' action='/maintenance/documents' method='get'>
-    <label>
-      Nhóm phụ trách
-      <select name='team'>
-        <option value=''>Tất cả nhóm</option>
-        {{#each filterTeams}}
-          <option
-            value='{{ id }}'
-            {{#if selected}}
-              selected
-            {{/if}}
-          >
-            {{ name }}
-          </option>
-        {{/each}}
-      </select>
-    </label>
-    <label>
-      Workshop
-      <select name='workshop'>
-        <option value=''>Tất cả Workshop</option>
-        {{#each filterWorkshops}}
-          <option
-            value='{{ id }}'
-            {{#if selected}}
-              selected
-            {{/if}}
-          >
-            {{ name }}
-          </option>
-        {{/each}}
-      </select>
-    </label>
-    <label>
-      Máy
-      <select name='machine'>
-        <option value=''>Tất cả máy</option>
-        {{#each filterMachines}}
-          <option
-            value='{{ id }}'
-            {{#if selected}}
-              selected
-            {{/if}}
-          >
-            {{ name }}
-          </option>
-        {{/each}}
-      </select>
-    </label>
+    {{> mro-filter-select label='Nhóm phụ trách' name='team' placeholderLabel='Tất cả nhóm'
+        options=filterTeams valueKey='id' labelKey='name'}}
+    {{> mro-filter-select label='Workshop' name='workshop' placeholderLabel='Tất cả Workshop'
+        options=filterWorkshops valueKey='id' labelKey='name'}}
+    {{> mro-filter-select label='Máy' name='machine' placeholderLabel='Tất cả máy'
+        options=filterMachines valueKey='id' labelKey='name'}}
     <label class='mro-list-filter-search'> Tìm tài liệu <span class='mro-filter-autocomplete' data-mro-autocomplete>
         <input
           type='search'

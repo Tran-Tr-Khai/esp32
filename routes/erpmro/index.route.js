@@ -6,6 +6,8 @@ import repairHistoryRouter from './repair-history.route.js';
 import machineRouter from './machine.route.js';
 import partsRouter from './parts.route.js';
 import documentsRouter from './documents.route.js';
+import maintenancePlanRouter from './maintenance-plan.route.js';
+import workOrderRouter from './work-order.route.js';
 
 const router = express.Router();
 router.use(authenticate, authorize(['ADMIN', 'USER1', 'SYSADMIN']));
@@ -25,9 +27,10 @@ router.get('/', async (req, res, next) => {
     }
 });
 
-router.get('/plan', (_req, res) => res.redirect(302, '/maintenance'));
 router.get('/pc-assets', (_req, res) => res.redirect(301, '/management/pc-assets'));
 
+router.use(maintenancePlanRouter);
+router.use(workOrderRouter);
 router.use(repairHistoryRouter);
 router.use(machineRouter);
 router.use(partsRouter);

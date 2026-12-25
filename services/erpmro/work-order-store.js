@@ -1,0 +1,197 @@
+import { createDomainError } from './domain-error.js';
+import { isValidIsoDate } from './date-utils.js';
+import { readJsonFile, updateJsonFile } from './json-file-store.js';
+import { occurrenceIndexForDate } from './plan-schedule.js';
+import { workflowStorageDirectoryUrl } from '../../config/erpmro-storage.config.js';
+import { usesPostgresPm } from '../../config/erpmro-pm.config.js';
+import { savePmChecklistStep } from '../../models/erpmro/pm.model.js';
+
+const storeUrl = new URL('work-orders.json', workflowStorageDirectoryUrl);
+const legacyStoreUrl = new URL('../../var/erpmro/work-orders.json', import.meta.url);
+const emptyWorkOrderStore = () => ({ orders: [], steps: [] });
+
+export async function readWorkOrderChanges(fileUrl = storeUrl) {
+    const fallback =
+        String(fileUrl) === String(storeUrl)
+            ? () => readJsonFile(legacyStoreUrl, emptyWorkOrderStore)
+            : emptyWorkOrderStore;
+    const value = await readJsonFile(fileUrl, fallback);
+    return {
+        orders: Array.isArray(value.orders) ? value.orders : [],
+        steps: Array.isArray(value.steps) ? value.steps : []
+    };
+}
+function isPlanOccurrence(plan, date) {
+    if (!plan || plan.status !== 'approved' || !isValidIsoDate(date) || !plan.first_due_date)
+        return false;
+    return occurrenceIndexForDate(plan, date) !== null;
+}
+
+function mutate(action, fileUrl) {
+    const fallback =
+        String(fileUrl) === String(storeUrl)
+            ? () => readJsonFile(legacyStoreUrl, emptyWorkOrderStore)
+            : emptyWorkOrderStore;
+    return updateJsonFile(fileUrl, fallback, (changes) => {
+        changes.orders = Array.isArray(changes.orders) ? changes.orders : [];
+        changes.steps = Array.isArray(changes.steps) ? changes.steps : [];
+        return action(changes);
+    });
+}
+function ensureOccurrenceChecklist(changes, plan, date, data, actor) {
+    if (!isPlanOccurrence(plan, date))
+        throw createDomainError('Lượt PM không hợp lệ hoặc quy tắc chưa được duyệt.');
+    if (date > data.meta.asOfLocalDate)
+        throw createDomainError('Chưa đến ngày thực hiện của lượt PM này.');
+    const existing = [...changes.orders, ...data.maintenance_work_orders].find(
+        (item) =>
+            item.plan_id === plan.id &&
+            item.machine_id === plan.machine_id &&
+            item.scheduled_for === date &&
+            item.status !== 'cancelled'
+    );
+    if (existing)
+        return {
+            order: existing,
+            steps: [...changes.steps, ...data.maintenance_work_order_steps].filter(
+                (step) => String(step.work_order_id) === String(existing.id)
+            )
+        };
+    const id =
+        Math.max(
+            0,
+            ...data.maintenance_work_orders.map((item) => Number(item.id)),
+            ...changes.orders.map((item) => Number(item.id))
+        ) + 1;
+    const order = {
+        id,
+        machine_id: plan.machine_id,
+        plan_id: plan.id,
+        plan_assignment_id: plan.assignment_id,
+        scheduled_for: date,
+        status: 'scheduled',
+        team_id: plan.team_id,
+        title: plan.name,
+        created_at: new Date().toISOString(),
+        created_by: actor,
+        completed_at: null
+    };
+    changes.orders.push(order);
+    let stepId = Math.max(
+        0,
+        ...data.maintenance_work_order_steps.map((item) => Number(item.id)),
+        ...changes.steps.map((item) => Number(item.id))
+    );
+    const createdSteps = [];
+    for (const step of data.maintenance_plan_steps
+        .filter((item) => item.plan_id === plan.id)
+        .sort((a, b) => a.position - b.position)) {
+        const workOrderStep = {
+            id: ++stepId,
+            work_order_id: id,
+            source_plan_step_id: step.id,
+            position: step.position,
+            title_snapshot: step.title,
+            response_type: step.response_type,
+            unit: step.unit,
+            is_required: step.is_required,
+            result: 'pending',
+            measured_value: null,
+            note: null,
+            performed_by: null,
+            performed_at: null
+        };
+        changes.steps.push(workOrderStep);
+        createdSteps.push(workOrderStep);
+    }
+    return { order, steps: createdSteps };
+}
+
+export function saveChecklistStep(params, plan, input, data, actor, fileUrl = storeUrl) {
+    if (usesPostgresPm) {
+        return savePmChecklistStep({
+            params,
+            plan,
+            input,
+            today: data.meta.asOfLocalDate,
+            actor
+        });
+    }
+    return mutate((changes) => {
+        let order;
+        let stepId = params.stepId;
+        if (params.planId) {
+            const occurrence = ensureOccurrenceChecklist(changes, plan, params.date, data, actor);
+            order = occurrence.order;
+            const match = occurrence.steps.find(
+                (item) => String(item.source_plan_step_id) === stepId
+            );
+            if (!match) throw createDomainError('Không tìm thấy bước checklist.', 404);
+            stepId = match.id;
+        } else {
+            order = [...changes.orders, ...data.maintenance_work_orders].find(
+                (item) =>
+                    String(item.id) === params.id && String(item.machine_id) === params.machineId
+            );
+        }
+        if (!order) throw createDomainError('Không tìm thấy lệnh bảo trì.', 404);
+        if (order.scheduled_for > data.meta.asOfLocalDate)
+            throw createDomainError('Chưa đến ngày thực hiện checklist.');
+        if (['completed', 'verified', 'closed', 'cancelled'].includes(order.status))
+            throw createDomainError('Lệnh đã kết thúc, không thể sửa checklist.');
+        const step =
+            changes.steps.find((item) => String(item.id) === String(stepId)) ||
+            data.maintenance_work_order_steps.find((item) => String(item.id) === String(stepId));
+        if (!step || step.work_order_id !== order.id)
+            throw createDomainError('Không tìm thấy bước checklist.', 404);
+        const result = String(input.result || '');
+        if (!['pass', 'fail'].includes(result))
+            throw createDomainError('Vui lòng chọn Đạt hoặc Không đạt.');
+        const note = String(input.note || '').trim();
+        if (note.length > 1000)
+            throw createDomainError('Ghi chú checklist không được quá 1000 ký tự.');
+        const measured = String(input.measuredValue || '').trim();
+        if (
+            result === 'pass' &&
+            step.response_type === 'measurement' &&
+            (!measured || !Number.isFinite(Number(measured)))
+        )
+            throw createDomainError('Vui lòng nhập giá trị đo hợp lệ.');
+        const updatedStep = {
+            ...step,
+            result,
+            measured_value: measured ? Number(measured) : null,
+            note: note || null,
+            performed_by: actor,
+            performed_at: new Date().toISOString()
+        };
+        const stepIndex = changes.steps.findIndex((item) => item.id === step.id);
+        if (stepIndex < 0) changes.steps.push(updatedStep);
+        else changes.steps[stepIndex] = updatedStep;
+        const orderStepsById = new Map(
+            data.maintenance_work_order_steps
+                .filter((item) => item.work_order_id === order.id)
+                .map((item) => [String(item.id), item])
+        );
+        for (const changedStep of changes.steps) {
+            if (changedStep.work_order_id === order.id)
+                orderStepsById.set(String(changedStep.id), changedStep);
+        }
+        orderStepsById.set(String(updatedStep.id), updatedStep);
+        const orderSteps = [...orderStepsById.values()];
+        const requiredSteps = orderSteps.filter((item) => item.is_required);
+        const isComplete =
+            requiredSteps.length > 0 && requiredSteps.every((item) => item.result === 'pass');
+        const now = new Date().toISOString();
+        const updatedOrder = {
+            ...order,
+            status: isComplete ? 'completed' : order.status,
+            completed_at: isComplete ? now : null,
+            completed_by: isComplete ? actor : null
+        };
+        const orderIndex = changes.orders.findIndex((item) => item.id === order.id);
+        if (orderIndex < 0) changes.orders.push(updatedOrder);
+        else changes.orders[orderIndex] = updatedOrder;
+        return { step: updatedStep, order: updatedOrder };
+    }, fileUrl);
+}

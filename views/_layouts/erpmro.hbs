@@ -11,12 +11,12 @@
       rel='stylesheet'
     />
     <link href='/css/design-tokens.css' rel='stylesheet' />
-    <link href='/css/erpmro/tokens.css' rel='stylesheet' />
-    <link href='/css/erpmro/data-table.css' rel='stylesheet' />
+    <link href='/css/erpmro/tokens.css?v=20261224-neutral-not-due' rel='stylesheet' />
+    <link href='/css/erpmro/data-table.css?v=20261225-column-drag' rel='stylesheet' />
     <link href='/css/erpmro/google-sheet-sync.css' rel='stylesheet' />
     <link href='/css/shared/filter-controls.css' rel='stylesheet' />
     {{#if erpmroMachinePage}}
-      <link href='/css/erpmro/machine.css' rel='stylesheet' />
+      <link href='/css/erpmro/machine.css?v=20261225-plan-form' rel='stylesheet' />
     {{/if}}
     {{#if erpmroDashboardPage}}
       <link href='/css/erpmro/dashboard.css' rel='stylesheet' />
@@ -25,7 +25,8 @@
       <link href='/css/erpmro/repair-history.css' rel='stylesheet' />
     {{/if}}
     {{#if erpmroPlanPage}}
-      <link href='/css/erpmro/plan.css' rel='stylesheet' />
+      <link href='/css/erpmro/machine.css?v=20261225-plan-form' rel='stylesheet' />
+      <link href='/css/erpmro/plan.css?v=20261225-column-drag' rel='stylesheet' />
     {{/if}}
     {{#if erpmroMachineListPage}}
       <link href='/css/erpmro/machine-list.css' rel='stylesheet' />
@@ -33,7 +34,7 @@
     {{#if erpmroPartsPage}}
       <link href='/css/erpmro/parts.css' rel='stylesheet' />
     {{/if}}
-    <link href='/css/erpmro/table-alignment.css' rel='stylesheet' />
+    <link href='/css/erpmro/table-alignment.css?v=20261225-column-drag' rel='stylesheet' />
     <link href='/css/erpmro/shell.css' rel='stylesheet' />
     <link href='/css/erpmro/controls.css' rel='stylesheet' />
     <link href='/css/erpmro/row-highlight.css' rel='stylesheet' />
@@ -147,13 +148,24 @@
           </svg>
           <span>Tài liệu</span>
         </a>
-        <span class='erpmro-nav-disabled' aria-disabled='true' title='Kế hoạch PM đang tạm khóa để rà soát'>
+        <a
+          class='
+            {{#if erpmroPlanPage}}
+              is-active
+            {{/if}}
+          '
+          href='/maintenance/plan'
+          title='Kế hoạch PM'
+          {{#if erpmroPlanPage}}
+            aria-current='page'
+          {{/if}}
+        >
           <svg viewBox='0 0 24 24' aria-hidden='true'>
             <rect x='3' y='5' width='18' height='16' rx='2' />
             <path d='M7 3v4m10-4v4M3 10h18m-13 4h3m3 0h3m-9 4h3' />
           </svg>
           <span>Kế hoạch PM</span>
-        </span>
+        </a>
       </nav>
       <div class='erpmro-language-switch' role='group' aria-label='Language selection'>
         <button type='button' data-language-switch='vi' aria-pressed='false'>VI</button>
@@ -166,26 +178,39 @@
         <span>Trang chủ website</span>
       </a>
     </aside>
-    <div class='erpmro-app-content'>{{{ body }}}</div>
+    <div class='erpmro-app-content'>
+      {{{ body }}}
+    </div>
     <script src='/js/erpmro/google-sheet-sync.js'></script>
     <script src='/js/erpmro/api-client.js'></script>
     {{#if erpmroMachinePage}}
       <script src='/js/erpmro/repair-create.js'></script>
-      <script src='/js/erpmro/machine-tabs.js'></script>
+      <script src='/js/erpmro/machine-tabs.js?v=20261225-context-parts'></script>
+      <script src='/js/erpmro/plan-create.js?v=20261225-plan-form'></script>
+    {{/if}}
+    {{#if erpmroPlanPage}}
+      <script src='/js/erpmro/plan-create.js?v=20261225-plan-form'></script>
     {{/if}}
     {{#if erpmroMachineListPage}}
-      <script src='/js/erpmro/machine-list.js'></script>
+      <script src='/js/erpmro/machine-list.js?v=20261225-dialog-title'></script>
     {{/if}}
     {{#if erpmroDashboardPage}}
       <script src='/js/erpmro/fleet-dashboard.js'></script>
     {{/if}}
-    <script src='/js/erpmro/table-resize.js'></script>
+    <script src='/js/erpmro/table-resize.js?v=20261225-column-drag'></script>
     <script src='/js/erpmro/image-viewer.js'></script>
     <script src='/js/erpmro/row-highlight.js'></script>
     <script src='/js/erpmro/image-preview.js'></script>
     <script src='/js/erpmro/table-sort.js'></script>
     <script src='/js/erpmro/filter-autocomplete.js'></script>
-    <script src='/js/erpmro/translations.js'></script>
-    <script src='/js/localize.js'></script>
+    <script src='/js/erpmro/translations.js?v=20261225-machine-dialog-i18n'></script>
+    <script src='/js/localize.js?v=20261225-month-count'></script>
+    <script src='/js/erpmro/month-picker.js'></script>
+    {{#if erpmroHistoryPage}}
+      <script src='/js/erpmro/date-picker.js'></script>
+    {{/if}}
+    {{#if erpmroPlanPage}}
+      <script src='/js/erpmro/plan-chart.js?v=20261224-status-alert'></script>
+    {{/if}}
   </body>
 </html>

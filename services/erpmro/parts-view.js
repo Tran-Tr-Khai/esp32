@@ -1,3 +1,4 @@
+import { searchSuggestions as collectSuggestions } from './filter-options.js';
 import { paginate } from './pagination.js';
 import { buildSortHeaders, sortRecords } from './table-sort.js';
 import { buildPartsUsage } from './parts-usage.js';
@@ -57,16 +58,7 @@ function partSourceValues(item) {
 }
 
 function buildPartSearchSuggestions(items) {
-    const suggestions = new Map();
-    for (const item of items) {
-        for (const rawValue of partSearchValues(item)) {
-            const value = String(rawValue).trim();
-            if (value && value !== '—') suggestions.set(value.toLocaleLowerCase('vi'), value);
-        }
-    }
-    return [...suggestions.values()].sort((left, right) =>
-        left.localeCompare(right, 'vi', { numeric: true, sensitivity: 'base' })
-    );
+    return collectSuggestions(items, partSearchValues);
 }
 
 export function buildPartsCatalog(data, query = {}) {

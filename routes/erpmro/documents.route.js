@@ -1,3 +1,4 @@
+import { searchSuggestions as collectSuggestions } from '../../services/erpmro/filter-options.js';
 import express from 'express';
 import { createReadStream } from 'node:fs';
 import multer from 'multer';
@@ -10,10 +11,11 @@ import {
     createDocument,
     getDocumentFile,
     getDocumentLibrary,
-    synchronizeDocumentMachineLinks,
+    linkDocumentsToMachines,
     updateDocument
 } from '../../services/erpmro/document-library.js';
 import { buildSortHeaders, sortRecords } from '../../services/erpmro/table-sort.js';
+import { listFilterOptions, selectFilterValue } from '../../services/erpmro/filter-options.js';
 import { paginate } from '../../services/erpmro/pagination.js';
 import { getAssetCatalog } from '../../models/erpmro/asset.model.js';
 
@@ -85,26 +87,6 @@ function buildDocumentMachineOptions(machines, locations) {
         );
 }
 
-function listFilterOptions(documents, idKey, nameKey) {
-    const options = new Map();
-    for (const document of documents) {
-        const id = document[idKey];
-        if (id == null || options.has(String(id))) continue;
-        options.set(String(id), { id, name: document[nameKey] });
-    }
-    return [...options.values()].sort((left, right) =>
-        left.name.localeCompare(right.name, 'vi', {
-            numeric: true,
-            sensitivity: 'base'
-        })
-    );
-}
-
-function selectFilterValue(value, options) {
-    const selected = String(value || '');
-    return options.some((option) => String(option.id) === selected) ? selected : '';
-}
-
 function normalizeWorkshopName(name) {
     const value = String(name || '')
         .replace(/^\s*[1-5]\.\s*/, '')
@@ -125,18 +107,10 @@ function documentSearchValues(document) {
 }
 
 function buildDocumentSearchSuggestions(documents) {
-    const suggestions = new Map();
-    for (const document of documents) {
-        for (const rawValue of documentSearchValues(document)) {
-            const value =
-                rawValue === document.workshopName
-                    ? normalizeWorkshopName(rawValue)
-                    : String(rawValue).trim();
-            if (value && value !== '—') suggestions.set(value.toLocaleLowerCase('vi'), value);
-        }
-    }
-    return [...suggestions.values()].sort((left, right) =>
-        left.localeCompare(right, 'vi', { numeric: true, sensitivity: 'base' })
+    return collectSuggestions(documents, (doc) =>
+        documentSearchValues(doc).map((value) =>
+            value === doc.workshopName ? normalizeWorkshopName(value) : value
+        )
     );
 }
 
@@ -160,7 +134,7 @@ function contentDisposition(fileName, mode) {
 router.get('/documents', async (req, res, next) => {
     try {
         const [library, assetData] = await Promise.all([getDocumentLibrary(), getAssetCatalog()]);
-        const linkedDocuments = await synchronizeDocumentMachineLinks(
+        const linkedDocuments = await linkDocumentsToMachines(
             library.documents,
             assetData.assets_machines,
             assetData.assets_locations

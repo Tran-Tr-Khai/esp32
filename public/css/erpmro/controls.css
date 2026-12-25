@@ -78,6 +78,11 @@
     font-weight: 600;
 }
 
+.erpmro-app-content .app-filter-control.mro-month-picker-trigger,
+.erpmro-app-content .app-filter-control.mro-date-picker-trigger {
+    font-weight: var(--mro-font-weight-regular);
+}
+
 .erpmro-app-content .mro-month-field {
     height: var(--mro-control-height);
 }

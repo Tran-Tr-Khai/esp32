@@ -1,0 +1,33 @@
+<tr class='mro-pm-plan-row'>
+  <td class='mro-pm-task-cell'>
+    <button
+      class='mro-pm-task-open'
+      type='button'
+      data-edit-plan='{{ planId }}'
+      aria-haspopup='dialog'
+      aria-controls='mro-plan-dialog'
+    ><strong>{{ title }}</strong></button>
+    <small>{{ planCode }}</small>
+  </td>
+  <td><span class='mro-frequency mro-frequency-{{ frequencyUnit }}'> {{ frequency }} </span></td>
+  <td class='mro-pm-next-due'><strong>{{ nextDueLabel }}</strong></td>
+  <td class='mro-pm-progress-cell'>
+    <div class='mro-pm-status-summary'>
+      {{#each statusSummary}}
+        <span class='mro-pm-status-chip mro-pm-status-chip-{{ code }}' title='{{ label }}: {{ count }} lượt'>
+          <i aria-hidden='true'>{{ icon }}</i>{{ label }} · {{ count }} </span>
+      {{/each}} {{#if moreStatusCount}}<small>+{{ moreStatusCount }} trạng thái</small>{{/if}}
+    </div>
+  </td>
+  <td>
+    <button
+      class='mro-pm-group-toggle'
+      type='button'
+      data-open-pm-schedule='{{ groupId }}-dialog'
+      data-pm-plan-title='{{ title }}'
+      aria-haspopup='dialog'
+      aria-controls='mro-pm-checklist-dialog'
+    > <span class='mro-pm-group-count'>{{ occurrenceCount }}</span> <span>Lịch & checklist</span>
+      <i aria-hidden='true'>›</i> </button>
+  </td>
+</tr>

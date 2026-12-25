@@ -1,6 +1,6 @@
 {{#if show}}
   <nav class='mro-pagination' aria-label='Phân trang {{ label }}'>
-    <span>{{ total }} {{ label }} · Trang {{ page }}/{{ pages }}</span>
+    {{#unless hideSummary}}<span>{{ total }} {{ label }} · Trang {{ page }}/{{ pages }}</span>{{/unless}}
     <div class='mro-pagination-links'>
       {{#if previousUrl}}<a href='{{ previousUrl }}'>← Trước</a>{{/if}} {{#each links}}
                 {{#if gap}}<span class='mro-pagination-gap' aria-hidden='true'>…</span>

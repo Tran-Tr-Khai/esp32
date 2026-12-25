@@ -5,40 +5,23 @@
       <p>Sự cố và vật tư bảo trì theo phạm vi đã chọn</p>
     </div>
     <form class='mro-fleet-filters' method='get' action='/maintenance' data-fleet-filters>
-      <label class='app-filter-group'>
-        Nhà máy
-        <select class='app-filter-control app-filter-select' name='site'>
-          {{#each siteOptions}}
-            <option
-              value='{{ code }}'
-              {{#if selected}}
-                selected
-              {{/if}}
-            >
-              {{ name }}
-            </option>
-          {{/each}}
-        </select>
+      {{> mro-filter-select
+        label='Nhà máy'
+        name='site'
+        options=siteOptions
+        valueKey='code'
+        labelKey='name'
+      }}
+      {{> mro-filter-select
+        label='Khu vực'
+        name='area'
+        options=areaOptions
+        valueKey='id'
+        labelKey='name'
+      }}
+      <label class='app-filter-group'>Tháng
+        {{> mro-month-picker name='month' value=month label=monthLabel ariaLabel='Chọn tháng thống kê'}}
       </label>
-      <label class='app-filter-group'>
-        Khu vực
-        <select class='app-filter-control app-filter-select' name='area'>
-          {{#each areaOptions}}
-            <option
-              value='{{ id }}'
-              {{#if selected}}
-                selected
-              {{/if}}
-            >
-              {{ name }}
-            </option>
-          {{/each}}
-        </select>
-      </label>
-      <label class='app-filter-group'> Tháng <span class='mro-month-field'>
-          <span aria-hidden='true'>{{ monthLabel }}</span>
-          <input class='app-filter-control' type='month' name='month' value='{{ month }}' aria-label='Chọn tháng thống kê' lang='vi' />
-        </span> </label>
       {{#if selectedMachineId}}
         <input type='hidden' name='machine' value='{{ selectedMachineId }}' />
       {{/if}}

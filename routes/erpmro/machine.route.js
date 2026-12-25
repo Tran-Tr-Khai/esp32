@@ -1,5 +1,8 @@
+import { searchSuggestions as collectSuggestions } from '../../services/erpmro/filter-options.js';
 import express from 'express';
 import { buildMachineDetail } from '../../services/erpmro/machine-detail-view.js';
+import { buildMachinePlanView, planFormOptions } from '../../services/erpmro/plan-view.js';
+import { getMaintenanceWorkflowData } from '../../services/erpmro/workflow-data-source.js';
 import {
     getDatabaseAssetData,
     getDatabaseRepairFormData,
@@ -8,7 +11,6 @@ import {
 import {
     createMachine,
     importSourceMachines,
-    isMaintenanceEligible,
     setMachineImage,
     updateMachine
 } from '../../services/erpmro/machine-store.js';
@@ -23,7 +25,7 @@ import { sendGoogleSheetApiError, sendKnownApiError } from './api-response.js';
 import { receiveImage } from './image-upload.js';
 import {
     getDocumentLibrary,
-    synchronizeDocumentMachineLinks
+    linkDocumentsToMachines
 } from '../../services/erpmro/document-library.js';
 import { formatMroDate } from '../../services/erpmro/date-utils.js';
 import { getAssetMachineById } from '../../models/erpmro/asset.model.js';
@@ -94,16 +96,7 @@ function machineSearchValues(machine) {
 }
 
 function buildMachineSearchSuggestions(machines) {
-    const suggestions = new Map();
-    for (const machine of machines) {
-        for (const rawValue of machineSearchValues(machine)) {
-            const value = String(rawValue).trim();
-            if (value) suggestions.set(value.toLocaleLowerCase('vi'), value);
-        }
-    }
-    return [...suggestions.values()].sort((left, right) =>
-        left.localeCompare(right, 'vi', { numeric: true, sensitivity: 'base' })
-    );
+    return collectSuggestions(machines, machineSearchValues);
 }
 
 router.get('/machines', async (req, res, next) => {
@@ -441,15 +434,18 @@ router.post('/api/machines/:id/repairs', async (req, res, next) => {
 
 router.get('/machines/:id', async (req, res, next) => {
     try {
-        const data = await getMachineDetailData();
+        const machineId = Number(req.params.id);
+        if (!Number.isSafeInteger(machineId) || machineId <= 0) return res.sendStatus(404);
+        const data = await getMachineDetailData(machineId);
         const machine = data.assets_machines.find((item) => String(item.id) === req.params.id);
         if (!machine)
             return res.status(404).render('error', {
                 layout: false,
                 message: 'Không tìm thấy thiết bị.'
             });
+        const workflowData = await getMaintenanceWorkflowData(data);
         const documentLibrary = await getDocumentLibrary();
-        const linkedDocuments = await synchronizeDocumentMachineLinks(
+        const linkedDocuments = await linkDocumentsToMachines(
             documentLibrary.documents,
             data.assets_machines,
             data.assets_locations
@@ -477,23 +473,12 @@ router.get('/machines/:id', async (req, res, next) => {
             erpmroMachinesNav: true,
             erpmroMachinePage: true,
             ...machineDetail,
+            ...buildMachinePlanView(workflowData, machine, req.query.pmMonth),
             repairs: pageRepairs,
             repairCount: machineDetail.repairs.length,
             pagination,
             documents: machineDocuments,
-            partOptions: data.parts_items,
-            machineOptions: data.assets_machines.filter(isMaintenanceEligible).map((item) => {
-                const siteCode =
-                    data.assets_sites.find((site) => site.id === item.site_id)?.code || '';
-                return {
-                    id: item.id,
-                    code: item.code,
-                    name: item.name,
-                    siteCode,
-                    selected: item.id === machine.id,
-                    searchText: `${item.code} ${item.name} ${siteCode}`.toLocaleLowerCase('vi')
-                };
-            })
+            ...planFormOptions(workflowData, machine)
         });
     } catch (error) {
         return next(error);

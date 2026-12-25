@@ -1,0 +1,110 @@
+<section id='{{ checklistId }}' class='mro-pm-checklist-view' data-pm-checklist-view='{{ checklistId }}' hidden>
+  <div class='mro-pm-checklist-head'>
+    {{#if standalone}}
+      <button class='mro-pm-checklist-back' type='button' data-pm-checklist-back>‹ Quay lại tổng quan</button>
+    {{else}}
+      <button class='mro-pm-checklist-back' type='button' data-pm-checklist-back>‹ Quay lại lịch</button>
+    {{/if}}
+    <div class='mro-pm-checklist-meta'>
+      <time datetime='{{ dueDate }}'>Ngày {{ dueDate }}</time>
+    </div>
+  </div>
+  <div class='mro-pm-checklist-content'>
+    <div class='mro-pm-checklist-section-head'>
+      <h3>Checklist công việc</h3>
+    </div>
+    {{#if steps.length}}
+      <ol>
+        {{#each steps}}
+          <li class='mro-pm-checklist-step'>
+            <div class='mro-pm-step-main'>
+              <strong>{{#if ../orderId}}{{ title_snapshot }}{{else}}{{ title }}{{/if}}</strong>
+              <span
+                class='
+                  mro-pm-checklist-result
+                  {{#if isPass}}
+                    is-pass
+                  {{/if}}
+                  {{#if isFail}}
+                    is-fail
+                  {{/if}}
+                '
+              >{{ resultLabel }}</span>
+              {{#if note}}<small class='mro-pm-step-note'>{{ note }}</small>{{/if}}
+            </div>
+            {{#unless ../isFinished}}
+            {{#if ../canAct}}
+              <form
+                class='mro-pm-result-form'
+                method='post'
+                {{#if ../orderId}}
+                  action='/maintenance/machines/{{ ../machineId }}/work-orders/{{ ../orderId }}/steps/{{ id }}'
+                {{else}}
+                  action='/maintenance/machines/{{ ../machineId }}/plans/{{ ../planId }}/occurrences/{{ ../date }}/steps/{{ id }}'
+                {{/if}}
+                data-pm-step-form
+              >
+                {{#if isMeasurement}}
+                  <input
+                    type='number'
+                    step='any'
+                    name='measuredValue'
+                    value='{{ measured_value }}'
+                    placeholder='Giá trị đo'
+                    aria-label='Giá trị đo'
+                    required
+                  />
+                {{/if}}
+                <button
+                  class='
+                    mro-pm-step-action
+                    is-pass
+                    {{#if isPass}}
+                      is-selected
+                    {{/if}}
+                  '
+                  type='submit'
+                  name='result'
+                  value='pass'
+                  title='Đã làm'
+                  aria-label='Đã làm'
+                >✓</button>
+                <button
+                  class='
+                    mro-pm-step-action
+                    is-fail
+                    {{#if isFail}}
+                      is-selected
+                    {{/if}}
+                  '
+                  type='submit'
+                  name='result'
+                  value='fail'
+                  title='Chưa làm'
+                  aria-label='Chưa làm'
+                >!</button>
+              </form>
+            {{/if}}
+            {{/unless}}
+          </li>
+        {{/each}}
+      </ol>
+    {{else}}
+      <p class='mro-muted'>Quy tắc này chưa có checklist.</p>
+    {{/if}}
+    {{#unless isFinished}}
+      {{#unless canAct}}
+        <p class='mro-muted'>Chưa tới hạn.</p>
+      {{/unless}}
+    {{/unless}}
+    {{#if orderId}}
+      {{#if photos.length}}
+        <div class='mro-pm-photos mro-pm-photos-readonly'>
+          {{#each photos}}<a href='{{ url }}' target='_blank' rel='noopener noreferrer'>
+            <img src='{{ url }}?size=thumb' data-i18n-alt alt='Ảnh checklist' />
+          </a>{{/each}}
+        </div>
+      {{/if}}
+    {{/if}}
+  </div>
+</section>

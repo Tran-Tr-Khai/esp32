@@ -37,6 +37,18 @@ export async function getMaintenanceDashboardData() {
     return getDatabaseMaintenanceData();
 }
 
-export async function getMachineDetailData() {
-    return getDatabaseMaintenanceData();
+export async function getMachineDetailData(machineId) {
+    const [assets, parts, operations, repairs] = await Promise.all([
+        getAssetCatalog(),
+        getPartItems(),
+        getPartOperations(),
+        getRepairRecords({ machineId })
+    ]);
+    return {
+        ...assets,
+        ...operations,
+        parts_items: parts,
+        maintenance_repair_records: repairs,
+        meta: databaseMeta()
+    };
 }

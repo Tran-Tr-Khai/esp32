@@ -131,10 +131,17 @@ router.get('/pc-assets', async (req, res, next) => {
             erpmroPage: true,
             erpmroPcAssetsPage: true,
             rows,
+            allSitesSelected: !siteFilter,
+            noTypeSelected: !typeFilter,
+            noDepartmentSelected: !departmentFilter,
             sites: ['PNS1', 'PNS2'].map((site) => ({
                 name: site,
                 selected: site === siteFilter
             })),
+            typeOptions: [
+                { code: 'PC', name: 'PC', selected: typeFilter === 'PC' },
+                { code: 'LAPTOP', name: 'Laptop', selected: typeFilter === 'LAPTOP' }
+            ],
             searchSuggestions: buildPcAssetSearchSuggestions(allRows),
             departments: departments.map((name) => ({
                 name,

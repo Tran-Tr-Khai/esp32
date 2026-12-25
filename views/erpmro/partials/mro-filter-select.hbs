@@ -1,0 +1,19 @@
+<label class='app-filter-group'>
+  {{ label }}
+  <select class='app-filter-control app-filter-select' name='{{ name }}'>
+    {{#if placeholderLabel}}
+      <option value='{{ placeholderValue }}' {{#if placeholderSelected}}selected{{/if}}>
+        {{ placeholderLabel }}
+      </option>
+    {{/if}}
+    {{#each options}}
+      <option
+        value='{{ lookup this ../valueKey }}'
+        {{#if selected}}selected{{/if}}
+        {{#if ../skipTranslation}}data-i18n-skip{{/if}}
+      >
+        {{ lookup this ../labelKey }}
+      </option>
+    {{/each}}
+  </select>
+</label>

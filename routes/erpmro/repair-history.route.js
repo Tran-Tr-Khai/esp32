@@ -1,3 +1,4 @@
+import { searchSuggestions as collectSuggestions } from '../../services/erpmro/filter-options.js';
 import express from 'express';
 import {
     importRepairGoogleSheet,
@@ -7,9 +8,10 @@ import {
 import { sendKnownApiError } from './api-response.js';
 import { readRepairImage } from '../../services/erpmro/repair-image.js';
 import { sendImageVariant } from './image-response.js';
+import { listFilterOptions, selectFilterValue } from '../../services/erpmro/filter-options.js';
 import { paginate } from '../../services/erpmro/pagination.js';
 import { buildSortHeaders, sortRecords } from '../../services/erpmro/table-sort.js';
-import { findRepairImportRow, getRepairImportRows } from '../../models/erpmro/repair.model.js';
+import { findRepairImportRow, getRepairHistoryRows } from '../../models/erpmro/repair.model.js';
 import { getAssetCatalog } from '../../models/erpmro/asset.model.js';
 import { isValidIsoDate } from '../../services/erpmro/date-utils.js';
 
@@ -61,7 +63,7 @@ function compareRepairTieBreak(left, right) {
         return rightEvent - leftEvent;
 
     const dateOrder = (right.sortDate || 0) - (left.sortDate || 0);
-    return dateOrder || Number(right.source_row) - Number(left.source_row);
+    return dateOrder || Number(right.source_row) - Number(left.source_row) || right.id - left.id;
 }
 
 function parseHistoryDate(rawValue, isoValue) {
@@ -102,7 +104,6 @@ function parseFilterDate(value) {
 }
 
 function buildSearchSuggestions(records) {
-    const suggestions = new Map();
     const fields = [
         'source_no',
         'machine_code',
@@ -112,18 +113,7 @@ function buildSearchSuggestions(records) {
         'incident_type',
         'symptom'
     ];
-    for (const record of records) {
-        for (const field of fields) {
-            const value = String(record[field] || '').trim();
-            if (value && value !== '—') suggestions.set(value.toLocaleLowerCase('vi'), value);
-        }
-    }
-    return [...suggestions.values()].sort((left, right) =>
-        left.localeCompare(right, 'vi', {
-            numeric: true,
-            sensitivity: 'base'
-        })
-    );
+    return collectSuggestions(records, (record) => fields.map((field) => record[field]));
 }
 
 router.get('/api/repair-history/google-preview', async (req, res, next) => {
@@ -178,7 +168,9 @@ router.post('/api/repair-history/google-import', async (req, res, next) => {
 
 router.get('/repair-history', async (req, res, next) => {
     try {
-        const [records, data] = await Promise.all([getRepairImportRows(), getAssetCatalog()]);
+        const [records, data] = await Promise.all([getRepairHistoryRows(), getAssetCatalog()]);
+        const byId = new Map(data.assets_machines.map((item) => [Number(item.id), item]));
+        const locations = new Map(data.assets_locations.map((item) => [Number(item.id), item]));
         const source = { total: records.length, records };
         const machines = new Map(
             data.assets_machines.map((machine) => [machine.code.toUpperCase(), machine])
@@ -189,7 +181,23 @@ router.get('/repair-history', async (req, res, next) => {
                 .map((location) => [location.code.toUpperCase(), location.name])
         );
         const sourceRows = source.records.map((record) => {
-            const machine = machines.get(String(record.machine_code || '').toUpperCase());
+            const machine = record.manual
+                ? byId.get(record.machine_id)
+                : machines.get(String(record.machine_code || '').toUpperCase());
+            if (record.manual) {
+                record.machine_code = machine?.code || record.machine_code;
+                record.machine_name = machine?.name || record.machine_name;
+                record.source_no = 'M-' + record.id;
+                let location = locations.get(Number(machine?.location_id));
+                const visited = new Set();
+                while (location && location.location_type !== 'area' && !visited.has(location.id)) {
+                    visited.add(location.id);
+                    location = locations.get(Number(location.parent_id));
+                }
+                record.workshop = location?.location_type === 'area'
+                    ? location.code
+                    : record.machine_code?.match(/^WS\d+(?=[-_])/i)?.[0];
+            }
             const workshopCode = String(record.workshop || '')
                 .trim()
                 .toUpperCase();
@@ -199,6 +207,9 @@ router.get('/repair-history', async (req, res, next) => {
             const { sortDate, label: dateLabel } = parseHistoryDate(rawDate, record.incident_date);
             return {
                 ...record,
+                gallery: record.manual
+                    ? `/maintenance/repairs/${record.id}/photos`
+                    : `/maintenance/repair-history/${record.source_row}/photos`,
                 sortDate,
                 sortEvent: /^\d+$/.test(String(record.source_no || '').trim())
                     ? Number(record.source_no)
@@ -206,12 +217,18 @@ router.get('/repair-history', async (req, res, next) => {
                 eventLabel: String(record.source_no || '').trim() || '—',
                 dateLabel,
                 machineId: machine?.id,
+                workshopCode: workshopCode || null,
                 workshopLabel: workshopNames.get(workshopCode) || record.workshop || '—',
                 issueLabel:
                     issues.join(' · ') || (!machine ? 'Cần đối chiếu thông tin thiết bị' : ''),
                 needsReview
             };
         });
+        const workshops = listFilterOptions(sourceRows, 'workshopCode', 'workshopLabel');
+        const workshop = selectFilterValue(req.query.workshop, workshops);
+        const workshopRows = workshop
+            ? sourceRows.filter((row) => row.workshopCode === workshop)
+            : sourceRows;
         const status = ['all', 'linked', 'review'].includes(req.query.status)
             ? req.query.status
             : 'all';
@@ -220,7 +237,7 @@ router.get('/repair-history', async (req, res, next) => {
             typeof req.query.date === 'string' ? parseFilterDate(req.query.date) : null;
         const selectedDate = dateTimestamp === null ? '' : req.query.date.trim();
         const needle = search.toLocaleLowerCase('vi');
-        const filtered = sourceRows.filter((record) => {
+        const filtered = workshopRows.filter((record) => {
             return (
                 (status === 'all' ||
                     (status === 'linked' ? !!record.machineId : record.needsReview)) &&
@@ -246,6 +263,7 @@ router.get('/repair-history', async (req, res, next) => {
             path: '/maintenance/repair-history',
             query: {
                 status,
+                workshop,
                 q: search,
                 date: selectedDate,
                 sort,
@@ -257,10 +275,10 @@ router.get('/repair-history', async (req, res, next) => {
             ...record,
             photoCount: record.photo_files.length,
             photoUrl: record.photo_files.length
-                ? `/maintenance/repair-history/${record.source_row}/photos/0?size=thumb`
+                ? `${record.gallery}/0?size=thumb`
                 : null,
             photoPreviewUrl: record.photo_files.length
-                ? `/maintenance/repair-history/${record.source_row}/photos/0?size=preview`
+                ? `${record.gallery}/0?size=preview`
                 : null,
             additionalPhotoCount: Math.max(0, record.photo_files.length - 1)
         }));
@@ -278,6 +296,7 @@ router.get('/repair-history', async (req, res, next) => {
                 path: '/maintenance/repair-history',
                 query: {
                     status: status === 'all' ? '' : status,
+                    workshop,
                     q: search,
                     date: selectedDate
                 }
@@ -291,7 +310,11 @@ router.get('/repair-history', async (req, res, next) => {
             filteredCount: filtered.length,
             search,
             selectedDate,
-            searchSuggestions: buildSearchSuggestions(sourceRows),
+            workshopOptions: workshops.map((option) => ({
+                ...option,
+                selected: option.id === workshop
+            })),
+            searchSuggestions: buildSearchSuggestions(workshopRows),
             status,
             allSelected: status === 'all',
             linkedSelected: status === 'linked',

@@ -43,8 +43,7 @@
         errorBox.hidden = true;
         codeInput.readOnly = false;
         dialogTitle.textContent = 'Thêm thiết bị';
-        dialogDescription.textContent =
-            'Nhập thông tin nhận diện trước. Kế hoạch và tài liệu sẽ bổ sung trong hồ sơ máy.';
+        dialogDescription.hidden = true;
         submit.textContent = 'Tạo thiết bị';
         siteSelect.value = page.dataset.currentSite === 'all' ? '' : page.dataset.currentSite;
         syncLocations();
@@ -75,8 +74,7 @@
             });
             codeInput.readOnly = true;
             dialogTitle.textContent = 'Sửa thông tin thiết bị';
-            dialogDescription.textContent =
-                'Mã thiết bị được giữ cố định để bảo toàn liên kết với lịch sử bảo trì và kế hoạch PM.';
+            dialogDescription.hidden = false;
             submit.textContent = 'Lưu thay đổi';
             syncLocations();
             dialog.showModal();

@@ -13,6 +13,7 @@ export const erpmroDataDirectory = path.resolve(
 const directoryUrl = (directory) => pathToFileURL(`${directory}${path.sep}`);
 
 export const documentStorageDirectory = path.join(erpmroDataDirectory, 'documents');
+export const workflowStorageDirectory = path.join(erpmroDataDirectory, 'workflow');
 export const machineImageDirectory = path.join(erpmroDataDirectory, 'images', 'machines');
 export const partImageDirectory = path.join(erpmroDataDirectory, 'images', 'parts');
 export const repairImageDirectory = path.join(erpmroDataDirectory, 'images', 'repairs');
@@ -22,3 +23,4 @@ export const machineImageDirectoryUrl = directoryUrl(machineImageDirectory);
 export const partImageDirectoryUrl = directoryUrl(partImageDirectory);
 export const repairImageDirectoryUrl = directoryUrl(repairImageDirectory);
 export const workOrderImageDirectoryUrl = directoryUrl(workOrderImageDirectory);
+export const workflowStorageDirectoryUrl = directoryUrl(workflowStorageDirectory);

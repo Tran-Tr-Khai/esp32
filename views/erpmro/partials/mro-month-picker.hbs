@@ -1,0 +1,25 @@
+<span class='mro-month-field' data-month-picker>
+  <button
+    class='app-filter-control mro-month-picker-trigger'
+    type='button'
+    aria-haspopup='dialog'
+    aria-expanded='false'
+    aria-label='{{ ariaLabel }}'
+    data-month-picker-trigger
+  >
+    <span aria-hidden='true' data-month-picker-label>{{ label }}</span>
+    <svg viewBox='0 0 24 24' aria-hidden='true'>
+      <rect x='3.5' y='5' width='17' height='16' rx='2' />
+      <path d='M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17' />
+    </svg>
+  </button>
+  <input
+    {{#if id}}
+      id='{{ id }}'
+    {{/if}}
+    type='hidden'
+    name='{{ name }}'
+    value='{{ value }}'
+    data-month-picker-input
+  />
+</span>

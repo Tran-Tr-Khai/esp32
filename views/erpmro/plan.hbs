@@ -1,0 +1,347 @@
+<main class='pm-page'>
+  <header class='pm-head'>
+    <div>
+      <h1 class='erpmro-page-title'>Kế hoạch bảo trì định kỳ</h1>
+    </div>
+  </header>
+
+  <div class='pm-toolbar'>
+    <form class='pm-filters' action='/maintenance/plan' method='get' aria-label='Lọc kế hoạch bảo trì'>
+      {{> mro-filter-select
+        label='Nhà máy'
+        name='site'
+        options=siteOptions
+        valueKey='code'
+        labelKey='name'
+      }}
+      {{> mro-filter-select
+        label='Thiết bị'
+        name='asset'
+        options=assetOptions
+        valueKey='id'
+        labelKey='name'
+      }}
+      <label class='app-filter-group'>Tháng
+        {{> mro-month-picker
+          name='month'
+          value=month
+          label=monthLabel
+          ariaLabel='Chọn tháng PM'
+        }}
+      </label>
+      <input
+        type='hidden'
+        name='view'
+        value='{{#if isCalendar}}calendar{{else}}list{{/if}}'
+      />
+      <input type='hidden' name='date' value='{{ selectedDate }}' />
+      <input type='hidden' name='sort' value='{{ currentSort }}' />
+      <input type='hidden' name='dir' value='{{ currentDirection }}' />
+      <button class='app-filter-control pm-filter-submit' type='submit'>Áp dụng</button>
+    </form>
+    <nav class='pm-view-switch' aria-label='Chế độ xem'>
+      <a
+        class='
+          {{#unless isCalendar}}
+            is-active
+          {{/unless}}
+        '
+        href='{{ listHref }}'
+      >Danh sách</a><a
+        class='
+          {{#if isCalendar}}
+            is-active
+          {{/if}}
+        '
+        href='{{ calendarHref }}'
+      >Lịch</a>
+    </nav>
+  </div>
+
+  <div
+    class='
+      pm-overview
+      {{#if isCalendar}}
+        is-calendar
+      {{/if}}
+    '
+  >
+    {{#if isCalendar}}
+      <section class='pm-main-grid pm-calendar-view'>
+        <div class='pm-panel pm-calendar-panel'>
+          <div class='pm-panel-head'>
+            <div>
+              <h2>Lịch PM theo tháng</h2>
+              <p>Chọn ngày để xem lượt PM và trạng thái checklist</p>
+            </div>
+            <div class='pm-calendar-nav'>
+              <a href='{{ prevMonthHref }}' aria-label='Tháng trước'>‹</a><strong>{{ monthLabel }}</strong><a
+                href='{{ nextMonthHref }}'
+                aria-label='Tháng sau'
+              >›</a>
+            </div>
+          </div>
+          <div class='pm-calendar pm-calendar-large'>
+            <div class='pm-calendar-weekdays'>
+              <span>Thứ 2</span><span>Thứ 3</span><span>Thứ 4</span><span>Thứ 5</span><span>Thứ 6</span><span>Thứ 7</span><span>CN</span>
+            </div>
+            <div class='pm-calendar-days'>
+              {{#each calendarDays}}<a
+                class='
+                  pm-calendar-day
+                  {{#unless inMonth}}
+                    is-outside
+                  {{/unless}}
+                  {{#if selected}}
+                    is-selected
+                  {{/if}}
+                '
+                href='{{ href }}'
+                aria-label='{{ date }}: {{ count }} PM{{#if count}} · {{ cycleText }} · {{ statusText }}{{/if}}'
+              ><span>{{ day }}</span>{{#if count}}<b class='pm-calendar-count'>{{ count }} PM</b><span
+                  class='pm-calendar-cycle-dots'
+                >{{#each cycleDots}}<i class='pm-calendar-dot pm-calendar-dot-{{ tone }}' title='{{ label }}'
+                  ></i>{{/each}}</span><span
+                  class='pm-calendar-status-marks'
+                >{{#each statusMarks}}<i
+                    class='pm-calendar-status-mark pm-calendar-status-mark-{{ code }}'
+                    title='{{ label }}: {{ count }}'
+                    aria-hidden='true'
+                  >{{ icon }}</i>{{/each}}</span>{{/if}}</a>{{/each}}
+            </div>
+          </div>
+        </div>
+        <aside class='pm-panel pm-day-panel'>
+          <div class='pm-panel-head'>
+            <div>
+              <h2>Ngày {{ selectedDate }}</h2>
+              <p>Công việc trong ngày đã chọn</p>
+            </div>
+          </div>
+          <div class='pm-day-list'>
+            {{#each selectedDayEvents}}
+              <div class='pm-day-item'>
+                <span class='pm-status pm-status-{{ statusCode }}'><i aria-hidden='true'
+                  >{{ statusIcon }}</i>{{ statusLabel }}</span><strong>{{ title }}</strong><small><a
+                    class='pm-machine-link'
+                    href='{{ href }}'
+                  >{{ machineCode }}</a>
+                  · <span>{{ frequency }}</span></small>{{#if canAct}}<button
+                    class='pm-checklist-open'
+                    type='button'
+                    data-open-pm-checklist-template='{{ checklistTemplateId }}'
+                    data-pm-plan-title='{{ title }} · {{ machineCode }}'
+                  >Checklist</button>{{/if}}
+              </div>
+            {{else}}
+              <p class='pm-empty-copy'>Không có PM trong ngày này. Chọn ngày có dấu trên lịch để xem.</p>
+            {{/each}}
+          </div>
+          <div class='pm-side-heading'>Sắp tới trong tháng</div>
+          <div class='pm-side-upcoming'>
+            {{#each upcomingCalendarEvents}}
+              <div>
+                <time>{{ date }}</time><span><a class='pm-machine-link' href='{{ href }}'
+                  >{{ machineCode }}</a><small>{{ title }}</small></span>
+                {{#if canAct}}<button
+                  class='pm-checklist-open'
+                  type='button'
+                  data-open-pm-checklist-template='{{ checklistTemplateId }}'
+                  data-pm-plan-title='{{ title }} · {{ machineCode }}'
+                >Checklist</button>{{/if}}
+              </div>
+            {{else}}
+              <p class='pm-empty-copy'>Chưa có lịch PM sắp tới trong tháng.</p>
+            {{/each}}
+          </div>
+        </aside>
+      </section>
+    {{else}}
+      <section class='pm-main-grid'>
+        <div class='pm-panel pm-schedule-panel'>
+          <div class='pm-panel-head'>
+            <div>
+              <h2>Lịch PM theo tháng</h2>
+              <p>Tháng {{ monthLabel }}</p>
+            </div>
+            <strong class='pm-month-count' aria-label='{{ counts.monthOccurrences }} lượt PM'>
+              {{ counts.monthOccurrences }}
+            </strong>
+          </div>
+          <div class='pm-table-scroll mro-data-table-wrap'>
+            <table
+              class='pm-schedule-table mro-data-table mro-table-align'
+              data-resize-key='erpmro-pm-schedule-widths-v2'
+              data-min-widths='250,130,150,130,150'
+              data-fill-weights='1,0.2,0.2,0,0.2'
+            >
+              <thead>
+                <tr>
+                  {{#each sortHeaders}}
+                    {{> mro-sort-th}}
+                  {{/each}}
+                </tr>
+              </thead>
+              <tbody>
+                {{#each schedule}}
+                  <tr class='pm-row-cycle-{{ frequencyUnit }}{{#if isPast}} is-past{{/if}}'>
+                    <td>
+                      <button type='button' class='mro-pm-task-open' data-edit-plan='{{ planId }}'
+                        aria-haspopup='dialog' aria-controls='mro-plan-dialog'><strong>{{ title }}</strong></button><small>{{ planCode }}</small>
+                    </td>
+                    <td><time datetime='{{ dueDate }}'>{{ dueDate }}</time></td>
+                    <td>
+                      <a class='pm-machine-link' href='{{ href }}'>{{ machineCode }}</a><small>{{ siteCode }}</small>
+                    </td>
+                    <td>{{ frequency }}</td>
+                    <td>
+                      <span class='pm-status pm-status-{{ statusCode }}'><i aria-hidden='true'
+                        >{{ statusIcon }}</i>{{ statusLabel }}</span>
+                    </td>
+                  </tr>
+                {{else}}
+                  <tr>
+                    <td class='pm-empty-row mro-cell-center' colspan='5'>
+                      {{#if hasMachines}}Không có lịch PM trong tháng đã chọn.{{else}}PNS2 chưa có thiết bị hoặc quy tắc PM trong dữ liệu mẫu.{{/if}}
+                    </td>
+                  </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <aside class='pm-panel pm-mini-calendar-panel'>
+          <div class='pm-panel-head'>
+            <h2>Tháng {{ monthLabel }}</h2>
+            <div class='pm-calendar-nav'>
+              <a href='{{ prevMonthHref }}' aria-label='Tháng trước'>‹</a><a
+                href='{{ nextMonthHref }}'
+                aria-label='Tháng sau'
+              >›</a>
+            </div>
+          </div>
+          <div class='pm-calendar pm-calendar-small'>
+            <div class='pm-calendar-weekdays'>
+              <span>Thứ 2</span><span>Thứ 3</span><span>Thứ 4</span><span>Thứ 5</span><span>Thứ 6</span><span>Thứ 7</span><span>CN</span>
+            </div>
+            <div class='pm-calendar-days'>
+              {{#each calendarDays}}<a
+                class='
+                  pm-calendar-day
+                  {{#unless inMonth}}
+                    is-outside
+                  {{/unless}}
+                  {{#if selected}}
+                    is-selected
+                  {{/if}}
+                '
+                href='{{ href }}'
+                aria-label='{{ date }}: {{ count }} PM{{#if count}}· {{ cycleText }}{{/if}}'
+              ><span>{{ day }}</span>{{#if count}}<span class='pm-calendar-cycle-dots'>{{#each cycleDots}}<i
+                    class='pm-calendar-dot pm-calendar-dot-{{ tone }}'
+                    title='{{ label }}'
+                  ></i>{{/each}}</span>{{/if}}</a>{{/each}}
+            </div>
+          </div>
+          <div class='pm-side-heading'>Lịch gần nhất</div>
+          <div class='pm-side-upcoming'>
+            {{#each upcomingCalendarEvents}}
+              <div>
+                <time>{{ date }}</time><span><a class='pm-machine-link' href='{{ href }}'
+                  >{{ machineCode }}</a><small>{{ title }}</small></span>
+              </div>
+            {{else}}
+              <p class='pm-empty-copy'>Chưa có PM sắp tới trong tháng.</p>
+            {{/each}}
+          </div>
+        </aside>
+      </section>
+    {{/if}}
+  </div>
+
+  <section class='pm-bottom-grid'>
+    <div class='pm-panel pm-frequency-panel'>
+      <div class='pm-panel-head'>
+        <div>
+          <h2>Công việc theo chu kỳ</h2>
+          <p>Tháng {{ monthLabel }} · số lượt PM</p>
+        </div>
+      </div>
+      <div class='pm-frequency-grid'>
+        {{#each types}}
+          <div class='pm-frequency pm-frequency-{{ tone }}'>
+            <span>{{ name }}</span>
+            <strong>{{ count }}</strong>
+            <div class='pm-frequency-states' aria-label='Trạng thái {{ name }}'>
+              {{#each statusDots}}<span
+                class='pm-frequency-state pm-frequency-state-{{ code }}'
+                title='{{ label }}: {{ count }}'
+                aria-label='{{ label }}: {{ count }}'
+              ><i aria-hidden='true'>{{ icon }}</i><b>{{ count }}</b></span>{{else}}<span class='pm-frequency-none'
+              >Không có việc</span>{{/each}}
+            </div>
+          </div>
+        {{/each}}
+      </div>
+    </div>
+    <div class='pm-panel'>
+      <div class='pm-panel-head'>
+        <div>
+          <h2>Lịch sử PM 12 tháng</h2>
+        </div>
+      </div>
+      {{#if hasHistoryEvents}}
+        <div class='pm-chart-legend' aria-label='Chú giải trạng thái PM'>
+          <span class='pm-legend-not-yet'><b aria-hidden='true'>◷</b>Chưa tới hạn</span>
+          <span class='pm-legend-done'><b aria-hidden='true'>✓</b>Đã làm</span>
+          <span class='pm-legend-not-done'><b aria-hidden='true'>!</b>Chưa làm</span>
+        </div>
+        <div class='pm-chart'>
+          {{#each monthly}}
+            <div
+              class='pm-chart-month'
+              data-pm-chart-point
+              data-month-label='{{ label }}'
+              data-total='{{ total }}'
+              data-not-yet-due='{{ notYetDue }}'
+              data-completed='{{ completed }}'
+              data-not-done='{{ notDone }}'
+            >
+              <div class='pm-chart-bars'>
+                <span
+                  class='pm-chart-total'
+                  aria-hidden='true'
+                  style='bottom:{{ totalLabelBottom }}px'
+                >{{ total }}</span>
+                <span class='pm-chart-status-column' aria-hidden='true'>
+                  <i class='pm-bar-not-yet' style='{{ notYetDueStyle }}'></i>
+                  <i class='pm-bar-done' style='{{ completedStyle }}'></i>
+                  <i class='pm-bar-not-done' style='{{ notDoneStyle }}'></i> </span>
+              </div>
+              <span>{{ axisLabel }}</span>
+            </div>
+          {{/each}}
+        </div>
+      {{else}}
+        <p class='pm-chart-empty'>Chưa có lịch sử PM trong 12 tháng gần đây.</p>
+      {{/if}}
+    </div>
+  </section>
+  {{#unless isCalendar}}{{> pm-plan-form}}{{/unless}}
+</main>
+{{#if isCalendar}}
+  {{#each selectedDayEvents}}
+    {{#if canAct}}<template id='{{ checklistTemplateId }}'>{{> pm-checklist-view standalone=true}}</template>{{/if}}
+  {{/each}}
+  <dialog
+    id='mro-pm-checklist-dialog'
+    class='mro-pm-checklist-dialog'
+    aria-labelledby='mro-pm-dialog-title'
+  >
+    <header class='mro-pm-dialog-header'>
+      <h2 id='mro-pm-dialog-title'>Checklist PM</h2>
+      <button type='button' data-close-pm-dialog aria-label='Đóng'>×</button>
+    </header>
+    <div class='mro-pm-dialog-content' data-pm-dialog-content></div>
+  </dialog>
+{{/if}}

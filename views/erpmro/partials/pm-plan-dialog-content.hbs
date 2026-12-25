@@ -1,0 +1,51 @@
+<div class='mro-pm-dialog-plan'>
+  <div data-pm-calendar-view>
+    <div class='mro-pm-calendar-sheet'>
+      <div class='mro-pm-calendar-head'>
+        <div><strong>Tháng {{ @root.pmMonthLabel }}</strong><small>Chọn một ngày có lịch để mở checklist</small></div>
+        <span>{{ occurrenceCount }} lượt bảo trì</span>
+      </div>
+      <div class='mro-pm-calendar-weekdays'>
+        <span>Thứ 2</span><span>Thứ 3</span><span>Thứ 4</span><span>Thứ 5</span><span>Thứ 6</span><span>Thứ 7</span><span>CN</span>
+      </div>
+      <div class='mro-pm-calendar-grid'>
+        {{#each calendarWeeks}}
+          {{#each this}}
+            <div
+              class='
+                mro-pm-calendar-day
+                {{#unless inMonth}}
+                  is-outside
+                {{/unless}}
+                {{#if events.length}}
+                  has-event
+                {{/if}}
+              '
+            >
+              <span class='mro-pm-calendar-number'>{{ day }}</span>
+              {{#if events.length}}
+                <span class='mro-pm-calendar-mark' aria-label='{{ calendarMarkLabel }}' title='{{ calendarMarkLabel }}'
+                ><i aria-hidden='true'>{{ calendarMarkIcon }}</i></span>
+                <div class='mro-pm-calendar-events'>
+                  {{#each events}}
+                    <button
+                      class='mro-pm-calendar-event mro-pm-calendar-job-{{ frequencyUnit }}'
+                      type='button'
+                      data-open-pm-checklist='{{ checklistId }}'
+                      aria-controls='{{ checklistId }}'
+                      aria-label='{{ dueDate }} · {{ frequency }} · mở checklist'
+                      title='{{ dueDate }} · {{ frequency }} · mở checklist'
+                    ><i class='mro-pm-calendar-dot' aria-hidden='true'></i><span>{{ frequency }}</span></button>
+                  {{/each}}
+                </div>
+              {{/if}}
+            </div>
+          {{/each}}
+        {{/each}}
+      </div>
+    </div>
+  </div>
+  {{#each occurrences}}
+    {{> pm-checklist-view}}
+  {{/each}}
+</div>

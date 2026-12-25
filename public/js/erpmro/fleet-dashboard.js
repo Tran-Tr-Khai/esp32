@@ -3,7 +3,7 @@
     if (!filters) return;
 
     filters.addEventListener('change', (event) => {
-        if (event.target.matches('select, input[type="month"]')) filters.requestSubmit();
+        if (event.target.matches('select, [data-month-picker-input]')) filters.requestSubmit();
     });
 
     document.addEventListener('click', (event) => {

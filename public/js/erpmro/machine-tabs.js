@@ -2,15 +2,37 @@
     const tabs = [...document.querySelectorAll('[data-machine-tab]:not(:disabled)')];
     const panels = [...document.querySelectorAll('[data-machine-panel]')];
     const tabHashes = { orders: '#repairs', plans: '#plans', parts: '#parts' };
+    const contextLink = document.querySelector('[data-machine-context-link]');
+    const contextLabel = contextLink?.querySelector('[data-machine-context-label]');
+
+    const updateContextLink = (tab) => {
+        if (!contextLink || !contextLabel) return;
+        const isPlansTab = tab.dataset.machineTab === 'plans';
+        const isPartsTab = tab.dataset.machineTab === 'parts';
+        contextLink.href = isPlansTab
+            ? contextLink.dataset.planHref
+            : isPartsTab
+              ? contextLink.dataset.partsHref
+              : contextLink.dataset.historyHref;
+        contextLabel.textContent = isPlansTab
+            ? 'Tổng quan PM →'
+            : isPartsTab
+              ? 'Danh mục vật tư →'
+              : 'Lịch sử bảo trì →';
+        window.AppI18n?.translatePage();
+    };
 
     const activateTab = (tab) => {
+        updateContextLink(tab);
         tabs.forEach((item) => {
             const active = item === tab;
             item.setAttribute('aria-selected', String(active));
             item.tabIndex = active ? 0 : -1;
         });
         panels.forEach((panel) => {
-            panel.hidden = panel.dataset.machinePanel !== tab.dataset.machineTab;
+            const active = panel.dataset.machinePanel === tab.dataset.machineTab;
+            panel.hidden = !active;
+            panel.inert = !active;
         });
     };
 
@@ -50,5 +72,9 @@
     });
 
     window.addEventListener('hashchange', syncTabFromHash);
+    window.addEventListener('app-language-change', () => {
+        const activeTab = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+        if (activeTab) updateContextLink(activeTab);
+    });
     syncTabFromHash();
 })();

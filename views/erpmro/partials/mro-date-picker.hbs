@@ -1,0 +1,25 @@
+<span class='mro-date-field' data-date-picker>
+  <button
+    class='app-filter-control mro-date-picker-trigger'
+    type='button'
+    aria-haspopup='dialog'
+    aria-expanded='false'
+    aria-label='{{ ariaLabel }}'
+    data-date-picker-trigger
+  >
+    <span aria-hidden='true' data-date-picker-label></span>
+    <svg viewBox='0 0 24 24' aria-hidden='true'>
+      <rect x='3.5' y='5' width='17' height='16' rx='2' />
+      <path d='M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17' />
+    </svg>
+  </button>
+  <input
+    {{#if id}}
+      id='{{ id }}'
+    {{/if}}
+    type='hidden'
+    name='{{ name }}'
+    value='{{ value }}'
+    data-date-picker-input
+  />
+</span>

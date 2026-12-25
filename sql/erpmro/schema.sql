@@ -1,6 +1,6 @@
 -- ERPMRO schema baseline for a new database.
 -- Includes completed domains: asset catalog, parts, documents, and repair history.
--- Plan/work-order tables are intentionally excluded until those flows are migrated.
+-- For PM tables, run pm-schema.sql after this baseline.
 -- Run once on an empty database. This file is not an upgrade migration.
 BEGIN;
 

@@ -1,0 +1,117 @@
+<dialog id='mro-plan-dialog' class='mro-plan-dialog' aria-labelledby='mro-plan-dialog-title'>
+  <form id='mro-plan-form' data-drafts='{{ planDrafts }}' data-machine-id='{{ machine.id }}'>
+    <div class='mro-plan-dialog-head'>
+      <div>
+        <h2 id='mro-plan-dialog-title'>Tạo kế hoạch PM</h2>
+      </div>
+      <button type='button' data-close-plan aria-label='Đóng'>×</button>
+    </div>
+    <div class='mro-plan-form-grid'>
+      <fieldset class='mro-plan-machine-picker mro-plan-wide'>
+        <legend>Thiết bị áp dụng * <span data-machine-selection-count></span></legend>
+        <div class='mro-plan-machine-picker-tools'>
+          <input
+            type='search'
+            data-machine-search
+            placeholder='Tìm nhóm máy, mã hoặc tên thiết bị'
+            aria-label='Tìm nhóm máy, mã hoặc tên thiết bị để gán PM'
+          />
+          <div class='mro-plan-machine-group-tools'>
+            <label>
+              Nhóm máy
+              <input
+                type='search'
+                list='mro-plan-machine-groups'
+                data-machine-group-input
+                placeholder='Nhập nhóm, ví dụ HEATPRESS'
+                aria-label='Nhập nhóm máy cần áp dụng PM'
+              />
+            </label>
+            <datalist id='mro-plan-machine-groups'>
+              {{#each machineGroupOptions}}
+                <option value='{{ group }}' data-i18n-label label='{{ count }} thiết bị'></option>
+              {{/each}}
+            </datalist>
+            <button type='button' data-select-machine-group disabled>Thêm nhóm</button>
+            <button type='button' data-clear-machine-selection>Bỏ chọn</button>
+          </div>
+          <small data-machine-group-status role='status' aria-live='polite'></small>
+        </div>
+        <div class='mro-plan-machine-options'>
+          {{#each machineOptions}}
+            <label data-machine-option data-group='{{ group }}' data-search='{{ searchText }}'>
+              <input
+                type='checkbox'
+                name='machineIds'
+                value='{{ id }}'
+                {{#if selected}}
+                  checked
+                {{/if}}
+              />
+              <span class='mro-plan-machine-copy'><strong>{{ code }}</strong><small>{{ name }} · {{ siteCode }}</small></span>
+              <span class='mro-plan-machine-group-label'>{{ groupLabel }}</span>
+            </label>
+          {{/each}}
+        </div>
+        <small class='mro-plan-machine-selection-help'>PM và checklist được dùng chung; ngày bắt đầu áp dụng cho các máy đã chọn.</small>
+      </fieldset>
+      <label class='mro-plan-wide'>
+        Tên công việc *
+        <input name='name' maxlength='200' placeholder='Ví dụ: Kiểm tra bôi trơn định kỳ' required />
+      </label>
+      <label>
+        Loại công việc *
+        <select name='taskType' required>
+          <option value='inspection'>Kiểm tra</option>
+          <option value='service'>Bảo dưỡng</option>
+          <option value='replacement'>Thay thế linh kiện</option>
+        </select>
+      </label>
+      <label>Chu kỳ *<span class='mro-plan-cycle'>
+          <input name='frequencyInterval' type='number' min='1' max='365' value='1' required />
+          <select name='frequencyUnit' required>
+            <option value='day'>Ngày</option>
+            <option value='week'>Tuần</option>
+            <option value='month' selected>Tháng</option>
+            <option value='year'>Năm</option>
+          </select>
+        </span></label>
+      <label>
+        Ngày đến hạn đầu tiên *
+        <input name='firstDueDate' type='date' min='{{ asOfDate }}' required />
+      </label>
+      <label class='mro-plan-wide'>
+        Checklist mẫu *
+        <textarea name='checklist' rows='5' placeholder='Mỗi dòng là một bước kiểm tra hoặc bảo dưỡng' required
+        ></textarea>
+      </label>
+      <label>
+        Phụ tùng dự kiến
+        <select name='partId'>
+          <option value=''>Không có</option>
+          {{#each partOptions}}
+            <option value='{{ id }}'>
+              {{ name }}{{#if model}} · {{ model }}{{/if}} ·
+              {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}
+            </option>
+          {{/each}}
+        </select>
+      </label>
+      <label>
+        Số lượng dự kiến
+        <input
+          name='partQuantity'
+          type='number'
+          min='0.001'
+          max='100000'
+          step='0.001'
+          placeholder='Chỉ nhập khi chọn phụ tùng'
+        />
+      </label>
+    </div>
+    <p class='mro-plan-form-error' role='alert' hidden></p>
+    <div class='mro-plan-dialog-actions'>
+      <button type='button' data-close-plan>Hủy</button><button type='submit'>Tạo kế hoạch PM</button>
+    </div>
+  </form>
+</dialog>

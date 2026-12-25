@@ -25,6 +25,13 @@
 
 .app-filter-control:hover { border-color: #b8bbc0; }
 
+.app-filter-control[type='date'],
+.app-filter-control[type='datetime-local'],
+.app-filter-control[type='month'] {
+    color-scheme: light;
+    accent-color: var(--app-color-muted);
+}
+
 .btn.app-filter-icon-button {
     display: inline-flex;
     align-items: center;
@@ -50,14 +57,14 @@
 }
 
 .btn.app-filter-icon-button:focus-visible {
-    outline: 2px solid var(--app-color-focus);
+    outline: 2px solid rgb(104 109 118 / 24%);
     outline-offset: 2px;
     box-shadow: none;
 }
 
 .app-filter-control:focus-visible {
-    border-color: var(--app-color-accent);
-    outline: 2px solid var(--app-color-focus);
+    border-color: var(--app-color-muted);
+    outline: 2px solid rgb(104 109 118 / 24%);
     outline-offset: 1px;
 }
 
