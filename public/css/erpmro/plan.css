@@ -1336,20 +1336,6 @@
 .pm-filters select {
     color: var(--mro-color-text);
 }
-.pm-filters .pm-filter-submit {
-    height: 38px;
-    min-width: 0;
-    padding: 0 17px;
-    color: var(--mro-color-text);
-    font-size: var(--mro-font-size-body);
-    font-weight: 700;
-    box-shadow: none;
-    cursor: pointer;
-}
-.pm-filters .pm-filter-submit:hover,
-.pm-filters .pm-filter-submit:focus-visible {
-    background: var(--mro-color-surface-soft);
-}
 .pm-view-switch a {
     color: var(--mro-color-text);
 }

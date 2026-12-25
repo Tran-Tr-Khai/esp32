@@ -116,7 +116,8 @@
     font-weight: 600;
 }
 .mro-list-filters :is(input, button),
-.mro-history-filters :is(input, button) {
+.mro-history-filters :is(input, button),
+.pm-filters button[type='submit'] {
     height: 36px;
     padding: 0 10px;
     border: 1px solid var(--mro-color-border);
@@ -209,7 +210,8 @@
     width: 100%;
 }
 .mro-list-filters button,
-.mro-history-filters button {
+.mro-history-filters button,
+.pm-filters button[type='submit'] {
     font-weight: 600;
     cursor: pointer;
 }

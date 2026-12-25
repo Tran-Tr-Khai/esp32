@@ -39,10 +39,6 @@ function mutate(action, fileUrl) {
     });
 }
 function ensureOccurrenceChecklist(changes, plan, date, data, actor) {
-    if (!isPlanOccurrence(plan, date))
-        throw createDomainError('Lượt PM không hợp lệ hoặc quy tắc chưa được duyệt.');
-    if (date > data.meta.asOfLocalDate)
-        throw createDomainError('Chưa đến ngày thực hiện của lượt PM này.');
     const existing = [...changes.orders, ...data.maintenance_work_orders].find(
         (item) =>
             item.plan_id === plan.id &&
@@ -108,6 +104,12 @@ function ensureOccurrenceChecklist(changes, plan, date, data, actor) {
 }
 
 export function saveChecklistStep(params, plan, input, data, actor, fileUrl = storeUrl) {
+    if (params.planId) {
+        if (!isPlanOccurrence(plan, params.date))
+            throw createDomainError('Lượt PM không hợp lệ hoặc quy tắc chưa được duyệt.');
+        if (params.date > data.meta.asOfLocalDate)
+            throw createDomainError('Chưa đến ngày thực hiện của lượt PM này.');
+    }
     if (usesPostgresPm) {
         return savePmChecklistStep({
             params,
@@ -135,6 +137,20 @@ export function saveChecklistStep(params, plan, input, data, actor, fileUrl = st
             );
         }
         if (!order) throw createDomainError('Không tìm thấy lệnh bảo trì.', 404);
+        if (!params.planId && order.plan_id != null) {
+            const approved =
+                data.maintenance_plans.some(
+                    (row) => row.id === order.plan_id && row.status === 'approved'
+                ) &&
+                data.maintenance_plan_assignments.some(
+                    (row) =>
+                        row.plan_id === order.plan_id &&
+                        row.machine_id === order.machine_id &&
+                        row.status === 'approved'
+                );
+            if (!approved)
+                throw createDomainError('Lượt PM không hợp lệ hoặc quy tắc chưa được duyệt.');
+        }
         if (order.scheduled_for > data.meta.asOfLocalDate)
             throw createDomainError('Chưa đến ngày thực hiện checklist.');
         if (['completed', 'verified', 'closed', 'cancelled'].includes(order.status))

@@ -1,7 +1,5 @@
 import { query, withTransaction } from '../../utils/postgres.js';
 import { createDomainError } from '../../services/erpmro/domain-error.js';
-import { isValidIsoDate } from '../../services/erpmro/date-utils.js';
-import { occurrenceIndexForDate } from '../../services/erpmro/plan-schedule.js';
 
 function numberFields(row, fields) {
     for (const field of fields) {
@@ -12,7 +10,11 @@ function numberFields(row, fields) {
 
 function dateOnly(value) {
     if (value == null) return null;
-    return value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+    if (!(value instanceof Date)) return String(value).slice(0, 10);
+    // pg parses DATE at local midnight. UTC conversion can change the calendar day.
+    return [value.getFullYear(), value.getMonth() + 1, value.getDate()]
+        .map((part, index) => String(part).padStart(index ? 2 : 4, '0'))
+        .join('-');
 }
 
 function normalizeWorkflowRows(table, rows) {
@@ -47,7 +49,7 @@ export async function getPmWorkflowRows() {
         'maintenance_work_order_steps'
     ];
     const results = await Promise.all(
-        tableNames.map((table) => query(`SELECT * FROM erpmro.${table}`))
+        tableNames.map((table) => query(`SELECT * FROM erpmro.${table} ORDER BY id`))
     );
     return Object.fromEntries(
         tableNames.map((table, index) => [table, normalizeWorkflowRows(table, results[index].rows)])
@@ -90,7 +92,7 @@ export async function savePmPlan({ input, draft }) {
         );
 
         const oldAssignmentsResult = await client.query(
-            'SELECT * FROM erpmro.maintenance_plan_assignments WHERE plan_id=$1 FOR UPDATE',
+            'SELECT * FROM erpmro.maintenance_plan_assignments WHERE plan_id=$1 ORDER BY id FOR UPDATE',
             [id]
         );
         const oldAssignments = oldAssignmentsResult.rows;
@@ -173,20 +175,20 @@ export async function savePmPlan({ input, draft }) {
 
 export async function savePmChecklistStep({ params, plan, input, today, actor }) {
     const planOccurrence = Boolean(params.planId);
-    if (
-        planOccurrence &&
-        (!plan ||
-            !isValidIsoDate(params.date) ||
-            occurrenceIndexForDate(plan, params.date) === null)
-    ) {
-        throw createDomainError('Lượt PM không hợp lệ hoặc quy tắc chưa được duyệt.');
-    }
-    if (planOccurrence && params.date > today)
-        throw createDomainError('Chưa đến ngày thực hiện lượt PM này.');
 
     return withTransaction(async (client) => {
         let order;
         if (planOccurrence) {
+            const active = await client.query(
+                `SELECT 1 FROM erpmro.maintenance_plans p
+                 JOIN erpmro.maintenance_plan_assignments a ON a.plan_id=p.id
+                 WHERE p.id=$1 AND p.revision=$2 AND a.id=$3 AND a.machine_id=$4
+                   AND p.status='approved' AND a.status='approved' AND a.first_due_date=$5
+                 FOR SHARE OF p,a`,
+                [plan.id, plan.revision, plan.assignment_id, params.machineId, plan.first_due_date]
+            );
+            if (!active.rowCount)
+                throw createDomainError('Kế hoạch đã thay đổi. Vui lòng tải lại trang.', 409);
             const inserted = await client.query(
                 'INSERT INTO erpmro.maintenance_work_orders(title,machine_id,plan_id,plan_assignment_id,scheduled_for,status,team_id,created_by) ' +
                     "VALUES($1,$2,$3,$4,$5,'scheduled',$6,$7) " +
@@ -216,11 +218,22 @@ export async function savePmChecklistStep({ params, plan, input, today, actor })
                 order = found.rows[0];
             }
         } else {
+            const active = await client.query(
+                `SELECT 1 FROM erpmro.maintenance_work_orders w
+                 JOIN erpmro.maintenance_plans p ON p.id=w.plan_id
+                 JOIN erpmro.maintenance_plan_assignments a ON a.id=w.plan_assignment_id
+                    AND a.plan_id=p.id AND a.machine_id=w.machine_id
+                 WHERE w.id=$1 AND w.machine_id=$2 AND p.status='approved' AND a.status='approved'
+                 FOR SHARE OF p,a`,
+                [params.id, params.machineId]
+            );
             const found = await client.query(
                 'SELECT * FROM erpmro.maintenance_work_orders WHERE id=$1 AND machine_id=$2 FOR UPDATE',
                 [params.id, params.machineId]
             );
             order = found.rows[0];
+            if (order?.plan_id != null && !active.rowCount)
+                throw createDomainError('Lượt PM không hợp lệ hoặc quy tắc chưa được duyệt.');
         }
         if (!order) throw createDomainError('Không tìm thấy lệnh bảo trì.', 404);
         if (String(order.machine_id) !== String(params.machineId))

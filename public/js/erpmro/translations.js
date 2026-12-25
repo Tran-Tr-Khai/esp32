@@ -65,7 +65,6 @@
         'Cần xử lý': 'Needs attention',
         'Sắp tới trong tháng': 'Coming up this month',
         'Danh sách': 'List',
-        'Áp dụng': 'Apply',
         'Trạng thái': 'Status',
         'Không có việc': 'No work',
         'Đang đọc dữ liệu nguồn...': 'Reading source data...',
@@ -532,8 +531,8 @@
         'Ngày đến hạn đầu tiên không hợp lệ.': 'The first due date is invalid.',
         'Ngày đến hạn đầu tiên không được trước ngày dữ liệu mẫu.':
             'The first due date cannot be before the sample data date.',
-        'Checklist cần 1 đến 30 dòng, mỗi dòng không quá 250 ký tự.':
-            'The checklist must have 1 to 30 lines, with no more than 250 characters per line.',
+        'Checklist cần 1 đến 30 dòng, mỗi dòng không quá 240 ký tự.':
+            'The checklist must have 1 to 30 lines, with no more than 240 characters per line.',
         'Phụ tùng không hợp lệ.': 'The selected part is invalid.',
         'Số lượng phụ tùng không hợp lệ.': 'The part quantity is invalid.',
         'Tạo kế hoạch PM': 'Create PM plan',

@@ -73,8 +73,12 @@ export function validatePlanDraft(input, data, defaultMachineId, previousDue, pr
     if (!isValidIsoDate(due)) throw createDomainError('Ngày đến hạn đầu tiên không hợp lệ.');
     if (due !== previousDue && due < data.meta.asOfLocalDate)
         throw createDomainError('Ngày đến hạn đầu tiên không được trước ngày dữ liệu hiện tại.');
-    if (!checklist.length || checklist.length > 30 || checklist.some((line) => line.length > 250))
-        throw createDomainError('Checklist cần 1 đến 30 dòng, mỗi dòng không quá 250 ký tự.');
+    if (
+        !checklist.length ||
+        checklist.length > 30 ||
+        checklist.some((line) => [...line].length > 240)
+    )
+        throw createDomainError('Checklist cần 1 đến 30 dòng, mỗi dòng không quá 240 ký tự.');
 
     const hasPart = input.partId !== undefined && String(input.partId).trim() !== '';
     const partId = hasPart ? Number(input.partId) : null;
