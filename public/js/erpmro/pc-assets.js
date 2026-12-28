@@ -215,7 +215,8 @@
         const previewRows = result.previewRows || [];
         for (const row of previewRows) {
             const tableRow = document.createElement('tr');
-            [row.no, row.site, row.department, row.name, row.model || '—', row.type].forEach((value) => {
+            const type = row.type || localizedText('Chưa phân loại', 'Unclassified');
+            [row.no, row.site, row.department, row.name, row.model || '—', type].forEach((value) => {
                 const cell = document.createElement('td');
                 cell.textContent = String(value ?? '—');
                 tableRow.append(cell);

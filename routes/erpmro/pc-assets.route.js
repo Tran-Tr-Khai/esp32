@@ -80,9 +80,8 @@ router.get('/pc-assets', async (req, res, next) => {
         const siteFilter = ['PNS1', 'PNS2'].includes(String(req.query.site || '').toUpperCase())
             ? String(req.query.site).toUpperCase()
             : '';
-        const typeFilter = ['PC', 'LAPTOP'].includes(String(req.query.type || '').toUpperCase())
-            ? String(req.query.type).toUpperCase()
-            : '';
+        const requestedType = String(req.query.type || '').toUpperCase();
+        const typeFilter = ['PC', 'LAPTOP', 'UNKNOWN'].includes(requestedType) ? requestedType : '';
         const departmentFilter = String(req.query.department || '').slice(0, 150);
         const search = String(req.query.q || '')
             .trim()
@@ -90,7 +89,7 @@ router.get('/pc-assets', async (req, res, next) => {
         const needle = search.toLocaleLowerCase('vi');
         const rows = allRows.filter((row) => {
             if (siteFilter && row.site !== siteFilter) return false;
-            if (typeFilter && row.type !== typeFilter) return false;
+            if (typeFilter && (row.type || 'UNKNOWN') !== typeFilter) return false;
             if (departmentFilter && row.department !== departmentFilter) return false;
             if (!needle) return true;
             return [
@@ -140,7 +139,8 @@ router.get('/pc-assets', async (req, res, next) => {
             })),
             typeOptions: [
                 { code: 'PC', name: 'PC', selected: typeFilter === 'PC' },
-                { code: 'LAPTOP', name: 'Laptop', selected: typeFilter === 'LAPTOP' }
+                { code: 'LAPTOP', name: 'Laptop', selected: typeFilter === 'LAPTOP' },
+                { code: 'UNKNOWN', name: 'Chưa phân loại', selected: typeFilter === 'UNKNOWN' }
             ],
             searchSuggestions: buildPcAssetSearchSuggestions(allRows),
             departments: departments.map((name) => ({

@@ -135,16 +135,9 @@
             <td>{{#if ram}}{{ ram }}{{else}}—{{/if}}</td>
             <td class='mro-pc-assets-multiline'>{{#if monitor}}{{ monitor }}{{else}}—{{/if}}</td>
             <td>
-              <span
-                class="
-                  mro-pc-assets-type
-                  {{#if (eq type 'PC')}}
-                    is-pc
-                  {{else}}
-                    is-laptop
-                  {{/if}}
-                "
-              >{{ type }}</span>
+              {{#if type}}
+                <span class="mro-pc-assets-type {{#if (eq type 'PC')}}is-pc{{else}}is-laptop{{/if}}">{{ type }}</span>
+              {{else}}Chưa phân loại{{/if}}
             </td>
             <td class='mro-pc-assets-multiline'>{{#if notes}}{{ notes }}{{else}}—{{/if}}</td>
           </tr>

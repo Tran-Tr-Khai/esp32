@@ -113,7 +113,8 @@ function parseSheet(sheet, site) {
         }
         if (!record.department) errors.push(`${errorPrefix} thiếu Department.`);
         if (!name) errors.push(`${errorPrefix} thiếu Name PC.`);
-        if (!['PC', 'LAPTOP'].includes(type)) {
+        const validType = !type || type === 'PC' || type === 'LAPTOP';
+        if (!validType) {
             errors.push(`${errorPrefix} Type phải là PC hoặc LAPTOP.`);
         }
 
@@ -138,7 +139,7 @@ function parseSheet(sheet, site) {
             no < 1 ||
             !record.department ||
             !name ||
-            !['PC', 'LAPTOP'].includes(type)
+            !validType
         ) {
             continue;
         }
