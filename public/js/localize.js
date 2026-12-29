@@ -1392,7 +1392,36 @@
         return '';
     }
 
+    function translatePmPattern(source) {
+        const count = (n, noun) => n + ' ' + noun + (n === '1' ? '' : 's');
+        let match = source.match(/^Lịch bảo trì (\d{4})$/);
+        if (match) return 'Maintenance schedule ' + match[1];
+        match = source.match(/^(Tháng \d{2}\/\d{4}) · số công việc theo nhóm$/);
+        if (match) return translate(match[1], 'en') + ' · tasks by machine group';
+        match = source.match(/^(\d+) công việc · (\d+) lượt máy$/);
+        if (match) return count(match[1], 'task') + ' · ' + count(match[2], 'machine visit');
+        match = source.match(/^(\d+) lượt PM · (\d+) quá hạn$/);
+        if (match) return count(match[1], 'PM visit') + ' · ' + match[2] + ' overdue';
+        match = source.match(/^(\d+) việc$/);
+        if (match) return count(match[1], 'task');
+        match = source.match(/^(Chưa xong|Đã làm) \((\d+)\)$/);
+        if (match) return (match[1] === 'Chưa xong' ? 'Pending' : 'Done') + ' (' + match[2] + ')';
+        match = source.match(/^(.+) · (\d+) thiết bị$/);
+        if (match) return match[1] + ' · ' + count(match[2], 'machine');
+        match = source.match(/^(.+) \/ máy \/ lượt$/);
+        if (match) return match[1] + ' per machine per visit';
+        match = source.match(/^Người thực hiện · (.+)$/);
+        if (match) return 'Performed by · ' + match[1];
+        match = source.match(/^Cập nhật (\d{2}\/\d{2}\/\d{4} · \d{2}:\d{2})$/);
+        if (match) return 'Updated ' + match[1];
+        match = source.match(/^(.+, W\d{2}: )(.+?)( \d+\/\d+)?$/);
+        if (match) return match[1] + match[2].split(', ').map((s) => translate(s, 'en')).join(', ') + (match[3] || '');
+        return '';
+    }
+
     function translateErpmroPattern(source) {
+        const pmText = translatePmPattern(source);
+        if (pmText) return pmText;
         let match = source.match(/^Tháng (\d{2}\/\d{4}) · (?:(\d+) lượt PM|số lượt PM)$/);
         if (match) {
             const month = translate('Tháng ' + match[1], 'en');
@@ -1442,22 +1471,22 @@
         if (match) return `Status ${translate(match[1], 'en')}`;
         match = source.match(/^(Chưa làm|Đã làm|Chưa tới hạn) · (\d+)$/);
         if (match) return `${translate(match[1], 'en')} · ${match[2]}`;
-        match = source.match(/^(Chưa làm|Đã làm|Chưa tới hạn): (\d+)$/);
+        match = source.match(/^(Chưa làm|Đã làm|Chưa tới hạn|Quá hạn|Đã lên lịch|Đang thực hiện|Đang làm): (\d+)$/);
         if (match) return translate(match[1], 'en') + ': ' + match[2];
         match = source.match(/^(\d+) lượt PM$/);
         if (match) return match[1] + (match[1] === '1' ? ' PM visit' : ' PM visits');
         match = source.match(/^(\d+) lượt bảo trì$/);
         if (match) return match[1] + (match[1] === '1' ? ' maintenance visit' : ' maintenance visits');
-        match = source.match(/^(\d{4}-\d{2}-\d{2}):\s*(\d+)\s+PM(?:\s*·\s*(.+?))?(?:\s*·\s*(.+))?$/);
+        match = source.match(/^(\d{4}-\d{2}-\d{2}):\s*(\d+)\s+(PM|việc)(?:\s*·\s*(.+?))?(?:\s*·\s*(.+))?$/);
         if (match) {
             const translateList = (value) =>
                 value
                     .split(', ')
                     .map((item) => translate(item, 'en'))
                     .join(', ');
-            const cycleText = match[3] ? ` · ${translateList(match[3])}` : '';
-            const statusText = match[4] ? ` · ${translateList(match[4])}` : '';
-            return `${match[1]}: ${match[2]} PM${cycleText}${statusText}`;
+            const total = match[3] === 'PM' ? match[2] + ' PM' : translate(match[2] + ' việc', 'en');
+            const details = match.slice(4).filter(Boolean).map(translateList);
+            return [match[1] + ': ' + total, ...details].join(' · ');
         }
         match = source.match(/^(\d{4}-\d{2}-\d{2})\s*·\s*(.+?)\s*·\s*mở checklist$/);
         if (match) return `${match[1]} · ${translate(match[2], 'en')} · Open checklist`;

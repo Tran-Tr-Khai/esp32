@@ -1,7 +1,7 @@
 <div class='pm-side-upcoming'>
   {{#each upcomingCalendarEvents}}
     <div>
-      <time>{{ date }}</time><span><a class='pm-machine-link' href='{{ href }}'>{{ groupLabel }}</a><small>{{ title }}{{#if multipleMachines}} · {{ machineCount }} máy{{/if}}</small></span>
+      <time>{{ date }}</time><span><a class='pm-machine-link' href='{{ href }}'>{{ groupLabel }}</a><small>{{ title }}{{#if multipleMachines}} · <span>{{ machineCount }} máy</span>{{/if}}</small></span>
     </div>
   {{else}}
     <p class='pm-empty-copy'>{{ emptyCopy }}</p>
