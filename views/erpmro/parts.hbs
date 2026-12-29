@@ -24,7 +24,13 @@
       href='{{ stockReviewUrl }}'
     ><span>Cần đối soát tồn kho</span><strong>{{ stockReviewCount }}</strong></a>
   </div>
-  <form class='mro-parts-filters' action='/maintenance/parts' method='get' role='search'>
+  <form
+    class='mro-parts-filters'
+    action='/maintenance/parts'
+    method='get'
+    role='search'
+    data-filter-auto-submit
+  >
     <label>
       Nguồn
       <select name='source'>
@@ -85,7 +91,6 @@
             >{{ this }}</button>
           {{/each}} </span>
       </span> </label>
-    <button type='submit'>Lọc</button>
     <input type='hidden' name='sort' value='{{ sort }}' />
     <input type='hidden' name='dir' value='{{ sortDirection }}' />
     {{#if stockFilter}}

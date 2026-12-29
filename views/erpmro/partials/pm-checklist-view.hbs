@@ -1,17 +1,12 @@
-<section id='{{ checklistId }}' class='mro-pm-checklist-view' data-pm-checklist-view='{{ checklistId }}' hidden>
-  <div class='mro-pm-checklist-head'>
-    {{#if standalone}}
-      <button class='mro-pm-checklist-back' type='button' data-pm-checklist-back>‹ Quay lại tổng quan</button>
-    {{else}}
-      <button class='mro-pm-checklist-back' type='button' data-pm-checklist-back>‹ Quay lại lịch</button>
-    {{/if}}
-    <div class='mro-pm-checklist-meta'>
-      <time datetime='{{ dueDate }}'>Ngày {{ dueDate }}</time>
-    </div>
-  </div>
+<section
+  id='{{ checklistId }}'
+  class='mro-pm-checklist-view pm-week-detail'
+  data-pm-checklist-view='{{ checklistId }}'
+>
+  <strong>{{ title }}</strong><time datetime='{{ date }}'>{{ date }}</time>
   <div class='mro-pm-checklist-content'>
     <div class='mro-pm-checklist-section-head'>
-      <h3>Checklist công việc</h3>
+      <h3>Checklist</h3>
     </div>
     {{#if steps.length}}
       <ol>
@@ -30,61 +25,101 @@
                   {{/if}}
                 '
               >{{ resultLabel }}</span>
-              {{#if note}}<small class='mro-pm-step-note'>{{ note }}</small>{{/if}}
+              {{#if note}}<small class='mro-pm-step-note'>{{ note }}</small>{{/if}} {{#if performed_by_name}}
+                <small class='mro-pm-step-performer' data-step-performer>Người thực hiện · {{ performed_by_name }}</small>
+              {{else if performed_by}}
+                <small class='mro-pm-step-performer' data-step-performer>Người thực hiện · {{ performed_by }}</small>
+              {{/if}} {{#if photoUrl}}
+                <a
+                  class='mro-pm-step-photo'
+                  data-step-photo
+                  href='{{ photoUrl }}'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                >
+                  <img src='{{ photoUrl }}?size=thumb' alt='Ảnh checklist' loading='lazy' />
+                </a>
+              {{/if}}
             </div>
             {{#unless ../isFinished}}
-            {{#if ../canAct}}
-              <form
-                class='mro-pm-result-form'
-                method='post'
-                {{#if ../orderId}}
-                  action='/maintenance/machines/{{ ../machineId }}/work-orders/{{ ../orderId }}/steps/{{ id }}'
-                {{else}}
-                  action='/maintenance/machines/{{ ../machineId }}/plans/{{ ../planId }}/occurrences/{{ ../date }}/steps/{{ id }}'
-                {{/if}}
-                data-pm-step-form
-              >
-                {{#if isMeasurement}}
-                  <input
-                    type='number'
-                    step='any'
-                    name='measuredValue'
-                    value='{{ measured_value }}'
-                    placeholder='Giá trị đo'
-                    aria-label='Giá trị đo'
-                    required
-                  />
-                {{/if}}
-                <button
-                  class='
-                    mro-pm-step-action
-                    is-pass
-                    {{#if isPass}}
-                      is-selected
-                    {{/if}}
-                  '
-                  type='submit'
-                  name='result'
-                  value='pass'
-                  title='Đã làm'
-                  aria-label='Đã làm'
-                >✓</button>
-                <button
-                  class='
-                    mro-pm-step-action
-                    is-fail
-                    {{#if isFail}}
-                      is-selected
-                    {{/if}}
-                  '
-                  type='submit'
-                  name='result'
-                  value='fail'
-                  title='Chưa làm'
-                  aria-label='Chưa làm'
-                >!</button>
-              </form>
-            {{/if}}
+              {{#if ../canAct}}
+                <form
+                  class='mro-pm-result-form'
+                  method='post'
+                  enctype='multipart/form-data'
+                  {{#if ../orderId}}
+                    action='/maintenance/machines/{{ ../machineId }}/work-orders/{{ ../orderId }}/steps/{{ id }}'
+                  {{else}}
+                    action='/maintenance/machines/{{ ../machineId }}/plans/{{ ../planId }}/occurrences/{{ ../date }}/steps/{{ id }}'
+                  {{/if}}
+                  data-pm-step-form
+                >
+                  {{#if isMeasurement}}
+                    <input
+                      type='number'
+                      step='any'
+                      name='measuredValue'
+                      value='{{ measured_value }}'
+                      placeholder='Giá trị đo'
+                      aria-label='Giá trị đo'
+                      required
+                    />
+                  {{/if}}
+                  <button
+                    class='
+                      mro-pm-step-action
+                      is-pass
+                      {{#if isPass}}
+                        is-selected
+                      {{/if}}
+                    '
+                    type='button'
+                    data-open-step-evidence
+                    aria-expanded='false'
+                    title='Đánh dấu hoàn thành'
+                    aria-label='Đánh dấu hoàn thành'
+                  >✓</button>
+                  <button
+                    class='
+                      mro-pm-step-action
+                      is-fail
+                      {{#if isFail}}
+                        is-selected
+                      {{/if}}
+                    '
+                    type='{{#if ../overdue}}button{{else}}submit{{/if}}'
+                    {{#if ../overdue}}data-open-step-evidence aria-expanded='false'{{/if}}
+                    name='result'
+                    value='fail'
+                    title='Chưa làm'
+                    aria-label='Chưa làm'
+                  >✕</button>
+                  <div class='mro-pm-step-evidence' data-step-evidence hidden>
+                    <label>
+                      Người thực hiện *
+                      <input
+                        type='text'
+                        name='performedByName'
+                        value='{{ performed_by_name }}'
+                        maxlength='100'
+                        autocomplete='name'
+                      />
+                    </label>
+                    <label>
+                      {{#if ../overdue}}Lý do quá hạn *{{else}}Ghi chú{{/if}}
+                      <textarea name='note' maxlength='1000' rows='2' {{#if ../overdue}}required{{/if}}>{{ note }}</textarea>
+                    </label>
+                    <label>
+                      Ảnh
+                      <input type='file' name='photo' accept='image/jpeg,image/png,image/webp' capture='environment' />
+                    </label>
+                    <div class='mro-pm-step-evidence-actions'>
+                      <button type='button' data-cancel-step-evidence>Hủy</button>
+                      <button class='mro-pm-step-save' type='submit' name='result' value='pass'>Lưu hoàn thành</button>
+                    </div>
+                  </div>
+                </form>
+              {{/if}}
             {{/unless}}
           </li>
         {{/each}}

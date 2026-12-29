@@ -10,7 +10,13 @@
         >+ Thêm thiết bị</button>
       </div>
     </div>
-    <form class='mro-assets-toolbar' action='/maintenance/machines' method='get' role='search'>
+    <form
+      class='mro-assets-toolbar'
+      action='/maintenance/machines'
+      method='get'
+      role='search'
+      data-filter-auto-submit
+    >
       <label>
         Nhà máy
         <select name='site'>
@@ -103,7 +109,6 @@
               >{{ this }}</button>
             {{/each}} </span>
         </span> </label>
-      <button type='submit'>Lọc</button>
       <input type='hidden' name='sort' value='{{ sort }}' />
       <input type='hidden' name='dir' value='{{ sortDirection }}' />
     </form>
@@ -219,7 +224,7 @@
       <div class='mro-assets-dialog-head'>
         <div>
           <h2 id='mro-machine-dialog-title'>Thêm thiết bị</h2>
-          <p hidden>Mã thiết bị được giữ cố định để bảo toàn liên kết với lịch sử bảo trì và kế hoạch PM.</p>
+          <p hidden>Mã thiết bị được giữ cố định để bảo toàn liên kết với lịch sử sự cố và kế hoạch PM.</p>
         </div>
         <button type='button' data-close-machine aria-label='Đóng'>×</button>
       </div>

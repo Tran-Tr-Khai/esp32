@@ -1,0 +1,29 @@
+<td
+  class='
+    pm-annual-data-cell
+    {{#if isCurrent}}
+      is-current-week
+    {{/if}}
+    {{#if selected}}
+      is-selected
+    {{/if}}
+  '
+>
+  {{#if count}}
+    <a
+      class='pm-annual-cell'
+      href='{{ href }}'
+      aria-haspopup='dialog'
+      data-week='{{ label }}'
+      data-group='{{ groupLabel }}'
+      aria-label='{{ groupLabel }}{{#if taskTitle}}, {{ taskTitle }}{{/if}}, {{ label }}: {{ statusSummary }}'
+    >
+      {{#if primaryStatus}}{{> pm-annual-mark
+        code=primaryStatus.code
+        symbol=primaryStatus.symbol
+        label=primaryStatus.label
+        calendar=primaryStatus.calendar
+      }}{{/if}}
+      </a>
+  {{/if}}
+</td>

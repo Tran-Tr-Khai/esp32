@@ -60,7 +60,10 @@ async function readLegacyMachines() {
 }
 
 /** Legacy plan/work-order input; other page data is read from PostgreSQL. */
-export async function getMaintenanceData({ includeCreated = true, includeLegacyParts = true } = {}) {
+export async function getMaintenanceData({
+    includeCreated = true,
+    includeLegacyParts = true
+} = {}) {
     const [data, storedParts] = await Promise.all([
         readRequiredJson(
             workflowFixturePath,
@@ -153,7 +156,11 @@ export async function getMaintenanceData({ includeCreated = true, includeLegacyP
         // A saved edit replaces the fixture definition and its children as one unit.
         const overrides = new Set(plans.plans.map((plan) => plan.id));
         data.maintenance_plans = data.maintenance_plans.filter((plan) => !overrides.has(plan.id));
-        for (const key of ['maintenance_plan_assignments', 'maintenance_plan_steps', 'maintenance_plan_parts'])
+        for (const key of [
+            'maintenance_plan_assignments',
+            'maintenance_plan_steps',
+            'maintenance_plan_parts'
+        ])
             data[key] = data[key].filter((row) => !overrides.has(row.plan_id));
         for (const plan of data.maintenance_plans) {
             if (Object.hasOwn(plans.names, plan.id)) plan.name = plans.names[plan.id];
@@ -201,10 +208,9 @@ export async function getMaintenanceData({ includeCreated = true, includeLegacyP
         });
     }
     for (const order of data.maintenance_work_orders) {
-        if (!legacyOrders.has(order.id) || order.source !== 'preventive' || order.plan_id == null) continue;
-        for (const step of legacySteps.filter(
-            (item) => item.plan_id === order.plan_id
-        )) {
+        if (!legacyOrders.has(order.id) || order.source !== 'preventive' || order.plan_id == null)
+            continue;
+        for (const step of legacySteps.filter((item) => item.plan_id === order.plan_id)) {
             if (
                 data.maintenance_work_order_steps.some(
                     (item) =>
@@ -226,6 +232,8 @@ export async function getMaintenanceData({ includeCreated = true, includeLegacyP
                 measured_value: null,
                 note: null,
                 performed_by: null,
+                performed_by_name: null,
+                photo_filename: null,
                 performed_at: null,
                 is_legacy_missing: true
             });
@@ -235,11 +243,13 @@ export async function getMaintenanceData({ includeCreated = true, includeLegacyP
 }
 
 export function getAssignedPlans(data, machineId = null) {
-    const plansById = new Map(data.maintenance_plans.map((plan) => [plan.id, plan]));
+    const plansById = new Map(data.maintenance_plans.map((plan) => [String(plan.id), plan]));
     return data.maintenance_plan_assignments
-        .filter((assignment) => machineId == null || assignment.machine_id === machineId)
+        .filter(
+            (assignment) => machineId == null || String(assignment.machine_id) === String(machineId)
+        )
         .map((assignment) => {
-            const plan = plansById.get(assignment.plan_id);
+            const plan = plansById.get(String(assignment.plan_id));
             return plan
                 ? {
                       ...plan,

@@ -15,6 +15,8 @@ export function receiveImage(fieldName) {
             const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
             const message =
                 error.code === 'LIMIT_FILE_SIZE' ? 'Ảnh vượt quá 5 MB.' : 'Không thể tải ảnh lên.';
+            if (req.get('accept')?.includes('application/json'))
+                return res.status(status).json({ error: message });
             return res.status(status).send(message);
         });
 }

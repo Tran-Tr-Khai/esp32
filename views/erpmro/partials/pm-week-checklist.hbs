@@ -1,0 +1,32 @@
+<div data-week-items>
+  {{#each selectedAnnualCell.tasks}}
+    <details
+      class='pm-week-item'
+      {{#if expanded}}
+        open
+      {{/if}}
+    >
+      <summary>
+        <time datetime='{{ date }}'>{{ date }}</time> <strong class='pm-week-item-title'>{{ title }}</strong>
+        {{#if multipleMachines}}<small><span data-week-progress>{{ completedCount }}/{{ machineCount }}</span>
+          máy hoàn thành</small>{{/if}}
+      </summary>
+      {{#if searchable}}
+        <div class='pm-week-filters'>
+          <input type='search' placeholder='Tìm mã máy' aria-label='Tìm mã máy' data-week-search />
+          <select aria-label='Trạng thái máy' data-week-filter>
+            <option value='all'>Tất cả</option>
+            <option value='pending'>Chưa xong ({{ pendingCount }})</option>
+            <option value='done'>Đã làm ({{ completedCount }})</option>
+          </select>
+        </div>
+      {{/if}}
+      {{> pm-device-list
+        weekly=true
+      }}
+      {{#if searchable}}
+        <p data-week-empty hidden>Không có máy phù hợp.</p>
+      {{/if}}
+    </details>
+  {{else}}Không có lượt PM.{{/each}}
+</div>

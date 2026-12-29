@@ -15,12 +15,23 @@
         const headerRow = Number(table.dataset.resizeHeaderRow || 0);
         const headers = [...(table.tHead?.rows[headerRow]?.cells || [])];
         if (!headers.length) return;
+        tableWrap?.classList.add('mro-table-overflow-managed');
         const minimums = (table.dataset.minWidths || '').split(',').map(Number);
+        const defaults = (table.dataset.defaultWidths || '').split(',').map(Number);
+        const hasConfiguredDefaults =
+            defaults.length === headers.length && defaults.every(Number.isFinite);
         const fillWeights = table.dataset.fillWeights
             ? table.dataset.fillWeights.split(',').map((value) => Math.max(0, Number(value) || 0))
             : [];
         const totalFillWeight = fillWeights.reduce((sum, weight) => sum + weight, 0);
         const hasFlexibleFill = fillWeights.length === headers.length && totalFillWeight > 0;
+        const syncHorizontalOverflow = () => {
+            if (!tableWrap) return;
+            tableWrap.classList.toggle(
+                'has-horizontal-overflow',
+                tableWrap.scrollWidth > tableWrap.clientWidth + 1
+            );
+        };
         const key = table.dataset.resizeKey;
         let saved = null;
         try {
@@ -30,12 +41,20 @@
         }
         // Older preferences only stored the column widths.
         const savedWidths = Array.isArray(saved) ? saved : saved?.widths;
+        const hasSavedWidths =
+            Array.isArray(savedWidths) &&
+            savedWidths.length === headers.length &&
+            savedWidths.every(Number.isFinite);
         let endGap = Math.max(0, Number(saved?.endGap) || 0);
         let widths = headers.map((header, index) => {
             const min = minimums[index] || 80;
-            const measured = Math.max(min, Math.round(header.getBoundingClientRect().width));
-            return Number.isFinite(savedWidths?.[index])
-                ? Math.max(min, Math.min(1200, savedWidths[index]))
+            // Independent fractional widths can round up to a table wider than its wrapper.
+            const measured = Math.max(min, Math.floor(header.getBoundingClientRect().width));
+            if (Number.isFinite(savedWidths?.[index]))
+                return Math.max(min, Math.min(1200, savedWidths[index]));
+            const configuredDefault = defaults[index];
+            return Number.isFinite(configuredDefault)
+                ? Math.max(min, Math.min(1200, configuredDefault))
                 : measured;
         });
         let appliedWidths = [...widths];
@@ -45,9 +64,23 @@
         table.classList.add('is-resizable');
         const apply = () => {
             const availableWidth = table.parentElement?.clientWidth || 0;
+            let displayWidths = widths;
             const contentWidth = widths.reduce((sum, width) => sum + width, 0);
-            const freeWidth = Math.max(0, availableWidth - contentWidth - endGap);
-            appliedWidths = widths.map((width, index) =>
+            if (hasConfiguredDefaults && !hasSavedWidths && availableWidth < contentWidth) {
+                const minimumTotal = widths.reduce(
+                    (sum, width, index) => sum + Math.min(width, minimums[index] || 80),
+                    0
+                );
+                const shrinkableWidth = contentWidth - minimumTotal;
+                const shrinkWidth = Math.min(contentWidth - availableWidth, shrinkableWidth);
+                displayWidths = widths.map((width, index) => {
+                    const shrinkable = width - Math.min(width, minimums[index] || 80);
+                    return width - (shrinkableWidth ? (shrinkWidth * shrinkable) / shrinkableWidth : 0);
+                });
+            }
+            const displayContentWidth = displayWidths.reduce((sum, width) => sum + width, 0);
+            const freeWidth = Math.max(0, availableWidth - displayContentWidth - endGap);
+            appliedWidths = displayWidths.map((width, index) =>
                 hasFlexibleFill ? width + (freeWidth * fillWeights[index]) / totalFillWeight : width
             );
             appliedWidths.forEach((width, index) => {
@@ -55,6 +88,7 @@
                 column.style.width = `${width}px`;
             });
             table.style.width = appliedWidths.reduce((sum, width) => sum + width, 0) + 'px';
+            syncHorizontalOverflow();
             if (table.classList.contains('mro-repair-table')) {
                 const firstColumnWidth =
                     headers[0]?.getBoundingClientRect().width || appliedWidths[0];
@@ -77,7 +111,10 @@
             widths[index] = target;
             if (hasFlexibleFill) {
                 const available = table.parentElement.clientWidth;
-                const spare = Math.max(0, available - widths.reduce((sum, width) => sum + width, 0));
+                const spare = Math.max(
+                    0,
+                    available - widths.reduce((sum, width) => sum + width, 0)
+                );
                 // A drag on the last edge changes the table width itself.
                 endGap = index === last ? spare : 0;
                 if (index !== last) widths[last] += spare;

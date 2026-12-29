@@ -1,0 +1,28 @@
+<div class='pm-device-list'>
+  {{#each events}}
+    <div class='pm-device-row' data-machine='{{ machineCode }}' data-id='{{ machineId }}'>
+      <a class='pm-machine-link' href='{{ href }}'>{{ machineCode }}</a>
+      {{#if ../weekly}}
+        <span
+          data-state='{{ statusCode }}'
+          {{#if showStatus}}
+            title='{{ statusLabel }}' aria-label='{{ statusLabel }}'
+          {{/if}}
+        >{{#if showStatus}}{{ statusIcon }}{{/if}}</span>
+        <button class='pm-checklist-open' type='button' data-week-machine>Checklist</button>
+        <template>{{> pm-checklist-view}}</template>
+      {{else}}
+        {{#if ../multipleMachines}}
+          {{#if showStatus}}<span class='pm-status pm-status-{{ statusCode }}'><i aria-hidden='true'
+            >{{ statusIcon }}</i>{{ statusLabel }}</span>{{/if}}
+        {{/if}}
+        <button
+          class='pm-checklist-open'
+          type='button'
+          data-open-pm-checklist-template='{{ checklistTemplateId }}'
+          data-pm-plan-title='{{ machineCode }}'
+        >Checklist</button>
+      {{/if}}
+    </div>
+  {{/each}}
+</div>

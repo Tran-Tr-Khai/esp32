@@ -7,6 +7,7 @@
         const list = widget.querySelector('[role="listbox"]');
         const options = [...widget.querySelectorAll('[role="option"]')];
         if (!input || !list || !options.length) continue;
+        const minQueryLength = Math.max(1, Number(widget.dataset.minQueryLength) || 2);
 
         const idBase = list.id || `mro-filter-suggestions-${widgetIndex + 1}`;
         if (!list.id) list.id = idBase;
@@ -30,21 +31,21 @@
         };
 
         const showMatches = () => {
+            delete input.dataset.selectedOptionId;
             const query = input.value.trim().toLocaleLowerCase('vi');
             activeIndex = -1;
             const matches =
-                query.length >= 2
+                query.length >= minQueryLength
                     ? options
                           .filter((option) => {
                               const value = option.dataset.value.toLocaleLowerCase('vi');
                               return (
-                                  value.startsWith(query) ||
+                                  value.includes(query) ||
                                   value
                                       .split(/[\s\-_.:,;()]+/)
                                       .some((word) => word.startsWith(query))
                               );
                           })
-                          .slice(0, 12)
                     : [];
             const matchedOptions = new Set(matches);
             for (const option of options) {
@@ -73,13 +74,17 @@
 
         const choose = (option) => {
             input.value = option.dataset.value;
+            input.dataset.selectedOptionId = option.dataset.optionId || '';
             close();
             input.focus();
             input.setSelectionRange(input.value.length, input.value.length);
+            input.dispatchEvent(new Event('change', { bubbles: true }));
         };
 
         input.addEventListener('input', showMatches);
-        input.addEventListener('focus', showMatches);
+        input.addEventListener('focus', () => {
+            if (!Object.hasOwn(input.dataset, 'selectedOptionId')) showMatches();
+        });
         input.addEventListener('blur', () => {
             window.setTimeout(() => {
                 if (!widget.contains(document.activeElement)) close();

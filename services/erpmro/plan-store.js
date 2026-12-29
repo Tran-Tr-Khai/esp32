@@ -38,7 +38,7 @@ function updatePlanStore(fileUrl, update) {
     });
 }
 
-export function validatePlanDraft(input, data, defaultMachineId, previousDue, previousPartId) {
+export function validatePlanDraft(input, data, defaultMachineId, previousDue, previousParts = []) {
     const machineIds = [
         ...new Set(
             (Array.isArray(input.machineIds) ? input.machineIds : [defaultMachineId])
@@ -80,21 +80,41 @@ export function validatePlanDraft(input, data, defaultMachineId, previousDue, pr
     )
         throw createDomainError('Checklist cần 1 đến 30 dòng, mỗi dòng không quá 240 ký tự.');
 
-    const hasPart = input.partId !== undefined && String(input.partId).trim() !== '';
-    const partId = hasPart ? Number(input.partId) : null;
-    const quantity = hasPart ? Number(input.partQuantity) : null;
-    const isExistingPart = previousPartId != null && partId === Number(previousPartId);
-    if (
-        hasPart &&
-        (!Number.isInteger(partId) ||
-            (!isExistingPart && !data.parts_items.some((item) => Number(item.id) === partId)))
-    ) {
-        throw createDomainError('Phụ tùng không hợp lệ.');
-    }
-    if (hasPart && (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000))
-        throw createDomainError('Số lượng phụ tùng không hợp lệ.');
+    const oldParts = Array.isArray(previousParts)
+        ? previousParts
+        : previousParts == null
+          ? []
+          : [{ item_id: previousParts }];
+    const requestedParts = Array.isArray(input.parts)
+        ? input.parts
+        : Object.hasOwn(input, 'partId')
+          ? input.partId
+              ? [{ itemId: input.partId, quantity: input.partQuantity }]
+              : []
+          : oldParts.map((part) => ({ itemId: part.item_id, quantity: part.quantity_expected }));
+    if (requestedParts.length > 50)
+        throw createDomainError('Một kế hoạch chỉ được gán tối đa 50 loại phụ tùng.');
+    const previousPartIds = new Set(oldParts.map((part) => Number(part.item_id)));
+    const seenPartIds = new Set();
+    const parts = requestedParts.map((item) => {
+        const itemId = Number(item?.itemId ?? item?.item_id);
+        const quantityExpected = Number(item?.quantity ?? item?.quantityExpected);
+        if (
+            !Number.isInteger(itemId) ||
+            itemId <= 0 ||
+            (!previousPartIds.has(itemId) &&
+                !data.parts_items.some((part) => Number(part.id) === itemId))
+        ) {
+            throw createDomainError('Phụ tùng không hợp lệ.');
+        }
+        if (seenPartIds.has(itemId)) throw createDomainError('Không thể chọn trùng phụ tùng.');
+        if (!Number.isFinite(quantityExpected) || quantityExpected <= 0 || quantityExpected > 100000)
+            throw createDomainError('Số lượng phụ tùng không hợp lệ.');
+        seenPartIds.add(itemId);
+        return { itemId, quantity: quantityExpected };
+    });
 
-    return { machines, name, taskType, unit, interval, due, checklist, partId, quantity };
+    return { machines, name, taskType, unit, interval, due, checklist, parts };
 }
 
 export async function savePlan(input, baseData, defaultMachineId, fileUrl = storeUrl) {
@@ -123,7 +143,7 @@ export async function savePlan(input, baseData, defaultMachineId, fileUrl = stor
         baseData,
         defaultMachineId,
         previousDue,
-        parts[0]?.item_id
+        parts
     );
 
     if (usesPostgresPm) return savePmPlan({ input, draft });
@@ -166,6 +186,11 @@ export async function savePlan(input, baseData, defaultMachineId, fileUrl = stor
             ...baseData.maintenance_plan_assignments.map((row) => Number(row.id) || 0),
             ...stored.assignments.map((row) => Number(row.id) || 0)
         );
+        const selectedMachineIds = new Set(draft.machines.map((machine) => Number(machine.id)));
+        for (const old of assignments) {
+            if (!selectedMachineIds.has(Number(old.machine_id)))
+                stored.assignments.push({ ...old, status: 'retired' });
+        }
         for (const machine of draft.machines) {
             const old = assignments.find(
                 (assignment) => Number(assignment.machine_id) === Number(machine.id)
@@ -198,19 +223,17 @@ export async function savePlan(input, baseData, defaultMachineId, fileUrl = stor
                 is_required: old?.is_required ?? true
             });
         });
-        stored.parts.push(...parts.slice(1));
-        if (draft.partId) {
+        for (const part of draft.parts) {
+            const old = parts.find((item) => Number(item.item_id) === part.itemId);
             stored.parts.push({
-                id:
-                    parts[0]?.id ??
-                    Math.max(
+                id: old?.id ?? Math.max(
                         0,
                         ...baseData.maintenance_plan_parts.map((row) => Number(row.id) || 0),
                         ...stored.parts.map((row) => Number(row.id) || 0)
                     ) + 1,
                 plan_id: id,
-                item_id: draft.partId,
-                quantity_expected: draft.quantity
+                item_id: part.itemId,
+                quantity_expected: part.quantity
             });
         }
         return {

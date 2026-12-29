@@ -1,0 +1,187 @@
+dialog.pm-week-anchored {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+}
+dialog.pm-week-menu {
+    max-height: min(72dvh, 520px);
+    box-shadow: 0 4px 18px rgb(0 0 0 / 15%);
+    overflow: auto;
+    width: min(460px, calc(100vw - 16px));
+    font-size: var(--mro-font-size-body);
+    line-height: 1.4;
+}
+.pm-week-menu,
+.pm-week-menu * {
+    box-sizing: border-box;
+}
+.pm-week-anchored::backdrop {
+    background: transparent;
+}
+.pm-week-menu .mro-pm-dialog-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: white;
+    padding: 6px 12px;
+    min-height: 40px;
+}
+.pm-week-menu .mro-pm-dialog-content {
+    padding: 0;
+    max-height: none;
+    overflow: visible;
+}
+.pm-week-menu .mro-pm-dialog-header [data-week-back][hidden],
+.pm-week-menu [hidden] {
+    display: none;
+}
+.pm-week-menu .pm-week-item,
+.pm-week-detail {
+    padding: 10px 12px;
+}
+.pm-week-item summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.pm-week-item time {
+    float: right;
+    margin-left: 8px;
+    color: var(--mro-color-muted);
+}
+.pm-week-item small {
+    display: block;
+    margin: 3px 0 0 16px;
+    color: var(--mro-color-muted);
+}
+.pm-week-filters {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+.pm-week-filters input,
+.pm-week-filters select {
+    min-width: 0;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 4px;
+    padding: 6px;
+    font: inherit;
+}
+.pm-week-filters input {
+    flex: 1;
+}
+.pm-week-menu .pm-device-row [data-state] {
+    font-size: 18px;
+    font-weight: 600;
+}
+.pm-week-menu [data-state='completed'] {
+    color: var(--mro-state-success-text);
+}
+.pm-week-menu [data-state='not_done'] {
+    color: var(--mro-state-danger-text);
+}
+.pm-week-menu [data-state='in_progress'] {
+    color: var(--mro-state-warning-text);
+}
+.pm-week-detail time {
+    display: block;
+    color: var(--mro-color-muted);
+    margin-top: 4px;
+}
+.pm-week-menu .mro-pm-checklist-content li.mro-pm-checklist-step {
+    flex-wrap: wrap;
+    min-height: 36px;
+    padding: 3px 0;
+    border: 0;
+    background: transparent;
+    gap: 8px;
+}
+.pm-week-menu li.mro-pm-checklist-step::before {
+    display: none;
+}
+.pm-week-menu .mro-pm-step-main {
+    min-width: 150px;
+    overflow-wrap: anywhere;
+}
+.pm-week-menu .mro-pm-dialog-header h2 {
+    font-size: var(--mro-font-size-body);
+    flex: 1;
+}
+.pm-week-menu .mro-pm-dialog-header button {
+    width: 30px;
+    height: 30px;
+}
+.pm-week-menu .pm-week-item + .pm-week-item {
+    border-top: 1px solid var(--mro-color-border-soft);
+}
+.pm-week-detail .mro-pm-checklist-content {
+    margin-top: 5px;
+}
+.pm-week-menu .mro-pm-checklist-section-head {
+    margin-bottom: 2px;
+}
+.pm-week-menu .mro-pm-checklist-section-head h3 {
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
+    font-weight: var(--mro-font-weight-semibold);
+}
+.pm-week-menu .mro-pm-photos-readonly {
+    margin-top: 8px;
+}
+.pm-week-detail form.mro-pm-result-form:has([data-step-evidence]:not([hidden])) {
+    flex: 1 0 100%;
+    min-width: 0;
+    justify-content: flex-start;
+}
+.pm-week-detail form:has([data-step-evidence]:not([hidden])) .mro-pm-step-action {
+    display: none;
+}
+.pm-week-menu .mro-pm-step-evidence {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 2px 4px;
+    border: 0;
+    background: transparent;
+}
+.pm-week-detail .mro-pm-step-evidence label {
+    min-width: 0;
+}
+.pm-week-detail .mro-pm-step-evidence :is(input, textarea) {
+    min-width: 0;
+    min-height: 32px;
+    padding: 5px 8px;
+}
+.pm-week-detail .mro-pm-step-evidence input[type='file'] {
+    padding: 2px 0;
+    border: 0;
+    font-size: var(--mro-font-size-secondary);
+}
+.pm-week-detail input::file-selector-button {
+    padding: 5px 9px;
+    margin-right: 8px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 4px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    cursor: pointer;
+}
+.pm-week-detail .mro-pm-step-evidence-actions button {
+    min-height: 32px;
+    padding: 5px 12px;
+}
+.pm-week-menu .mro-pm-checklist-content ol {
+    gap: 3px;
+    border: 0;
+}
+.pm-week-menu .mro-pm-step-main strong {
+    margin-right: 6px;
+    line-height: 1.4;
+    font-size: var(--mro-font-size-secondary);
+    font-weight: var(--mro-font-weight-regular);
+}
+.pm-week-menu .mro-pm-checklist-content .mro-pm-step-action {
+    width: 28px;
+    min-height: 28px;
+    font-size: 22px;
+}

@@ -6,7 +6,7 @@
     <button class='mro-action-add' type='button' data-open-document-create>+ Thêm tài liệu</button>
   </header>
 
-  <form class='mro-list-filters' action='/maintenance/documents' method='get'>
+  <form class='mro-list-filters' action='/maintenance/documents' method='get' data-filter-auto-submit>
     {{> mro-filter-select label='Nhóm phụ trách' name='team' placeholderLabel='Tất cả nhóm'
         options=filterTeams valueKey='id' labelKey='name'}}
     {{> mro-filter-select label='Workshop' name='workshop' placeholderLabel='Tất cả Workshop'
@@ -41,7 +41,6 @@
             >{{ this }}</button>
           {{/each}} </span>
       </span> </label>
-    <button type='submit'>Lọc</button>
     <input type='hidden' name='sort' value='{{ sort }}' />
     <input type='hidden' name='dir' value='{{ sortDirection }}' />
   </form>

@@ -38,6 +38,11 @@
 .mro-history-linked {
   color: #34814a;
 }
+.mro-plan-photo .mro-table-photo {
+  width: 56px;
+  height: 40px;
+  margin: 0 auto;
+}
 .mro-history-table td.mro-history-photo {
   min-width: 120px;
 }

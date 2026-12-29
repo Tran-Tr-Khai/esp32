@@ -1,5 +1,12 @@
 <dialog id='mro-plan-dialog' class='mro-plan-dialog' aria-labelledby='mro-plan-dialog-title'>
-  <form id='mro-plan-form' data-drafts='{{ planDrafts }}' data-machine-id='{{ machine.id }}'>
+  <form
+    id='mro-plan-form'
+    data-drafts='{{ planDrafts }}'
+    data-machine-id='{{ machine.id }}'
+    data-return-url='{{ planReturnUrl }}'
+    data-open-on-load='{{ createPlanOnLoad }}'
+    data-scope-site='{{ planScopeSiteCode }}'
+  >
     <div class='mro-plan-dialog-head'>
       <div>
         <h2 id='mro-plan-dialog-title'>Tạo kế hoạch PM</h2>
@@ -19,19 +26,37 @@
           <div class='mro-plan-machine-group-tools'>
             <label>
               Nhóm máy
-              <input
-                type='search'
-                list='mro-plan-machine-groups'
-                data-machine-group-input
-                placeholder='Nhập nhóm, ví dụ HEATPRESS'
-                aria-label='Nhập nhóm máy cần áp dụng PM'
-              />
+              <span class='mro-filter-autocomplete' data-mro-autocomplete>
+                <input
+                  type='search'
+                  data-machine-group-input
+                  placeholder='Nhập nhóm, ví dụ HEATPRESS'
+                  aria-label='Nhập nhóm máy cần áp dụng PM'
+                  autocomplete='off'
+                  aria-autocomplete='list'
+                  aria-expanded='false'
+                  aria-controls='mro-plan-machine-group-options'
+                />
+                <span
+                  id='mro-plan-machine-group-options'
+                  class='mro-filter-suggestions'
+                  role='listbox'
+                  aria-label='Nhóm máy'
+                  hidden
+                >
+                  {{#each planGroupOptions}}
+                    <button
+                      class='mro-filter-suggestion'
+                      type='button'
+                      role='option'
+                      tabindex='-1'
+                      aria-selected='false'
+                      data-value='{{ group }}'
+                    >{{ group }} · {{ count }} thiết bị</button>
+                  {{/each}}
+                </span>
+              </span>
             </label>
-            <datalist id='mro-plan-machine-groups'>
-              {{#each machineGroupOptions}}
-                <option value='{{ group }}' data-i18n-label label='{{ count }} thiết bị'></option>
-              {{/each}}
-            </datalist>
             <button type='button' data-select-machine-group disabled>Thêm nhóm</button>
             <button type='button' data-clear-machine-selection>Bỏ chọn</button>
           </div>
@@ -39,7 +64,12 @@
         </div>
         <div class='mro-plan-machine-options'>
           {{#each machineOptions}}
-            <label data-machine-option data-group='{{ group }}' data-search='{{ searchText }}'>
+            <label
+              data-machine-option
+              data-group='{{ group }}'
+              data-site='{{ siteCode }}'
+              data-search='{{ searchText }}'
+            >
               <input
                 type='checkbox'
                 name='machineIds'
@@ -53,7 +83,8 @@
             </label>
           {{/each}}
         </div>
-        <small class='mro-plan-machine-selection-help'>PM và checklist được dùng chung; ngày bắt đầu áp dụng cho các máy đã chọn.</small>
+        <small class='mro-plan-machine-selection-help'
+        >PM và checklist được dùng chung; ngày bắt đầu áp dụng cho các máy đã chọn.</small>
       </fieldset>
       <label class='mro-plan-wide'>
         Tên công việc *
@@ -85,29 +116,60 @@
         <textarea name='checklist' rows='5' placeholder='Mỗi dòng là một bước kiểm tra hoặc bảo dưỡng' required
         ></textarea>
       </label>
-      <label>
-        Phụ tùng dự kiến
-        <select name='partId'>
-          <option value=''>Không có</option>
-          {{#each partOptions}}
-            <option value='{{ id }}'>
-              {{ name }}{{#if model}} · {{ model }}{{/if}} ·
-              {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}
-            </option>
-          {{/each}}
-        </select>
-      </label>
-      <label>
-        Số lượng dự kiến
-        <input
-          name='partQuantity'
-          type='number'
-          min='0.001'
-          max='100000'
-          step='0.001'
-          placeholder='Chỉ nhập khi chọn phụ tùng'
-        />
-      </label>
+      <section class='mro-plan-parts-picker mro-plan-wide' data-plan-parts-picker>
+        <label>
+          Phụ tùng dự kiến
+          <span class='mro-filter-autocomplete' data-mro-autocomplete data-min-query-length='1'>
+            <input
+              type='search'
+              data-part-search
+              placeholder='Tìm theo tên, model hoặc phạm vi'
+              aria-label='Tìm phụ tùng theo tên, model hoặc phạm vi'
+              autocomplete='off'
+              aria-autocomplete='list'
+              aria-expanded='false'
+              aria-controls='mro-plan-part-options'
+            />
+            <span
+              id='mro-plan-part-options'
+              class='mro-filter-suggestions'
+              role='listbox'
+              aria-label='Phụ tùng dự kiến'
+              hidden
+            >
+              {{#each partOptions}}
+                <button
+                  class='mro-filter-suggestion'
+                  type='button'
+                  role='option'
+                  tabindex='-1'
+                  aria-selected='false'
+                  data-part-option
+                  data-option-id='{{ id }}'
+                  data-part-id='{{ id }}'
+                  data-unit='{{ unit }}'
+                  data-value='{{ name }}{{#if model}} · {{ model }}{{/if}} · {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}'
+                >{{ name }}{{#if model}} · {{ model }}{{/if}} · {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}</button>
+              {{/each}}
+            </span>
+          </span>
+        </label>
+        <div class='mro-plan-part-add-row'>
+          <label>
+            Số lượng cho mỗi máy / lượt
+            <input
+              type='number'
+              data-part-quantity
+              min='0.001'
+              max='100000'
+              step='0.001'
+            />
+          </label>
+          <button type='button' data-add-plan-part disabled>Thêm phụ tùng</button>
+        </div>
+        <div class='mro-plan-selected-parts' data-selected-plan-parts aria-live='polite'></div>
+        <small class='mro-plan-part-status' data-plan-part-status role='status' aria-live='polite'></small>
+      </section>
     </div>
     <p class='mro-plan-form-error' role='alert' hidden></p>
     <div class='mro-plan-dialog-actions'>

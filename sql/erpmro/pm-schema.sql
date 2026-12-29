@@ -100,6 +100,8 @@ CREATE TABLE erpmro.maintenance_work_order_steps (
   measured_value numeric(18,3),
   note text,
   performed_by text,
+  performed_by_name text,
+  photo_filename text,
   performed_at timestamp with time zone,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   PRIMARY KEY (id),

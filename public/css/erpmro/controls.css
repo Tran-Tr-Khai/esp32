@@ -116,8 +116,7 @@
     font-weight: 600;
 }
 .mro-list-filters :is(input, button),
-.mro-history-filters :is(input, button),
-.pm-filters button[type='submit'] {
+.mro-history-filters :is(input, button) {
     height: 36px;
     padding: 0 10px;
     border: 1px solid var(--mro-color-border);
@@ -210,8 +209,7 @@
     width: 100%;
 }
 .mro-list-filters button,
-.mro-history-filters button,
-.pm-filters button[type='submit'] {
+.mro-history-filters button {
     font-weight: 600;
     cursor: pointer;
 }
@@ -238,6 +236,10 @@
 
     .erpmro-app-content select::picker(select) {
         appearance: base-select;
+        max-height: min(360px, 50vh);
+        max-width: min(560px, calc(100vw - 24px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 4px;
         border: 1px solid var(--mro-color-border);
         border-radius: var(--mro-radius-control);
@@ -246,8 +248,11 @@
     }
 
     .erpmro-app-content select option {
+        max-width: 100%;
         padding: 8px 10px;
         border-radius: 3px;
+        overflow-wrap: anywhere;
+        white-space: normal;
     }
 
     .erpmro-app-content select option:checked,

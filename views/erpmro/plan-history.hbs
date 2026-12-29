@@ -1,0 +1,106 @@
+<main class='mro-shell mro-history-page'>
+  <header class='mro-history-heading'>
+    <div>
+      <h1 class='erpmro-page-title'>Lịch sử bảo trì định kỳ</h1>
+      <p>{{ total }} lượt PM · {{ overdue }} quá hạn</p>
+    </div>
+  </header>
+  <form class='mro-history-filters' action='/maintenance/plan/history' method='get' data-filter-auto-submit>
+    {{> mro-filter-select
+      label='Nhà máy'
+      name='site'
+      options=siteOptions
+      placeholderLabel='Tất cả nhà máy'
+      placeholderValue=''
+      valueKey='id'
+      labelKey='name'
+    }}
+    {{> mro-filter-select
+      label='Nhóm máy'
+      name='group'
+      options=groupOptions
+      placeholderLabel='Tất cả nhóm máy'
+      placeholderValue=''
+      valueKey='id'
+      labelKey='name'
+    }}
+    {{> mro-filter-select
+      label='Trạng thái'
+      name='status'
+      options=statusOptions
+      placeholderLabel='Tất cả'
+      placeholderValue=''
+      valueKey='id'
+      labelKey='name'
+    }}
+    <label class='mro-list-filter-date'>Ngày kế hoạch
+      {{> mro-date-picker
+        name='date'
+        value=selectedDate
+        ariaLabel='Chọn ngày kế hoạch'
+      }}
+    </label>
+    {{> mro-history-search
+      optionsId='mro-plan-history-search-options'
+      placeholder='Mã máy, công việc, người thực hiện'
+    }}
+    <input type='hidden' name='sort' value='{{ sort }}' />
+    <input type='hidden' name='dir' value='{{ sortDirection }}' />
+  </form>
+  <div class='mro-history-table-wrap mro-data-table-wrap'>
+    <table
+      class='mro-history-table mro-data-table mro-table-align'
+      data-resize-key='erpmro-plan-history-v4'
+      data-min-widths='140,140,90,110,145,200,150,88,125'
+      data-fill-weights='0,0,0,0,0.3,1,0.4,0,0'
+    >
+      <thead>
+        <tr>
+          {{#each sortHeaders}}
+            {{#if @last}}<th scope='col'>Ảnh</th>{{/if}}
+            {{> mro-sort-th}}
+          {{/each}}
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+          <tr>
+            <td>{{ scheduledLabel }}</td>
+            <td>{{ checkedLabel }}</td>
+            <td>{{ site }}</td>
+            <td>{{ group }}</td>
+            <td>
+              {{#if machineId}}<a
+                class='mro-machine-code mro-machine-code-link'
+                href='/maintenance/machines/{{ machineId }}'
+              >{{ machine }}</a>{{else}}{{ machine }}{{/if}}
+            </td>
+            <td>{{ title }}<small>{{ code }}</small></td>
+            <td>{{#if performer}}{{ performer }}{{else}}—{{/if}}</td>
+            <td class='mro-plan-photo mro-cell-center'>
+              {{#each photos}}
+                <img
+                  class='mro-table-photo'
+                  src='{{ this }}?size=thumb'
+                  data-full-src='{{ this }}'
+                  loading='lazy'
+                  alt='Ảnh bảo trì {{ ../machine }}'
+                />
+              {{else}}—{{/each}}
+            </td>
+            <td>
+              <span class='{{#if overdue}}mro-history-review{{else}}mro-history-linked{{/if}}'>{{ status }}</span>
+            </td>
+          </tr>
+        {{else}}
+          <tr>
+            <td colspan='9'>Không có lượt bảo trì phù hợp.</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{> mro-pagination
+    pagination
+  }}
+</main>

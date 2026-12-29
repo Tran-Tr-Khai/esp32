@@ -283,7 +283,7 @@ router.get('/repair-history', async (req, res, next) => {
             additionalPhotoCount: Math.max(0, record.photo_files.length - 1)
         }));
         return res.render('erpmro/repair-history', {
-            title: 'Lịch sử bảo trì',
+            title: 'Lịch sử sự cố',
             layout: 'erpmro',
             erpmroPage: true,
             erpmroHistoryNav: true,

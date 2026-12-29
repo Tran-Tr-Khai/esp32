@@ -3,6 +3,9 @@ body.erpmro-app {
     margin: 0;
     min-height: 100%;
     font-family: var(--mro-font-family);
+    font-size: var(--mro-font-size-body);
+    font-weight: var(--mro-font-weight-regular);
+    line-height: var(--app-line-height-body);
 }
 body.erpmro-app {
     display: grid;
@@ -121,6 +124,55 @@ body.erpmro-app {
 .erpmro-app-nav a.is-active {
     background: var(--mro-color-accent);
     color: var(--mro-color-surface);
+}
+.erpmro-nav-group {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+.erpmro-nav-group-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 38px;
+    padding: 8px 12px;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-body);
+    font-weight: 700;
+    box-sizing: border-box;
+}
+.erpmro-nav-submenu {
+    display: grid;
+    gap: 3px;
+    margin-left: 17px;
+    padding-left: 7px;
+    border-left: 1px solid var(--mro-color-border-soft);
+}
+.erpmro-nav-submenu a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 35px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-secondary);
+    font-weight: var(--mro-font-weight-medium);
+    text-decoration: none;
+    box-sizing: border-box;
+}
+.erpmro-nav-submenu a:hover,
+.erpmro-nav-submenu a:focus-visible {
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+}
+.erpmro-nav-submenu a.is-active {
+    background: var(--mro-color-accent);
+    color: var(--mro-color-surface);
+}
+.erpmro-app-nav .erpmro-nav-submenu svg {
+    width: 15px;
+    height: 15px;
 }
 .erpmro-app-home {
     display: flex;
@@ -285,6 +337,7 @@ body.erpmro-app {
     }
     html.erpmro-sidebar-collapsed .erpmro-app-nav a,
     html.erpmro-sidebar-collapsed .erpmro-app-nav .erpmro-nav-disabled,
+    html.erpmro-sidebar-collapsed .erpmro-nav-group-heading,
     html.erpmro-sidebar-collapsed .erpmro-app-home {
         justify-content: center;
         padding-left: 0;
@@ -302,8 +355,14 @@ body.erpmro-app {
     }
     html.erpmro-sidebar-collapsed .erpmro-app-nav a span,
     html.erpmro-sidebar-collapsed .erpmro-app-nav .erpmro-nav-disabled span,
+    html.erpmro-sidebar-collapsed .erpmro-nav-group-heading span,
     html.erpmro-sidebar-collapsed .erpmro-app-home span {
         display: none;
+    }
+    html.erpmro-sidebar-collapsed .erpmro-nav-submenu {
+        margin: 0;
+        padding: 0;
+        border: 0;
     }
 }
 body.erpmro-app .mro-assets-page {
@@ -340,6 +399,26 @@ body.erpmro-app .mro-assets-page {
         gap: 5px;
         padding: 0;
         overflow-x: auto;
+    }
+    .erpmro-nav-group {
+        display: flex;
+        flex: none;
+        align-items: center;
+    }
+    .erpmro-nav-group-heading {
+        display: none;
+    }
+    .erpmro-nav-submenu {
+        display: flex;
+        gap: 5px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+    .erpmro-nav-submenu a {
+        min-height: 37px;
+        padding: 7px 10px;
+        white-space: nowrap;
     }
     .erpmro-app-nav a,
     .erpmro-app-nav .erpmro-nav-disabled {

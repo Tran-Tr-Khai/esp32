@@ -1,8 +1,6 @@
 import { searchSuggestions as collectSuggestions } from '../../services/erpmro/filter-options.js';
 import express from 'express';
 import { buildMachineDetail } from '../../services/erpmro/machine-detail-view.js';
-import { buildMachinePlanView, planFormOptions } from '../../services/erpmro/plan-view.js';
-import { getMaintenanceWorkflowData } from '../../services/erpmro/workflow-data-source.js';
 import {
     getDatabaseAssetData,
     getDatabaseRepairFormData,
@@ -443,7 +441,6 @@ router.get('/machines/:id', async (req, res, next) => {
                 layout: false,
                 message: 'Không tìm thấy thiết bị.'
             });
-        const workflowData = await getMaintenanceWorkflowData(data);
         const documentLibrary = await getDocumentLibrary();
         const linkedDocuments = await linkDocumentsToMachines(
             documentLibrary.documents,
@@ -473,12 +470,11 @@ router.get('/machines/:id', async (req, res, next) => {
             erpmroMachinesNav: true,
             erpmroMachinePage: true,
             ...machineDetail,
-            ...buildMachinePlanView(workflowData, machine, req.query.pmMonth),
             repairs: pageRepairs,
             repairCount: machineDetail.repairs.length,
             pagination,
             documents: machineDocuments,
-            ...planFormOptions(workflowData, machine)
+            partOptions: data.parts_items
         });
     } catch (error) {
         return next(error);

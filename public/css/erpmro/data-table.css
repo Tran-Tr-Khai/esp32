@@ -7,6 +7,10 @@
   background: var(--mro-color-surface);
 }
 
+.mro-data-table-wrap.mro-table-overflow-managed:not(.has-horizontal-overflow) {
+  overflow-x: hidden;
+}
+
 .mro-data-table-wrap::-webkit-scrollbar {
   width: var(--mro-scrollbar-width);
   height: 10px;

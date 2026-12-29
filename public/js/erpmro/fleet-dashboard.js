@@ -2,10 +2,6 @@
     const filters = document.querySelector('[data-fleet-filters]');
     if (!filters) return;
 
-    filters.addEventListener('change', (event) => {
-        if (event.target.matches('select, [data-month-picker-input]')) filters.requestSubmit();
-    });
-
     document.addEventListener('click', (event) => {
         const scope = event.target.closest('[data-fleet-site][data-fleet-area]');
         if (scope) {

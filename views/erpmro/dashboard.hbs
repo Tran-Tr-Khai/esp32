@@ -4,7 +4,13 @@
       <h1 class='erpmro-page-title'>Tổng quan</h1>
       <p>Sự cố và vật tư bảo trì theo phạm vi đã chọn</p>
     </div>
-    <form class='mro-fleet-filters' method='get' action='/maintenance' data-fleet-filters>
+    <form
+      class='mro-fleet-filters'
+      method='get'
+      action='/maintenance'
+      data-fleet-filters
+      data-filter-auto-submit
+    >
       {{> mro-filter-select
         label='Nhà máy'
         name='site'
@@ -44,7 +50,7 @@
     </article>
     <article class='mro-fleet-kpi is-downtime'>
       <span>Thời gian dừng ghi nhận</span> <strong>{{ counts.downtimeDisplay }}</strong>
-      <small>Cộng từ lịch sử bảo trì</small>
+      <small>Cộng từ lịch sử sự cố</small>
     </article>
   </section>
 

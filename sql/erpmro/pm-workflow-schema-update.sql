@@ -6,6 +6,8 @@ ALTER TABLE erpmro.maintenance_plans
   ALTER COLUMN name TYPE character varying(200);
 
 ALTER TABLE erpmro.maintenance_work_order_steps
-  ADD COLUMN IF NOT EXISTS unit character varying(30);
+  ADD COLUMN IF NOT EXISTS unit character varying(30),
+  ADD COLUMN IF NOT EXISTS performed_by_name text,
+  ADD COLUMN IF NOT EXISTS photo_filename text;
 
 COMMIT;

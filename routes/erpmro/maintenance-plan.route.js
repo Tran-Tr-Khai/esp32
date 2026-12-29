@@ -1,84 +1,162 @@
+import { buildSortHeaders, sortRecords } from '../../services/erpmro/table-sort.js';
+import { planHistory } from '../../services/erpmro/plan-history.js';
 import express from 'express';
 import { savePlan } from '../../services/erpmro/plan-store.js';
 import { buildPlanDashboard, planFormOptions } from '../../services/erpmro/plan-view.js';
-import { buildSortHeaders, sortRecords } from '../../services/erpmro/table-sort.js';
 import { getMaintenanceWorkflowData } from '../../services/erpmro/workflow-data-source.js';
 import { getDatabaseRepairFormData } from '../../services/erpmro/database-data-source.js';
 import { sendKnownApiError } from './api-response.js';
 
 const router = express.Router();
+
 const scheduleColumns = [
     { key: 'title', label: 'Công việc / Quy tắc' },
     { key: 'date', label: 'Ngày PM' },
-    { key: 'machine', label: 'Thiết bị' },
+    { key: 'machine', label: 'Nhóm máy' },
     { key: 'frequency', label: 'Chu kỳ' },
     { key: 'status', label: 'Trạng thái' }
 ];
 
-router.get('/plan', async (req, res, next) => {
+const allowedSorts = new Set(scheduleColumns.map((column) => column.key));
+
+function scheduleTable(dashboard, filters, today, site, group) {
+    const sort = allowedSorts.has(filters.sort) ? filters.sort : 'date';
+    const direction = filters.dir === 'desc' ? 'desc' : 'asc';
+
+    const query = {
+        asset: dashboard.assetId,
+        sort,
+        dir: direction,
+        site,
+        group,
+        month: dashboard.month,
+        date: dashboard.selectedDate
+    };
+    const sortedSchedule =
+        sort === 'date'
+            ? [...dashboard.schedule].sort((left, right) => {
+                  const leftIsPast = left.dueDate < today;
+                  const rightIsPast = right.dueDate < today;
+                  if (leftIsPast !== rightIsPast) return leftIsPast ? 1 : -1;
+                  const comparison = left.dueDate.localeCompare(right.dueDate);
+                  return direction === 'asc' ? comparison : -comparison;
+              })
+            : sortRecords(dashboard.schedule, {
+                  key: sort,
+                  direction,
+                  valueFor: (row, key) =>
+                      ({
+                          title: row.title,
+                          date: row.dueDate,
+                          machine: row.groupLabel,
+                          frequency: row.frequency,
+                          status: row.statusLabel
+                      })[key],
+                  compareTieBreak: (left, right) => left.dueDate.localeCompare(right.dueDate)
+              });
+    const scheduleWithPastState = sortedSchedule.map((row) => ({
+        ...row,
+        isPast: row.dueDate < today
+    }));
+    const sortHeaders = buildSortHeaders({
+        columns: scheduleColumns,
+        sort,
+        direction,
+        path: '/maintenance/plan',
+        query
+    });
+    return {
+        schedule: scheduleWithPastState,
+        sortHeaders,
+        currentSort: sort,
+        currentDirection: direction
+    };
+}
+
+router.get('/plan/history', async (req, res, next) => {
     try {
-        const data = await getMaintenanceWorkflowData(
-            req.query.view === 'calendar' ? null : await getDatabaseRepairFormData()
-        );
-        const dashboard = buildPlanDashboard(data, req.query);
-        const allowedSorts = new Set(scheduleColumns.map((column) => column.key));
-        const sort = allowedSorts.has(req.query.sort) ? req.query.sort : 'date';
-        const direction = req.query.dir === 'desc' ? 'desc' : 'asc';
-        const today = data.meta.asOfLocalDate;
-        const query = {
-            site: dashboard.siteOptions.find((option) => option.selected)?.code || 'all',
-            asset: dashboard.assetOptions.find((option) => option.selected)?.id || 'all',
-            view: dashboard.isCalendar ? 'calendar' : 'list',
-            month: dashboard.month,
-            date: dashboard.selectedDate,
-            sort,
-            dir: direction
-        };
-        const sortedSchedule = dashboard.isCalendar
-            ? dashboard.schedule
-            : sort === 'date'
-                ? [...dashboard.schedule].sort((left, right) => {
-                      const leftIsPast = left.dueDate < today;
-                      const rightIsPast = right.dueDate < today;
-                      if (leftIsPast !== rightIsPast) return leftIsPast ? 1 : -1;
-                      const comparison = left.dueDate.localeCompare(right.dueDate);
-                      return direction === 'asc' ? comparison : -comparison;
-                  })
-                : sortRecords(dashboard.schedule, {
-                      key: sort,
-                      direction,
-                      valueFor: (row, key) =>
-                          ({
-                              title: row.title,
-                              date: row.dueDate,
-                              machine: row.machineCode,
-                              frequency: row.frequency,
-                              status: row.statusLabel
-                          })[key],
-                      compareTieBreak: (left, right) => left.dueDate.localeCompare(right.dueDate)
-                  });
-        const scheduleWithPastState = sortedSchedule.map((row) => ({
-            ...row,
-            isPast: row.dueDate < today
-        }));
-        const sortHeaders = buildSortHeaders({
-            columns: scheduleColumns,
-            sort,
-            direction,
-            path: '/maintenance/plan',
-            query
+        const data = await getMaintenanceWorkflowData();
+        return res.render('erpmro/plan-history', {
+            title: 'Lịch sử bảo trì định kỳ',
+            layout: 'erpmro',
+            erpmroPage: true,
+            erpmroHistoryPage: true,
+            erpmroPlanHistoryNav: true,
+            ...planHistory(data, req.query)
         });
+    } catch (error) {
+        return next(error);
+    }
+});
+
+router.get(['/plan', '/plan/checklist', '/plan/annual'], async (req, res, next) => {
+    try {
+        const routeView =
+            req.path === '/plan/annual'
+                ? 'annual'
+                : req.path === '/plan/checklist'
+                  ? 'calendar'
+                  : 'list';
+        if (req.path === '/plan' && req.query.view) {
+            const redirectUrl = new URL(req.originalUrl, 'http://localhost');
+            const legacyView = redirectUrl.searchParams.get('view');
+            redirectUrl.pathname =
+                legacyView === 'annual'
+                    ? '/maintenance/plan/annual'
+                    : legacyView === 'calendar'
+                      ? '/maintenance/plan/checklist'
+                      : '/maintenance/plan';
+            redirectUrl.searchParams.delete('view');
+            return res.redirect(302, `${redirectUrl.pathname}${redirectUrl.search}`);
+        }
+        const quick = routeView === 'annual' && req.query.quick === '1';
+        const needsForm = !quick && (routeView !== 'calendar' || req.query.create === '1');
+        const data = await getMaintenanceWorkflowData(
+            needsForm ? await getDatabaseRepairFormData() : null
+        );
+        const dashboard = buildPlanDashboard(data, { ...req.query, view: routeView });
+        if (quick)
+            return res.render('erpmro/partials/pm-week-checklist', {
+                layout: false,
+                selectedAnnualCell: dashboard.selectedAnnualCell
+            });
+        const site = dashboard.siteOptions.find((option) => option.selected).code;
+        const group = dashboard.machineGroupOptions.find((option) => option.selected).groupKey;
+        const listOptions = dashboard.isList
+            ? scheduleTable(dashboard, req.query, data.meta.asOfLocalDate, site, group)
+            : {};
+        const formOptions =
+            needsForm &&
+            planFormOptions(data, {
+                siteCode: site,
+                groupKey: group,
+                returnUrl: dashboard.isAnnual
+                    ? dashboard.annualHref
+                    : dashboard.isCalendar
+                      ? dashboard.calendarHref
+                      : dashboard.listHref,
+                openOnLoad: req.query.create === '1',
+                includeDrafts: dashboard.isList
+            });
         return res.render('erpmro/plan', {
-            title: 'Kế hoạch PM',
+            title: dashboard.isAnnual
+                ? 'Kế hoạch năm'
+                : dashboard.isCalendar
+                  ? 'Lịch và checklist PM'
+                  : 'Kế hoạch bảo trì',
             layout: 'erpmro',
             erpmroPage: true,
             erpmroPlanPage: true,
+            erpmroPlanSection: !dashboard.isAnnual,
+            erpmroAnnualPlanPage: dashboard.isAnnual,
+            formAction: dashboard.isAnnual
+                ? '/maintenance/plan/annual'
+                : dashboard.isCalendar
+                  ? '/maintenance/plan/checklist'
+                  : '/maintenance/plan',
             ...dashboard,
-            ...(!dashboard.isCalendar && planFormOptions(data)),
-            schedule: scheduleWithPastState,
-            sortHeaders,
-            currentSort: sort,
-            currentDirection: direction
+            ...listOptions,
+            ...formOptions
         });
     } catch (error) {
         return next(error);

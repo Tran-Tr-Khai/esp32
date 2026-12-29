@@ -1,4 +1,5 @@
 import { createDomainError } from './domain-error.js';
+import { checklistNote } from './checklist-note.js';
 import { isValidIsoDate } from './date-utils.js';
 import { readJsonFile, updateJsonFile } from './json-file-store.js';
 import { occurrenceIndexForDate } from './plan-schedule.js';
@@ -95,6 +96,8 @@ function ensureOccurrenceChecklist(changes, plan, date, data, actor) {
             measured_value: null,
             note: null,
             performed_by: null,
+            performed_by_name: null,
+            photo_filename: null,
             performed_at: null
         };
         changes.steps.push(workOrderStep);
@@ -163,9 +166,14 @@ export function saveChecklistStep(params, plan, input, data, actor, fileUrl = st
         const result = String(input.result || '');
         if (!['pass', 'fail'].includes(result))
             throw createDomainError('Vui lòng chọn Đạt hoặc Không đạt.');
-        const note = String(input.note || '').trim();
-        if (note.length > 1000)
-            throw createDomainError('Ghi chú checklist không được quá 1000 ký tự.');
+        const note = checklistNote(input, step, order.scheduled_for, data.meta.asOfLocalDate);
+        const performedByName = Object.hasOwn(input, 'performedByName')
+            ? String(input.performedByName || '').trim()
+            : String(step.performed_by_name || '').trim();
+        if (result === 'pass' && !performedByName)
+            throw createDomainError('Vui lòng nhập tên nhân viên thực hiện.');
+        if (performedByName.length > 100)
+            throw createDomainError('Tên nhân viên không được quá 100 ký tự.');
         const measured = String(input.measuredValue || '').trim();
         if (
             result === 'pass' &&
@@ -178,8 +186,10 @@ export function saveChecklistStep(params, plan, input, data, actor, fileUrl = st
             result,
             measured_value: measured ? Number(measured) : null,
             note: note || null,
+            performed_by_name: performedByName || null,
             performed_by: actor,
-            performed_at: new Date().toISOString()
+            performed_at: new Date().toISOString(),
+            photo_filename: input.photoFilename || step.photo_filename || null
         };
         const stepIndex = changes.steps.findIndex((item) => item.id === step.id);
         if (stepIndex < 0) changes.steps.push(updatedStep);
@@ -208,6 +218,10 @@ export function saveChecklistStep(params, plan, input, data, actor, fileUrl = st
         const orderIndex = changes.orders.findIndex((item) => item.id === order.id);
         if (orderIndex < 0) changes.orders.push(updatedOrder);
         else changes.orders[orderIndex] = updatedOrder;
-        return { step: updatedStep, order: updatedOrder };
+        return {
+            step: updatedStep,
+            order: updatedOrder,
+            previousPhotoFilename: step.photo_filename || null
+        };
     }, fileUrl);
 }

@@ -1,0 +1,500 @@
+.pm-page:has(.pm-overview.is-annual) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    padding: 8px var(--mro-page-gutter);
+    --mro-page-section-gap: 8px;
+}
+.pm-page:has(.pm-overview.is-annual) .pm-toolbar {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.pm-overview.is-annual,
+.pm-annual-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    margin-bottom: 0;
+}
+.pm-overview.is-annual {
+    min-height: 240px;
+}
+.pm-annual-head {
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    padding: 5px 10px;
+}
+.pm-annual-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.pm-annual-actions button {
+    min-height: 29px;
+    padding: 4px 8px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 4px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: inherit;
+    font-size: var(--mro-font-size-body);
+    font-weight: var(--mro-font-weight-semibold);
+    cursor: pointer;
+}
+.pm-annual-actions button:hover {
+    border-color: var(--mro-color-muted);
+}
+.pm-annual-filter-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-body);
+    white-space: nowrap;
+}
+.pm-annual-filter-check input {
+    accent-color: var(--mro-color-accent);
+}
+.pm-annual-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-body);
+}
+.pm-annual-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.pm-annual-state-planned {
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+}
+.pm-annual-state-in_progress {
+    background: #975200;
+    color: #a96a0c;
+}
+.pm-annual-state-completed {
+    background: #15734e;
+    color: #277647;
+}
+.pm-annual-state-overdue {
+    background: #ba3434;
+    color: #b13c35;
+}
+.pm-annual-scroll {
+    --group-width: 158px;
+    --task-width: 238px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+.pm-annual-scroll:focus-visible {
+    outline: 2px solid var(--mro-color-accent);
+    outline-offset: -2px;
+}
+.pm-annual-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-body);
+    font-weight: var(--mro-font-weight-regular);
+    line-height: var(--app-line-height-body);
+    font-variant-numeric: tabular-nums;
+}
+.pm-annual-table th,
+.pm-annual-table td {
+    background: var(--mro-color-surface);
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    height: 34px;
+    padding: 1px;
+    border-right: 1px solid var(--mro-color-border-soft);
+    border-bottom: 1px solid var(--mro-color-border-soft);
+    text-align: center;
+}
+.pm-annual-table thead th {
+    position: sticky;
+    z-index: 3;
+    background: #f4f5f6;
+    color: var(--mro-color-text);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.pm-annual-table .pm-annual-month-row th {
+    top: 0;
+    height: 31px;
+    background: #eff1f2;
+    border-bottom-color: var(--mro-color-border);
+    font-weight: 600;
+}
+.pm-annual-table .pm-annual-week-row th {
+    top: 31px;
+    height: 30px;
+    background: #fafafa;
+    font-size: var(--mro-font-size-body);
+}
+.pm-annual-table th.pm-annual-group-head,
+.pm-annual-table th.pm-annual-group-cell {
+    left: 0;
+    width: var(--group-width);
+    min-width: var(--group-width);
+    max-width: var(--group-width);
+    text-align: left;
+}
+.pm-annual-table th.pm-annual-group-head {
+    z-index: 5;
+}
+.pm-annual-table th.pm-annual-task-head,
+.pm-annual-table th.pm-annual-task-cell,
+.pm-annual-table td.pm-annual-group-summary {
+    left: var(--group-width);
+    width: var(--task-width);
+    min-width: var(--task-width);
+    max-width: var(--task-width);
+    text-align: left;
+}
+.pm-annual-table th.pm-annual-frequency-head,
+.pm-annual-table td.pm-annual-frequency-cell {
+    left: calc(var(--group-width) + var(--task-width));
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+    text-align: left;
+}
+.pm-annual-table th.pm-annual-task-head,
+.pm-annual-table th.pm-annual-frequency-head {
+    z-index: 5;
+    padding-left: 10px;
+}
+.pm-annual-table th.pm-annual-group-cell,
+.pm-annual-table th.pm-annual-task-cell,
+.pm-annual-table td.pm-annual-group-summary,
+.pm-annual-table td.pm-annual-frequency-cell {
+    position: sticky;
+    z-index: 2;
+    padding: 3px 8px;
+    background: var(--mro-color-surface);
+    font-weight: 750;
+}
+.pm-annual-table th.pm-annual-group-head,
+.pm-annual-table th.pm-annual-group-cell {
+    padding-left: 12px;
+}
+.pm-annual-table th.pm-annual-task-cell,
+.pm-annual-table td.pm-annual-frequency-cell {
+    font-weight: var(--mro-font-weight-regular);
+}
+.pm-annual-table td.pm-annual-group-summary {
+    color: var(--mro-color-muted);
+}
+.pm-annual-group-cell button {
+    display: grid;
+    grid-template-columns: 9px minmax(0, 1fr) 18px;
+    column-gap: 6px;
+    width: 100%;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--mro-color-text);
+    font: inherit;
+    font-weight: var(--mro-font-weight-medium);
+    text-align: left;
+    cursor: pointer;
+}
+.pm-annual-group-cell button .pm-annual-group-toggle-icon {
+    display: inline-grid;
+    width: 18px;
+    height: 18px;
+    place-items: center;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 3px;
+    color: var(--mro-color-accent);
+    line-height: 1;
+}
+.pm-annual-group-color {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 2px;
+    background: var(--pm-annual-group-color, var(--mro-color-accent));
+    vertical-align: 1px;
+}
+.pm-annual-group-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pm-annual-group-cell > .pm-annual-group-label {
+    display: inline-block;
+    max-width: calc(100% - 15px);
+    vertical-align: middle;
+}
+.pm-annual-group-cell button .pm-annual-group-color {
+    margin-right: 0;
+}
+.pm-annual-group-cell button .pm-annual-group-label {
+    min-width: 0;
+}
+.pm-annual-task-cell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pm-annual-table tbody tr.pm-annual-group-row > th,
+.pm-annual-table tbody tr.pm-annual-group-row > td {
+    border-top: 1px solid var(--mro-color-border);
+    font-weight: var(--mro-font-weight-medium);
+}
+.pm-annual-table tbody tr.pm-annual-group-row .pm-annual-group-cell {
+    z-index: 3;
+}
+.pm-annual-table tbody tr.pm-annual-task-row > .pm-annual-group-cell {
+    z-index: 3;
+}
+.pm-annual-table .pm-annual-data-cell.is-current-week {
+    box-shadow:
+        inset 1px 0 var(--mro-color-muted),
+        inset -1px 0 var(--mro-color-muted);
+}
+.pm-annual-table thead .is-current-week {
+    background: #eceeef;
+    color: var(--mro-color-text);
+}
+.pm-annual-table tbody td.is-selected {
+    box-shadow: inset 0 0 0 2px var(--mro-color-accent);
+}
+.pm-annual-task-open {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--mro-font-weight-medium);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.pm-annual-task-open:hover,
+.pm-annual-task-open:focus-visible {
+    color: var(--mro-color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.pm-annual-cell {
+    display: flex;
+    width: 100%;
+    min-height: 28px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2px;
+    border-radius: 4px;
+    color: var(--mro-color-text);
+    text-decoration: none;
+}
+.pm-annual-cell:hover,
+.pm-annual-cell:focus-visible {
+    outline: 1px solid var(--mro-color-accent);
+}
+.pm-annual-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    font: 600 16px/1 var(--mro-font-family);
+}
+.pm-annual-mark:not(.pm-annual-state-planned) {
+    color: white;
+}
+.pm-annual-empty {
+    height: 72px !important;
+    color: var(--mro-color-muted);
+    text-align: center !important;
+}
+.pm-annual-details-dialog {
+    box-sizing: border-box;
+    width: min(900px, calc(100vw - 32px));
+    max-width: none;
+    max-height: 82vh;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 7px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    box-shadow: 0 14px 38px rgba(22, 37, 49, 0.28);
+}
+.pm-annual-details-dialog::backdrop {
+    background: rgba(20, 31, 40, 0.38);
+}
+.pm-annual-task-dialog {
+    width: min(680px, calc(100vw - 32px));
+}
+.pm-annual-task-detail-body {
+    display: grid;
+    max-height: calc(82vh - 78px);
+    gap: 12px;
+    padding: 14px 16px 18px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+.pm-annual-task-detail-body p:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(115px, 0.3fr) minmax(0, 1fr);
+    gap: 12px;
+    margin: 0;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-body);
+    line-height: var(--app-line-height-body);
+}
+.pm-annual-task-detail-body p strong {
+    font-weight: var(--mro-font-weight-medium);
+}
+.pm-annual-task-detail-body section h3 {
+    margin: 2px 0 8px;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-section-title);
+    font-weight: var(--mro-font-weight-semibold);
+}
+.pm-annual-task-detail-body ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 20px;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-body);
+    line-height: var(--app-line-height-body);
+}
+.pm-annual-details-dialog .pm-panel-head {
+    min-height: 78px;
+    padding-inline: 16px;
+}
+.pm-annual-details-dialog .pm-panel-head form {
+    margin: 0;
+}
+.pm-annual-details-close {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 4px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-muted);
+    font: inherit;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+.pm-annual-details-close:hover,
+.pm-annual-details-close:focus-visible {
+    border-color: var(--mro-color-accent);
+    color: var(--mro-color-accent);
+}
+.pm-page .pm-create-plan-button {
+    display: inline-grid;
+    flex: 0 0 36px;
+    place-items: center;
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 1px solid var(--mro-color-accent);
+    border-radius: var(--mro-radius-control);
+    background: var(--mro-color-surface);
+    color: var(--mro-color-accent);
+    font: 600 23px/1 var(--mro-font-family);
+    box-shadow: none;
+    cursor: pointer;
+}
+.pm-toolbar .pm-create-plan-button {
+    margin-left: auto;
+}
+.pm-page .pm-create-plan-button:hover {
+    border-color: var(--mro-color-accent-hover);
+    background: var(--mro-color-surface);
+    color: var(--mro-color-accent-hover);
+}
+.pm-page .pm-create-plan-button:focus-visible {
+    outline: 2px solid var(--mro-color-accent);
+    outline-offset: 2px;
+}
+.pm-task-cycle {
+    display: none;
+}
+@media (max-width: 900px) {
+    .pm-page:has(.pm-overview.is-annual) {
+        height: auto;
+    }
+    .pm-page:has(.pm-overview.is-annual) .pm-toolbar {
+        gap: 8px;
+    }
+    .pm-toolbar .pm-filters {
+        display: contents;
+    }
+    .pm-overview.is-annual,
+    .pm-annual-panel {
+        flex: none;
+        min-height: 0;
+    }
+    .pm-annual-scroll {
+        --group-width: clamp(92px, 25vw, 130px);
+        --task-width: clamp(118px, 35vw, 210px);
+        scroll-padding-left: calc(var(--group-width) + var(--task-width));
+        max-height: 65dvh;
+        scrollbar-gutter: auto;
+    }
+    .pm-annual-frequency-head,
+    .pm-annual-frequency-cell {
+        display: none;
+    }
+    .pm-annual-table th.pm-annual-group-head,
+    .pm-annual-table th.pm-annual-group-cell {
+        padding-inline: 4px;
+    }
+    .pm-annual-group-cell button {
+        column-gap: 3px;
+    }
+    .pm-annual-group-cell .pm-annual-group-label,
+    .pm-annual-task-open {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .pm-annual-table th.pm-annual-task-head {
+        white-space: normal;
+    }
+    .pm-task-cycle {
+        display: block;
+        color: var(--mro-color-muted);
+        font-size: var(--mro-font-size-secondary);
+    }
+}
+@media (max-width: 720px) {
+    .pm-annual-head {
+        align-items: flex-start;
+    }
+}

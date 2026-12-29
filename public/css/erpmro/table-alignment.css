@@ -51,7 +51,6 @@ table.mro-table-align td .mro-parts-name {
 }
 
 table.mro-table-align td .mro-frequency,
-table.mro-table-align td .pm-status,
 table.mro-table-align td .mro-repair-status {
   font-size: var(--mro-table-font-secondary);
 }

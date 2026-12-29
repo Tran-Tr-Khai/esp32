@@ -1,11 +1,7 @@
 (() => {
-    document.querySelectorAll('[data-pm-month-filter] [data-month-picker-input]').forEach((input) => {
-        input.addEventListener('change', () => input.form?.requestSubmit());
-    });
     const pmDialog = document.getElementById('mro-pm-checklist-dialog');
     const pmDialogTitle = document.getElementById('mro-pm-dialog-title');
     const pmDialogContent = pmDialog?.querySelector('[data-pm-dialog-content]');
-    let activeCalendarButton = null;
     let checklistNeedsRefresh = false;
     let dialogRevision = 0;
     const pendingSteps = new Set();
@@ -19,62 +15,77 @@
             const template = document.getElementById(button.dataset.openPmChecklistTemplate);
             if (!pmDialog || !pmDialogContent || !pmDialogTitle || !template) return;
             const content = template.content.cloneNode(true);
-            const checklist = content.querySelector('[data-pm-checklist-view]');
-            if (!checklist) return;
-            checklist.hidden = false;
             pmDialogTitle.textContent = button.dataset.pmPlanTitle || 'Checklist PM';
             pmDialogContent.replaceChildren(content);
             dialogRevision += 1;
-            activeCalendarButton = button;
             pmDialog.showModal();
         });
     });
-    document.querySelectorAll('[data-open-pm-schedule]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const template = document.getElementById(button.dataset.openPmSchedule);
-            if (!pmDialog || !pmDialogContent || !pmDialogTitle || !template) return;
-            pmDialogTitle.textContent = button.dataset.pmPlanTitle || 'Lịch và checklist';
-            pmDialogContent.replaceChildren(template.content.cloneNode(true));
-            dialogRevision += 1;
-            activeCalendarButton = null;
-            pmDialog.showModal();
-        });
-    });
+    function closeEvidence(form) {
+        form.querySelector('[data-step-evidence]').hidden = true;
+        for (const button of form.querySelectorAll('[data-open-step-evidence]')) {
+            button.hidden = false;
+            button.setAttribute('aria-expanded', 'false');
+        }
+        const measured = form.elements.measuredValue;
+        if (measured) measured.required = measured.disabled = false;
+        form.elements.performedByName.required = false;
+    }
     pmDialogContent?.addEventListener('click', (event) => {
-        const calendarButton = event.target.closest('[data-open-pm-checklist]');
-        if (calendarButton) {
-            const checklistId = calendarButton.dataset.openPmChecklist;
-            const checklist = [
-                ...pmDialogContent.querySelectorAll('[data-pm-checklist-view]')
-            ].find((view) => view.dataset.pmChecklistView === checklistId);
-            const calendar = pmDialogContent.querySelector('[data-pm-calendar-view]');
-            if (!checklist || !calendar) return;
-            dialogRevision += 1;
-            activeCalendarButton = calendarButton;
-            calendar.hidden = true;
-            checklist.hidden = false;
-            pmDialogContent.scrollTop = 0;
-            checklist.querySelector('[data-pm-checklist-back]')?.focus();
+        const openEvidence = event.target.closest('[data-open-step-evidence]');
+        if (openEvidence) {
+            const form = openEvidence.closest('[data-pm-step-form]');
+            const evidence = form?.querySelector('[data-step-evidence]');
+            if (!form || !evidence) return;
+            const measuredValue = form.querySelector('[name="measuredValue"]');
+            const failed = openEvidence.value === 'fail';
+            if (measuredValue) {
+                measuredValue.required = !failed;
+                measuredValue.disabled = failed;
+            }
+            const performer = evidence.querySelector('[name="performedByName"]');
+            performer.required = !failed;
+            for (const field of [performer, form.elements.photo]) {
+                field.closest('label').hidden = failed;
+                field.disabled = failed;
+            }
+            const save = evidence.querySelector('[type="submit"]');
+            save.value = failed ? 'fail' : 'pass';
+            save.textContent = failed ? 'Lưu chưa làm' : 'Lưu hoàn thành';
+            const focusField = failed ? form.elements.note : performer;
+            evidence.hidden = false;
+            for (const button of form.querySelectorAll('[data-open-step-evidence]'))
+                button.hidden = true;
+            openEvidence.setAttribute('aria-expanded', 'true');
+            focusField.focus({ preventScroll: true });
+            evidence.scrollIntoView({ block: 'nearest' });
             return;
         }
-        if (!event.target.closest('[data-pm-checklist-back]')) return;
-        dialogRevision += 1;
-        if (checklistNeedsRefresh) {
-            pmDialog?.close();
+        const cancelEvidence = event.target.closest('[data-cancel-step-evidence]');
+        if (cancelEvidence) {
+            const form = cancelEvidence.closest('[data-pm-step-form]');
+            const evidence = form?.querySelector('[data-step-evidence]');
+            if (!form || !evidence) return;
+            closeEvidence(form);
             return;
         }
-        pmDialogContent.querySelectorAll('[data-pm-checklist-view]').forEach((view) => {
-            view.hidden = true;
-        });
-        const calendar = pmDialogContent.querySelector('[data-pm-calendar-view]');
-        if (!calendar) {
-            pmDialog?.close();
-            activeCalendarButton?.focus();
-            return;
+
+        const actionButton = event.target.closest('[data-pm-step-form] button[value]');
+        if (!actionButton) return;
+        const measuredValue = actionButton.closest('form')?.querySelector('[name="measuredValue"]');
+        if (measuredValue) measuredValue.required = actionButton.value === 'pass';
+        if (actionButton.value === 'fail') {
+            actionButton.closest('form').querySelector('[name="performedByName"]').required = false;
         }
-        calendar.hidden = false;
-        pmDialogContent.scrollTop = 0;
-        activeCalendarButton?.focus();
+    });
+    pmDialogContent?.addEventListener('keydown', (event) => {
+        if (
+            event.key === 'Enter' &&
+            event.target instanceof HTMLInputElement &&
+            event.target.closest('[data-pm-step-form]')
+        ) {
+            event.preventDefault();
+        }
     });
     pmDialogContent?.addEventListener('submit', async (event) => {
         const form = event.target.closest('[data-pm-step-form]');
@@ -82,24 +93,39 @@
         event.preventDefault();
         const button = event.submitter;
         if (!button || !['pass', 'fail'].includes(button.value)) return;
+        const reason = form.elements.note;
+        if (reason.required && !reason.value.trim()) {
+            reason.value = '';
+            reason.reportValidity();
+            return;
+        }
         const step = form.closest('.mro-pm-checklist-step');
         const resultLabel = step?.querySelector('.mro-pm-checklist-result');
         const checklistView = form.closest('[data-pm-checklist-view]');
         const requestRevision = dialogRevision;
-        const payload = new URLSearchParams(new FormData(form));
+        const payload = new FormData(form);
         payload.set('result', button.value);
+        if (button.value !== 'pass') {
+            payload.delete('performedByName');
+            if (!reason.required) payload.delete('note');
+            payload.delete('photo');
+        }
         form.querySelectorAll('button').forEach((item) => {
             item.disabled = true;
         });
         if (pendingSteps.has(form.action)) {
-            form.querySelectorAll('button').forEach((item) => { item.disabled = false; });
+            form.querySelectorAll('button').forEach((item) => {
+                item.disabled = false;
+            });
             return;
         }
         pendingSteps.add(form.action);
+        const back = pmDialog.querySelector('[data-week-back]');
+        if (back) back.disabled = true;
         try {
-            const saved = await window.erpmroApi.postForm(
+            const saved = await window.erpmroApi.request(
                 form.action,
-                payload,
+                { method: 'POST', headers: { Accept: 'application/json' }, body: payload },
                 'Không thể lưu kết quả.'
             );
             checklistNeedsRefresh = true;
@@ -116,6 +142,7 @@
                 'is-selected',
                 saved.result === 'fail'
             );
+            closeEvidence(form);
             let note = step.querySelector('.mro-pm-step-note');
             if (saved.note) {
                 if (!note) {
@@ -125,6 +152,36 @@
                 }
                 note.textContent = saved.note;
             } else note?.remove();
+            let performer = step.querySelector('[data-step-performer]');
+            if (saved.performedByName) {
+                if (!performer) {
+                    performer = document.createElement('small');
+                    performer.className = 'mro-pm-step-performer';
+                    performer.dataset.stepPerformer = '';
+                    step.querySelector('.mro-pm-step-main').append(performer);
+                }
+                performer.textContent = `Người thực hiện · ${saved.performedByName}`;
+            }
+            if (saved.photoUrl) {
+                let photo = step.querySelector('[data-step-photo]');
+                if (!photo) {
+                    photo = document.createElement('a');
+                    photo.className = 'mro-pm-step-photo';
+                    photo.dataset.stepPhoto = '';
+                    photo.target = '_blank';
+                    photo.rel = 'noopener noreferrer';
+                    const image = document.createElement('img');
+                    image.alt = 'Ảnh checklist';
+                    image.loading = 'lazy';
+                    photo.append(image);
+                    step.querySelector('.mro-pm-step-main').append(photo);
+                }
+                photo.href = saved.photoUrl;
+                photo.querySelector('img').src = `${saved.photoUrl}?size=thumb&v=${Date.now()}`;
+            }
+            checklistView.dispatchEvent(
+                new CustomEvent('pm-step-saved', { bubbles: true, detail: saved })
+            );
             if (saved.completed) {
                 checklistView.querySelectorAll('[data-pm-step-form]').forEach((item) => {
                     item.remove();
@@ -134,17 +191,12 @@
             window.alert(error.message || 'Không thể lưu kết quả. Vui lòng thử lại.');
         } finally {
             pendingSteps.delete(form.action);
+            if (back) back.disabled = pendingSteps.size > 0;
             refreshAfterSave();
             form.querySelectorAll('button').forEach((item) => {
                 item.disabled = false;
             });
         }
-    });
-    pmDialogContent?.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-pm-step-form] button[value]');
-        if (!button) return;
-        const measuredValue = button.closest('form')?.querySelector('[name="measuredValue"]');
-        if (measuredValue) measuredValue.required = button.value === 'pass';
     });
     pmDialog
         ?.querySelector('[data-close-pm-dialog]')
@@ -163,9 +215,20 @@
     const machineOptions = [...form.querySelectorAll('[data-machine-option]')];
     const selectionCount = form.querySelector('[data-machine-selection-count]');
     const machineGroupInput = form.querySelector('[data-machine-group-input]');
+    const machineGroupSuggestions = machineGroupInput
+        ?.closest('[data-mro-autocomplete]')
+        ?.querySelector('[role="listbox"]');
     const selectMachineGroup = form.querySelector('[data-select-machine-group]');
     const clearMachineSelection = form.querySelector('[data-clear-machine-selection]');
     const machineGroupStatus = form.querySelector('[data-machine-group-status]');
+    const partSearch = form.querySelector('[data-part-search]');
+    const partOptions = [...form.querySelectorAll('[data-part-option]')];
+    const partQuantity = form.querySelector('[data-part-quantity]');
+    const addPlanPart = form.querySelector('[data-add-plan-part]');
+    const selectedPlanParts = form.querySelector('[data-selected-plan-parts]');
+    const planPartStatus = form.querySelector('[data-plan-part-status]');
+    const scopedSiteCode = String(form.dataset.scopeSite || '').toLocaleUpperCase('vi');
+    let pendingPart = null;
     const updateSelectionCount = () => {
         const count = form.querySelectorAll('input[name="machineIds"]:checked').length;
         if (selectionCount) selectionCount.textContent = `${count} thiết bị đã chọn`;
@@ -179,19 +242,29 @@
         });
     };
     machineSearch?.addEventListener('input', filterMachineOptions);
-    machineGroupInput?.addEventListener('input', () => {
+    const updateMachineGroupInput = () => {
         if (selectMachineGroup) selectMachineGroup.disabled = !machineGroupInput.value.trim();
         if (machineGroupStatus) machineGroupStatus.textContent = '';
-    });
+    };
+    machineGroupInput?.addEventListener('input', updateMachineGroupInput);
+    machineGroupInput?.addEventListener('change', updateMachineGroupInput);
     machineGroupInput?.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter') return;
+        if (machineGroupInput.getAttribute('aria-activedescendant')) return;
         event.preventDefault();
-        if (!selectMachineGroup?.disabled) selectMachineGroup.click();
+        if (machineGroupSuggestions?.hidden && !selectMachineGroup?.disabled)
+            selectMachineGroup.click();
     });
     selectMachineGroup?.addEventListener('click', () => {
         const group = machineGroupInput?.value.trim().toLocaleUpperCase('vi');
         if (!group) return;
-        const members = machineOptions.filter((option) => option.dataset.group === group);
+        const members = machineOptions.filter(
+            (option) =>
+                option.dataset.group === group &&
+                (!scopedSiteCode ||
+                    scopedSiteCode === 'ALL' ||
+                    String(option.dataset.site || '').toLocaleUpperCase('vi') === scopedSiteCode)
+        );
         if (!members.length) {
             if (machineGroupStatus) machineGroupStatus.textContent = 'Không tìm thấy nhóm máy.';
             return;
@@ -229,15 +302,95 @@
         });
     });
     updateSelectionCount();
-    const part = form.elements.partId;
-    const quantity = form.elements.partQuantity;
-    const syncPart = () => {
-        quantity.required = Boolean(part.value);
-        quantity.disabled = !part.value;
-        if (!part.value) quantity.value = '';
+    const selectedParts = () =>
+        [...selectedPlanParts.querySelectorAll('[data-selected-plan-part]')].map((row) => ({
+            itemId: Number(row.dataset.itemId),
+            quantity: Number(row.dataset.quantity)
+        }));
+    const renderSelectedParts = (parts = []) => {
+        selectedPlanParts.replaceChildren();
+        for (const part of parts) {
+            const itemId = String(part.itemId ?? part.item_id ?? '');
+            const quantityValue = Number(part.quantity ?? part.quantity_expected ?? 0);
+            if (!itemId || !Number.isFinite(quantityValue) || quantityValue <= 0) continue;
+            const option = partOptions.find((item) => item.dataset.partId === itemId);
+            const row = document.createElement('div');
+            row.className = 'mro-plan-selected-part';
+            row.dataset.selectedPlanPart = '';
+            row.dataset.itemId = itemId;
+            row.dataset.quantity = String(quantityValue);
+            const itemInput = document.createElement('input');
+            itemInput.type = 'hidden';
+            itemInput.name = 'planPartItemIds';
+            itemInput.value = itemId;
+            const quantityInput = document.createElement('input');
+            quantityInput.type = 'hidden';
+            quantityInput.name = 'planPartQuantities';
+            quantityInput.value = String(quantityValue);
+            const label = document.createElement('span');
+            label.textContent = `${option?.dataset.value || `Phụ tùng #${itemId}`} · ${quantityValue}${option?.dataset.unit ? ` ${option.dataset.unit}` : ''} / máy / lượt`;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.dataset.removePlanPart = '';
+            remove.setAttribute(
+                'aria-label',
+                `Bỏ ${option?.dataset.value || `phụ tùng ${itemId}`}`
+            );
+            remove.textContent = '×';
+            row.append(itemInput, quantityInput, label, remove);
+            selectedPlanParts.append(row);
+        }
     };
-    syncPart();
-    part.addEventListener('change', syncPart);
+    const clearPendingPart = () => {
+        pendingPart = null;
+        addPlanPart.disabled = true;
+        partQuantity.value = '';
+    };
+    partSearch?.addEventListener('input', () => {
+        clearPendingPart();
+        if (planPartStatus) planPartStatus.textContent = '';
+    });
+    partSearch?.addEventListener('change', () => {
+        pendingPart = partOptions.find(
+            (option) => option.dataset.optionId === partSearch.dataset.selectedOptionId
+        );
+        addPlanPart.disabled = !pendingPart;
+        if (!pendingPart && planPartStatus && partSearch.value)
+            planPartStatus.textContent = 'Chọn một phụ tùng trong danh sách gợi ý.';
+    });
+    partSearch?.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') event.preventDefault();
+    });
+    partQuantity?.addEventListener('input', () => {
+        addPlanPart.disabled = !pendingPart || !partQuantity.value;
+    });
+    addPlanPart?.addEventListener('click', () => {
+        const quantityValue = Number(partQuantity.value);
+        if (!pendingPart) return;
+        if (!Number.isFinite(quantityValue) || quantityValue <= 0 || quantityValue > 100000) {
+            planPartStatus.textContent = 'Nhập số lượng lớn hơn 0 và không quá 100.000.';
+            partQuantity.focus();
+            return;
+        }
+        const existing = [...selectedPlanParts.querySelectorAll('[data-selected-plan-part]')].find(
+            (row) => row.dataset.itemId === pendingPart.dataset.partId
+        );
+        if (existing) existing.dataset.quantity = String(quantityValue);
+        const nextParts = selectedParts().filter(
+            (part) => part.itemId !== Number(pendingPart.dataset.partId)
+        );
+        nextParts.push({ itemId: Number(pendingPart.dataset.partId), quantity: quantityValue });
+        renderSelectedParts(nextParts);
+        clearPendingPart();
+        partSearch.value = '';
+        delete partSearch.dataset.selectedOptionId;
+        planPartStatus.textContent = '';
+    });
+    selectedPlanParts?.addEventListener('click', (event) => {
+        const remove = event.target.closest('[data-remove-plan-part]');
+        if (!remove) return;
+        remove.closest('[data-selected-plan-part]')?.remove();
+    });
     const drafts = JSON.parse(form.dataset.drafts || '{}');
     const due = form.elements.firstDueDate;
     const minDate = due.min;
@@ -246,21 +399,20 @@
         editing = draft;
         form.reset();
         due.min = draft ? '' : minDate;
-        part.querySelector('[data-legacy-part]')?.remove();
+        clearPendingPart();
+        delete partSearch.dataset.selectedOptionId;
         if (draft) {
-            if (draft.partId && ![...part.options].some((o) => o.value === String(draft.partId))) {
-                const option = new Option('#' + draft.partId, draft.partId);
-                option.dataset.legacyPart = '';
-                part.add(option);
-            }
             const { machineIds, ...fields } = draft;
             window.erpmroApi.setFormValues(form, fields);
             for (const box of form.querySelectorAll('[name="machineIds"]'))
                 box.checked = machineIds.includes(box.value);
         }
+        renderSelectedParts(
+            draft?.parts ||
+                (draft?.partId ? [{ itemId: draft.partId, quantity: draft.partQuantity }] : [])
+        );
         filterMachineOptions();
         updateSelectionCount();
-        syncPart();
         machineGroupStatus.textContent = '';
         selectMachineGroup.disabled = true;
         errorBox.hidden = true;
@@ -278,6 +430,7 @@
     dialog
         .querySelectorAll('[data-close-plan]')
         .forEach((button) => button.addEventListener('click', () => dialog.close()));
+    if (form.dataset.openOnLoad === 'true') openPlan(null);
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (submit.disabled || !form.reportValidity()) return;
@@ -293,18 +446,21 @@
             const formData = new FormData(form);
             const body = Object.fromEntries(formData);
             body.machineIds = formData.getAll('machineIds');
+            body.parts = selectedParts();
+            delete body.planPartItemIds;
+            delete body.planPartQuantities;
             body.defaultMachineId = form.dataset.machineId;
             if (editing) {
                 body.planId = editing.planId;
                 body.revision = editing.revision;
             }
-            const result = await window.erpmroApi.post(
+            await window.erpmroApi.post(
                 '/maintenance/api/pm-plans',
                 body,
                 editing ? 'Không thể lưu kế hoạch PM.' : 'Không thể tạo kế hoạch PM.'
             );
             if (editing) return window.location.reload();
-            window.location.assign(`${result.url}#plans`);
+            window.location.assign(form.dataset.returnUrl);
         } catch (error) {
             errorBox.textContent = error.message;
             errorBox.hidden = false;

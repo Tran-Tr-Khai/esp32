@@ -1,5 +1,6 @@
 import { query, withTransaction } from '../../utils/postgres.js';
 import { createDomainError } from '../../services/erpmro/domain-error.js';
+import { checklistNote } from '../../services/erpmro/checklist-note.js';
 
 function numberFields(row, fields) {
     for (const field of fields) {
@@ -97,29 +98,36 @@ export async function savePmPlan({ input, draft }) {
         );
         const oldAssignments = oldAssignmentsResult.rows;
         const oldByMachine = new Map(oldAssignments.map((row) => [Number(row.machine_id), row]));
-        const selectedMachineIds = new Set(draft.machines.map((machine) => Number(machine.id)));
-        for (const old of oldAssignments) {
-            if (!selectedMachineIds.has(Number(old.machine_id))) {
-                await client.query(
-                    "UPDATE erpmro.maintenance_plan_assignments SET status='retired',updated_at=now() WHERE id=$1",
-                    [old.id]
-                );
-            }
-        }
+        const selectedMachineIds = draft.machines.map((machine) => Number(machine.id));
+        await client.query(
+            "UPDATE erpmro.maintenance_plan_assignments SET status='retired',updated_at=now() " +
+                'WHERE plan_id=$1 AND NOT (machine_id = ANY($2::bigint[]))',
+            [id, selectedMachineIds]
+        );
         const previousDue = oldAssignments.find((row) => row.status === 'approved')?.first_due_date;
-        const assignments = [];
-        for (const machine of draft.machines) {
+        const assignmentDates = draft.machines.map((machine) => {
             const old = oldByMachine.get(Number(machine.id));
-            const firstDueDate =
-                old && draft.due === dateOnly(previousDue) ? old.first_due_date : draft.due;
-            const saved = await client.query(
-                'INSERT INTO erpmro.maintenance_plan_assignments(plan_id,machine_id,first_due_date,team_id,status) ' +
-                    "VALUES($1,$2,$3,$4,'approved') ON CONFLICT(plan_id,machine_id) DO UPDATE SET " +
-                    "first_due_date=EXCLUDED.first_due_date,status='approved',updated_at=now() RETURNING *",
-                [id, machine.id, firstDueDate, old?.team_id ?? machine.team_id ?? null]
-            );
-            assignments.push(normalizeWorkflowRows('maintenance_plan_assignments', saved.rows)[0]);
-        }
+            return old && draft.due === dateOnly(previousDue)
+                ? dateOnly(old.first_due_date)
+                : draft.due;
+        });
+        const assignmentTeams = draft.machines.map(
+            (machine) => oldByMachine.get(Number(machine.id))?.team_id ?? machine.team_id ?? null
+        );
+        const savedAssignments = await client.query(
+            'INSERT INTO erpmro.maintenance_plan_assignments(plan_id,machine_id,first_due_date,team_id,status) ' +
+                "SELECT $1, input.machine_id, input.first_due_date, input.team_id, 'approved' " +
+                'FROM UNNEST($2::bigint[], $3::date[], $4::bigint[]) ' +
+                'AS input(machine_id, first_due_date, team_id) ' +
+                'ON CONFLICT(plan_id,machine_id) DO UPDATE SET ' +
+                'first_due_date=EXCLUDED.first_due_date,team_id=EXCLUDED.team_id,' +
+                "status='approved',updated_at=now() RETURNING *",
+            [id, selectedMachineIds, assignmentDates, assignmentTeams]
+        );
+        const assignments = normalizeWorkflowRows(
+            'maintenance_plan_assignments',
+            savedAssignments.rows
+        );
 
         const oldStepsResult = await client.query(
             'SELECT * FROM erpmro.maintenance_plan_steps WHERE plan_id=$1 ORDER BY position FOR UPDATE',
@@ -151,11 +159,22 @@ export async function savePmPlan({ input, draft }) {
             }
         }
 
-        await client.query('DELETE FROM erpmro.maintenance_plan_parts WHERE plan_id=$1', [id]);
-        if (draft.partId) {
+        const partIds = draft.parts.map((part) => part.itemId);
+        const partQuantities = draft.parts.map((part) => part.quantity);
+        await client.query(
+            'DELETE FROM erpmro.maintenance_plan_parts WHERE plan_id=$1 ' +
+                'AND NOT (item_id = ANY($2::bigint[]))',
+            [id, partIds]
+        );
+        if (partIds.length) {
             await client.query(
-                'INSERT INTO erpmro.maintenance_plan_parts(plan_id,item_id,quantity_expected) VALUES($1,$2,$3)',
-                [id, draft.partId, draft.quantity]
+                'INSERT INTO erpmro.maintenance_plan_parts(plan_id,item_id,quantity_expected) ' +
+                    'SELECT $1, part.item_id, part.quantity_expected ' +
+                    'FROM UNNEST($2::bigint[], $3::numeric[]) ' +
+                    'AS part(item_id, quantity_expected) ' +
+                    'ON CONFLICT(plan_id,item_id) DO UPDATE SET ' +
+                    'quantity_expected=EXCLUDED.quantity_expected',
+                [id, partIds, partQuantities]
             );
         }
 
@@ -257,9 +276,14 @@ export async function savePmChecklistStep({ params, plan, input, today, actor })
         const result = String(input.result || '');
         if (!['pass', 'fail'].includes(result))
             throw createDomainError('Vui lòng chọn Đạt hoặc Không đạt.');
-        const note = String(input.note || '').trim();
-        if (note.length > 1000)
-            throw createDomainError('Ghi chú checklist không được quá 1000 ký tự.');
+        const note = checklistNote(input, step, dateOnly(order.scheduled_for), today);
+        const performedByName = Object.hasOwn(input, 'performedByName')
+            ? String(input.performedByName || '').trim()
+            : String(step.performed_by_name || '').trim();
+        if (result === 'pass' && !performedByName)
+            throw createDomainError('Vui lòng nhập tên nhân viên thực hiện.');
+        if (performedByName.length > 100)
+            throw createDomainError('Tên nhân viên không được quá 100 ký tự.');
         const measured = String(input.measuredValue || '').trim();
         if (
             result === 'pass' &&
@@ -270,9 +294,18 @@ export async function savePmChecklistStep({ params, plan, input, today, actor })
         }
 
         const savedStepResult = await client.query(
-            'UPDATE erpmro.maintenance_work_order_steps SET result=$3,measured_value=$4,note=$5,performed_by=$6,performed_at=now() ' +
+            'UPDATE erpmro.maintenance_work_order_steps SET result=$3,measured_value=$4,note=$5,performed_by=$6,performed_by_name=$7,photo_filename=$8,performed_at=now() ' +
                 'WHERE work_order_id=$1 AND id=$2 RETURNING *',
-            [order.id, step.id, result, measured ? Number(measured) : null, note || null, actor]
+            [
+                order.id,
+                step.id,
+                result,
+                measured ? Number(measured) : null,
+                note || null,
+                actor,
+                performedByName || null,
+                input.photoFilename || step.photo_filename || null
+            ]
         );
         const counts = await client.query(
             "SELECT count(*) FILTER(WHERE is_required) AS required,count(*) FILTER(WHERE is_required AND result='pass') AS passed " +
@@ -292,7 +325,8 @@ export async function savePmChecklistStep({ params, plan, input, today, actor })
         );
         return {
             step: normalizeWorkflowRows('maintenance_work_order_steps', savedStepResult.rows)[0],
-            order: normalizeWorkflowRows('maintenance_work_orders', savedOrderResult.rows)[0]
+            order: normalizeWorkflowRows('maintenance_work_orders', savedOrderResult.rows)[0],
+            previousPhotoFilename: step.photo_filename || null
         };
     });
 }

@@ -1,1520 +1,1276 @@
 .mro-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
 }
 .mro-machine-heading .mro-back {
-  flex: none;
-  align-self: flex-start;
-  margin-top: 3px;
-  width: auto;
-  padding: 3px 8px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 4px;
-  font-size: var(--mro-font-size-secondary);
-  line-height: 1.25;
-  text-decoration: none;
+    flex: none;
+    align-self: flex-start;
+    margin-top: 3px;
+    width: auto;
+    padding: 3px 8px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 4px;
+    font-size: var(--mro-font-size-secondary);
+    line-height: 1.25;
+    text-decoration: none;
 }
 .mro-heading h1 {
-  margin: 0 0 5px;
-  font-size: 27px;
-  letter-spacing: -0.03em;
+    margin: 0 0 5px;
+    font-size: 27px;
+    letter-spacing: -0.03em;
 }
 .mro-heading p {
-  margin: 0;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-body);
+    margin: 0;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-body);
 }
 .mro-repair-photos-page h1 {
-  margin: 20px 0 5px;
-  font-size: 24px;
+    margin: 20px 0 5px;
+    font-size: 24px;
 }
 .mro-repair-photos-page > p {
-  margin: 0 0 20px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-body);
+    margin: 0 0 20px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-body);
 }
 .mro-repair-photo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
 }
 .mro-repair-photo-grid figure {
-  margin: 0;
-  padding: 8px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 4px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 4px;
 }
 .mro-repair-photo-grid img {
-  display: block;
-  width: 100%;
-  height: 220px;
-  object-fit: contain;
-  background: var(--mro-color-surface-muted);
+    display: block;
+    width: 100%;
+    height: 220px;
+    object-fit: contain;
+    background: var(--mro-color-surface);
 }
 .mro-repair-photo-grid figcaption {
-  padding: 8px 2px 2px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-secondary);
+    padding: 8px 2px 2px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
 }
 .mro-machine-identity {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
 }
 .mro-machine-photo {
-  display: block;
-  width: 92px;
-  height: 76px;
-  flex: none;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 3px;
-  object-fit: cover;
+    display: block;
+    width: 92px;
+    height: 76px;
+    flex: none;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 3px;
+    object-fit: cover;
 }
 .mro-machine-photo-empty {
-  display: grid;
-  place-items: center;
-  background: var(--mro-color-surface-muted);
-  color: #898d93;
-  font-size: var(--mro-font-size-caption);
+    display: grid;
+    place-items: center;
+    background: var(--mro-color-surface-muted);
+    color: #898d93;
+    font-size: var(--mro-font-size-caption);
 }
 .mro-machine-image-form {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 8px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-secondary);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 8px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
 }
 .mro-machine-image-form label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 .mro-machine-image-form input {
-  max-width: 220px;
-  font: var(--mro-font-size-secondary) var(--mro-font-family);
+    max-width: 220px;
+    font: var(--mro-font-size-secondary) var(--mro-font-family);
 }
 .mro-machine-image-form input[type='file']::file-selector-button {
-  margin-right: 8px;
-  padding: 4px 9px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: var(--mro-radius-control);
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: 500 var(--mro-font-size-secondary) var(--mro-font-family);
-  cursor: pointer;
+    margin-right: 8px;
+    padding: 4px 9px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: var(--mro-radius-control);
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: 500 var(--mro-font-size-secondary) var(--mro-font-family);
+    cursor: pointer;
 }
 .mro-machine-image-form button {
-  padding: 5px 9px;
-  border: 1px solid #c8cbd0;
-  border-radius: 3px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: 600 var(--mro-font-size-secondary) var(--mro-font-family);
-  cursor: pointer;
+    padding: 5px 9px;
+    border: 1px solid #c8cbd0;
+    border-radius: 3px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: 600 var(--mro-font-size-secondary) var(--mro-font-family);
+    cursor: pointer;
 }
 .mro-machine-image-form button:hover {
-  background: var(--mro-color-surface-muted);
+    background: var(--mro-color-surface-muted);
 }
 .mro-machine-tabs {
-  display: flex;
-  gap: 24px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--mro-color-border-soft);
-  overflow-x: auto;
+    display: flex;
+    gap: 24px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--mro-color-border-soft);
+    overflow-x: auto;
 }
 .mro-machine-tabs button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  padding: 11px 2px 12px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: var(--mro-color-muted);
-  font: 700 var(--mro-font-size-body) var(--mro-font-family);
-  white-space: nowrap;
-  cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    padding: 11px 2px 12px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--mro-color-muted);
+    font: 700 var(--mro-font-size-body) var(--mro-font-family);
+    white-space: nowrap;
+    cursor: pointer;
 }
 .mro-machine-tabs button[aria-selected='true'] {
-  border-bottom-color: var(--mro-color-accent);
-  color: var(--mro-color-text);
+    border-bottom-color: var(--mro-color-accent);
+    color: var(--mro-color-text);
 }
 .mro-machine-tabs button:hover,
 .mro-machine-tabs button:focus-visible {
-  color: var(--mro-color-accent);
+    color: var(--mro-color-accent);
 }
 .mro-machine-tabs button:disabled {
-  border-bottom-color: transparent;
-  color: var(--mro-color-subtle);
-  cursor: not-allowed;
-  opacity: 0.65;
+    border-bottom-color: transparent;
+    color: var(--mro-color-subtle);
+    cursor: not-allowed;
+    opacity: 0.65;
 }
 .mro-machine-tabs button:disabled:hover,
 .mro-machine-tabs button:disabled:focus-visible {
-  color: var(--mro-color-subtle);
+    color: var(--mro-color-subtle);
 }
 .mro-machine-tabs button span {
-  padding: 2px 7px;
-  border-radius: 10px;
-  background: #eee;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-caption);
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #eee;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
 }
 .mro-machine-panel {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 6px;
-  background: var(--mro-color-surface);
-  box-shadow: 0 2px 8px rgba(55, 58, 64, 0.06);
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 6px;
+    background: var(--mro-color-surface);
+    box-shadow: 0 2px 8px rgba(55, 58, 64, 0.06);
 }
 @supports selector(.mro-machine-panel:has(.mro-month-field:focus-within)) {
-  .mro-machine-panel:has(.mro-month-field:focus-within) {
-    overflow: visible;
-  }
+    .mro-machine-panel:has(.mro-month-field:focus-within) {
+        overflow: visible;
+    }
 }
 .mro-machine-panel[hidden] {
-  display: none;
+    display: none;
 }
 .mro-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 56px;
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--mro-color-border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--mro-color-border-soft);
 }
 .mro-panel-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
 }
 .mro-panel-head h2 {
-  margin: 0;
-  font-size: var(--mro-font-size-section-title);
-  color: var(--mro-color-text);
+    margin: 0;
+    font-size: var(--mro-font-size-section-title);
+    color: var(--mro-color-text);
 }
 .mro-plan-add {
-  padding: 9px 14px;
-  border: 1px solid var(--mro-color-muted);
-  border-radius: 5px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: 700 var(--mro-font-size-body) var(--mro-font-family);
-  white-space: nowrap;
-  cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 14px;
+    border: 1px solid var(--mro-color-muted);
+    border-radius: 5px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: 700 var(--mro-font-size-body) var(--mro-font-family);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
 }
 .mro-plan-add:hover,
 .mro-plan-add:focus-visible {
-  border-color: var(--mro-color-text);
-  background: var(--mro-color-surface-muted);
+    border-color: var(--mro-color-text);
+    background: var(--mro-color-surface-muted);
 }
 .mro-resource-section {
-  padding: 4px 0 8px;
+    padding: 4px 0 8px;
 }
 .mro-resource-section + .mro-resource-section {
-  border-top: 1px solid var(--mro-color-border-soft);
+    border-top: 1px solid var(--mro-color-border-soft);
 }
 .mro-resource-section h3 {
-  margin: 16px 16px 8px;
-  font-size: var(--mro-font-size-body);
-  color: var(--mro-color-text);
+    margin: 16px 16px 8px;
+    font-size: var(--mro-font-size-body);
+    color: var(--mro-color-text);
 }
 .mro-resource-section h3 span {
-  margin-left: 5px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-secondary);
+    margin-left: 5px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
 }
 #mro-panel-plans {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
 }
 #mro-panel-orders {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
 }
 #mro-panel-orders > .mro-repair-toolbar {
-  padding: 0 0 12px;
-  border: 0;
+    padding: 0 0 12px;
+    border: 0;
 }
 #mro-panel-plans > .mro-panel-head {
-  padding: 0 0 12px;
-  border: 0;
-}
-.mro-pm-month-section {
-  margin-top: 12px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 6px;
-  background: var(--mro-color-surface);
+    padding: 0 0 12px;
+    border: 0;
 }
 .mro-list {
-  list-style: none;
-  margin: 0 16px 12px;
-  padding: 0;
+    list-style: none;
+    margin: 0 16px 12px;
+    padding: 0;
 }
 .mro-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--mro-color-border-soft);
-  font-size: var(--mro-font-size-body);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--mro-color-border-soft);
+    font-size: var(--mro-font-size-body);
 }
 .mro-list li:last-child {
-  border-bottom: 0;
+    border-bottom: 0;
 }
 .mro-list li strong {
-  font-weight: 700;
+    font-weight: 700;
 }
 .mro-document-preview-link {
-  color: var(--mro-color-link);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+    color: var(--mro-color-link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 .mro-list li span {
-  color: var(--mro-color-muted);
-  text-align: right;
+    color: var(--mro-color-muted);
+    text-align: right;
 }
 .mro-muted {
-  margin: 16px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-body);
+    margin: 16px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-body);
 }
 .mro-repair-table-wrap {
-  width: 100%;
-  max-height: var(--mro-list-table-height, 70dvh);
+    width: 100%;
+    max-height: var(--mro-list-table-height, 70dvh);
 }
 .mro-repair-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--mro-color-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--mro-color-border);
 }
 .mro-repair-toolbar h2 {
-  margin: 0;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-section-title);
+    margin: 0;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-section-title);
 }
 .mro-repair-table {
-  --mro-repair-group-header-height: 36px;
-  border-collapse: separate;
-  border-spacing: 0;
+    --mro-repair-group-header-height: 36px;
+    border-collapse: separate;
+    border-spacing: 0;
 }
 .mro-repair-table .mro-repair-groups th {
-  top: 0;
-  z-index: 3;
-  height: var(--mro-repair-group-header-height);
-  padding: 8px 12px;
-  background: var(--mro-color-surface-muted);
-  color: #4c5660;
-  text-align: center;
-  font-weight: 700;
-  border-bottom: 1px solid var(--mro-color-border);
+    top: 0;
+    z-index: 3;
+    height: var(--mro-repair-group-header-height);
+    padding: 8px 12px;
+    background: var(--mro-color-surface-muted);
+    color: #4c5660;
+    text-align: center;
+    font-weight: 700;
+    border-bottom: 1px solid var(--mro-color-border);
 }
 .mro-repair-table .mro-repair-groups .mro-repair-group-empty {
-  background: var(--mro-color-surface-muted);
-  border-right: 1px solid var(--mro-color-border-soft);
+    background: var(--mro-color-surface-muted);
+    border-right: 1px solid var(--mro-color-border-soft);
 }
 .mro-repair-table .mro-repair-groups th:last-child {
-  background: var(--mro-color-surface-muted);
-  border-left: 1px solid var(--mro-color-border-soft);
+    background: var(--mro-color-surface-muted);
+    border-left: 1px solid var(--mro-color-border-soft);
 }
 .mro-repair-table thead tr:last-child th:nth-child(1),
 .mro-repair-table tbody td:nth-child(1) {
-  position: sticky;
-  left: 0;
+    position: sticky;
+    left: 0;
 }
 .mro-repair-table thead tr:last-child th:nth-child(1),
 .mro-repair-table thead tr:last-child th:nth-child(2) {
-  z-index: 4;
-  background: var(--mro-color-surface-muted);
+    z-index: 4;
+    background: var(--mro-color-surface-muted);
 }
 .mro-repair-table tbody td:nth-child(1) {
-  z-index: 2;
-  background: var(--mro-color-surface);
+    z-index: 2;
+    background: var(--mro-color-surface);
 }
 .mro-repair-table thead tr:last-child th:nth-child(2) {
-  position: sticky;
-  left: var(--mro-repair-first-width, 105px);
-  z-index: 4;
-  background: var(--mro-color-surface-muted);
+    position: sticky;
+    left: var(--mro-repair-first-width, 105px);
+    z-index: 4;
+    background: var(--mro-color-surface-muted);
 }
 .mro-repair-table tbody td:nth-child(2) {
-  position: sticky;
-  left: var(--mro-repair-first-width, 105px);
-  z-index: 2;
-  background: var(--mro-color-surface);
+    position: sticky;
+    left: var(--mro-repair-first-width, 105px);
+    z-index: 2;
+    background: var(--mro-color-surface);
 }
 .mro-repair-table thead tr:last-child th:nth-child(2)::after,
 .mro-repair-table tbody td:nth-child(2)::after {
-  position: absolute;
-  top: 0;
-  right: -1px;
-  bottom: 0;
-  width: 1px;
-  background: var(--mro-color-border-soft);
-  content: '';
-  pointer-events: none;
+    position: absolute;
+    top: 0;
+    right: -1px;
+    bottom: 0;
+    width: 1px;
+    background: var(--mro-color-border-soft);
+    content: '';
+    pointer-events: none;
 }
 .mro-repair-table thead tr:last-child th {
-  top: var(--mro-repair-group-header-height);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.2;
+    top: var(--mro-repair-group-header-height);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
 }
 .mro-repair-table thead .mro-repair-groups .mro-repair-group-empty {
-  position: sticky;
-  left: 0;
-  z-index: 6;
-  box-shadow: 1px 0 0 var(--mro-color-border-soft);
+    position: sticky;
+    left: 0;
+    z-index: 6;
+    box-shadow: 1px 0 0 var(--mro-color-border-soft);
 }
 .mro-repair-table tbody tr:hover td:nth-child(-n + 2) {
-  background: #f7f9fb;
+    background: #f7f9fb;
 }
 .mro-repair-table thead th:nth-child(10),
 .mro-repair-table tbody td:nth-child(10) {
-  border-left: 1px solid var(--mro-color-border-soft);
+    border-left: 1px solid var(--mro-color-border-soft);
 }
 .mro-repair-duration strong {
-  white-space: nowrap;
+    white-space: nowrap;
 }
 .mro-repair-photo {
-  min-width: 120px;
+    min-width: 120px;
 }
 .mro-repair-photo a {
-  display: block;
-  white-space: nowrap;
-  font-size: var(--mro-font-size-caption);
+    display: block;
+    white-space: nowrap;
+    font-size: var(--mro-font-size-caption);
 }
 .mro-repair-table td strong {
-  color: #24282d;
-  font-weight: 700;
+    color: #24282d;
+    font-weight: 700;
 }
 .mro-repair-table td time {
-  color: #30363d;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+    color: #30363d;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 .mro-repair-missing {
-  color: #9a9da3;
+    color: #9a9da3;
 }
 .mro-repair-table td a {
-  color: var(--mro-color-text);
-  font-weight: 600;
-  text-underline-offset: 2px;
+    color: var(--mro-color-text);
+    font-weight: 600;
+    text-underline-offset: 2px;
 }
 .mro-repair-table td a:hover,
 .mro-repair-table td a:focus-visible {
-  color: var(--mro-color-accent);
+    color: var(--mro-color-accent);
 }
 .mro-repair-status {
-  flex: none;
-  padding: 4px 7px;
-  border-radius: 3px;
-  background: #fce9d4;
-  color: #a4570b;
-  font-size: var(--mro-font-size-secondary);
-  font-weight: 700;
-  white-space: nowrap;
+    flex: none;
+    padding: 4px 7px;
+    border-radius: 3px;
+    background: #fce9d4;
+    color: #a4570b;
+    font-size: var(--mro-font-size-secondary);
+    font-weight: 700;
+    white-space: nowrap;
 }
 .mro-repair-status-completed {
-  background: #e2f2e6;
-  color: #26763a;
+    background: #e2f2e6;
+    color: #26763a;
 }
 .mro-plan-dialog {
-  box-sizing: border-box;
-  width: min(700px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 0;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 8px;
-  color: var(--mro-color-text);
-  box-shadow: 0 20px 60px rgba(55, 58, 64, 0.25);
+    box-sizing: border-box;
+    width: min(700px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 0;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 8px;
+    color: var(--mro-color-text);
+    box-shadow: 0 20px 60px rgba(55, 58, 64, 0.25);
 }
 .mro-plan-dialog::backdrop {
-  background: rgba(55, 58, 64, 0.35);
+    background: rgba(55, 58, 64, 0.35);
 }
 .mro-plan-dialog-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 20px 22px 16px;
-  border-bottom: 1px solid var(--mro-color-border-soft);
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--mro-color-border-soft);
 }
 .mro-plan-dialog-head h2 {
-  margin: 0;
-  font-size: 20px;
+    margin: 0;
+    font-size: 20px;
 }
 .mro-plan-dialog-head p {
-  margin: 5px 0 0;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-secondary);
+    margin: 5px 0 0;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
 }
 .mro-plan-dialog-head button {
-  align-self: start;
-  border: 0;
-  background: none;
-  color: var(--mro-color-muted);
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
+    align-self: start;
+    border: 0;
+    background: none;
+    color: var(--mro-color-muted);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
 }
 .mro-plan-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  padding: 18px 22px;
-  overflow-y: auto;
-  max-height: calc(100dvh - 190px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 18px 22px;
+    overflow-y: auto;
+    max-height: calc(100dvh - 190px);
 }
 .mro-plan-form-grid label {
-  display: grid;
-  gap: 5px;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-secondary);
-  font-weight: 700;
+    display: grid;
+    gap: 5px;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-secondary);
+    font-weight: 700;
 }
 .mro-plan-form-grid input,
 .mro-plan-form-grid select,
 .mro-plan-form-grid textarea {
-  width: 100%;
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 5px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: var(--mro-font-size-body) var(--mro-font-family);
+    width: 100%;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 5px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: var(--mro-font-size-body) var(--mro-font-family);
 }
 .mro-plan-form-grid input,
 .mro-plan-form-grid select {
-  height: 39px;
+    height: 39px;
 }
 .mro-plan-form-grid textarea {
-  resize: vertical;
+    resize: vertical;
 }
 .mro-plan-wide {
-  grid-column: 1/-1;
+    grid-column: 1/-1;
 }
 .mro-plan-cycle {
-  display: flex;
-  gap: 7px;
+    display: flex;
+    gap: 7px;
 }
 .mro-plan-cycle input {
-  width: 90px;
-  flex: none;
+    width: 90px;
+    flex: none;
 }
 .mro-plan-form-error {
-  margin: 0 22px 10px;
-  padding: 9px;
-  border-radius: 4px;
-  background: #fbe6e3;
-  color: #a73532;
-  font-size: var(--mro-font-size-secondary);
+    margin: 0 22px 10px;
+    padding: 9px;
+    border-radius: 4px;
+    background: #fbe6e3;
+    color: #a73532;
+    font-size: var(--mro-font-size-secondary);
 }
 .mro-plan-dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 9px;
-  padding: 14px 22px;
-  border-top: 1px solid var(--mro-color-border-soft);
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--mro-color-border-soft);
 }
 .mro-plan-dialog-actions button {
-  padding: 9px 15px;
-  border: 1px solid var(--mro-color-muted);
-  border-radius: 5px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: 700 var(--mro-font-size-secondary) var(--mro-font-family);
-  cursor: pointer;
+    padding: 9px 15px;
+    border: 1px solid var(--mro-color-muted);
+    border-radius: 5px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: 700 var(--mro-font-size-secondary) var(--mro-font-family);
+    cursor: pointer;
 }
 .mro-plan-dialog-actions button[type='submit'] {
-  background: var(--mro-color-accent);
-  border-color: var(--mro-color-accent);
-  color: var(--mro-color-surface);
+    background: var(--mro-color-accent);
+    border-color: var(--mro-color-accent);
+    color: var(--mro-color-surface);
 }
 .mro-plan-dialog-actions button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+    opacity: 0.6;
+    cursor: wait;
 }
 @media (max-width: 650px) {
-  .mro-shell {
-    padding: 16px 12px 28px;
-  }
-  .mro-heading {
-    align-items: flex-start;
-  }
-  .mro-machine-heading {
-    flex-wrap: wrap;
-  }
-  .mro-heading h1 {
-    font-size: 23px;
-  }
-  .mro-machine-tabs {
-    gap: 16px;
-  }
-  .mro-machine-tabs button {
-    font-size: var(--mro-font-size-secondary);
-  }
-  .mro-list li {
-    display: block;
-  }
-  .mro-list li span {
-    display: block;
-    margin-top: 5px;
-    text-align: left;
-  }
+    .mro-shell {
+        padding: 16px 12px 28px;
+    }
+    .mro-heading {
+        align-items: flex-start;
+    }
+    .mro-machine-heading {
+        flex-wrap: wrap;
+    }
+    .mro-heading h1 {
+        font-size: 23px;
+    }
+    .mro-machine-tabs {
+        gap: 16px;
+    }
+    .mro-machine-tabs button {
+        font-size: var(--mro-font-size-secondary);
+    }
+    .mro-list li {
+        display: block;
+    }
+    .mro-list li span {
+        display: block;
+        margin-top: 5px;
+        text-align: left;
+    }
 }
-.mro-pm-table-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 0;
-  padding: 8px 12px;
-  border-bottom: 1px solid #e0e3e6;
-}
-
-.mro-pm-table-heading > .mro-panel-actions {
-  width: 100%;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.mro-pm-table-heading form {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  font-size: var(--mro-font-size-secondary);
-}
-
-.mro-pm-table-heading .app-filter-group {
-  gap: 4px;
-}
-
-.mro-pm-table-heading .mro-month-picker-trigger {
-  min-height: 36px;
-  height: 36px;
-  padding-inline: 10px;
-}
-
-.erpmro-app-content .mro-pm-table-heading .mro-month-field {
-  height: 36px;
-}
-
-.mro-pm-table-heading .mro-plan-add {
-  min-height: 36px;
-  padding: 5px 10px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: var(--mro-radius-control);
-  background: var(--mro-color-surface);
-  cursor: pointer;
-}
-
 .mro-pm-photos {
-  display: flex;
-  gap: 6px;
-  margin: 7px 0;
+    display: flex;
+    gap: 6px;
+    margin: 7px 0;
 }
 
 .mro-pm-photos img {
-  width: 62px;
-  height: 48px;
-  border: 1px solid var(--mro-color-border-soft);
-  border-radius: 3px;
-  object-fit: cover;
+    width: 62px;
+    height: 48px;
+    border: 1px solid var(--mro-color-border-soft);
+    border-radius: 3px;
+    object-fit: cover;
 }
 
 .mro-plan-machine-picker {
-  grid-column: 1 / -1;
-  min-width: 0;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 5px;
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 5px;
 }
 
 .mro-plan-machine-picker legend {
-  padding: 0 5px;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-body);
-  font-weight: 700;
+    padding: 0 5px;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-body);
+    font-weight: 700;
 }
 
 .mro-plan-machine-picker-tools {
-  display: grid;
-  gap: 8px;
+    display: grid;
+    gap: 8px;
 }
 
 .mro-plan-machine-picker-tools > input[type='search'] {
-  width: 100%;
-  height: 39px;
-  padding: 0 10px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 5px;
-  font: var(--mro-font-size-body) var(--mro-font-family);
+    width: 100%;
+    height: 39px;
+    padding: 0 10px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 5px;
+    font: var(--mro-font-size-body) var(--mro-font-family);
 }
 
 .mro-plan-machine-group-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: end;
-  gap: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: end;
+    gap: 8px;
 }
 
 .mro-plan-machine-group-tools label {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-caption);
-  font-weight: 600;
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
+    font-weight: 600;
 }
 
 .mro-plan-machine-group-tools input[type='search'] {
-  width: 100%;
-  min-width: 0;
-  height: 38px;
-  padding: 0 10px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 5px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: var(--mro-font-size-secondary) var(--mro-font-family);
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 5px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: var(--mro-font-size-secondary) var(--mro-font-family);
 }
 
 .mro-plan-machine-group-tools input[type='search']:focus-visible {
-  border-color: var(--mro-color-muted);
-  outline: 2px solid rgb(104 109 118 / 24%);
-  outline-offset: 1px;
+    border-color: var(--mro-color-muted);
+    outline: 2px solid rgb(104 109 118 / 24%);
+    outline-offset: 1px;
 }
 
 .mro-plan-machine-group-tools button {
-  min-height: 38px;
-  padding: 0 11px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 5px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: 600 var(--mro-font-size-secondary) var(--mro-font-family);
-  white-space: nowrap;
-  cursor: pointer;
+    min-height: 38px;
+    padding: 0 11px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 5px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: 600 var(--mro-font-size-secondary) var(--mro-font-family);
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 .mro-plan-machine-group-tools button[data-select-machine-group] {
-  border-color: var(--mro-color-accent);
-  background: var(--mro-color-accent);
-  color: var(--mro-color-surface);
+    border-color: var(--mro-color-accent);
+    background: var(--mro-color-accent);
+    color: var(--mro-color-surface);
 }
 
 .mro-plan-machine-group-tools button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .mro-plan-machine-picker [data-machine-group-status] {
-  margin: 0;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-caption);
-  line-height: 1.4;
+    margin: 0;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
+    line-height: 1.4;
 }
 
 .mro-plan-machine-picker [data-machine-group-status]:empty {
-  display: none;
+    display: none;
+}
+.mro-plan-parts-picker {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+}
+.mro-plan-part-add-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+}
+.mro-plan-part-add-row button,
+.mro-plan-selected-part button {
+    min-height: 39px;
+    padding: 0 12px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 5px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: 600 var(--mro-font-size-secondary) var(--mro-font-family);
+    cursor: pointer;
+}
+.mro-plan-part-add-row button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.mro-plan-selected-parts {
+    display: grid;
+    gap: 5px;
+}
+.mro-plan-selected-part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--mro-color-border-soft);
+    border-radius: 4px;
+    background: var(--mro-color-surface-muted);
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-secondary);
+}
+.mro-plan-selected-part button {
+    min-height: 28px;
+    padding: 0 8px;
+    color: var(--mro-color-muted);
+}
+.mro-plan-part-status:empty {
+    display: none;
+}
+.mro-plan-part-status {
+    margin: 0;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
 }
 
 .mro-plan-machine-options {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  max-height: 260px;
-  margin-top: 9px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  border: 1px solid var(--mro-color-border-soft);
-  border-radius: 5px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 260px;
+    margin-top: 9px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 1px solid var(--mro-color-border-soft);
+    border-radius: 5px;
 }
 
 .mro-plan-machine-options label {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-  padding: 8px 10px;
-  border: 0;
-  border-bottom: 1px solid var(--mro-color-border-soft);
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-secondary);
-  font-weight: 400;
-  cursor: pointer;
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--mro-color-border-soft);
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-secondary);
+    font-weight: 400;
+    cursor: pointer;
 }
 
 .mro-plan-machine-options label:last-child {
-  border-bottom: 0;
+    border-bottom: 0;
 }
 
 .mro-plan-machine-options label[hidden] {
-  display: none;
+    display: none;
 }
 
 .mro-plan-machine-options label:has(input:checked) {
-  background: #f8f6f3;
+    background: #f8f6f3;
 }
 
 .mro-plan-machine-options label > input {
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  margin: 0;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 3px;
-  accent-color: var(--mro-color-accent);
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 3px;
+    accent-color: var(--mro-color-accent);
 }
 
 .mro-plan-machine-options .mro-plan-machine-copy,
 .mro-plan-machine-options strong,
 .mro-plan-machine-options small {
-  display: block;
-  min-width: 0;
+    display: block;
+    min-width: 0;
 }
 
 .mro-plan-machine-options strong {
-  overflow: hidden;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-secondary);
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    overflow: hidden;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-secondary);
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .mro-plan-machine-options small {
-  margin-top: 3px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-caption);
-  font-weight: 400;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    margin-top: 3px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .mro-plan-machine-options .mro-plan-machine-group-label {
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: var(--mro-color-surface-muted);
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-micro);
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: var(--mro-color-surface-muted);
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-micro);
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
 }
 
 .mro-plan-machine-selection-help {
-  display: block;
-  margin-top: 8px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-caption);
+    display: block;
+    margin-top: 8px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
 }
 
 .mro-plan-machine-picker legend [data-machine-selection-count] {
-  margin-left: 5px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-caption);
-  font-weight: 500;
-}
-
-.mro-pm-task-cell strong,
-.mro-pm-task-cell small {
-  display: block;
-}
-
-.mro-pm-task-cell strong {
-  font-size: var(--mro-font-size-body);
-  line-height: 1.4;
+    margin-left: 5px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
+    font-weight: 500;
 }
 
 .mro-pm-task-open {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 .mro-pm-task-open:hover strong {
-  color: var(--mro-color-accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+    color: var(--mro-color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .mro-pm-task-open:focus-visible {
-  outline: 2px solid var(--mro-color-focus);
-  outline-offset: 2px;
-}
-
-.mro-pm-task-cell small {
-  margin-top: 4px;
-  color: #737d86;
-  font-size: var(--mro-font-size-caption);
-  letter-spacing: 0.01em;
-}
-
-.mro-pm-table .mro-frequency {
-  display: inline-block;
-  color: white;
-  border-radius: 4px;
-  font-weight: 600;
-  white-space: nowrap;
-  min-width: 0;
-  padding: 5px 9px;
-}
-
-.mro-pm-table .mro-frequency-day { background: #8069a8; }
-.mro-pm-table .mro-frequency-week { background: #ac600a; }
-.mro-pm-table .mro-frequency-month { background: var(--mro-cycle-month, #337bc5); }
-.mro-pm-table .mro-frequency-year { background: #16858a; }
-
-.mro-pm-next-due strong {
-  display: block;
-  font-size: var(--mro-font-size-secondary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.mro-pm-progress-cell {
-  min-width: 0;
-}
-
-.mro-pm-status-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  min-width: 0;
-}
-
-.mro-pm-status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  width: max-content;
-  padding: 2px 0;
-  background: transparent;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-body);
-  font-weight: var(--mro-font-weight-regular);
-  line-height: 1.35;
-  white-space: nowrap;
-}
-
-.mro-pm-status-chip + .mro-pm-status-chip {
-  padding-left: 12px;
-  border-left: 1px solid var(--mro-color-border-soft);
-}
-
-.mro-pm-status-chip > i {
-  flex: 0 0 18px;
-  font-size: 18px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.mro-pm-status-chip-not_due > i {
-  color: var(--mro-state-not-due);
-}
-
-.mro-pm-status-chip-completed > i {
-  color: var(--mro-state-success);
-}
-
-.mro-pm-status-chip-not_done > i {
-  color: var(--mro-state-danger);
-}
-
-.mro-pm-status-summary > small {
-  align-self: center;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-caption);
-}
-
-.mro-pm-group-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 38px;
-  padding: 6px 10px;
-  border: 1px solid var(--mro-color-border-soft);
-  border-radius: 4px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.mro-pm-group-toggle span {
-  color: var(--mro-color-link);
-  font-size: var(--mro-font-size-secondary);
-  font-weight: var(--mro-font-weight-medium);
-}
-
-.mro-pm-group-toggle i {
-  color: var(--mro-color-muted);
-  font-size: 20px;
-  font-style: normal;
-  line-height: 1;
-}
-
-.mro-pm-group-toggle .mro-pm-group-count {
-  display: grid;
-  place-items: center;
-  min-width: 23px;
-  height: 23px;
-  padding: 0 5px;
-  border-radius: 12px;
-  background: #eef1f4;
-  color: var(--mro-color-heading);
-  font-size: var(--mro-font-size-secondary);
-  font-weight: var(--mro-font-weight-medium);
-  text-decoration: none;
-}
-
-.mro-pm-calendar-sheet {
-  overflow: hidden;
-  border: 1px solid #dfe3e7;
-  border-radius: 5px;
-  background: var(--mro-color-surface);
-}
-
-.mro-pm-calendar-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 13px;
-  border-bottom: 1px solid #e2e5e8;
-}
-
-.mro-pm-calendar-head strong {
-  color: var(--mro-color-heading);
-  font-size: var(--mro-font-size-section-title);
-  font-weight: var(--mro-font-weight-semibold);
-}
-.mro-pm-calendar-head small {
-  display: block;
-  margin-top: 3px;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-secondary);
-}
-
-.mro-pm-calendar-head span {
-  color: #737d86;
-  font-size: var(--mro-font-size-caption);
-}
-
-.mro-pm-calendar-weekdays,
-.mro-pm-calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.mro-pm-calendar-weekdays {
-  background: #f4f5f6;
-}
-
-.mro-pm-calendar-weekdays span {
-  padding: 7px 8px;
-  border-right: 1px solid #e2e5e8;
-  color: #64717d;
-  font-size: var(--mro-font-size-caption);
-  font-weight: var(--mro-font-weight-medium);
-  text-align: center;
-}
-
-.mro-pm-calendar-weekdays span:last-child {
-  border-right: 0;
-}
-
-.mro-pm-calendar-day {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 64px;
-  padding: 7px;
-  border-top: 1px solid #e7e9ec;
-  border-right: 1px solid #e7e9ec;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-heading);
-  font-size: var(--mro-font-size-secondary);
-}
-.mro-pm-calendar-number {
-  font-weight: var(--mro-font-weight-medium);
-}
-
-.mro-pm-calendar-day:nth-child(7n) {
-  border-right: 0;
-}
-
-.mro-pm-calendar-day.is-outside {
-  background: #fafbfc;
-  color: #aeb5bb;
-}
-
-.mro-pm-calendar-day.has-event {
-  background: #fafcfe;
-}
-
-.mro-pm-calendar-events {
-  display: grid;
-  gap: 2px;
-  margin-top: auto;
-  padding-top: 8px;
-}
-.mro-pm-calendar-event {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 6px;
-  max-width: 100%;
-  padding: 2px 0;
-  border: 0;
-  background: transparent;
-  color: var(--mro-color-link);
-  font-size: var(--mro-font-size-caption);
-  font-weight: var(--mro-font-weight-medium);
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-}
-.mro-pm-calendar-event span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.mro-pm-calendar-event:hover span,
-.mro-pm-calendar-event:focus-visible span {
-  color: var(--mro-color-accent);
-}
-.mro-pm-calendar-event:focus-visible {
-  outline: 2px solid #9bb6cf;
-  outline-offset: 2px;
-}
-
-.mro-pm-calendar-dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #6c7b89;
-}
-
-.mro-pm-calendar-job-day .mro-pm-calendar-dot {
-  background: var(--mro-state-danger);
-}
-.mro-pm-calendar-job-week .mro-pm-calendar-dot {
-  background: var(--mro-state-warning);
-}
-.mro-pm-calendar-job-month .mro-pm-calendar-dot,
-.mro-pm-calendar-job-year .mro-pm-calendar-dot {
-  background: var(--mro-state-info);
-}
-.mro-pm-calendar-mark {
-  position: absolute;
-  top: 5px;
-  right: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 20px;
-  min-width: 20px;
-  padding: 0;
-  height: 20px;
-  border-radius: 50%;
-  background: #edf0f2;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-caption);
-  font-weight: var(--mro-font-weight-semibold);
-  line-height: 1;
-}
-.mro-pm-calendar-mark i {
-  font-size: 12px;
-  font-style: normal;
-  font-weight: var(--mro-font-weight-semibold);
+    outline: 2px solid var(--mro-color-focus);
+    outline-offset: 2px;
 }
 
 .mro-pm-checklist-dialog {
-  width: min(940px, calc(100vw - 32px));
-  max-width: none;
-  max-height: calc(100vh - 32px);
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #cfd4d9;
-  border-radius: 7px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font-family: var(--mro-font-family);
-  font-size: var(--mro-font-size-body);
-  line-height: var(--app-line-height-body);
-  box-shadow: 0 18px 60px rgb(24 38 52 / 24%);
+    width: min(940px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #cfd4d9;
+    border-radius: 7px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font-family: var(--mro-font-family);
+    font-size: var(--mro-font-size-body);
+    line-height: var(--app-line-height-body);
+    box-shadow: 0 18px 60px rgb(24 38 52 / 24%);
 }
 
 .mro-pm-checklist-dialog::backdrop {
-  background: rgb(35 43 52 / 48%);
+    background: rgb(35 43 52 / 48%);
 }
 
 .mro-pm-dialog-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  border-bottom: 1px solid #dfe3e7;
-  background: var(--mro-color-surface);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #dfe3e7;
+    background: var(--mro-color-surface);
 }
 
 .mro-pm-dialog-header h2 {
-  margin: 0;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-section-title);
-  font-weight: var(--mro-font-weight-semibold);
+    margin: 0;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-section-title);
+    font-weight: var(--mro-font-weight-semibold);
 }
 
 .mro-pm-dialog-header button {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--mro-color-border-soft);
-  border-radius: 4px;
-  background: var(--mro-color-surface);
-  color: #56616d;
-  font-size: 22px;
-  cursor: pointer;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--mro-color-border-soft);
+    border-radius: 4px;
+    background: var(--mro-color-surface);
+    color: #56616d;
+    font-size: 22px;
+    cursor: pointer;
 }
 
 .mro-pm-dialog-content {
-  max-height: calc(100vh - 100px);
-  overflow: auto;
-  padding: 18px 20px 20px;
+    max-height: calc(100vh - 100px);
+    overflow: auto;
+    padding: 18px 20px 20px;
 }
 
 .mro-pm-checklist-view[hidden],
 .mro-pm-dialog-plan [data-pm-calendar-view][hidden] {
-  display: none;
+    display: none;
 }
 
 .mro-pm-checklist-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.mro-pm-checklist-back {
-  padding: 6px 0;
-  border: 0;
-  background: transparent;
-  color: var(--mro-color-link);
-  font-size: var(--mro-font-size-secondary);
-  font-weight: var(--mro-font-weight-medium);
-  cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
 }
 
 .mro-pm-checklist-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .mro-pm-checklist-meta time {
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-secondary);
-  font-weight: var(--mro-font-weight-medium);
-  font-variant-numeric: tabular-nums;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-secondary);
+    font-weight: var(--mro-font-weight-medium);
+    font-variant-numeric: tabular-nums;
 }
 
 .mro-pm-checklist-content h3 {
-  margin: 0 0 12px;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-section-title);
-  font-weight: var(--mro-font-weight-semibold);
+    margin: 0 0 12px;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-section-title);
+    font-weight: var(--mro-font-weight-semibold);
 }
 .mro-pm-checklist-section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
 }
 .mro-pm-checklist-section-head h3 {
-  margin: 0;
+    margin: 0;
 }
 
 .mro-pm-checklist-content ol {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: pm-step;
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: pm-step;
 }
 
 .mro-pm-checklist-content li {
-  position: relative;
-  min-width: 0;
-  padding: 16px 18px 16px 52px;
-  border: 0;
-  border-bottom: 1px solid var(--mro-color-surface-muted);
-  background: var(--mro-color-surface);
-  counter-increment: pm-step;
+    position: relative;
+    min-width: 0;
+    padding: 16px 18px 16px 52px;
+    border: 0;
+    border-bottom: 1px solid var(--mro-color-surface-muted);
+    background: var(--mro-color-surface);
+    counter-increment: pm-step;
 }
 
 .mro-pm-checklist-content li::before {
-  position: absolute;
-  top: 12px;
-  left: 13px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #eef1f4;
-  color: var(--mro-color-heading);
-  content: counter(pm-step);
-  font-size: var(--mro-font-size-secondary);
-  font-weight: var(--mro-font-weight-medium);
+    position: absolute;
+    top: 12px;
+    left: 13px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #eef1f4;
+    color: var(--mro-color-heading);
+    content: counter(pm-step);
+    font-size: var(--mro-font-size-secondary);
+    font-weight: var(--mro-font-weight-medium);
 }
 
 .mro-pm-checklist-content li > strong {
-  display: inline-block;
-  margin: 2px 8px 8px 0;
-  color: var(--mro-color-text);
-  font-size: var(--mro-font-size-body);
-  font-weight: var(--mro-font-weight-medium);
+    display: inline-block;
+    margin: 2px 8px 8px 0;
+    color: var(--mro-color-text);
+    font-size: var(--mro-font-size-body);
+    font-weight: var(--mro-font-weight-medium);
 }
 
 .mro-pm-checklist-result {
-  display: inline-block;
-  color: var(--mro-color-muted);
-  font-size: var(--mro-font-size-secondary);
+    display: inline-block;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
 }
 .mro-pm-step-note {
-  margin: 3px 0 10px;
+    margin: 3px 0 10px;
 }
 
 .mro-pm-checklist-content li > small {
-  display: block;
-  color: var(--mro-color-muted);
+    display: block;
+    color: var(--mro-color-muted);
 }
 
 .mro-pm-checklist-content form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
 }
 .mro-pm-result-form {
-  padding-top: 6px;
+    padding-top: 6px;
 }
 .mro-pm-checklist-content input,
 .mro-pm-checklist-content select {
-  min-height: 38px;
-  max-width: 240px;
-  padding: 6px 9px;
-  border: 1px solid var(--mro-color-border);
-  border-radius: 4px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: var(--mro-font-size-control) var(--mro-font-family);
+    min-height: 38px;
+    max-width: 240px;
+    padding: 6px 9px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 4px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: var(--mro-font-size-control) var(--mro-font-family);
 }
 
 .mro-pm-checklist-content button {
-  min-height: 38px;
-  padding: 6px 11px;
-  border: 1px solid var(--mro-color-muted);
-  border-radius: 4px;
-  background: var(--mro-color-surface);
-  color: var(--mro-color-text);
-  font: var(--mro-font-size-secondary) var(--mro-font-family);
-  font-weight: var(--mro-font-weight-medium);
-  cursor: pointer;
+    min-height: 38px;
+    padding: 6px 11px;
+    border: 1px solid var(--mro-color-muted);
+    border-radius: 4px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: var(--mro-font-size-secondary) var(--mro-font-family);
+    font-weight: var(--mro-font-weight-medium);
+    cursor: pointer;
 }
 
 .mro-pm-checklist-content button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* Compact checklist: one result pair per step and one evidence area per visit. */
 .mro-pm-checklist-content ol {
-  gap: 0;
-  border-top: 1px solid var(--mro-color-surface-muted);
+    gap: 0;
+    border-top: 1px solid var(--mro-color-surface-muted);
 }
 .mro-pm-checklist-content li.mro-pm-checklist-step {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 54px;
-  padding: 9px 12px 9px 46px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 54px;
+    padding: 9px 12px 9px 46px;
 }
 .mro-pm-checklist-content li.mro-pm-checklist-step::before {
-  top: 15px;
-  left: 10px;
-  width: 20px;
-  height: 20px;
-  border-radius: 3px;
-  background: #f1f3f5;
-  color: var(--mro-color-muted);
+    top: 15px;
+    left: 10px;
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    background: #f1f3f5;
+    color: var(--mro-color-muted);
 }
 .mro-pm-step-main {
-  flex: 1;
-  min-width: 0;
+    flex: 1;
+    min-width: 0;
 }
 .mro-pm-checklist-content .mro-pm-step-main strong {
-  margin: 0 8px 0 0;
-  font-size: var(--mro-font-size-body);
-  color: var(--mro-color-text);
-  font-weight: var(--mro-font-weight-medium);
+    margin: 0 8px 0 0;
+    font-size: var(--mro-font-size-body);
+    color: var(--mro-color-text);
+    font-weight: var(--mro-font-weight-medium);
 }
 .mro-pm-step-main .mro-pm-step-note {
-  display: block;
-  margin: 3px 0 0;
-  color: var(--mro-color-muted);
+    display: block;
+    margin: 3px 0 0;
+    color: var(--mro-color-muted);
+}
+.mro-pm-step-performer {
+    display: block;
+    margin-top: 3px;
+    color: var(--mro-color-muted);
+}
+.mro-pm-step-photo {
+    display: inline-flex;
+    margin-top: 6px;
+}
+.mro-pm-step-photo img {
+    width: 64px;
+    height: 48px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 3px;
+    object-fit: cover;
 }
 .mro-pm-checklist-result.is-pass {
-  color: #2d824c;
+    color: #2d824c;
 }
 .mro-pm-checklist-result.is-fail {
-  color: #ca4848;
+    color: #ca4848;
 }
 .mro-pm-checklist-content form.mro-pm-result-form {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+}
+.mro-pm-step-evidence {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+    padding: 12px;
+    border: 1px solid var(--mro-color-border-soft);
+    border-radius: 4px;
+    background: var(--mro-color-surface-muted);
+}
+.mro-pm-result-form .mro-pm-step-action[hidden],
+.mro-pm-step-evidence label[hidden],
+.mro-pm-step-evidence[hidden] {
+    display: none;
+}
+.mro-pm-step-evidence label {
+    display: grid;
+    gap: 4px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
+    text-align: left;
+}
+.mro-pm-step-evidence label:nth-child(2) {
+    grid-column: 1 / -1;
+}
+.mro-pm-checklist-content .mro-pm-step-evidence input,
+.mro-pm-checklist-content .mro-pm-step-evidence textarea {
+    width: 100%;
+    max-width: none;
+    min-height: 36px;
+    padding: 7px 9px;
+    border: 1px solid var(--mro-color-border);
+    border-radius: 4px;
+    background: var(--mro-color-surface);
+    color: var(--mro-color-text);
+    font: var(--mro-font-size-control) var(--mro-font-family);
+}
+.mro-pm-checklist-content .mro-pm-step-evidence textarea {
+    resize: vertical;
+}
+.mro-pm-step-evidence-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: 8px;
+}
+.mro-pm-checklist-content .mro-pm-step-save {
+    border-color: var(--mro-color-accent);
+    background: var(--mro-color-accent);
+    color: #fff;
 }
 .mro-pm-checklist-content .mro-pm-step-action {
-  display: grid;
-  place-items: center;
-  width: 31px;
-  min-height: 31px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 25px;
-  line-height: 1;
-  opacity: 0.65;
+    display: grid;
+    place-items: center;
+    width: 31px;
+    min-height: 31px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 25px;
+    line-height: 1;
+    opacity: 0.65;
 }
 .mro-pm-checklist-content .mro-pm-step-action:hover,
 .mro-pm-checklist-content .mro-pm-step-action.is-selected {
-  opacity: 1;
-  background: #f1f3f5;
+    opacity: 1;
+    background: #f1f3f5;
 }
 .mro-pm-checklist-content .mro-pm-step-action.is-pass {
-  color: #3f985b;
+    color: #3f985b;
 }
 .mro-pm-checklist-content .mro-pm-step-action.is-fail {
-  color: #c64b4b;
+    color: #c64b4b;
 }
 .mro-pm-photos-readonly {
-  margin-top: 16px;
+    margin-top: 16px;
 }
 
 @media (max-width: 650px) {
-  .mro-panel-head {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+    .mro-pm-step-evidence {
+        grid-template-columns: minmax(0, 1fr);
+    }
 
-  .mro-plan-machine-group-tools {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+    .mro-pm-step-evidence label:nth-child(2),
+    .mro-pm-step-evidence-actions {
+        grid-column: 1;
+    }
 
-  .mro-plan-machine-group-tools label {
-    grid-column: 1 / -1;
-  }
+    .mro-panel-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 
-  .mro-plan-form-grid,
-  .mro-plan-machine-options {
-    grid-template-columns: 1fr;
-  }
+    .mro-plan-machine-group-tools {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-  .mro-plan-wide {
-    grid-column: auto;
-  }
+    .mro-plan-machine-group-tools label {
+        grid-column: 1 / -1;
+    }
+
+    .mro-plan-form-grid,
+    .mro-plan-machine-options {
+        grid-template-columns: 1fr;
+    }
+
+    .mro-plan-wide {
+        grid-column: auto;
+    }
 }
 
 @media (max-width: 760px) {
-  .mro-pm-checklist-dialog {
-    width: calc(100vw - 16px);
-    max-height: calc(100vh - 16px);
-  }
+    .mro-pm-checklist-dialog {
+        width: calc(100vw - 16px);
+        max-height: calc(100vh - 16px);
+    }
 
-  .mro-pm-dialog-header {
-    padding: 12px 14px;
-  }
+    .mro-pm-dialog-header {
+        padding: 12px 14px;
+    }
 
-  .mro-pm-dialog-header h2 {
-    font-size: 16px;
-  }
+    .mro-pm-dialog-header h2 {
+        font-size: 16px;
+    }
 
-  .mro-pm-dialog-content {
-    max-height: calc(100vh - 78px);
-    padding: 12px;
-  }
+    .mro-pm-dialog-content {
+        max-height: calc(100vh - 78px);
+        padding: 12px;
+    }
 
-  .mro-pm-calendar-day {
-    min-height: 52px;
-    padding: 5px 3px;
-  }
+    .mro-pm-checklist-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+    }
 
-  .mro-pm-calendar-head,
-  .mro-pm-checklist-head {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .mro-pm-calendar-event {
-    font-size: var(--mro-font-size-micro);
-  }
-
-  .mro-pm-calendar-weekdays span {
-    padding: 6px 2px;
-    font-size: var(--mro-font-size-micro);
-  }
-
-  .mro-pm-checklist-content li {
-    padding: 12px 10px 12px 42px;
-  }
+    .mro-pm-checklist-content li {
+        padding: 12px 10px 12px 42px;
+    }
 }
