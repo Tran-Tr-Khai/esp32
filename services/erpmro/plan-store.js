@@ -10,6 +10,12 @@ const storeUrl = new URL('plans.json', workflowStorageDirectoryUrl);
 const legacyStoreUrl = new URL('../../var/erpmro/plans.json', import.meta.url);
 const emptyPlanStore = () => ({ plans: [], assignments: [], steps: [], parts: [] });
 
+function nextDate(value) {
+    const date = new Date(`${value}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + 1);
+    return date.toISOString().slice(0, 10);
+}
+
 export async function readCreatedPlans(fileUrl = storeUrl) {
     const fallback =
         String(fileUrl) === String(storeUrl)
@@ -46,10 +52,9 @@ export function validatePlanDraft(input, data, defaultMachineId, previousDue, pr
                 .filter(Boolean)
         )
     ];
-    const machines = machineIds.map((id) =>
-        data.assets_machines.find(
-            (machine) => String(machine.id) === id && isMaintenanceEligible(machine)
-        )
+    const machinesById = new Map(data.assets_machines.map((machine) => [String(machine.id), machine]));
+    const machines = machineIds.map((id) => machinesById.get(id)).map((machine) =>
+        isMaintenanceEligible(machine) ? machine : undefined
     );
     if (!machines.length || machines.some((machine) => !machine))
         throw createDomainError('Chọn ít nhất một thiết bị MRO đang hoạt động.');
@@ -146,25 +151,46 @@ export async function savePlan(input, baseData, defaultMachineId, fileUrl = stor
         parts
     );
 
-    if (usesPostgresPm) return savePmPlan({ input, draft });
+    const effectiveFrom =
+        editing && draft.due === previousDue ? nextDate(baseData.meta.asOfLocalDate) : draft.due;
+    const retiredAt = baseData.meta.asOfLocalDate;
+
+    if (usesPostgresPm) return savePmPlan({ input, draft, effectiveFrom, retiredAt });
 
     return updatePlanStore(fileUrl, (stored) => {
-        const id = editing
-            ? planId
-            : Math.max(
-                  0,
-                  ...baseData.maintenance_plans.map((plan) => Number(plan.id) || 0),
-                  ...stored.plans.map((plan) => Number(plan.id) || 0)
-              ) + 1;
-        const current = stored.plans.find((plan) => Number(plan.id) === id) || previous;
-        if (editing && Number(current.revision || 1) !== Number(input.revision))
+        const current = stored.plans.find((plan) => Number(plan.id) === planId) || previous;
+        if (
+            editing &&
+            (current.status !== 'approved' || Number(current.revision || 1) !== Number(input.revision))
+        )
             throw createDomainError('Kế hoạch đã thay đổi. Vui lòng tải lại trang.', 409);
 
+        const id = Math.max(
+            0,
+            ...baseData.maintenance_plans.map((plan) => Number(plan.id) || 0),
+            ...stored.plans.map((plan) => Number(plan.id) || 0)
+        ) + 1;
+
         if (editing) {
-            stored.plans = stored.plans.filter((plan) => Number(plan.id) !== id);
-            for (const key of ['assignments', 'steps', 'parts'])
-                stored[key] = stored[key].filter((row) => Number(row.plan_id) !== id);
-            if (stored.names) delete stored.names[id];
+            const archivedPlan = { ...current, status: 'retired', updated_at: new Date().toISOString() };
+            const archivedPlanIndex = stored.plans.findIndex((plan) => Number(plan.id) === planId);
+            if (archivedPlanIndex < 0) stored.plans.push(archivedPlan);
+            else stored.plans[archivedPlanIndex] = archivedPlan;
+
+            stored.assignments = stored.assignments.filter((row) => Number(row.plan_id) !== planId);
+            stored.assignments.push(
+                ...assignments.map((row) => ({
+                    ...row,
+                    status: 'retired',
+                    effective_from: row.effective_from || row.first_due_date,
+                    retired_at: row.retired_at || retiredAt
+                }))
+            );
+            stored.steps = stored.steps.filter((row) => Number(row.plan_id) !== planId);
+            stored.steps.push(...steps);
+            stored.parts = stored.parts.filter((row) => Number(row.plan_id) !== planId);
+            stored.parts.push(...parts);
+            if (stored.names) delete stored.names[planId];
         }
 
         const plan = {
@@ -186,21 +212,19 @@ export async function savePlan(input, baseData, defaultMachineId, fileUrl = stor
             ...baseData.maintenance_plan_assignments.map((row) => Number(row.id) || 0),
             ...stored.assignments.map((row) => Number(row.id) || 0)
         );
-        const selectedMachineIds = new Set(draft.machines.map((machine) => Number(machine.id)));
-        for (const old of assignments) {
-            if (!selectedMachineIds.has(Number(old.machine_id)))
-                stored.assignments.push({ ...old, status: 'retired' });
-        }
+        const assignmentsByMachineId = new Map(
+            assignments.map((assignment) => [Number(assignment.machine_id), assignment])
+        );
         for (const machine of draft.machines) {
-            const old = assignments.find(
-                (assignment) => Number(assignment.machine_id) === Number(machine.id)
-            );
+            const old = assignmentsByMachineId.get(Number(machine.id));
             stored.assignments.push({
-                id: old?.id ?? ++assignmentId,
+                id: ++assignmentId,
                 plan_id: id,
                 machine_id: machine.id,
                 first_due_date: old && draft.due === previousDue ? old.first_due_date : draft.due,
                 team_id: old?.team_id ?? machine.team_id ?? null,
+                effective_from: effectiveFrom,
+                retired_at: null,
                 status: 'approved'
             });
         }
@@ -214,7 +238,7 @@ export async function savePlan(input, baseData, defaultMachineId, fileUrl = stor
             const position = index + 1;
             const old = steps.find((step) => Number(step.position) === position);
             stored.steps.push({
-                id: old?.id ?? ++stepId,
+                id: ++stepId,
                 plan_id: id,
                 position,
                 title,
@@ -224,13 +248,12 @@ export async function savePlan(input, baseData, defaultMachineId, fileUrl = stor
             });
         });
         for (const part of draft.parts) {
-            const old = parts.find((item) => Number(item.item_id) === part.itemId);
             stored.parts.push({
-                id: old?.id ?? Math.max(
-                        0,
-                        ...baseData.maintenance_plan_parts.map((row) => Number(row.id) || 0),
-                        ...stored.parts.map((row) => Number(row.id) || 0)
-                    ) + 1,
+                id: Math.max(
+                    0,
+                    ...baseData.maintenance_plan_parts.map((row) => Number(row.id) || 0),
+                    ...stored.parts.map((row) => Number(row.id) || 0)
+                ) + 1,
                 plan_id: id,
                 item_id: part.itemId,
                 quantity_expected: part.quantity

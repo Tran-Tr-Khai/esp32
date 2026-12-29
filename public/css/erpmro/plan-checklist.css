@@ -48,7 +48,7 @@ dialog.pm-week-menu {
     margin-left: 8px;
     color: var(--mro-color-muted);
 }
-.pm-week-item small {
+.pm-week-item summary small {
     display: block;
     margin: 3px 0 0 16px;
     color: var(--mro-color-muted);
@@ -69,9 +69,42 @@ dialog.pm-week-menu {
 .pm-week-filters input {
     flex: 1;
 }
+.pm-week-menu .pm-device-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding: 9px 0;
+}
+.pm-week-menu .pm-device-row[hidden] {
+    display: none;
+}
 .pm-week-menu .pm-device-row [data-state] {
-    font-size: 18px;
-    font-weight: 600;
+    text-align: right;
+    font-size: var(--mro-font-size-secondary);
+}
+.pm-week-menu [data-machine-time] {
+    display: block;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-caption);
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 400px) {
+    .pm-week-menu .pm-device-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 2px;
+    }
+    .pm-week-menu .pm-device-row [data-state] {
+        grid-column: 1;
+        text-align: left;
+    }
+    .pm-week-menu .pm-checklist-open {
+        grid-area: 1 / 2 / 3;
+    }
+}
+.pm-week-menu .pm-device-row:not(:has(.pm-machine-link)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+.pm-week-menu .pm-device-row:not(:has(.pm-machine-link)) [data-state] {
+    text-align: left;
 }
 .pm-week-menu [data-state='completed'] {
     color: var(--mro-state-success-text);

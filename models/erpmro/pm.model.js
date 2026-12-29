@@ -28,7 +28,7 @@ function normalizeWorkflowRows(table, rows) {
         maintenance_work_order_steps: ['id', 'work_order_id', 'source_plan_step_id', 'position']
     };
     const dateFieldsByTable = {
-        maintenance_plan_assignments: ['first_due_date'],
+        maintenance_plan_assignments: ['first_due_date', 'effective_from', 'retired_at'],
         maintenance_work_orders: ['scheduled_for']
     };
     return rows.map((source) => {
@@ -57,7 +57,7 @@ export async function getPmWorkflowRows() {
     );
 }
 
-export async function savePmPlan({ input, draft }) {
+export async function savePmPlan({ input, draft, effectiveFrom, retiredAt }) {
     return withTransaction(async (client) => {
         const editing = input.planId != null;
         let previous = null;
@@ -73,37 +73,41 @@ export async function savePmPlan({ input, draft }) {
                 throw createDomainError('Kế hoạch đã thay đổi. Vui lòng tải lại trang.', 409);
         }
 
-        const id = editing
-            ? Number(previous.id)
-            : Number(
-                  (
-                      await client.query(
-                          "SELECT nextval(pg_get_serial_sequence('erpmro.maintenance_plans','id')) AS id"
-                      )
-                  ).rows[0].id
-              );
+        const oldAssignments = editing
+            ? (
+                  await client.query(
+                      'SELECT * FROM erpmro.maintenance_plan_assignments WHERE plan_id=$1 ORDER BY id FOR UPDATE',
+                      [Number(previous.id)]
+                  )
+              ).rows
+            : [];
+        const id = Number(
+            (
+                await client.query(
+                    "SELECT nextval(pg_get_serial_sequence('erpmro.maintenance_plans','id')) AS id"
+                )
+            ).rows[0].id
+        );
         const code = previous?.code || `PM-${id}`;
         const revision = editing ? Number(previous.revision) + 1 : 1;
         await client.query(
             'INSERT INTO erpmro.maintenance_plans(id,code,name,task_type,frequency_unit,frequency_interval,status,revision) ' +
-                "VALUES($1,$2,$3,$4,$5,$6,'approved',$7) ON CONFLICT(id) DO UPDATE SET " +
-                'name=EXCLUDED.name,task_type=EXCLUDED.task_type,frequency_unit=EXCLUDED.frequency_unit,' +
-                "frequency_interval=EXCLUDED.frequency_interval,status='approved',revision=EXCLUDED.revision,updated_at=now()",
+                "VALUES($1,$2,$3,$4,$5,$6,'approved',$7)",
             [id, code, draft.name, draft.taskType, draft.unit, draft.interval, revision]
         );
 
-        const oldAssignmentsResult = await client.query(
-            'SELECT * FROM erpmro.maintenance_plan_assignments WHERE plan_id=$1 ORDER BY id FOR UPDATE',
-            [id]
-        );
-        const oldAssignments = oldAssignmentsResult.rows;
         const oldByMachine = new Map(oldAssignments.map((row) => [Number(row.machine_id), row]));
         const selectedMachineIds = draft.machines.map((machine) => Number(machine.id));
-        await client.query(
-            "UPDATE erpmro.maintenance_plan_assignments SET status='retired',updated_at=now() " +
-                'WHERE plan_id=$1 AND NOT (machine_id = ANY($2::bigint[]))',
-            [id, selectedMachineIds]
-        );
+        if (editing) {
+            await client.query(
+                "UPDATE erpmro.maintenance_plans SET status='retired',updated_at=now() WHERE id=$1",
+                [Number(previous.id)]
+            );
+            await client.query(
+                "UPDATE erpmro.maintenance_plan_assignments SET status='retired',retired_at=COALESCE(retired_at,$2),updated_at=now() WHERE plan_id=$1",
+                [Number(previous.id), retiredAt]
+            );
+        }
         const previousDue = oldAssignments.find((row) => row.status === 'approved')?.first_due_date;
         const assignmentDates = draft.machines.map((machine) => {
             const old = oldByMachine.get(Number(machine.id));
@@ -115,65 +119,44 @@ export async function savePmPlan({ input, draft }) {
             (machine) => oldByMachine.get(Number(machine.id))?.team_id ?? machine.team_id ?? null
         );
         const savedAssignments = await client.query(
-            'INSERT INTO erpmro.maintenance_plan_assignments(plan_id,machine_id,first_due_date,team_id,status) ' +
-                "SELECT $1, input.machine_id, input.first_due_date, input.team_id, 'approved' " +
-                'FROM UNNEST($2::bigint[], $3::date[], $4::bigint[]) ' +
-                'AS input(machine_id, first_due_date, team_id) ' +
-                'ON CONFLICT(plan_id,machine_id) DO UPDATE SET ' +
-                'first_due_date=EXCLUDED.first_due_date,team_id=EXCLUDED.team_id,' +
-                "status='approved',updated_at=now() RETURNING *",
-            [id, selectedMachineIds, assignmentDates, assignmentTeams]
+            'INSERT INTO erpmro.maintenance_plan_assignments(plan_id,machine_id,first_due_date,team_id,effective_from,status) ' +
+                "SELECT $1, input.machine_id, input.first_due_date, input.team_id, input.effective_from, 'approved' " +
+                'FROM UNNEST($2::bigint[], $3::date[], $4::bigint[], $5::date[]) ' +
+                'AS input(machine_id, first_due_date, team_id, effective_from) RETURNING *',
+            [id, selectedMachineIds, assignmentDates, assignmentTeams, draft.machines.map(() => effectiveFrom)]
         );
         const assignments = normalizeWorkflowRows(
             'maintenance_plan_assignments',
             savedAssignments.rows
         );
 
-        const oldStepsResult = await client.query(
-            'SELECT * FROM erpmro.maintenance_plan_steps WHERE plan_id=$1 ORDER BY position FOR UPDATE',
-            [id]
-        );
         const oldStepsByPosition = new Map(
-            oldStepsResult.rows.map((step) => [Number(step.position), step])
+            editing
+                ? (
+                      await client.query(
+                          'SELECT * FROM erpmro.maintenance_plan_steps WHERE plan_id=$1 ORDER BY position',
+                          [Number(previous.id)]
+                      )
+                  ).rows.map((step) => [Number(step.position), step])
+                : []
         );
-        const keptStepIds = new Set();
         for (const [offset, title] of draft.checklist.entries()) {
             const position = offset + 1;
             const old = oldStepsByPosition.get(position);
-            const saved = old
-                ? await client.query(
-                      'UPDATE erpmro.maintenance_plan_steps SET title=$2 WHERE id=$1 RETURNING *',
-                      [old.id, title]
-                  )
-                : await client.query(
-                      "INSERT INTO erpmro.maintenance_plan_steps(plan_id,position,title,response_type,is_required) VALUES($1,$2,$3,'check',TRUE) RETURNING *",
-                      [id, position, title]
-                  );
-            keptStepIds.add(Number(saved.rows[0].id));
-        }
-        for (const old of oldStepsResult.rows) {
-            if (!keptStepIds.has(Number(old.id))) {
-                await client.query('DELETE FROM erpmro.maintenance_plan_steps WHERE id=$1', [
-                    old.id
-                ]);
-            }
+            await client.query(
+                'INSERT INTO erpmro.maintenance_plan_steps(plan_id,position,title,response_type,unit,is_required) VALUES($1,$2,$3,$4,$5,$6)',
+                [id, position, title, old?.response_type || 'check', old?.unit || null, old?.is_required ?? true]
+            );
         }
 
         const partIds = draft.parts.map((part) => part.itemId);
         const partQuantities = draft.parts.map((part) => part.quantity);
-        await client.query(
-            'DELETE FROM erpmro.maintenance_plan_parts WHERE plan_id=$1 ' +
-                'AND NOT (item_id = ANY($2::bigint[]))',
-            [id, partIds]
-        );
         if (partIds.length) {
             await client.query(
                 'INSERT INTO erpmro.maintenance_plan_parts(plan_id,item_id,quantity_expected) ' +
                     'SELECT $1, part.item_id, part.quantity_expected ' +
                     'FROM UNNEST($2::bigint[], $3::numeric[]) ' +
-                    'AS part(item_id, quantity_expected) ' +
-                    'ON CONFLICT(plan_id,item_id) DO UPDATE SET ' +
-                    'quantity_expected=EXCLUDED.quantity_expected',
+                    'AS part(item_id, quantity_expected)',
                 [id, partIds, partQuantities]
             );
         }
@@ -202,9 +185,18 @@ export async function savePmChecklistStep({ params, plan, input, today, actor })
                 `SELECT 1 FROM erpmro.maintenance_plans p
                  JOIN erpmro.maintenance_plan_assignments a ON a.plan_id=p.id
                  WHERE p.id=$1 AND p.revision=$2 AND a.id=$3 AND a.machine_id=$4
-                   AND p.status='approved' AND a.status='approved' AND a.first_due_date=$5
+                   AND a.first_due_date=$5 AND a.effective_from <= $6
+                   AND ((p.status='approved' AND a.status='approved') OR
+                        (p.status='retired' AND a.status='retired' AND a.retired_at IS NOT NULL AND $6 <= a.retired_at))
                  FOR SHARE OF p,a`,
-                [plan.id, plan.revision, plan.assignment_id, params.machineId, plan.first_due_date]
+                [
+                    plan.id,
+                    plan.revision,
+                    plan.assignment_id,
+                    params.machineId,
+                    plan.first_due_date,
+                    params.date
+                ]
             );
             if (!active.rowCount)
                 throw createDomainError('Kế hoạch đã thay đổi. Vui lòng tải lại trang.', 409);
@@ -242,7 +234,9 @@ export async function savePmChecklistStep({ params, plan, input, today, actor })
                  JOIN erpmro.maintenance_plans p ON p.id=w.plan_id
                  JOIN erpmro.maintenance_plan_assignments a ON a.id=w.plan_assignment_id
                     AND a.plan_id=p.id AND a.machine_id=w.machine_id
-                 WHERE w.id=$1 AND w.machine_id=$2 AND p.status='approved' AND a.status='approved'
+                 WHERE w.id=$1 AND w.machine_id=$2
+                   AND ((p.status='approved' AND a.status='approved') OR
+                        (p.status='retired' AND a.status='retired' AND a.retired_at IS NOT NULL AND w.scheduled_for <= a.retired_at))
                  FOR SHARE OF p,a`,
                 [params.id, params.machineId]
             );
@@ -308,7 +302,7 @@ export async function savePmChecklistStep({ params, plan, input, today, actor })
             ]
         );
         const counts = await client.query(
-            "SELECT count(*) FILTER(WHERE is_required) AS required,count(*) FILTER(WHERE is_required AND result='pass') AS passed " +
+            "SELECT count(*) FILTER(WHERE is_required) AS required,count(*) FILTER(WHERE is_required AND result='pass') AS passed,count(*) FILTER(WHERE result<>'pending') AS touched " +
                 'FROM erpmro.maintenance_work_order_steps WHERE work_order_id=$1',
             [order.id]
         );
@@ -316,7 +310,7 @@ export async function savePmChecklistStep({ params, plan, input, today, actor })
         const isComplete = requiredCount > 0 && requiredCount === Number(counts.rows[0].passed);
         const nextStatus = isComplete
             ? 'completed'
-            : order.status === 'in_progress'
+            : Number(counts.rows[0].touched) > 0
               ? 'in_progress'
               : 'scheduled';
         const savedOrderResult = await client.query(

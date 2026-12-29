@@ -1,11 +1,10 @@
 import { listFilterOptions, selectFilterValue, searchSuggestions } from './filter-options.js';
 import { buildSortHeaders, sortRecords } from './table-sort.js';
 import { paginate } from './pagination.js';
-import { isValidIsoDate, formatMroDate, formatMroDateKey } from './date-utils.js';
+import { isValidIsoDate, formatMroDate, formatMroDateKey, formatMroTime } from './date-utils.js';
 import { getAssignedPlans } from './data-source.js';
 import { machineGroup, iterateOccurrences } from './plan-view.js';
 
-const path = '/maintenance/plan/history';
 const columns = [
     ['scheduled', 'Ngày kế hoạch'],
     ['checked', 'Ngày checklist'],
@@ -17,20 +16,29 @@ const columns = [
     ['status', 'Trạng thái']
 ].map(([key, label]) => ({ key, label }));
 
-function orderRows(data) {
+function stepTimeLabel(timestamp, row) {
+    if (!timestamp) return '';
+    const time = formatMroTime(timestamp);
+    if (formatMroDateKey(timestamp) !== row.checked) return formatMroDate(timestamp) + ' · ' + time;
+    return time === row.checkedTime ? '' : time;
+}
+
+function orderRows(data, machineId = null) {
     const byId = (rows) => new Map(rows.map((row) => [String(row.id), row]));
     const today = data.meta.asOfLocalDate;
     const sites = byId(data.assets_sites);
     const machines = byId(
-        data.assets_machines.map((machine) => ({
-            ...machine,
-            ...machineGroup(machine),
-            siteCode: sites.get(String(machine.site_id))?.code
-        }))
+        data.assets_machines
+            .filter((machine) => machineId == null || String(machine.id) === String(machineId))
+            .map((machine) => ({
+                ...machine,
+                ...machineGroup(machine),
+                siteCode: sites.get(String(machine.site_id))?.code
+            }))
     );
-    const plans = getAssignedPlans(data).filter(
+    const plans = getAssignedPlans(data, machineId).filter(
         (plan) =>
-            plan.status === 'approved' &&
+            ['approved', 'retired'].includes(plan.status) &&
             ['day', 'week', 'month', 'year'].includes(plan.frequency_unit)
     );
     const orders = byId(data.maintenance_work_orders);
@@ -67,6 +75,14 @@ function orderRows(data) {
             code: event.planCode,
             status: overdue ? 'Quá hạn' : 'Hoàn thành',
             overdue,
+            ...(machineId == null
+                ? {}
+                : {
+                      items,
+                      orderId: order?.id,
+                      frequency: event.frequency,
+                      completedAt: order?.completed_at
+                  }),
             performer: event.performedBy.join(', '),
             photos: [
                 ...items
@@ -86,8 +102,10 @@ function orderRows(data) {
     return rows;
 }
 
-export function planHistory(data, filters) {
-    const records = orderRows(data);
+export function planHistory(data, filters, machineId = null) {
+    const path =
+        machineId == null ? '/maintenance/plan/history' : `/maintenance/machines/${machineId}`;
+    const records = orderRows(data, machineId);
     const query = {
         q: String(filters.q || '').trim(),
         date: isValidIsoDate(filters.date || '') ? filters.date : ''
@@ -120,13 +138,43 @@ export function planHistory(data, filters) {
     const page = paginate(sorted, {
         page: filters.page,
         path,
-        query: { ...query, sort, dir: direction },
+        ...(machineId == null
+            ? { query: { ...query, sort, dir: direction } }
+            : { pageKey: 'pmPage', hash: '#plans' }),
         label: 'lượt PM'
     });
     for (const row of page.rows) {
         row.scheduledLabel = formatMroDate(row.scheduled);
         row.checkedLabel = formatMroDate(row.checked);
+        if (machineId != null) {
+            row.materials = (data.maintenance_work_order_parts || [])
+                .filter(
+                    (line) =>
+                        row.orderId != null &&
+                        String(line.work_order_id) === String(row.orderId) &&
+                        Number(line.quantity_used) > 0
+                )
+                .map((line) => ({
+                    name: line.part?.name || line.part?.code || `#${line.item_id}`,
+                    quantity: [line.quantity_used, line.part?.unit].filter(Boolean).join(' ')
+                }));
+            row.checkedTime = row.completedAt ? formatMroTime(row.completedAt) : '';
+            row.steps = row.items
+                .slice()
+                .sort((a, b) => a.position - b.position)
+                .map((step) => ({
+                    title: step.title_snapshot,
+                    when: stepTimeLabel(step.performed_at, row),
+                    performer: step.performed_by_name || step.performed_by,
+                    measurement:
+                        step.measured_value == null
+                            ? ''
+                            : [step.measured_value, step.unit].join(' ').trim(),
+                    note: step.note
+                }));
+        }
     }
+    if (machineId != null) return { ...page, total: filtered.length };
     return {
         ...page,
         ...options,

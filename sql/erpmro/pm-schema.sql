@@ -54,6 +54,8 @@ CREATE TABLE erpmro.maintenance_plan_assignments (
   plan_id bigint NOT NULL,
   machine_id bigint NOT NULL,
   first_due_date date NOT NULL,
+  effective_from date NOT NULL DEFAULT DATE '0001-01-01',
+  retired_at date,
   team_id bigint,
   status character varying(12) NOT NULL DEFAULT 'approved'::character varying,
   created_at timestamp with time zone NOT NULL DEFAULT now(),

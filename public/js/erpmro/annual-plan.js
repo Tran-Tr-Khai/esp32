@@ -70,13 +70,10 @@
         if (!current) return;
         const task = current.row.closest('details');
         const mark = current.row.querySelector('[data-state]');
-        const done = event.detail.completed;
-        if (done || mark.dataset.state !== 'not_done') {
-            mark.dataset.state = done ? 'completed' : 'in_progress';
-            mark.textContent = done ? '✓' : '↻';
-            mark.title = done ? 'Đã làm' : 'Đang thực hiện';
-            mark.setAttribute('aria-label', mark.title);
-        }
+        const { state, label, time } = event.detail.machineStatus;
+        mark.dataset.state = state;
+        mark.querySelector('[data-machine-status]').textContent = label;
+        mark.querySelector('[data-machine-time]').textContent = time;
         const progress = task.querySelector('[data-week-progress]');
         if (progress) {
             const machines = new Set();
@@ -123,34 +120,51 @@
         menu.style.left = Math.max(8, left) + 'px';
         menu.style.top = Math.max(8, top) + 'px';
     }
+    function openSingleVisit(cell) {
+        if (!new URL(cell.href).searchParams.has('cellMachineId')) return;
+        const visits = content.querySelectorAll('[data-week-machine]');
+        if (visits.length === 1) visits[0].click();
+    }
     async function openWeek(cell, template) {
+        request?.abort();
+        let items = template?.content.cloneNode(true);
+        if (!items) {
+            const controller = new AbortController();
+            request = controller;
+            cell.setAttribute('aria-busy', 'true');
+            controller.signal.addEventListener('abort', () => cell.removeAttribute('aria-busy'));
+            try {
+                const url = new URL(cell.href);
+                url.searchParams.set('quick', '1');
+                const response = await fetch(url, { signal: controller.signal });
+                if (!response.ok) throw new Error();
+                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+                items = doc.querySelector('[data-week-items]');
+                if (!items) throw new Error();
+            } catch {
+                items = 'Không tải được checklist. Vui lòng thử lại.';
+            } finally {
+                if (request === controller) {
+                    request = null;
+                    cell.removeAttribute('aria-busy');
+                }
+            }
+            if (controller.signal.aborted || !cell.isConnected || menu.open) return;
+        }
         current = null;
         back.hidden = true;
         anchor = cell;
         menu.querySelector('h2').textContent =
             `${cell.dataset.group || 'PM'} · ${cell.dataset.week}`;
-        content.replaceChildren(template ? template.content.cloneNode(true) : 'Đang tải…');
+        content.replaceChildren(items);
+        openSingleVisit(cell);
         menu.scrollTop = 0;
         menu.showModal();
         positionMenu();
-        if (template) return;
-        request = new AbortController();
-        try {
-            const url = new URL(cell.href);
-            url.searchParams.set('quick', '1');
-            const response = await fetch(url, { signal: request.signal });
-            if (!response.ok) throw new Error();
-            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-            const items = doc.querySelector('[data-week-items]');
-            if (!items) throw new Error();
-            content.replaceChildren(items);
-            positionMenu();
-        } catch (error) {
-            if (error.name !== 'AbortError')
-                content.textContent = 'Không tải được checklist. Vui lòng thử lại.';
-        }
     }
-    menu.addEventListener('close', () => request?.abort());
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') request?.abort();
+    });
     window.addEventListener('resize', positionMenu);
     table.addEventListener('click', (event) => {
         const cell = event.target.closest('.pm-annual-cell');
@@ -170,6 +184,8 @@
         const taskTitle = taskDialog.querySelector('[data-annual-task-title]');
         const taskFrequency = taskDialog.querySelector('[data-annual-task-frequency]');
         const taskMachines = taskDialog.querySelector('[data-annual-task-machines]');
+        const devices = taskDialog.querySelector('.pm-task-devices');
+        const deviceList = devices.querySelector('ul');
         const taskPartRow = taskDialog.querySelector('[data-annual-task-part-row]');
         const taskPart = taskDialog.querySelector('[data-annual-task-part]');
         const taskChecklist = taskDialog.querySelector('[data-annual-task-checklist]');
@@ -180,7 +196,21 @@
 
             taskTitle.textContent = button.dataset.planTitle || '';
             taskFrequency.textContent = button.dataset.planFrequency || '';
-            taskMachines.textContent = button.dataset.planMachines || 'Chưa gán thiết bị';
+            const codes = (button.dataset.planMachines || '').split(', ').filter(Boolean);
+            taskMachines.closest('[data-annual-single-device]').hidden = codes.length > 1;
+            taskMachines.textContent = codes[0] || 'Chưa gán thiết bị';
+            devices.hidden = codes.length <= 1;
+            devices.open = false;
+            devices.querySelector('[data-device-count]').textContent = codes.length;
+            deviceList.replaceChildren();
+            if (!devices.hidden) {
+                for (const code of codes) {
+                    const item = document.createElement('li');
+                    item.textContent = code;
+                    deviceList.append(item);
+                }
+                deviceList.scrollTop = 0;
+            }
             taskPart.textContent = button.dataset.planPart || '';
             taskPartRow.hidden = !button.dataset.planPart;
             taskChecklist.replaceChildren();

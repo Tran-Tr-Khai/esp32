@@ -1,6 +1,9 @@
 const PAGE_SIZE = 20;
 
-export function paginate(items, { page, path, query = {}, label, pageSize = PAGE_SIZE }) {
+export function paginate(
+    items,
+    { page, path, query = {}, label, pageSize = PAGE_SIZE, pageKey = 'page', hash = '' }
+) {
     const total = items.length;
     const pages = Math.max(1, Math.ceil(total / pageSize));
     const requestedPage = Number.parseInt(page, 10);
@@ -10,8 +13,8 @@ export function paginate(items, { page, path, query = {}, label, pageSize = PAGE
     const params = new URLSearchParams(query);
     const urlFor = (number) => {
         const search = new URLSearchParams(params);
-        search.set('page', String(number));
-        return `${path}?${search}`;
+        search.set(pageKey, String(number));
+        return `${path}?${search}${hash}`;
     };
 
     const visible = [...new Set([1, 2, 3, current - 1, current, current + 1, pages])]

@@ -13,6 +13,16 @@
     color: var(--mro-color-text);
     box-shadow: none;
 }
+.pm-row-cycle-day {
+    --cycle-color: var(--pm-cycle-daily);
+}
+.pm-row-cycle-week {
+    --cycle-color: var(--mro-state-warning);
+    --cycle-ink-strength: 66%;
+}
+.pm-row-cycle-year {
+    --cycle-color: #16858a;
+}
 .pm-page * {
     box-sizing: border-box;
 }

@@ -148,8 +148,8 @@
                   data-option-id='{{ id }}'
                   data-part-id='{{ id }}'
                   data-unit='{{ unit }}'
-                  data-value='{{ name }}{{#if model}} · {{ model }}{{/if}} · {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}'
-                >{{ name }}{{#if model}} · {{ model }}{{/if}} · {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}</button>
+                  data-value='{{ name }}{{#if model}} · {{ model }}{{/if}}{{#if code}} · {{ code }}{{/if}} · {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}'
+                >{{ name }}{{#if model}} · {{ model }}{{/if}}{{#if code}} · {{ code }}{{/if}} · {{#if source_scope}}{{ source_scope }}{{else}}{{ scope }}{{/if}}</button>
               {{/each}}
             </span>
           </span>

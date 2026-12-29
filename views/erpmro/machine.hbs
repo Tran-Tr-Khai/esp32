@@ -47,6 +47,15 @@
       data-machine-tab='orders'
     >Lịch sử sự cố <span>{{ repairCount }}</span></button>
     <button
+      id='mro-tab-plans'
+      type='button'
+      role='tab'
+      aria-controls='mro-panel-plans'
+      aria-selected='false'
+      tabindex='-1'
+      data-machine-tab='plans'
+    >Lịch sử bảo trì định kỳ {{#if pmHistory}}<span>{{ pmHistory.total }}</span>{{/if}}</button>
+    <button
       id='mro-tab-parts'
       type='button'
       role='tab'
@@ -154,6 +163,69 @@
       }}
     {{else}}
       <p class='mro-muted'>Chưa có lịch sử sửa chữa cho máy này.</p>
+    {{/if}}
+  </section>
+  <section id='mro-panel-plans' class='mro-machine-panel' role='tabpanel'
+    aria-labelledby='mro-tab-plans' data-machine-panel='plans' hidden>
+    {{#if pmHistory}}
+      {{#if pmHistory.rows.length}}
+        <div class='mro-data-table-wrap'>
+          <table
+            class='mro-data-table mro-table-align mro-machine-pm'
+            data-resize-key='erpmro-machine-pm-history-v2'
+            data-min-widths='120,120,160,210,154,84,110'
+            data-fill-weights='0,0,1,1.5,1,0,0'
+          >
+            <thead>
+              <tr>
+                <th scope='col'>Ngày kế hoạch</th>
+                <th scope='col'>Ngày checklist</th>
+                <th scope='col'>Công việc bảo trì</th>
+                <th scope='col'>Chi tiết checklist</th>
+                <th scope='col'>Vật tư sử dụng</th>
+                <th scope='col'>Ảnh</th>
+                <th scope='col'>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each pmHistory.rows}}
+                <tr>
+                  <td>{{ scheduledLabel }}</td>
+                  <td>{{ checkedLabel }}{{#if checkedTime}}<small>{{ checkedTime }}</small>{{/if}}</td>
+                  <td>{{ title }}<small>{{ frequency }}</small></td>
+                  <td>
+                    {{#each steps}}
+                      <div class='mro-machine-pm-step'>
+                        {{ title }}{{#if measurement}} · {{ measurement }}{{/if}}
+                        {{#if performer}}<small>{{ performer }}{{#if when}} · {{ when }}{{/if}}</small>
+                        {{else if when}}<small>{{ when }}</small>{{/if}}
+                        {{#if note}}<div>{{ note }}</div>{{/if}}
+                      </div>
+                    {{else}}—{{/each}}
+                  </td>
+                  <td>
+                    {{#each materials}}
+                      <div>{{ name }} · {{ quantity }}</div>
+                    {{else}}—{{/each}}
+                  </td>
+                  <td>
+                    {{#each photos}}
+                      <img class='mro-table-photo' src='{{ this }}?size=thumb' data-full-src='{{ this }}'
+                        loading='lazy' alt='Ảnh bảo trì {{ ../title }}' />
+                    {{else}}—{{/each}}
+                  </td>
+                  <td class='{{#if overdue}}is-overdue{{else}}is-completed{{/if}}'>{{ status }}</td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+        {{> mro-pagination pmHistory.pagination}}
+      {{else}}
+        <p class='mro-muted'>Chưa có lịch sử bảo trì định kỳ cho máy này.</p>
+      {{/if}}
+    {{else}}
+      <p role='alert'>Không tải được lịch sử bảo trì định kỳ. Vui lòng thử lại.</p>
     {{/if}}
   </section>
   <section

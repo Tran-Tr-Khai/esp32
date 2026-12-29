@@ -59,6 +59,8 @@ export async function getMaintenanceWorkflowData(databaseData = null) {
         })
         .filter(Boolean);
     const workOrderIds = new Set(orders.map((order) => String(order.id)));
+    // Fixture part IDs belong to the workflow catalog, not the live inventory.
+    const parts = new Map((workflow.parts_items || []).map((item) => [String(item.id), item]));
 
     return {
         ...catalog,
@@ -67,6 +69,9 @@ export async function getMaintenanceWorkflowData(databaseData = null) {
         maintenance_plan_steps: workflow.maintenance_plan_steps,
         maintenance_plan_parts: workflow.maintenance_plan_parts,
         maintenance_work_orders: orders,
+        maintenance_work_order_parts: (workflow.maintenance_work_order_parts || [])
+            .filter((line) => workOrderIds.has(String(line.work_order_id)))
+            .map((line) => ({ ...line, part: parts.get(String(line.item_id)) })),
         maintenance_work_order_steps: workflow.maintenance_work_order_steps.filter((step) =>
             workOrderIds.has(String(step.work_order_id))
         )

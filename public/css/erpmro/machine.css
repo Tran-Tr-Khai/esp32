@@ -252,9 +252,30 @@
     padding: 0 0 12px;
     border: 0;
 }
-#mro-panel-plans > .mro-panel-head {
-    padding: 0 0 12px;
-    border: 0;
+.mro-machine-pm small {
+    display: block;
+    margin-top: 3px;
+    color: var(--mro-color-muted);
+    font-size: var(--mro-font-size-secondary);
+}
+.mro-machine-pm td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.mro-machine-pm-step + .mro-machine-pm-step {
+    border-top: 1px solid var(--mro-color-border-soft);
+    margin-top: 8px;
+    padding-top: 8px;
+}
+.mro-machine-pm .mro-table-photo {
+    width: 56px;
+    height: 40px;
+}
+.mro-machine-pm .is-overdue {
+    color: var(--mro-state-warning-text);
+}
+.mro-machine-pm .is-completed {
+    color: var(--mro-state-success-text);
 }
 .mro-list {
     list-style: none;

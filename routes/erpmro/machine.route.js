@@ -18,6 +18,8 @@ import { createManualRepair } from '../../services/erpmro/repair-store.js';
 import { loadAssetSource, previewAssetImport } from '../../services/erpmro/asset-source.js';
 import { sendImageVariant } from './image-response.js';
 import { paginate } from '../../services/erpmro/pagination.js';
+import { planHistory } from '../../services/erpmro/plan-history.js';
+import { getMaintenanceWorkflowData } from '../../services/erpmro/workflow-data-source.js';
 import { buildSortHeaders, sortRecords } from '../../services/erpmro/table-sort.js';
 import { sendGoogleSheetApiError, sendKnownApiError } from './api-response.js';
 import { receiveImage } from './image-upload.js';
@@ -458,6 +460,13 @@ router.get('/machines/:id', async (req, res, next) => {
                 previewUrl: `/maintenance/documents/files/${document.id}`
             }));
         const machineDetail = buildMachineDetail(data, machine);
+        let pmHistory;
+        try {
+            const workflow = await getMaintenanceWorkflowData(data);
+            pmHistory = planHistory(workflow, { page: req.query.pmPage }, machineId);
+        } catch (error) {
+            console.error('[erpmro] Machine PM history unavailable', error);
+        }
         const { rows: pageRepairs, pagination } = paginate(machineDetail.repairs, {
             page: req.query.page,
             path: `/maintenance/machines/${machine.id}`,
@@ -470,6 +479,7 @@ router.get('/machines/:id', async (req, res, next) => {
             erpmroMachinesNav: true,
             erpmroMachinePage: true,
             ...machineDetail,
+            pmHistory,
             repairs: pageRepairs,
             repairCount: machineDetail.repairs.length,
             pagination,

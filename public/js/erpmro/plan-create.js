@@ -440,6 +440,12 @@
             errorBox.hidden = false;
             return;
         }
+        if (partSearch?.value.trim()) {
+            errorBox.textContent = 'Chọn phụ tùng từ danh sách gợi ý và thêm vào kế hoạch, hoặc xóa nội dung đang nhập.';
+            errorBox.hidden = false;
+            partSearch.focus();
+            return;
+        }
         submit.disabled = true;
         submit.textContent = editing ? 'Đang lưu…' : 'Đang tạo...';
         try {

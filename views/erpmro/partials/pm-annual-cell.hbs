@@ -16,7 +16,7 @@
       aria-haspopup='dialog'
       data-week='{{ label }}'
       data-group='{{ groupLabel }}'
-      aria-label='{{ groupLabel }}{{#if taskTitle}}, {{ taskTitle }}{{/if}}, {{ label }}: {{ statusSummary }}'
+      aria-label='{{ groupLabel }}{{#if taskTitle}}, {{ machineCode }}, {{ taskTitle }}{{/if}}, {{ label }}: {{ statusSummary }} {{ progress }}'
     >
       {{#if primaryStatus}}{{> pm-annual-mark
         code=primaryStatus.code
@@ -24,6 +24,7 @@
         label=primaryStatus.label
         calendar=primaryStatus.calendar
       }}{{/if}}
+      {{#if progress}}<small>{{ progress }}</small>{{/if}}
       </a>
   {{/if}}
 </td>

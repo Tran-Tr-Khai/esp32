@@ -1,3 +1,4 @@
+import { machineChecklistStatus } from '../../services/erpmro/plan-view.js';
 import express from 'express';
 import { getAssignedPlans } from '../../services/erpmro/data-source.js';
 import { getMaintenanceWorkflowData } from '../../services/erpmro/workflow-data-source.js';
@@ -65,6 +66,12 @@ router.post(
             if (!json) return res.redirect(303, machinePlanUrl(order));
             return res.json({
                 result: step.result,
+                machineStatus: machineChecklistStatus(
+                    ['completed', 'verified', 'closed'].includes(order.status),
+                    order.completed_at || step.performed_at,
+                    order.scheduled_for,
+                    data.meta.asOfLocalDate
+                ),
                 note: step.note,
                 performedByName: step.performed_by_name,
                 photoUrl: step.photo_filename

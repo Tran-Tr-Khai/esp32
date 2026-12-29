@@ -132,7 +132,7 @@
             <button type='button' data-annual-collapse-all>Thu gọn tất cả</button>
           </div>
           <div class='pm-annual-legend' aria-label='Chú giải trạng thái'>
-            {{#each annualLegendStatuses}}<span>{{> pm-annual-mark}}{{ label }}</span>{{/each}}
+            {{#each annualStatuses}}<span>{{> pm-annual-mark}}{{ label }}</span>{{/each}}
           </div>
         </div>
         <div class='pm-annual-scroll' role='region' aria-label='Ma trận kế hoạch bảo trì theo tuần' tabindex='0'>
@@ -142,14 +142,16 @@
                 <th class='pm-annual-group-head' rowspan='2' scope='col'>Nhóm máy</th>
                 <th class='pm-annual-task-head' rowspan='2' scope='col'>Công việc bảo trì</th>
                 <th class='pm-annual-frequency-head' rowspan='2' scope='col'>Chu kỳ</th>
+                <th class='pm-annual-machine-head' rowspan='2' scope='col'>Máy</th>
                 {{#each annualMonthHeaders}}
-                  <th colspan='{{ colspan }}' scope='colgroup'>{{ label }}</th>
+                  <th colspan='{{ colspan }}' scope='colgroup' {{#if alternateMonth}}class='pm-month-alt'{{/if}}>{{ label }}</th>
                 {{/each}}
               </tr>
               <tr class='pm-annual-week-row'>
                 {{#each annualWeeks}}
                   <th
                     class='
+                      {{#if alternateMonth}}pm-month-alt{{/if}}
                       {{#if isCurrent}}
                         is-current-week
                       {{/if}}
@@ -184,6 +186,7 @@
                   </th>
                   <td class='pm-annual-group-summary'></td>
                   <td class='pm-annual-frequency-cell'>—</td>
+                  <td class='pm-annual-machine-cell'></td>
                   {{#each cells}}
                     {{> pm-annual-cell
                       groupLabel=../groupLabel
@@ -191,7 +194,7 @@
                   {{/each}}
                 </tr>
                 {{#each tasks}}
-                  <tr class='pm-annual-task-row' data-annual-task-row='{{ ../groupKey }}'>
+                  <tr class='pm-annual-task-row pm-row-cycle-{{ frequencyUnit }}' data-annual-task-row='{{ ../groupKey }}'>
                     {{#if @first}}
                       <th
                         class='pm-annual-group-cell'
@@ -205,7 +208,8 @@
                           <span class='pm-annual-group-toggle-icon' aria-hidden='true'>−</span> </button>
                       </th>
                     {{/if}}
-                    <th class='pm-annual-task-cell' scope='row'>
+                    {{#if planRowSpan}}
+                    <th class='pm-annual-task-cell' rowspan='{{ planRowSpan }}' scope='row'>
                       <button
                         class='pm-annual-task-open'
                         type='button'
@@ -221,11 +225,14 @@
                       >{{ title }}</button>
                       <small class='pm-task-cycle'>{{ frequency }}</small>
                     </th>
-                    <td class='pm-annual-frequency-cell'>{{ frequency }}</td>
+                      <td class='pm-annual-frequency-cell' rowspan='{{ planRowSpan }}'>{{ frequency }}</td>
+                    {{/if}}
+                    <td class='pm-annual-machine-cell'>{{ machineCode }}</td>
                     {{#each cells}}
                       {{> pm-annual-cell
                         groupLabel=../../groupLabel
                         taskTitle=../title
+                        machineCode=../machineCode
                       }}
                     {{/each}}
                   </tr>
@@ -255,7 +262,11 @@
           </form>
         </div>
         <div class='pm-annual-task-detail-body'>
-          <p><strong>Thiết bị</strong><span data-annual-task-machines></span></p>
+          <p data-annual-single-device><strong>Thiết bị</strong><span data-annual-task-machines></span></p>
+          <details class='pm-task-devices' hidden>
+            <summary><span data-device-count></span> <span>thiết bị</span></summary>
+            <ul></ul>
+          </details>
           <p data-annual-task-part-row hidden><strong>Phụ tùng dự kiến</strong><span data-annual-task-part></span></p>
           <section>
             <h3>Checklist</h3>

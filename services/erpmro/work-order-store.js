@@ -23,8 +23,16 @@ export async function readWorkOrderChanges(fileUrl = storeUrl) {
     };
 }
 function isPlanOccurrence(plan, date) {
-    if (!plan || plan.status !== 'approved' || !isValidIsoDate(date) || !plan.first_due_date)
+    if (!plan || !isValidIsoDate(date) || !plan.first_due_date)
         return false;
+    const isActive = plan.status === 'approved' && plan.assignment_status === 'approved';
+    const isRetiredHistory =
+        plan.status === 'retired' &&
+        plan.assignment_status === 'retired' &&
+        Boolean(plan.retired_at) &&
+        date <= plan.retired_at;
+    if (!isActive && !isRetiredHistory) return false;
+    if (plan.effective_from && date < plan.effective_from) return false;
     return occurrenceIndexForDate(plan, date) !== null;
 }
 
@@ -141,17 +149,23 @@ export function saveChecklistStep(params, plan, input, data, actor, fileUrl = st
         }
         if (!order) throw createDomainError('Không tìm thấy lệnh bảo trì.', 404);
         if (!params.planId && order.plan_id != null) {
-            const approved =
-                data.maintenance_plans.some(
-                    (row) => row.id === order.plan_id && row.status === 'approved'
-                ) &&
-                data.maintenance_plan_assignments.some(
-                    (row) =>
-                        row.plan_id === order.plan_id &&
-                        row.machine_id === order.machine_id &&
-                        row.status === 'approved'
-                );
-            if (!approved)
+            const plan = data.maintenance_plans.find(
+                (row) => String(row.id) === String(order.plan_id)
+            );
+            const assignment = data.maintenance_plan_assignments.find(
+                (row) =>
+                    (order.plan_assignment_id == null ||
+                        String(row.id) === String(order.plan_assignment_id)) &&
+                    String(row.plan_id) === String(order.plan_id) &&
+                    String(row.machine_id) === String(order.machine_id)
+            );
+            const eligible =
+                (plan?.status === 'approved' && assignment?.status === 'approved') ||
+                (plan?.status === 'retired' &&
+                    assignment?.status === 'retired' &&
+                    Boolean(assignment.retired_at) &&
+                    order.scheduled_for <= assignment.retired_at);
+            if (!eligible)
                 throw createDomainError('Lượt PM không hợp lệ hoặc quy tắc chưa được duyệt.');
         }
         if (order.scheduled_for > data.meta.asOfLocalDate)
@@ -208,10 +222,11 @@ export function saveChecklistStep(params, plan, input, data, actor, fileUrl = st
         const requiredSteps = orderSteps.filter((item) => item.is_required);
         const isComplete =
             requiredSteps.length > 0 && requiredSteps.every((item) => item.result === 'pass');
+        const hasProgress = orderSteps.some((item) => item.result !== 'pending');
         const now = new Date().toISOString();
         const updatedOrder = {
             ...order,
-            status: isComplete ? 'completed' : order.status,
+            status: isComplete ? 'completed' : hasProgress ? 'in_progress' : 'scheduled',
             completed_at: isComplete ? now : null,
             completed_by: isComplete ? actor : null
         };

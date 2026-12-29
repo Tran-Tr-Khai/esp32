@@ -1,21 +1,18 @@
 (() => {
-    if (location.hash === '#plans') {
-        location.replace('/maintenance/plan');
-        return;
-    }
     const tabs = [...document.querySelectorAll('[data-machine-tab]:not(:disabled)')];
     const panels = [...document.querySelectorAll('[data-machine-panel]')];
-    const tabHashes = { orders: '#repairs', parts: '#parts' };
+    const tabHashes = { orders: '#repairs', plans: '#plans', parts: '#parts' };
     const contextLink = document.querySelector('[data-machine-context-link]');
     const contextLabel = contextLink?.querySelector('[data-machine-context-label]');
 
     const updateContextLink = (tab) => {
         if (!contextLink || !contextLabel) return;
-        const isPartsTab = tab.dataset.machineTab === 'parts';
-        contextLink.href = isPartsTab
-            ? contextLink.dataset.partsHref
-            : contextLink.dataset.historyHref;
-        contextLabel.textContent = isPartsTab ? 'Danh mục vật tư →' : 'Lịch sử sự cố →';
+        const links = {
+            orders: [contextLink.dataset.historyHref, 'Lịch sử sự cố →'],
+            plans: ['/maintenance/plan/history', 'Lịch sử bảo trì định kỳ →'],
+            parts: [contextLink.dataset.partsHref, 'Danh mục vật tư →']
+        };
+        [contextLink.href, contextLabel.textContent] = links[tab.dataset.machineTab];
         window.AppI18n?.translatePage();
     };
 

@@ -1,3 +1,4 @@
+import { formatMroDate, formatMroTime, formatMroDateKey } from './date-utils.js';
 import { getMachineGroupFromCode } from './machine-group.js';
 import { isMaintenanceEligible } from './machine-store.js';
 import { getAssignedPlans } from './data-source.js';
@@ -8,6 +9,7 @@ const PM_STATUS = Object.freeze({
     not_due: Object.freeze({ label: 'Đã lên lịch', icon: '◷' }),
     in_progress: Object.freeze({ label: 'Đang thực hiện', icon: '↻' }),
     completed: Object.freeze({ label: 'Đã làm', icon: '✓' }),
+    completed_late: Object.freeze({ label: 'Quá hạn', icon: '!' }),
     not_done: Object.freeze({ label: 'Quá hạn', icon: '!' })
 });
 const PM_CYCLES = Object.freeze([
@@ -47,14 +49,19 @@ function frequencyLabel(plan) {
         : 'Chưa hỗ trợ';
 }
 
-function eventStatus(order, dueDate, today, completedOrderIds) {
+function eventStatus(order, dueDate, today, completedOrderIds, completedAtByOrderId) {
     if (
         order &&
         (completedOrderIds.has(String(order.id)) ||
             ['completed', 'verified', 'closed'].includes(order.status))
-    )
-        return { code: 'completed', ...PM_STATUS.completed };
-    if (order?.status === 'in_progress') return { code: 'in_progress', ...PM_STATUS.in_progress };
+    ) {
+        const completedOn =
+            formatMroDateKey(order.completed_at) || completedAtByOrderId.get(String(order.id));
+        const code = completedOn && completedOn > dueDate ? 'completed_late' : 'completed';
+        return { code, ...PM_STATUS[code] };
+    }
+    if (order?.status === 'in_progress' && dueDate >= today)
+        return { code: 'in_progress', ...PM_STATUS.in_progress };
     return dueDate >= today
         ? { code: 'not_due', ...PM_STATUS.not_due }
         : { code: 'not_done', ...PM_STATUS.not_done };
@@ -91,6 +98,25 @@ function indexChecklist(data) {
     return checklistIndexes;
 }
 
+export function machineChecklistStatus(completed, timestamp, scheduled, today, started = false) {
+    const day = formatMroDateKey(timestamp);
+    let state = 'not_due';
+    let label = scheduled === today ? 'Chưa làm' : 'Đã lên lịch';
+    if (completed) {
+        state = day > scheduled ? 'not_done' : 'completed';
+        label = day > scheduled ? 'Quá hạn' : 'Đã làm';
+    } else if (scheduled < today) {
+        state = 'not_done';
+        label = 'Quá hạn';
+    } else if (started || day) {
+        state = 'in_progress';
+        label = 'Đang làm';
+    }
+    const prefix = completed ? '' : 'Cập nhật ';
+    const time = day ? prefix + formatMroDate(timestamp) + ' · ' + formatMroTime(timestamp) : '';
+    return { state, label, time };
+}
+
 function buildChecklistOccurrence(occurrence, today, indexes) {
     const order = occurrence.workOrderId
         ? indexes.workOrdersById.get(String(occurrence.workOrderId))
@@ -114,8 +140,17 @@ function buildChecklistOccurrence(occurrence, today, indexes) {
         url: `/maintenance/machines/${occurrence.machineId}/work-orders/${order.id}/photos/${index}`
     }));
     const isFinished = occurrence.isComplete;
+    const lastCheck = steps.reduce((latest, step) => {
+        if (!step.performed_at || (isFinished && step.result !== 'pass')) return latest;
+        const value = new Date(step.performed_at).getTime();
+        return value > latest ? value : latest;
+    }, 0);
+    const timestamp = (isFinished && order?.completed_at) || (lastCheck ? new Date(lastCheck) : null);
     return {
         ...occurrence,
+        machineStatus: machineChecklistStatus(
+            isFinished, timestamp, occurrence.date, today, occurrence.statusCode === 'in_progress'
+        ),
         checklistId: `mro-pm-checklist-${occurrence.planAssignmentId}-${occurrence.date}`,
         overdue: occurrence.date < today,
         checklistTemplateId: `mro-overview-checklist-${occurrence.planAssignmentId}-${occurrence.date}`,
@@ -153,6 +188,7 @@ export function* iterateOccurrences(data, plans, machinesById, from, to, today) 
     }
     const completionByOrderId = new Map();
     const performedByOrderId = new Map();
+    const completedAtByOrderId = new Map();
     for (const step of data.maintenance_work_order_steps || []) {
         const performer = step.performed_by_name || step.performed_by;
         if (performer) {
@@ -168,6 +204,12 @@ export function* iterateOccurrences(data, plans, machinesById, from, to, today) 
         state.requiredCount += 1;
         if (step.result === 'pass') state.passedCount += 1;
         completionByOrderId.set(String(step.work_order_id), state);
+        if (step.result === 'pass' && step.performed_at) {
+            const orderId = String(step.work_order_id);
+            const completedOn = formatMroDateKey(step.performed_at);
+            if (completedOn > (completedAtByOrderId.get(orderId) || ''))
+                completedAtByOrderId.set(orderId, completedOn);
+        }
     }
     const completedOrderIds = new Set(
         [...completionByOrderId]
@@ -176,15 +218,62 @@ export function* iterateOccurrences(data, plans, machinesById, from, to, today) 
             )
             .map(([id]) => id)
     );
+    for (const order of workOrders) {
+        if (order.completed_at) {
+            const completedOn = formatMroDateKey(order.completed_at);
+            if (completedOn) completedAtByOrderId.set(String(order.id), completedOn);
+        }
+    }
+    const lastKnownScheduleByAssignment = new Map();
+    for (const order of data.maintenance_work_orders || []) {
+        if (order.plan_assignment_id == null || !order.scheduled_for) continue;
+        const key = String(order.plan_assignment_id);
+        if (order.scheduled_for > (lastKnownScheduleByAssignment.get(key) || ''))
+            lastKnownScheduleByAssignment.set(key, order.scheduled_for);
+    }
+    const plansByAssignmentId = new Map(
+        plans
+            .filter((plan) => plan.assignment_id != null)
+            .map((plan) => [String(plan.assignment_id), plan])
+    );
+    const protectedRetiredOrders = new Map();
+    for (const order of data.maintenance_work_orders || []) {
+        if (
+            order.plan_assignment_id == null ||
+            !['in_progress', 'completed', 'verified', 'closed'].includes(order.status)
+        )
+            continue;
+        const assignment = plansByAssignmentId.get(String(order.plan_assignment_id));
+        if (!assignment || assignment.status !== 'retired') continue;
+        protectedRetiredOrders.set(
+            `${assignment.code || assignment.id}|${order.machine_id}|${order.scheduled_for}`,
+            order
+        );
+    }
     const representedOrderIds = new Set();
-    for (const plan of plans) {
+    const seenOccurrenceKeys = new Set();
+    const orderedPlans = [...plans].sort(
+        (left, right) =>
+            Number(left.status === 'approved') - Number(right.status === 'approved') ||
+            Number(left.revision || 1) - Number(right.revision || 1)
+    );
+    for (const plan of orderedPlans) {
         const machine =
             machinesById.get(plan.machine_id) || machinesById.get(String(plan.machine_id));
         if (!machine) continue;
-        for (let n = firstOccurrenceIndexOnOrAfter(plan, from); ; n += 1) {
+        const legacyRetiredAt =
+            plan.status === 'retired' && !plan.retired_at
+                ? lastKnownScheduleByAssignment.get(String(plan.assignment_id))
+                : null;
+        const retiredAt = plan.retired_at || legacyRetiredAt;
+        if (plan.status === 'retired' && !retiredAt) continue;
+        const occurrenceFrom =
+            plan.effective_from && plan.effective_from > from ? plan.effective_from : from;
+        for (let n = firstOccurrenceIndexOnOrAfter(plan, occurrenceFrom); ; n += 1) {
             const date = dueDateFor(plan, n);
             if (!date || date > to) break;
-            if (date < from) continue;
+            if (date < occurrenceFrom) continue;
+            if (retiredAt && date > retiredAt) break;
             const order =
                 plan.assignment_id == null
                     ? ordersByPlanMachineAndDate.get(`${plan.id}|${machine.id}|${date}`)
@@ -192,9 +281,18 @@ export function* iterateOccurrences(data, plans, machinesById, from, to, today) 
                       ordersByPlanMachineAndDate.get(`${plan.id}|${machine.id}|${date}`);
             if (order?.status === 'cancelled') continue;
             if (order) representedOrderIds.add(String(order.id));
+            const occurrenceKey = `${plan.code || plan.id}|${machine.id}|${date}`;
+            const protectedOrder = protectedRetiredOrders.get(occurrenceKey);
+            if (protectedOrder && String(protectedOrder.plan_assignment_id) !== String(plan.assignment_id)) {
+                if (order && ['completed', 'verified', 'closed'].includes(order.status))
+                    representedOrderIds.add(String(protectedOrder.id));
+                else continue;
+            }
+            if (seenOccurrenceKeys.has(occurrenceKey)) continue;
+            seenOccurrenceKeys.add(occurrenceKey);
             const teamId = order?.team_id ?? plan.team_id;
             const team = teamId == null ? null : teamsById.get(String(teamId));
-            const status = eventStatus(order, date, today, completedOrderIds);
+            const status = eventStatus(order, date, today, completedOrderIds, completedAtByOrderId);
             yield {
                 id: `${plan.id}-${machine.id}-${date}`,
                 date,
@@ -218,9 +316,9 @@ export function* iterateOccurrences(data, plans, machinesById, from, to, today) 
                 annualStatusCode: annualStatusCode(status.code),
                 workOrderId: order?.id || null,
                 href: `/maintenance/machines/${machine.id}`,
-                isComplete: status.code === 'completed',
-                isFinished: status.code === 'completed',
-                canAct: date <= today && status.code !== 'completed'
+                isComplete: ['completed', 'completed_late'].includes(status.code),
+                isFinished: ['completed', 'completed_late'].includes(status.code),
+                canAct: date <= today && !['completed', 'completed_late'].includes(status.code)
             };
         }
     }
@@ -229,11 +327,28 @@ export function* iterateOccurrences(data, plans, machinesById, from, to, today) 
     );
     for (const order of workOrders) {
         if (representedOrderIds.has(String(order.id)) || order.status === 'cancelled') continue;
+        const assignment =
+            order.plan_assignment_id == null
+                ? null
+                : plansByAssignmentId.get(String(order.plan_assignment_id));
+        if (
+            assignment?.status === 'retired' &&
+            assignment.retired_at &&
+            order.scheduled_for > assignment.retired_at &&
+            order.status === 'scheduled'
+        )
+            continue;
         const machine =
             machinesById.get(order.machine_id) || machinesById.get(String(order.machine_id));
         if (!machine) continue;
         const plan = plansById.get(String(order.plan_id));
-        const status = eventStatus(order, order.scheduled_for, today, completedOrderIds);
+        const status = eventStatus(
+            order,
+            order.scheduled_for,
+            today,
+            completedOrderIds,
+            completedAtByOrderId
+        );
         const teamId = order.team_id ?? plan?.team_id;
         const team = teamId == null ? null : teamsById.get(String(teamId));
         yield {
@@ -259,15 +374,18 @@ export function* iterateOccurrences(data, plans, machinesById, from, to, today) 
             annualStatusCode: annualStatusCode(status.code),
             workOrderId: order.id,
             href: `/maintenance/machines/${machine.id}`,
-            isComplete: status.code === 'completed',
-            isFinished: status.code === 'completed',
-            canAct: order.scheduled_for <= today && status.code !== 'completed'
+            isComplete: ['completed', 'completed_late'].includes(status.code),
+            isFinished: ['completed', 'completed_late'].includes(status.code),
+            canAct:
+                order.scheduled_for <= today &&
+                !['completed', 'completed_late'].includes(status.code)
         };
     }
 }
 
 function annualStatusCode(code) {
     if (code === 'completed') return 'completed';
+    if (code === 'completed_late') return 'overdue';
     if (code === 'in_progress') return 'in_progress';
     return code === 'not_due' ? 'planned' : 'overdue';
 }
@@ -298,12 +416,14 @@ function calendarDays(month, selectedDate, events, query) {
         const cycleDots = PM_CYCLES.filter((cycle) =>
             matches.some((event) => event.frequencyUnit === cycle.unit)
         );
+        const countsByStatus = new Map();
+        for (const event of matches) {
+            const code = event.statusCode === 'completed_late' ? 'not_done' : event.statusCode;
+            countsByStatus.set(code, (countsByStatus.get(code) || 0) + 1);
+        }
         const statusMarks = Object.entries(PM_STATUS)
-            .map(([code, status]) => ({
-                code,
-                ...status,
-                count: matches.filter((event) => event.statusCode === code).length
-            }))
+            .filter(([code]) => code !== 'completed_late')
+            .map(([code, status]) => ({ ...status, code, count: countsByStatus.get(code) || 0 }))
             .filter((status) => status.count > 0);
         return {
             date,
@@ -322,7 +442,7 @@ function calendarDays(month, selectedDate, events, query) {
 
 const annualStatuses = [
     { code: 'planned', calendar: true, label: 'Đã lên lịch' },
-    { code: 'in_progress', symbol: '↻', label: 'Đang thực hiện' },
+    { code: 'in_progress', symbol: '↻', label: 'Đang làm' },
     { code: 'completed', symbol: '✓', label: 'Hoàn thành' },
     { code: 'overdue', symbol: '!', label: 'Quá hạn' }
 ];
@@ -378,6 +498,7 @@ function buildAnnualPlanning(
             number: index + 1,
             label: `W${String(index + 1).padStart(2, '0')}`,
             monthKey: thursday.slice(0, 7),
+            alternateMonth: utcDate(thursday).getUTCMonth() % 2 === 1,
             start,
             end: addDays(start, 6)
         };
@@ -393,6 +514,7 @@ function buildAnnualPlanning(
         else
             monthHeaders.push({
                 monthKey: week.monthKey,
+                alternateMonth: week.alternateMonth,
                 label: `Tháng ${Number(week.monthKey.slice(5, 7))}`,
                 colspan: 1
             });
@@ -406,12 +528,13 @@ function buildAnnualPlanning(
         const key = String(plan.id);
         const task = groupTasks.get(key) || {
             planId: plan.id,
+            planCode: plan.code || String(plan.id),
+            machines: new Map(),
             title: plan.name,
             frequency: frequencyLabel(plan),
-            frequencyUnit: plan.frequency_unit,
-            machineIds: new Set()
+            frequencyUnit: plan.frequency_unit
         };
-        task.machineIds.add(String(machine.id));
+        task.machines.set(String(machine.id), machine);
         groupTasks.set(key, task);
         tasksByGroup.set(machine.groupKey, groupTasks);
     }
@@ -434,15 +557,15 @@ function buildAnnualPlanning(
         [...tasksByGroup].map(([key, tasks]) => [
             key,
             [...tasks.values()]
-                .map(({ machineIds, ...task }) => {
-                    const machines = [...machineIds]
-                        .map((id) => machinesById.get(String(id)))
-                        .filter(Boolean);
+                .map(({ machines, ...task }) => {
+                    const devices = [...machines.values()].sort((a, b) =>
+                        a.code.localeCompare(b.code, 'vi', { numeric: true })
+                    );
+                    const machineCodes = devices.map((device) => device.code).join(', ');
                     const checklist = (stepsByPlanId.get(String(task.planId)) || [])
                         .sort((left, right) => left.position - right.position)
                         .map((step) => step.title);
                     const planParts = partsByPlanId.get(String(task.planId)) || [];
-                    const machineCodes = machines.map((machine) => machine.code).join(', ');
                     const partLabel = planParts
                         .map((planPart) => {
                             const part = partsById.get(String(planPart.item_id));
@@ -454,7 +577,7 @@ function buildAnnualPlanning(
                         .join(', ');
                     return {
                         ...task,
-                        machineCount: machineIds.size,
+                        devices,
                         machineCodes,
                         checklist,
                         checklistText: checklist.join('\n'),
@@ -480,6 +603,14 @@ function buildAnnualPlanning(
                             numeric: true
                         })
                 )
+                .flatMap(({ devices, ...task }) =>
+                    devices.map((machine, index) => ({
+                        ...task,
+                        machineId: machine.id,
+                        machineCode: machine.code,
+                        planRowSpan: index === 0 ? devices.length : 0
+                    }))
+                )
         ])
     );
 
@@ -489,6 +620,8 @@ function buildAnnualPlanning(
     const selectedGroupKey = String(filters.cellGroup || '');
     const selectedWeekNumber = Number(filters.week);
     const selectedPlanId = filters.cellPlanId == null ? '' : String(filters.cellPlanId);
+    const selectedPlanCode = String(filters.cellPlanCode || '');
+    const selectedMachine = String(filters.cellMachineId || '');
     const groupWeekCounts = new Map();
     const taskWeekCounts = new Map();
     const selectedEvents = [];
@@ -496,13 +629,18 @@ function buildAnnualPlanning(
         const iso = isoWeekForDate(event.date);
         if (iso.year !== year) continue;
         const groupWeekKey = `${event.groupKey}|${iso.week}`;
-        const taskWeekKey = `${groupWeekKey}|${event.planId}`;
+        const taskWeekKey = `${groupWeekKey}|${event.planCode || event.planId}|${event.machineId}`;
         for (const [target, key] of [
             [groupWeekCounts, groupWeekKey],
             [taskWeekCounts, taskWeekKey]
         ]) {
-            const aggregate = target.get(key) || { count: 0, statuses: new Map() };
+            const aggregate = target.get(key) || {
+                count: 0,
+                completedCount: 0,
+                statuses: new Map()
+            };
             aggregate.count += 1;
+            if (event.isComplete) aggregate.completedCount += 1;
             const status = event.annualStatusCode;
             aggregate.statuses.set(status, (aggregate.statuses.get(status) || 0) + 1);
             target.set(key, aggregate);
@@ -510,7 +648,10 @@ function buildAnnualPlanning(
         if (
             event.groupKey === selectedGroupKey &&
             iso.week === selectedWeekNumber &&
-            (!selectedPlanId || String(event.planId) === selectedPlanId)
+            (selectedPlanCode
+                ? event.planCode === selectedPlanCode
+                : !selectedPlanId || String(event.planId) === selectedPlanId) &&
+            (!selectedMachine || String(event.machineId) === selectedMachine)
         )
             selectedEvents.push(event);
     }
@@ -519,17 +660,18 @@ function buildAnnualPlanning(
             left.date.localeCompare(right.date) || left.machineCode.localeCompare(right.machineCode)
     );
 
-    const makeCell = (group, week, planId = null) => {
+    const makeCell = (group, week, task = null) => {
         const key = `${group.groupKey}|${week.number}`;
-        const aggregate =
-            planId == null ? groupWeekCounts.get(key) : taskWeekCounts.get(`${key}|${planId}`);
+        const aggregate = task
+            ? taskWeekCounts.get(`${key}|${task.planCode || task.planId}|${task.machineId}`)
+            : groupWeekCounts.get(key);
         const statusCounts = annualStatuses
             .map((status) => ({
                 ...status,
                 count: aggregate?.statuses.get(status.code) || 0
             }))
             .filter((status) => status.count > 0);
-        const primaryStatus = ['overdue', 'in_progress', 'completed', 'planned']
+        const primaryStatus = ['overdue', 'in_progress', 'planned', 'completed']
             .map((code) => statusCounts.find((status) => status.code === code))
             .find(Boolean);
         const count = aggregate?.count || 0;
@@ -537,8 +679,13 @@ function buildAnnualPlanning(
         const selected =
             selectedGroupKey === group.groupKey &&
             selectedWeekNumber === week.number &&
-            String(planId ?? '') === selectedPlanId;
-        const planQuery = planId == null ? '' : `&cellPlanId=${encodeURIComponent(planId)}`;
+            (selectedPlanCode
+                ? task?.planCode === selectedPlanCode
+                : String(task?.planId ?? '') === selectedPlanId) &&
+            (!selectedMachine || String(task?.machineId) === selectedMachine);
+        const planQuery = task
+            ? `&cellPlanCode=${encodeURIComponent(task.planCode || task.planId)}&cellMachineId=${encodeURIComponent(task.machineId)}`
+            : '';
         const plansQuery = onlyGroupsWithPlans ? '' : '&hasPlans=0';
         return {
             ...week,
@@ -546,6 +693,7 @@ function buildAnnualPlanning(
             statusCounts,
             primaryStatus,
             statusSummary,
+            progress: task && count > 1 ? `${aggregate.completedCount}/${count}` : '',
             selected,
             href: count
                 ? `/maintenance/plan/annual?site=${encodeURIComponent(siteCode)}&group=${encodeURIComponent(groupKey)}&year=${year}&cellGroup=${encodeURIComponent(group.groupKey)}&week=${week.number}${planQuery}${plansQuery}`
@@ -565,7 +713,7 @@ function buildAnnualPlanning(
         cells: weeks.map((week) => makeCell(group, week)),
         tasks: group.tasks.map((task) => ({
             ...task,
-            cells: weeks.map((week) => makeCell(group, week, task.planId))
+            cells: weeks.map((week) => makeCell(group, week, task))
         }))
     }));
 
@@ -577,8 +725,7 @@ function buildAnnualPlanning(
     return {
         annualYear: year,
         annualStatuses,
-        annualLegendStatuses: annualStatuses.filter((status) => status.code !== 'in_progress'),
-        annualColumnCount: weekCount + 3,
+        annualColumnCount: weekCount + 4,
         annualYearOptions: Array.from({ length: 11 }, (_, index) => ({
             year: year - 5 + index,
             selected: year - 5 + index === year
@@ -590,6 +737,7 @@ function buildAnnualPlanning(
         selectedAnnualCell: selectedCellEvents.length
             ? {
                   groupLabel: selectedRow.groupLabel,
+                  singleMachineView: Boolean(selectedMachine),
                   taskTitle: selectedTask?.title || null,
                   weekLabel: selectedWeek.label,
                   start: selectedWeek.start,
@@ -641,7 +789,10 @@ function groupPlanTasks(events, siteCode, today, selectedTask) {
         const machineCount = machines.size;
         const completedCount = [...machines.values()].filter(Boolean).length;
         let statusCode = 'not_due';
-        if (completedCount === machineCount) statusCode = 'completed';
+        if (completedCount === machineCount)
+            statusCode = task.events.some((event) => event.statusCode === 'completed_late')
+                ? 'completed_late'
+                : 'completed';
         else if (task.date < today) statusCode = 'not_done';
         else if (completedCount || task.events.some((event) => event.statusCode === 'in_progress'))
             statusCode = 'in_progress';
@@ -775,7 +926,9 @@ export function buildPlanDashboard(data, filters = {}) {
         }));
     const machinesById = new Map(machines.map((machine) => [String(machine.id), machine]));
     const plans = getAssignedPlans(data).filter(
-        (plan) => plan.status === 'approved' && machinesById.has(String(plan.machine_id))
+        (plan) =>
+            ['approved', 'retired'].includes(plan.status) &&
+            machinesById.has(String(plan.machine_id))
     );
     const timePlans = plans.filter((plan) =>
         ['day', 'week', 'month', 'year'].includes(plan.frequency_unit)
@@ -831,13 +984,15 @@ export function buildPlanDashboard(data, filters = {}) {
               );
               const statusCount = new Map();
               for (const event of events) {
-                  const status = event.statusCode;
+                  const status =
+                      event.statusCode === 'completed_late' ? 'not_done' : event.statusCode;
                   statusCount.set(status, (statusCount.get(status) || 0) + 1);
               }
               return {
                   ...item,
                   count: events.length,
                   statusDots: Object.entries(PM_STATUS)
+                      .filter(([code]) => code !== 'completed_late')
                       .filter(([code]) => statusCount.has(code))
                       .map(([code, status]) => ({ ...status, code, count: statusCount.get(code) }))
               };
@@ -846,7 +1001,7 @@ export function buildPlanDashboard(data, filters = {}) {
         ? buildAnnualPlanning(
               annualYear,
               groups,
-              plans,
+              plans.filter((plan) => plan.status === 'approved'),
               machinesById,
               iterateOccurrences(
                   data,

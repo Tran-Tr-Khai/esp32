@@ -16,7 +16,7 @@
     <link href='/css/erpmro/google-sheet-sync.css' rel='stylesheet' />
     <link href='/css/shared/filter-controls.css' rel='stylesheet' />
     {{#if erpmroMachinePage}}
-      <link href='/css/erpmro/machine.css?v=checklist-evidence' rel='stylesheet' />
+      <link href='/css/erpmro/machine.css?v=pm-materials' rel='stylesheet' />
     {{/if}}
     {{#if erpmroDashboardPage}}
       <link href='/css/erpmro/dashboard.css' rel='stylesheet' />
@@ -26,14 +26,14 @@
     {{/if}}
     {{#if erpmroPlanPage}}
       <link href='/css/erpmro/machine.css?v=overdue-note' rel='stylesheet' />
-      <link href='/css/erpmro/plan.css?v=week2' rel='stylesheet' />
+      <link href='/css/erpmro/plan.css?v=cycles' rel='stylesheet' />
       {{#if erpmroAnnualPlanPage}}
-        <link href='/css/erpmro/plan-annual.css?v=mobile-weeks' rel='stylesheet' />
+        <link href='/css/erpmro/plan-annual.css?v=task-divider' rel='stylesheet' />
       {{else}}
-        <link href='/css/erpmro/plan-calendar.css?v=schedule-status' rel='stylesheet' />
+        <link href='/css/erpmro/plan-calendar.css?v=cycles' rel='stylesheet' />
         <link href='/css/erpmro/plan-chart.css' rel='stylesheet' />
       {{/if}}
-      <link href='/css/erpmro/plan-checklist.css?v=shared' rel='stylesheet' />
+      <link href='/css/erpmro/plan-checklist.css?v=compact-visit' rel='stylesheet' />
     {{/if}}
     {{#if erpmroMachineListPage}}
       <link href='/css/erpmro/machine-list.css' rel='stylesheet' />
@@ -214,13 +214,13 @@
     <script src='/js/erpmro/api-client.js'></script>
     {{#if erpmroMachinePage}}
       <script src='/js/erpmro/repair-create.js'></script>
-      <script src='/js/erpmro/machine-tabs.js?v=incident-history'></script>
+      <script src='/js/erpmro/machine-tabs.js?v=machine-history'></script>
     {{/if}}
     {{#if erpmroPlanPage}}
       <script src='/js/erpmro/plan-create.js?v=shared-checklist'></script>
     {{/if}}
     {{#if erpmroAnnualPlanPage}}
-      <script src='/js/erpmro/annual-plan.js?v=week2'></script>
+      <script src='/js/erpmro/annual-plan.js?v=device-list'></script>
     {{/if}}
     {{#if erpmroMachineListPage}}
       <script src='/js/erpmro/machine-list.js?v=20261225-dialog-title'></script>
@@ -234,7 +234,7 @@
     <script src='/js/erpmro/image-preview.js'></script>
     <script src='/js/erpmro/table-sort.js'></script>
     <script src='/js/erpmro/filter-autocomplete.js?v=plan-parts-v2'></script>
-    <script src='/js/erpmro/translations.js?v=pm-menu'></script>
+    <script src='/js/erpmro/translations.js?v=pm-materials'></script>
     <script src='/js/localize.js?v=20261225-month-count'></script>
     <script src='/js/erpmro/month-picker.js'></script>
     {{#if erpmroHistoryPage}}

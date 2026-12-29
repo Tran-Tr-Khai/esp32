@@ -62,15 +62,6 @@
     border-radius: 1px;
     background: var(--cycle-color, var(--mro-cycle-month));
 }
-.pm-row-cycle-day {
-    --cycle-color: var(--pm-cycle-daily);
-}
-.pm-row-cycle-week {
-    --cycle-color: var(--mro-state-warning);
-}
-.pm-row-cycle-year {
-    --cycle-color: #16858a;
-}
 .pm-schedule-table .pm-status {
     font-size: inherit;
 }
@@ -107,6 +98,9 @@
 }
 .pm-status-completed i {
     color: var(--mro-state-success);
+}
+.pm-status-completed_late i {
+    color: var(--mro-state-danger);
 }
 .pm-status-not_done i {
     color: var(--mro-state-danger);
